@@ -431,7 +431,7 @@ namespace SampleGame2D.Editor
         }
 
         private static GameObject CreateNPC(GameObject parent, string name, Vector3 pos, Sprite[] sprites, Sprite portrait,
-            DialogueAsset story, string beatId, string npcName)
+            DialogueAsset story, string startingBeatName, string npcName)
         {
             var npcObj = new GameObject(name);
             npcObj.transform.parent = parent.transform;
