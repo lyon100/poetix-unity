@@ -220,7 +220,7 @@
         },
         {
           "id": "66d05001a1b2c3d4e5f60006",
-          "txt": "Take this ancient amulet I found in the hollows. The Guardian might recognize its light.",
+          "txt": "<<sfx item>> Take this ancient amulet I found in the hollows. The Guardian might recognize its light.",
           "characterId": "66d02001a1b2c3d4e5f60001",
           "logic": "&&",
           "conditions": [],
@@ -336,7 +336,7 @@
       "lines": [
         {
           "id": "66d05001a1b2c3d4e5f60009",
-          "txt": "*The furnace blazes as Varek strikes the anvil.* There! Tempered in dragon-oil.",
+          "txt": "<<sfx item>> *The furnace blazes as Varek strikes the anvil.* There! Tempered in dragon-oil.",
           "characterId": "66d02001a1b2c3d4e5f60002",
           "logic": "&&",
           "conditions": [],
@@ -476,7 +476,7 @@
         },
         {
           "id": "66d05001a1b2c3d4e5f60014",
-          "txt": "The seal dissolves peacefully into starlight. Step forward into destiny, traveler.",
+          "txt": "<<sfx item>><<toast \"SEAL DISSOLVED\" \"The Catacombs Gate is open\">> The seal dissolves peacefully into starlight. Step forward into destiny, traveler.",
           "characterId": "66d02001a1b2c3d4e5f60003",
           "logic": "&&",
           "conditions": [],
@@ -507,7 +507,7 @@
         },
         {
           "id": "66d05001a1b2c3d4e5f60016",
-          "txt": "The heavy stone gates part! Enter the depths and claim your prize.",
+          "txt": "<<sfx item>><<toast \"GATE OPENED\" \"The Catacombs Gate is open\">> The heavy stone gates part! Enter the depths and claim your prize.",
           "characterId": "66d02001a1b2c3d4e5f60003",
           "logic": "&&",
           "conditions": [],
