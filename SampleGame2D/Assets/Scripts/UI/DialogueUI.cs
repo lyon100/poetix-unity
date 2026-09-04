@@ -272,7 +272,11 @@ var npcs = FindObjectsByType<SampleGame2D.Interaction.NPCInteractable2D>(FindObj
             }
             else
             {
-                if (dialogueBodyText != null) dialogueBodyText.text = _targetText;
+                if (dialogueBodyText != null)
+                {
+                    dialogueBodyText.text = _targetText;
+                    dialogueBodyText.maxVisibleCharacters = int.MaxValue;
+                }
                 _isTyping = false;
                 DisplayChoicesIfReady();
             }
@@ -282,12 +286,22 @@ var npcs = FindObjectsByType<SampleGame2D.Interaction.NPCInteractable2D>(FindObj
         {
             _isTyping = true;
             if (continueIndicator != null) continueIndicator.SetActive(false);
-            if (dialogueBodyText != null) dialogueBodyText.text = "";
 
-            for (int i = 0; i <= text.Length; i++)
+            if (dialogueBodyText != null)
             {
-                if (dialogueBodyText != null) dialogueBodyText.text = text.Substring(0, i);
-                yield return new WaitForSeconds(typingSpeed);
+                dialogueBodyText.text = text;
+                dialogueBodyText.maxVisibleCharacters = 0;
+                dialogueBodyText.ForceMeshUpdate();
+
+                int totalVisibleCharacters = dialogueBodyText.textInfo.characterCount;
+
+                for (int i = 0; i <= totalVisibleCharacters; i++)
+                {
+                    dialogueBodyText.maxVisibleCharacters = i;
+                    yield return new WaitForSeconds(typingSpeed);
+                }
+
+                dialogueBodyText.maxVisibleCharacters = int.MaxValue;
             }
 
             _isTyping = false;
@@ -360,7 +374,11 @@ var npcs = FindObjectsByType<SampleGame2D.Interaction.NPCInteractable2D>(FindObj
             if (_isTyping)
             {
                 if (_typingCoroutine != null) StopCoroutine(_typingCoroutine);
-                if (dialogueBodyText != null) dialogueBodyText.text = _targetText;
+                if (dialogueBodyText != null)
+                {
+                    dialogueBodyText.text = _targetText;
+                    dialogueBodyText.maxVisibleCharacters = int.MaxValue;
+                }
                 _isTyping = false;
                 DisplayChoicesIfReady();
                 return;
