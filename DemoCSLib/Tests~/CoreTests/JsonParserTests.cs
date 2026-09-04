@@ -26,10 +26,10 @@ namespace DialogueSystem.Tests
         [InlineData(null)]
         [InlineData("")]
         [InlineData("   ")]
-        public void Parse_NullOrWhitespace_ThrowsArgumentException(string invalidJson)
+        public void Parse_NullOrWhitespace_ThrowsArgumentException(string? invalidJson)
         {
             // Act & Assert
-            var ex = Assert.Throws<ArgumentException>(() => JsonParser.ParseStory(invalidJson));
+            var ex = Assert.Throws<ArgumentException>(() => JsonParser.ParseStory(invalidJson!));
             Assert.Contains("cannot be null or empty", ex.Message);
         }
     }
