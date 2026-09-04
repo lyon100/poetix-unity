@@ -101,6 +101,11 @@ namespace SampleGame2D.UI
                 dialogueRunner.OnLineReady -= HandleLineReady;
                 dialogueRunner.OnDialogueEnded -= HandleDialogueEnded;
             }
+
+            if (Instance == this)
+            {
+                Instance = null;
+            }
         }
 
         private void Update()

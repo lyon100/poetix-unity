@@ -36,6 +36,14 @@ namespace SampleGame2D.Audio
             _audioSource.playOnAwake = false;
         }
 
+        private void OnDestroy()
+        {
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+        }
+
         public static void PlayDialogueOpen() => Play(Instance?.dialogueOpenClip, 0.75f);
         public static void PlayDialogueClose() => Play(Instance?.dialogueCloseClip, 0.75f);
         public static void PlayDialogueNext() => Play(Instance?.dialogueNextClip, 0.65f);

@@ -74,6 +74,11 @@ namespace SampleGame2D.UI
             {
                 dialogueRunner.OnVarChanged -= HandleVariableChanged;
             }
+
+            if (Instance == this)
+            {
+                Instance = null;
+            }
         }
 
         private void HandleVariableChanged(OnVarChangedDetails details)

@@ -77,6 +77,14 @@ namespace SampleGame2D.Gameplay
             if (animator == null) animator = GetComponentInChildren<SpriteAnimator2D>();
         }
 
+        private void OnDestroy()
+        {
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+        }
+
         private void Update()
         {
             if (!_canMove)
