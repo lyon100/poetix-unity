@@ -93,10 +93,6 @@ namespace SampleGame2D.UI
                 dialogueRunner.showDebugUI = false;
                 dialogueRunner.OnLineReady += HandleLineReady;
                 dialogueRunner.OnDialogueEnded += HandleDialogueEnded;
-                dialogueRunner.RegisterCommandHandler("emotion", HandleEmotionCommand);
-                dialogueRunner.RegisterCommandHandler("portrait", HandleEmotionCommand);
-                dialogueRunner.RegisterCommandHandler("sfx", HandleSfxCommand);
-                dialogueRunner.RegisterCommandHandler("toast", HandleToastCommand);
             }
         }
 
@@ -106,62 +102,12 @@ namespace SampleGame2D.UI
             {
                 dialogueRunner.OnLineReady -= HandleLineReady;
                 dialogueRunner.OnDialogueEnded -= HandleDialogueEnded;
-                dialogueRunner.UnregisterCommandHandler("emotion");
-                dialogueRunner.UnregisterCommandHandler("portrait");
-                dialogueRunner.UnregisterCommandHandler("sfx");
-                dialogueRunner.UnregisterCommandHandler("toast");
             }
 
             if (Instance == this)
             {
                 Instance = null;
             }
-        }
-
-        private void HandleEmotionCommand(string[] args)
-        {
-            if (args != null && args.Length > 0)
-            {
-                SetEmotion(args[0]);
-            }
-        }
-
-        private void HandleSfxCommand(string[] args)
-        {
-            if (args == null || args.Length == 0) return;
-            string sfx = args[0].ToLowerInvariant();
-            switch (sfx)
-            {
-                case "gold":
-                case "coin":
-                    AudioSFXManager.PlayGoldChange();
-                    break;
-                case "item":
-                case "reward":
-                    AudioSFXManager.PlayItemReceived();
-                    break;
-                case "open":
-                    AudioSFXManager.PlayDialogueOpen();
-                    break;
-                case "close":
-                    AudioSFXManager.PlayDialogueClose();
-                    break;
-                case "next":
-                case "advance":
-                    AudioSFXManager.PlayDialogueNext();
-                    break;
-                case "hover":
-                    AudioSFXManager.PlayChoiceHover();
-                    break;
-            }
-        }
-
-        private void HandleToastCommand(string[] args)
-        {
-            if (args == null || args.Length == 0 || NotificationToastUI.Instance == null) return;
-            string title = args[0];
-            string detail = args.Length > 1 ? args[1] : "";
-            NotificationToastUI.Instance.QueueToast(title, detail, true);
         }
 
         private void Update()

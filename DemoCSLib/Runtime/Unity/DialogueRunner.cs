@@ -36,7 +36,6 @@ namespace DialogueSystem
         public event Action<ConditionEval> OnConditionEvaluated;
         public event Action<SimulatorTraceEvent> OnTrace;
         public event Action OnDialogueEnded;
-        public event Action<string, string[]> OnCommandExecuted;
         public event Action<DialogueHistoryEntry> OnHistoryEntryAdded;
 
         [Header("History & Backlog")]
@@ -44,7 +43,6 @@ namespace DialogueSystem
         public int maxHistoryCapacity = 100;
 
         private readonly List<DialogueHistoryEntry> _history = new();
-        private readonly Dictionary<string, Action<string[]>> _commandHandlers = new(StringComparer.OrdinalIgnoreCase);
 
         // Public Properties for Live Diagnostics & Inspection
         public bool IsDialogueActive => _isDialogueActive;
@@ -156,51 +154,6 @@ namespace DialogueSystem
             Advance();
         }
 
-        // =========================================================================
-        // NARRATIVE COMMAND DISPATCH API
-        // =========================================================================
-
-        /// <summary>
-        /// Registers a callback handler for a narrative command (e.g. &lt;&lt;give_gold 50&gt;&gt;).
-        /// Command names are case-insensitive.
-        /// </summary>
-        public void RegisterCommandHandler(string commandName, Action<string[]> handler)
-        {
-            if (string.IsNullOrWhiteSpace(commandName)) throw new ArgumentException("Command name cannot be null or empty.", nameof(commandName));
-            _commandHandlers[commandName] = handler ?? throw new ArgumentNullException(nameof(handler));
-        }
-
-        /// <summary>
-        /// Unregisters a previously registered narrative command handler.
-        /// </summary>
-        public bool UnregisterCommandHandler(string commandName)
-        {
-            if (string.IsNullOrWhiteSpace(commandName)) return false;
-            return _commandHandlers.Remove(commandName);
-        }
-
-        /// <summary>
-        /// Executes a command by name and arguments directly, invoking registered handlers and OnCommandExecuted.
-        /// </summary>
-        public void ExecuteCommand(string commandName, params string[] args)
-        {
-            if (string.IsNullOrWhiteSpace(commandName)) return;
-            args ??= Array.Empty<string>();
-
-            if (_commandHandlers.TryGetValue(commandName, out var handler))
-            {
-                try
-                {
-                    handler.Invoke(args);
-                }
-                catch (Exception ex)
-                {
-                    Debug.LogError($"[DialogueRunner] Error executing command '{commandName}': {ex.Message}");
-                }
-            }
-
-            OnCommandExecuted?.Invoke(commandName, args);
-        }
 
         // =========================================================================
         // DIALOGUE HISTORY & BACKLOG API
@@ -492,33 +445,14 @@ namespace DialogueSystem
         private void Advance()
         {
             _currentLine = _simulator.GetNextLineAndApplyResults();
-            if (_currentLine != null)
+            if (_currentLine != null && !string.IsNullOrWhiteSpace(_currentLine.Text))
             {
-                string cleanText = CommandParser.ExtractCommands(_currentLine.Text, out var commands);
-                _currentLine.Text = cleanText;
-                _currentLine.Commands = commands;
-
-                foreach (var cmd in commands)
-                {
-                    ExecuteCommand(cmd.Name, cmd.Args);
-                }
-
-                // If line had ONLY commands and no display text, auto-advance to next line
-                if (string.IsNullOrWhiteSpace(cleanText) && _currentLine.Choices.Count == 0 && !_currentLine.IsLastLine)
-                {
-                    Advance();
-                    return;
-                }
-
-                if (!string.IsNullOrWhiteSpace(cleanText))
-                {
-                    RecordHistoryEntry(_currentLine);
-                }
+                RecordHistoryEntry(_currentLine);
             }
 
             OnLineReady?.Invoke(_currentLine);
 
-            if (_currentLine.IsLastLine)
+            if (_currentLine != null && _currentLine.IsLastLine)
             {
                 if (_currentLine.Choices.Count == 0 && !_simulator.CurrentBeatHasAutoChoice)
                 {

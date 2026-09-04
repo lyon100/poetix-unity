@@ -29,8 +29,5 @@ public class SimLine
 
     /// <summary>Gets or sets human-readable descriptions of each variable mutation applied when this line was shown.</summary>
     public List<string> ResultsExpressions { get; set; } = new();
-
-    /// <summary>Gets or sets any narrative commands embedded in this line, e.g. &lt;&lt;give_gold 50&gt;&gt;.</summary>
-    public List<DialogueCommand> Commands { get; set; } = new();
 }
 }
