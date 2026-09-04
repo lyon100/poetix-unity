@@ -14,6 +14,7 @@ namespace SampleGame2D.Audio
         [SerializeField] private AudioClip dialogueCloseClip;
         [SerializeField] private AudioClip dialogueNextClip;
         [SerializeField] private AudioClip choiceHoverClip;
+        [SerializeField] private AudioClip typewriterBlipClip;
 
         [Header("RPG SFX")]
         [SerializeField] private AudioClip goldChangeClip;
@@ -48,6 +49,16 @@ namespace SampleGame2D.Audio
         public static void PlayDialogueClose() => Play(Instance?.dialogueCloseClip, 0.75f);
         public static void PlayDialogueNext() => Play(Instance?.dialogueNextClip, 0.65f);
         public static void PlayChoiceHover() => Play(Instance?.choiceHoverClip, 0.55f);
+        public static void PlayTypewriterBlip(float pitchJitter = 0.08f)
+        {
+            if (Instance != null && Instance._audioSource != null && Instance.typewriterBlipClip != null)
+            {
+                float prevPitch = Instance._audioSource.pitch;
+                Instance._audioSource.pitch = UnityEngine.Random.Range(1f - pitchJitter, 1f + pitchJitter);
+                Instance._audioSource.PlayOneShot(Instance.typewriterBlipClip, 0.35f);
+                Instance._audioSource.pitch = prevPitch;
+            }
+        }
         public static void PlayGoldChange() => Play(Instance?.goldChangeClip, 0.85f);
         public static void PlayItemReceived() => Play(Instance?.itemReceivedClip, 0.85f);
 

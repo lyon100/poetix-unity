@@ -56,6 +56,7 @@ namespace SampleGame2D.Editor
             var sfxHover = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/choice_hover.wav");
             var sfxGold = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/gold_change.wav");
             var sfxItem = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/item_received.wav");
+            var sfxBlip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/typewriter_blip.wav");
 
             var storyAsset = AssetDatabase.LoadAssetAtPath<DialogueAsset>("Assets/Story/sample_adventure.story");
 
@@ -87,6 +88,7 @@ namespace SampleGame2D.Editor
             sfxSo.FindProperty("dialogueCloseClip").objectReferenceValue = sfxClose;
             sfxSo.FindProperty("dialogueNextClip").objectReferenceValue = sfxNext;
             sfxSo.FindProperty("choiceHoverClip").objectReferenceValue = sfxHover;
+            sfxSo.FindProperty("typewriterBlipClip").objectReferenceValue = sfxBlip;
             sfxSo.FindProperty("goldChangeClip").objectReferenceValue = sfxGold;
             sfxSo.FindProperty("itemReceivedClip").objectReferenceValue = sfxItem;
             sfxSo.ApplyModifiedProperties();

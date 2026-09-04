@@ -38,6 +38,8 @@ namespace SampleGame2D.UI
         [Header("Typewriter Settings")]
         [SerializeField] private float typingSpeed = 0.025f;
         [SerializeField] private bool useTypewriter = true;
+        [SerializeField] private bool playTypewriterAudio = true;
+        [SerializeField] private int blipCharacterFrequency = 2;
 
         [Header("Developer & Debug Settings")]
         public bool showLockedChoicesInDebug = true;
@@ -396,6 +398,20 @@ dialogueRunner = FindFirstObjectByType<DialogueRunner>();
                 for (int i = 0; i <= totalVisibleCharacters; i++)
                 {
                     dialogueBodyText.maxVisibleCharacters = i;
+
+                    if (playTypewriterAudio && i > 0 && (i % blipCharacterFrequency == 0))
+                    {
+                        int charIdx = i - 1;
+                        if (charIdx < dialogueBodyText.textInfo.characterInfo.Length)
+                        {
+                            char c = dialogueBodyText.textInfo.characterInfo[charIdx].character;
+                            if (!char.IsWhiteSpace(c))
+                            {
+                                AudioSFXManager.PlayTypewriterBlip();
+                            }
+                        }
+                    }
+
                     yield return new WaitForSeconds(typingSpeed);
                 }
 

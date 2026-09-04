@@ -25,10 +25,11 @@ namespace SampleGame2D.Editor
             GenerateChoiceHover(Path.Combine(dir, "choice_hover.wav"));
             GenerateGoldChange(Path.Combine(dir, "gold_change.wav"));
             GenerateItemReceived(Path.Combine(dir, "item_received.wav"));
+            GenerateTypewriterBlip(Path.Combine(dir, "typewriter_blip.wav"));
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("<color=#00FF00><b>[SFXGenerator] All 6 interactive sound effects generated successfully!</b></color>");
+            Debug.Log("<color=#00FF00><b>[SFXGenerator] All interactive sound effects generated successfully!</b></color>");
         }
 
         private static void GenerateDialogueOpen(string path)
@@ -63,6 +64,17 @@ namespace SampleGame2D.Editor
                 double tick = Math.Sin(2.0 * Math.PI * 1400.0 * t) * Math.Exp(-t * 90.0) * 0.55
                             + Math.Sin(2.0 * Math.PI * 750.0 * t) * Math.Exp(-t * 70.0) * 0.35;
                 return (float)Math.Tanh(tick);
+            });
+        }
+
+        private static void GenerateTypewriterBlip(string path)
+        {
+            // Soft, warm speech chirp / dialogue blip (0.035s)
+            WriteWav(path, 0.035f, (t, dt) =>
+            {
+                double blip = Math.Sin(2.0 * Math.PI * 520.0 * t) * Math.Exp(-t * 140.0) * 0.45
+                            + Math.Sin(2.0 * Math.PI * 1040.0 * t) * Math.Exp(-t * 180.0) * 0.25;
+                return (float)Math.Tanh(blip);
             });
         }
 
