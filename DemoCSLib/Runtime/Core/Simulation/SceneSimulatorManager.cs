@@ -160,7 +160,7 @@ public class SceneSimulatorManager
                     Type = SimulatorTraceType.LineSkipped,
                     BeatId = _currentBeat.Id,
                     LineId = nextLine.Id,
-                    Message = $"Line skipped (Text: '{nextLine.Txt}')",
+                    Message = $"Line skipped in '{GetBeatName(_currentBeat.Id)}' (Speaker: '{GetSpeakerName(nextLine.CharacterId)}', Text: '{nextLine.Txt}')",
                     Reason = $"Condition [{conditionEval?.Expression}] evaluated to FALSE"
                 });
                 continue;
@@ -177,7 +177,7 @@ public class SceneSimulatorManager
                 Type = SimulatorTraceType.LineFastForwarded,
                 BeatId = _currentBeat.Id,
                 LineId = nextLine.Id,
-                Message = "Fast-forwarded empty line",
+                Message = $"Fast-forwarded empty line in '{GetBeatName(_currentBeat.Id)}'",
                 Reason = "Line has no display text"
             });
             
@@ -201,7 +201,7 @@ public class SceneSimulatorManager
             Type = SimulatorTraceType.LineExecuted,
             BeatId = _currentBeat.Id,
             LineId = nextLine.Id,
-            Message = $"Line presented (Speaker: '{nextLine.CharacterId}', Text: '{nextLine.Txt}')"
+            Message = $"Line presented in '{GetBeatName(_currentBeat.Id)}' (Speaker: '{GetSpeakerName(nextLine.CharacterId)}', Text: '{nextLine.Txt}')"
         });
 
         return new SimLine
@@ -337,13 +337,21 @@ public class SceneSimulatorManager
                 }
             }
             var selectedAuto = validChoices[0];
+            var autoEval = IsConditionalMet(selectedAuto, null, selectedAuto.Id);
+            string targetBeatName = GetBeatName(selectedAuto.NextBeatId);
+            string choiceLabel = string.IsNullOrEmpty(selectedAuto.Txt) ? string.Empty : $" '{selectedAuto.Txt}'";
+            string currentBeatName = GetBeatName(_currentBeat.Id);
+            string reasonStr = autoEval != null
+                ? $"Condition [{autoEval.Expression}] evaluated to TRUE"
+                : "Default unconditional choice / fallback";
+
             OnTrace?.Invoke(new SimulatorTraceEvent
             {
                 Type = SimulatorTraceType.AutoChoiceSelected,
                 BeatId = _currentBeat.Id,
                 ChoiceId = selectedAuto.Id,
-                Message = $"Auto-Choice triggered -> Target Beat: '{selectedAuto.NextBeatId}'",
-                Reason = "Condition evaluated to TRUE"
+                Message = $"Auto-Choice{choiceLabel} in '{currentBeatName}' ➔ '{targetBeatName}'",
+                Reason = reasonStr
             });
             return selectedAuto;
         }
@@ -376,13 +384,17 @@ public class SceneSimulatorManager
         }
 
         var chosen = matchingChoices[0];
+        string manualTargetBeatName = GetBeatName(chosen.NextBeatId);
+        string currentBeat = GetBeatName(_currentBeat.Id);
+        string choiceText = string.IsNullOrEmpty(chosen.Txt) ? "(Continue)" : chosen.Txt;
+
         OnTrace?.Invoke(new SimulatorTraceEvent
         {
             Type = SimulatorTraceType.ChoiceSelected,
             BeatId = _currentBeat.Id,
             ChoiceId = chosen.Id,
-            Message = $"Player selected choice -> Target Beat: '{chosen.NextBeatId}'",
-            Reason = string.IsNullOrEmpty(chosen.Txt) ? "(Continue)" : chosen.Txt
+            Message = $"Player selected '{choiceText}' in '{currentBeat}' ➔ '{manualTargetBeatName}'",
+            Reason = choiceText
         });
 
         return chosen;
@@ -570,6 +582,19 @@ public class SceneSimulatorManager
         string varName = _blackboard.GetVarName(result.StoryVarId);
         string conjunction = result.Action == "set" ? "to" : "by";
         return $"{result.Action} {varName} {conjunction} {result.Value}";
+    }
+
+    private string GetBeatName(string? beatId)
+    {
+        if (string.IsNullOrEmpty(beatId)) return "(End of Story)";
+        return _beatsById.TryGetValue(beatId, out var b) && !string.IsNullOrEmpty(b.Name) ? b.Name : beatId;
+    }
+
+    private string GetSpeakerName(string? charId)
+    {
+        if (string.IsNullOrEmpty(charId)) return "Narrator";
+        var ch = _story.Characters?.Find(c => string.Equals(c.Id, charId, StringComparison.OrdinalIgnoreCase));
+        return ch != null && !string.IsNullOrEmpty(ch.Name) ? ch.Name : charId;
     }
 
     private void LogDiagnostic(DiagnosticLevel level, string message, string? beatId = null, string? lineId = null, string? choiceId = null, string? storyVarId = null)

@@ -70,6 +70,30 @@ namespace DialogueSystem.Tests
         }
 
         [Fact]
+        public void AutoChoice_TraceEvent_HasHumanReadableBeatNames_AndConditionExpression()
+        {
+            var story = LoadSampleStory();
+            var traces = new List<SimulatorTraceEvent>();
+            var simulator = new SceneSimulatorManager(story, story.Beats, "66d04001a1b2c3d4e5f60007");
+            simulator.OnTrace += traces.Add;
+
+            simulator.Blackboard.SetValue("66d03001a1b2c3d4e5f60003", StoryValue.FromBool(true));
+
+            simulator.GetNextLineAndApplyResults();
+            simulator.GoToNextBeatAndApplyResults("66d06001a1b2c3d4e5f60011");
+
+            simulator.GetNextLineAndApplyResults();
+            simulator.GoToNextBeatAndApplyResults(null);
+
+            var autoTrace = traces.Find(t => t.Type == SimulatorTraceType.AutoChoiceSelected);
+            Assert.NotNull(autoTrace);
+            Assert.Contains("Guardian - Seal Assessment", autoTrace.Message);
+            Assert.Contains("Guardian - Relic Path Victory", autoTrace.Message);
+            Assert.Contains("(Seal Dissolves)", autoTrace.Message);
+            Assert.Contains("Has Ancient Relic (true) == true", autoTrace.Reason);
+        }
+
+        [Fact]
         public void AutoChoice_AssessmentBeat_AutoSelects_RelicOrBlade_WhenOnlyBladeHeld()
         {
             var story = LoadSampleStory();
