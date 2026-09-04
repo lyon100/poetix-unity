@@ -206,5 +206,49 @@ namespace DialogueSystem.Tests
             var line = simulator.GetNextLineAndApplyResults();
             Assert.Equal("*The furnace blazes as Varek strikes the anvil.* There! Tempered in dragon-oil.", line.Text);
         }
+
+        [Fact]
+        public void VariableMutated_TraceEvents_EmittedWithReadableDetails_WhenChoiceResultsExecuted()
+        {
+            var story = LoadSampleStory();
+            var traces = new List<SimulatorTraceEvent>();
+            var simulator = new SceneSimulatorManager(story, story.Beats, "66d04001a1b2c3d4e5f60001");
+            simulator.OnTrace += traces.Add;
+
+            simulator.GetNextLineAndApplyResults();
+            simulator.GetNextLineAndApplyResults();
+            simulator.GoToNextBeatAndApplyResults("66d06001a1b2c3d4e5f60002");
+
+            var varTraces = traces.FindAll(t => t.Type == SimulatorTraceType.VariableMutated);
+            Assert.Equal(2, varTraces.Count);
+
+            var goldTrace = varTraces.Find(t => t.Message.Contains("Gold"));
+            Assert.NotNull(goldTrace);
+            Assert.Contains("40 ➔ 30", goldTrace.Message);
+            Assert.Contains("Kael - Campfire Greeting", goldTrace.Message);
+            Assert.Contains("subtract Gold by 10", goldTrace.Reason);
+
+            var karmaTrace = varTraces.Find(t => t.Message.Contains("Karma"));
+            Assert.NotNull(karmaTrace);
+            Assert.Contains("0 ➔ 2", karmaTrace.Message);
+            Assert.Contains("add Karma by 2", karmaTrace.Reason);
+        }
+
+        [Fact]
+        public void VariableMutated_TraceEvent_EmittedOnDirectBlackboardMutation()
+        {
+            var story = LoadSampleStory();
+            var traces = new List<SimulatorTraceEvent>();
+            var simulator = new SceneSimulatorManager(story, story.Beats, "66d04001a1b2c3d4e5f60001");
+            simulator.OnTrace += traces.Add;
+
+            simulator.Blackboard.SetValue("66d03001a1b2c3d4e5f60005", StoryValue.FromNumber(5.0));
+
+            var varTrace = traces.Find(t => t.Type == SimulatorTraceType.VariableMutated);
+            Assert.NotNull(varTrace);
+            Assert.Contains("Karma", varTrace.Message);
+            Assert.Contains("0 ➔ 5", varTrace.Message);
+            Assert.Equal("Variable value modified", varTrace.Reason);
+        }
     }
 }

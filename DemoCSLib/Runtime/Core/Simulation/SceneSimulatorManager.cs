@@ -17,6 +17,10 @@ public class SceneSimulatorManager
     private Beat _currentBeat;
     private int _nextLine;
     private const double NumberTolerance = 1e-9;
+    private bool _isRestoringState;
+    private string? _activeResultDescription;
+    private string? _activeLineId;
+    private string? _activeChoiceId;
 
     public event Action<OnVarChangedDetails>? OnVarChanged
     {
@@ -64,6 +68,26 @@ public class SceneSimulatorManager
         {
             _blackboard.OnVarChanged += onVarChanged;
         }
+        _blackboard.OnVarChanged += HandleBlackboardVarChanged;
+    }
+
+    private void HandleBlackboardVarChanged(OnVarChangedDetails details)
+    {
+        if (_isRestoringState) return;
+
+        string beatName = GetBeatName(_currentBeat?.Id);
+        string locationDesc = !string.IsNullOrEmpty(beatName) ? $" in '{beatName}'" : string.Empty;
+        string reason = _activeResultDescription ?? "Variable value modified";
+
+        OnTrace?.Invoke(new SimulatorTraceEvent
+        {
+            Type = SimulatorTraceType.VariableMutated,
+            BeatId = _currentBeat?.Id ?? string.Empty,
+            LineId = _activeLineId,
+            ChoiceId = _activeChoiceId,
+            Message = $"Variable '{details.Name}' changed{locationDesc}: {details.PrevValue} ➔ {details.NewValue}",
+            Reason = reason
+        });
     }
 
     public SimulatorStateDTO ExportState()
@@ -88,21 +112,37 @@ public class SceneSimulatorManager
         _currentBeat = beat;
         _nextLine = state.NextLineIndex;
         
-        foreach (var snapshot in state.BlackboardState)
+        _isRestoringState = true;
+        try
         {
-            _blackboard.SetValue(snapshot.Id, snapshot.Value);
+            foreach (var snapshot in state.BlackboardState)
+            {
+                _blackboard.SetValue(snapshot.Id, snapshot.Value);
+            }
+        }
+        finally
+        {
+            _isRestoringState = false;
         }
     }
 
     public void RestoreBlackboard(IEnumerable<StoryVarSnapshot> snapshots)
     {
         if (snapshots == null) return;
-        foreach (var snapshot in snapshots)
+        _isRestoringState = true;
+        try
         {
-            if (_blackboard.Contains(snapshot.Id))
+            foreach (var snapshot in snapshots)
             {
-                _blackboard.SetValue(snapshot.Id, snapshot.Value);
+                if (_blackboard.Contains(snapshot.Id))
+                {
+                    _blackboard.SetValue(snapshot.Id, snapshot.Value);
+                }
             }
+        }
+        finally
+        {
+            _isRestoringState = false;
         }
     }
 
@@ -150,7 +190,8 @@ public class SceneSimulatorManager
             if (conditionEval?.Result ?? true)
             {
                 // Mutation occurs immediately
-                ApplyResults(nextLine.Results, nextLine.Id, null);
+                string lineDesc = string.IsNullOrEmpty(nextLine.Txt) ? "dialogue line" : $"line '{nextLine.Txt}'";
+                ApplyResults(nextLine.Results, nextLine.Id, null, lineDesc);
                 foundValidLine = true;
             }
             else
@@ -223,7 +264,8 @@ public class SceneSimulatorManager
         ValidateCanAdvanceBeat(choiceId);
 
         Choice choice = ResolveNextChoice(choiceId);
-        ApplyResults(choice.Results, null, choice.Id);
+        string choiceText = string.IsNullOrEmpty(choice.Txt) ? choice.Id : choice.Txt;
+        ApplyResults(choice.Results, null, choice.Id, $"choice '{choiceText}'");
 
         if (string.IsNullOrEmpty(choice.NextBeatId))
         {
@@ -566,12 +608,27 @@ public class SceneSimulatorManager
         _blackboard.SetValue(varId, StoryValue.FromNumber(updated));
     }
 
-    private void ApplyResults(List<Result> results, string? lineId = null, string? choiceId = null)
+    private void ApplyResults(List<Result> results, string? lineId = null, string? choiceId = null, string? sourceDesc = null)
     {
-        if (results == null) return;
-        foreach (var result in results)
+        if (results == null || results.Count == 0) return;
+        _activeLineId = lineId;
+        _activeChoiceId = choiceId;
+        try
         {
-            ApplyResult(result, lineId, choiceId);
+            foreach (var result in results)
+            {
+                string actionDesc = StringifyResult(result);
+                _activeResultDescription = sourceDesc != null
+                    ? $"Result '{actionDesc}' applied from {sourceDesc}"
+                    : $"Result '{actionDesc}' applied";
+                ApplyResult(result, lineId, choiceId);
+            }
+        }
+        finally
+        {
+            _activeResultDescription = null;
+            _activeLineId = null;
+            _activeChoiceId = null;
         }
     }
 

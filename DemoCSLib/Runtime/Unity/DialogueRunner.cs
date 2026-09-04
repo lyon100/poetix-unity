@@ -249,6 +249,12 @@ namespace DialogueSystem
                         NewValue = match.Value,
                         PrevValue = prev
                     });
+                    HandleTrace(new SimulatorTraceEvent
+                    {
+                        Type = SimulatorTraceType.VariableMutated,
+                        Message = $"Variable '{match.Name}' changed: {prev} ➔ {match.Value}",
+                        Reason = "Direct SetVar / Developer tool modification"
+                    });
                     return;
                 }
             }
