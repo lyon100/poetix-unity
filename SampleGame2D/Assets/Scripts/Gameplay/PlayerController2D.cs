@@ -77,6 +77,21 @@ namespace SampleGame2D.Gameplay
             if (animator == null) animator = GetComponentInChildren<SpriteAnimator2D>();
         }
 
+        private void OnEnable()
+        {
+            DialogueSystem.UI.StandardDialogueUI.OnAnyDialogueOpened += HandleDialogueOpened;
+            DialogueSystem.UI.StandardDialogueUI.OnAnyDialogueClosed += HandleDialogueClosed;
+        }
+
+        private void OnDisable()
+        {
+            DialogueSystem.UI.StandardDialogueUI.OnAnyDialogueOpened -= HandleDialogueOpened;
+            DialogueSystem.UI.StandardDialogueUI.OnAnyDialogueClosed -= HandleDialogueClosed;
+        }
+
+        private void HandleDialogueOpened() => CanMove = false;
+        private void HandleDialogueClosed() => CanMove = true;
+
         private void OnDestroy()
         {
             if (Instance == this)

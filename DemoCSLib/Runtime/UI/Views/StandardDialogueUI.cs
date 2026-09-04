@@ -1,0 +1,484 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
+#endif
+using DialogueSystem.Core;
+using DialogueSystem.UI.Audio;
+
+namespace DialogueSystem.UI
+{
+    /// <summary>
+    /// Out-of-the-box, adaptable uGUI Dialogue Window managing typewriter text streaming,
+    /// character portrait display, branching choices, keyboard/mouse controls, and audio playback.
+    /// Inherits from <see cref="DialogueViewBase"/>.
+    /// </summary>
+    public class StandardDialogueUI : DialogueViewBase
+    {
+        [Header("Dialogue Runner Reference")]
+        [SerializeField] private DialogueRunner? dialogueRunner;
+
+        [Header("UI Canvas Components")]
+        [SerializeField] private GameObject? dialoguePanel;
+        [SerializeField] private TMP_Text? speakerNameText;
+        [SerializeField] private TMP_Text? dialogueBodyText;
+        [SerializeField] private Image? portraitImage;
+        [SerializeField] private GameObject? continueIndicator;
+
+        [Header("Choice Container")]
+        [SerializeField] private Transform? choicesContainer;
+        [SerializeField] private GameObject? choiceButtonPrefab;
+
+        [Header("Typewriter Settings")]
+        [SerializeField] private float typingSpeed = 0.025f;
+        [SerializeField] private bool useTypewriter = true;
+        [SerializeField] private bool playTypewriterAudio = true;
+        [SerializeField] private int blipCharacterFrequency = 2;
+
+        [Header("Audio SFX Configuration")]
+        [SerializeField] private DialogueAudioConfig audioConfig = new();
+
+        [Header("Developer & Diagnostics")]
+        public bool showLockedChoicesInDebug = true;
+
+        private Coroutine? _typingCoroutine;
+        private string _targetText = string.Empty;
+        private bool _isTyping;
+        private SimLine? _currentLine;
+        private Action? _onContinueCallback;
+        private Action<string>? _onChoiceSelectedCallback;
+        private readonly List<GameObject> _activeChoiceButtons = new();
+        private readonly List<string> _activeChoiceIds = new();
+
+        private readonly Dictionary<string, string> _characterNames = new(StringComparer.OrdinalIgnoreCase);
+        private Func<string, Sprite?>? _portraitResolver;
+
+        public static StandardDialogueUI? Instance { get; private set; }
+        public static bool IsDialogueOpen => Instance != null && Instance._isDialogueActive;
+
+        private bool _isDialogueActive;
+
+        public event Action? OnDialogueOpened;
+        public event Action? OnDialogueClosed;
+
+        public static event Action? OnAnyDialogueOpened;
+        public static event Action? OnAnyDialogueClosed;
+
+        public DialogueAudioConfig AudioConfig => audioConfig;
+
+        /// <summary>
+        /// Registers a custom delegate to resolve character portrait sprites by character ID or name.
+        /// </summary>
+        public void SetPortraitResolver(Func<string, Sprite?> resolver)
+        {
+            _portraitResolver = resolver;
+        }
+
+        private void Awake()
+        {
+            Instance = this;
+            if (dialoguePanel != null) dialoguePanel.SetActive(false);
+
+            audioConfig.Initialize(gameObject);
+            EnsureValidEventSystem();
+        }
+
+        private void EnsureValidEventSystem()
+        {
+            var eventSystem = UnityEngine.Object.FindFirstObjectByType<UnityEngine.EventSystems.EventSystem>();
+            if (eventSystem != null)
+            {
+#if ENABLE_INPUT_SYSTEM
+                var standalone = eventSystem.GetComponent<UnityEngine.EventSystems.StandaloneInputModule>();
+                if (standalone != null)
+                {
+                    DestroyImmediate(standalone);
+                }
+                if (eventSystem.GetComponent<InputSystemUIInputModule>() == null)
+                {
+                    eventSystem.gameObject.AddComponent<InputSystemUIInputModule>();
+                }
+#endif
+            }
+        }
+
+        private void Start()
+        {
+            if (dialogueRunner == null)
+            {
+                dialogueRunner = UnityEngine.Object.FindFirstObjectByType<DialogueRunner>();
+            }
+
+            if (dialogueRunner != null)
+            {
+                dialogueRunner.showDebugUI = false;
+                dialogueRunner.OnLineReady += HandleLineReady;
+                dialogueRunner.OnDialogueEnded += HandleDialogueEnded;
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (dialogueRunner != null)
+            {
+                dialogueRunner.OnLineReady -= HandleLineReady;
+                dialogueRunner.OnDialogueEnded -= HandleDialogueEnded;
+            }
+
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+        }
+
+        private void Update()
+        {
+            if (!_isDialogueActive) return;
+
+            // 1. Check for number keys to pick choices directly
+            if (_activeChoiceIds.Count > 0 && !_isTyping)
+            {
+#if ENABLE_INPUT_SYSTEM
+                var kb = Keyboard.current;
+                if (kb != null)
+                {
+                    if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) { SelectChoiceByIndex(0); return; }
+                    if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) { SelectChoiceByIndex(1); return; }
+                    if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) { SelectChoiceByIndex(2); return; }
+                    if (kb.digit4Key.wasPressedThisFrame || kb.numpad4Key.wasPressedThisFrame) { SelectChoiceByIndex(3); return; }
+                }
+#else
+                if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1)) { SelectChoiceByIndex(0); return; }
+                if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2)) { SelectChoiceByIndex(1); return; }
+                if (Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Keypad3)) { SelectChoiceByIndex(2); return; }
+                if (Input.GetKeyDown(KeyCode.Alpha4) || Input.GetKeyDown(KeyCode.Keypad4)) { SelectChoiceByIndex(3); return; }
+#endif
+            }
+
+            // 2. Advance dialogue key check
+            bool advancePressed = false;
+#if ENABLE_INPUT_SYSTEM
+            var keyboard = Keyboard.current;
+            if (keyboard != null && (keyboard.spaceKey.wasPressedThisFrame || keyboard.eKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame))
+            {
+                advancePressed = true;
+            }
+#else
+            advancePressed = Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Return);
+#endif
+
+            if (advancePressed)
+            {
+                AdvanceOrCompleteTyping();
+            }
+        }
+
+        /// <summary>
+        /// Starts or resumes conversation using the specified DialogueAsset and optional starting beat.
+        /// </summary>
+        public void StartConversation(DialogueAsset story, string? startingBeatId = null, Sprite? customPortrait = null)
+        {
+            if (dialogueRunner == null)
+            {
+                Debug.LogError("[StandardDialogueUI] DialogueRunner is not assigned!");
+                return;
+            }
+
+            _characterNames.Clear();
+            var parsedStory = dialogueRunner.GetOrParseStory();
+            if (parsedStory?.Characters != null)
+            {
+                foreach (var c in parsedStory.Characters)
+                {
+                    if (!string.IsNullOrEmpty(c.Id))
+                    {
+                        _characterNames[c.Id] = string.IsNullOrEmpty(c.Name) ? c.Id : c.Name;
+                    }
+                }
+            }
+
+            if (customPortrait != null && portraitImage != null)
+            {
+                portraitImage.sprite = customPortrait;
+                portraitImage.gameObject.SetActive(true);
+            }
+            else if (portraitImage != null)
+            {
+                portraitImage.gameObject.SetActive(false);
+            }
+
+            _isDialogueActive = true;
+            if (dialoguePanel != null) dialoguePanel.SetActive(true);
+
+            audioConfig.PlayOpen();
+            OnDialogueOpened?.Invoke();
+            OnAnyDialogueOpened?.Invoke();
+
+            dialogueRunner.storyAsset = story;
+            dialogueRunner.StartDialogue(string.IsNullOrEmpty(startingBeatId) ? null : startingBeatId);
+        }
+
+        public void SetPortrait(Sprite? portrait)
+        {
+            if (portraitImage == null) return;
+            if (portrait != null)
+            {
+                portraitImage.sprite = portrait;
+                portraitImage.gameObject.SetActive(true);
+            }
+            else
+            {
+                portraitImage.gameObject.SetActive(false);
+            }
+        }
+
+        public override void PresentLine(SimLine line, Action onContinue)
+        {
+            _onContinueCallback = onContinue;
+            HandleLineReady(line);
+        }
+
+        public override void PresentChoices(IReadOnlyList<SimChoice> choices, Action<string> onChoiceSelected)
+        {
+            _onChoiceSelectedCallback = onChoiceSelected;
+            DisplayChoices(choices);
+        }
+
+        public override void OnDialogueEnded()
+        {
+            HandleDialogueEnded();
+        }
+
+        private void HandleLineReady(SimLine line)
+        {
+            _currentLine = line;
+            ClearChoices();
+
+            if (portraitImage != null && (portraitImage.sprite == null || !portraitImage.gameObject.activeSelf))
+            {
+                var p = _portraitResolver?.Invoke(line.CharId);
+                if (p != null)
+                {
+                    portraitImage.sprite = p;
+                    portraitImage.gameObject.SetActive(true);
+                }
+            }
+
+            if (speakerNameText != null)
+            {
+                if (string.IsNullOrEmpty(line.CharId))
+                {
+                    speakerNameText.text = "Narrator";
+                }
+                else if (_characterNames.TryGetValue(line.CharId, out string? charName))
+                {
+                    speakerNameText.text = charName;
+                }
+                else
+                {
+                    speakerNameText.text = line.CharId;
+                }
+            }
+
+            _targetText = line.Text;
+            if (useTypewriter && gameObject.activeInHierarchy)
+            {
+                if (_typingCoroutine != null) StopCoroutine(_typingCoroutine);
+                _typingCoroutine = StartCoroutine(TypeTextRoutine(_targetText));
+            }
+            else
+            {
+                if (dialogueBodyText != null)
+                {
+                    dialogueBodyText.text = _targetText;
+                    dialogueBodyText.maxVisibleCharacters = int.MaxValue;
+                }
+                _isTyping = false;
+                DisplayChoicesIfReady();
+            }
+        }
+
+        private IEnumerator TypeTextRoutine(string text)
+        {
+            _isTyping = true;
+            if (continueIndicator != null) continueIndicator.SetActive(false);
+
+            if (dialogueBodyText != null)
+            {
+                dialogueBodyText.text = text;
+                dialogueBodyText.maxVisibleCharacters = 0;
+                dialogueBodyText.ForceMeshUpdate();
+
+                int totalVisibleCharacters = dialogueBodyText.textInfo.characterCount;
+
+                for (int i = 0; i <= totalVisibleCharacters; i++)
+                {
+                    dialogueBodyText.maxVisibleCharacters = i;
+
+                    if (playTypewriterAudio && i > 0 && (i % blipCharacterFrequency == 0))
+                    {
+                        int charIdx = i - 1;
+                        if (charIdx < text.Length && !char.IsWhiteSpace(text[charIdx]))
+                        {
+                            audioConfig.PlayTypewriterBlip();
+                        }
+                    }
+
+                    yield return new WaitForSeconds(typingSpeed);
+                }
+            }
+
+            _isTyping = false;
+            DisplayChoicesIfReady();
+        }
+
+        public void AdvanceOrCompleteTyping()
+        {
+            if (_isTyping)
+            {
+                CompleteTypingImmediately();
+                return;
+            }
+
+            if (_activeChoiceIds.Count > 0)
+            {
+                return;
+            }
+
+            audioConfig.PlayNext();
+            if (_onContinueCallback != null)
+            {
+                _onContinueCallback.Invoke();
+            }
+            else if (dialogueRunner != null)
+            {
+                dialogueRunner.Continue();
+            }
+        }
+
+        public void CompleteTypingImmediately()
+        {
+            if (_typingCoroutine != null)
+            {
+                StopCoroutine(_typingCoroutine);
+                _typingCoroutine = null;
+            }
+
+            if (dialogueBodyText != null)
+            {
+                dialogueBodyText.maxVisibleCharacters = int.MaxValue;
+            }
+
+            _isTyping = false;
+            DisplayChoicesIfReady();
+        }
+
+        private void DisplayChoicesIfReady()
+        {
+            if (_currentLine != null && _currentLine.IsLastLine && _currentLine.Choices != null && _currentLine.Choices.Count > 0)
+            {
+                DisplayChoices(_currentLine.Choices);
+            }
+            else
+            {
+                if (continueIndicator != null) continueIndicator.SetActive(true);
+            }
+        }
+
+        private void DisplayChoices(IReadOnlyList<SimChoice> choices)
+        {
+            ClearChoices();
+            if (choicesContainer == null || choiceButtonPrefab == null) return;
+            if (continueIndicator != null) continueIndicator.SetActive(false);
+
+            int displayedIndex = 0;
+
+            for (int i = 0; i < choices.Count; i++)
+            {
+                var choice = choices[i];
+                bool isConditionMet = choice.ConditionEval?.Result ?? true;
+                string? unmetReason = choice.ConditionEval != null && !choice.ConditionEval.Result ? choice.ConditionEval.Expression : null;
+
+                if (!isConditionMet && !showLockedChoicesInDebug)
+                {
+                    continue;
+                }
+
+                displayedIndex++;
+                string hotkeyPrefix = $"<color=#FFD700>[{displayedIndex}]</color> ";
+                string labelText = hotkeyPrefix + choice.Text;
+
+                var btnObj = Instantiate(choiceButtonPrefab, choicesContainer);
+                var btnScript = btnObj.GetComponent<DialogueChoiceButton>();
+
+                if (btnScript != null)
+                {
+                    btnScript.Setup(
+                        choice.Id,
+                        labelText,
+                        HandleChoiceSelected,
+                        isLocked: !isConditionMet,
+                        lockReason: unmetReason,
+                        onHover: audioConfig.PlayChoiceHover
+                    );
+                }
+
+                _activeChoiceButtons.Add(btnObj);
+                if (isConditionMet)
+                {
+                    _activeChoiceIds.Add(choice.Id);
+                }
+            }
+        }
+
+        public void SelectChoiceByIndex(int index)
+        {
+            if (index >= 0 && index < _activeChoiceIds.Count)
+            {
+                HandleChoiceSelected(_activeChoiceIds[index]);
+            }
+        }
+
+        private void HandleChoiceSelected(string choiceId)
+        {
+            audioConfig.PlayChoiceSelect();
+            ClearChoices();
+
+            if (_onChoiceSelectedCallback != null)
+            {
+                _onChoiceSelectedCallback.Invoke(choiceId);
+            }
+            else if (dialogueRunner != null)
+            {
+                dialogueRunner.SelectChoice(choiceId);
+            }
+        }
+
+        private void ClearChoices()
+        {
+            foreach (var btn in _activeChoiceButtons)
+            {
+                if (btn != null) Destroy(btn);
+            }
+            _activeChoiceButtons.Clear();
+            _activeChoiceIds.Clear();
+        }
+
+        private void HandleDialogueEnded()
+        {
+            _isDialogueActive = false;
+            _currentLine = null;
+            ClearChoices();
+            if (dialoguePanel != null) dialoguePanel.SetActive(false);
+
+            audioConfig.PlayClose();
+            OnDialogueClosed?.Invoke();
+            OnAnyDialogueClosed?.Invoke();
+        }
+    }
+}

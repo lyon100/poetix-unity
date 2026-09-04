@@ -105,22 +105,62 @@ dialogueRunner.ImportStateJson(loadedJson);
 
 ---
 
-## 🛠️ 5. In-Game Developer Debug Drawer (`F1` / `Tab`)
+## 🎨 5. Adaptable UI & Presentation Layer (`DialogueSystem.UI`)
 
-`SampleGame2D` includes an interactive in-game developer drawer component (`DeveloperDebugHUD.cs`):
+The package includes a complete, out-of-the-box presentation suite that requires zero coding to get started:
+
+### Standard uGUI Window (`StandardDialogueUI`)
+Attach `StandardDialogueUI` to a Canvas to get:
+* Typewriter text streaming with configurable speed and pitch-jittered audio blips.
+* Character portrait presentation and speaker nameplates.
+* Dynamic branching choice buttons with keyboard hotkeys (`1`, `2`, `3`, `4`).
+* Decoupled audio configuration (`DialogueAudioConfig`).
+* Global freeze/unfreeze events (`StandardDialogueUI.OnAnyDialogueOpened`, `OnAnyDialogueClosed`).
+
+```csharp
+// Freeze gameplay when any conversation opens:
+void OnEnable() {
+    StandardDialogueUI.OnAnyDialogueOpened += () => player.CanMove = false;
+    StandardDialogueUI.OnAnyDialogueClosed += () => player.CanMove = true;
+}
+```
+
+### Custom Presentation Views (`DialogueViewBase`)
+Want to build custom 3D floating speech bubbles, a visual novel full-screen overlay, or a UI Toolkit interface? Simply inherit from `DialogueViewBase`:
+
+```csharp
+using DialogueSystem.UI;
+
+public class FloatingSpeechBubbleView : DialogueViewBase
+{
+    public override void PresentLine(SimLine line, Action onContinue) {
+        // Render custom floating text
+    }
+
+    public override void PresentChoices(IReadOnlyList<SimChoice> choices, Action<string> onChoiceSelected) {
+        // Spawn custom 3D buttons
+    }
+}
+```
+
+---
+
+## 🛠️ 6. In-Game Developer Debug Drawer (`F1` / `Tab`)
+
+Attach `DeveloperDebugHUD` to any scene for an instant, story-agnostic diagnostic suite:
 
 * **Toggle Shortcut:** Press **`[F1]`**, **`[Tab]`**, or **`[~]`** anytime in Play Mode.
-* **Live Variable Editing:** Inspect all runtime variables and click `[+10 Gold]` / `[Toggle Relic]` to test branching conditions on the fly.
-* **Instant Beat Jumping:** Teleport and test NPC dialogues without walking across levels.
-* **Live Condition Evaluation Trace:** Inspect real-time boolean logic (e.g. `[Gold >= 50] -> FALSE (Current: 40)`).
+* **Live Variable Editing:** Inspect all runtime variables and click `[+10]` / `[Toggle]` to test branching conditions on the fly.
+* **Instant Beat Jumping:** Teleport and test dialogue beats without walking across levels.
+* **Execution Trace Feed:** Inspect real-time execution logs with dedicated sub-filters for **Skips & Lines**, **Auto-Choices**, and **Vars** mutations.
 * **QuickSave & QuickLoad:** Press **`[F5]`** to quick-save and **`[F9]`** to quick-load state.
 
 ---
 
-## 🧪 6. Automated Testing
+## 🧪 7. Automated Testing
 
-The core simulation engine is 100% decoupled from Unity and can be tested via standard .NET CLI:
+The core simulation engine is 100% decoupled from Unity and can be tested via standard .NET CLI in ~100ms:
 
 ```bash
-dotnet test Tests~/DialogueSystem.Tests.csproj
+dotnet test DemoCSLib.sln
 ```

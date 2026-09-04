@@ -1,85 +1,10 @@
-using System;
-using UnityEngine;
-using UnityEngine.UI;
-using UnityEngine.EventSystems;
-using TMPro;
-using SampleGame2D.Audio;
-
 namespace SampleGame2D.UI
 {
     /// <summary>
-    /// Interactive button spawned for each available branching choice with hover SFX and locked condition display.
+    /// SampleGame2D integration wrapper for <see cref="DialogueSystem.UI.DialogueChoiceButton"/>.
+    /// Preserves Unity prefab GUID serialization while inheriting core logic from the package.
     /// </summary>
-    public class DialogueChoiceButton : MonoBehaviour, IPointerEnterHandler, ISelectHandler
+    public class DialogueChoiceButton : DialogueSystem.UI.DialogueChoiceButton
     {
-        [SerializeField] private TMP_Text choiceText;
-        [SerializeField] private Button button;
-
-        private string _choiceId;
-        private Action<string> _onSelectedCallback;
-        private bool _isLocked;
-
-        private void Awake()
-        {
-            if (button == null) button = GetComponent<Button>();
-            if (choiceText == null) choiceText = GetComponentInChildren<TMP_Text>();
-
-            button.onClick.AddListener(HandleClick);
-        }
-
-        public void Setup(string choiceId, string text, Action<string> onSelected, bool isLocked = false, string lockReason = null)
-        {
-            _choiceId = choiceId;
-            _onSelectedCallback = onSelected;
-            _isLocked = isLocked;
-
-            if (choiceText != null)
-            {
-                if (isLocked)
-                {
-                    string reasonStr = string.IsNullOrEmpty(lockReason) ? "Condition Unmet" : lockReason;
-                    choiceText.text = $"<b><color=#888888>[LOCKED]</color></b> <color=#777777>{text}</color>  <color=#FF7777><size=16>[Unmet: {reasonStr}]</size></color>";
-                }
-                else
-                {
-                    choiceText.text = text;
-                }
-            }
-
-            if (button != null)
-            {
-                button.interactable = !isLocked;
-                var colors = button.colors;
-                if (isLocked)
-                {
-                    colors.disabledColor = new Color(0.25f, 0.25f, 0.28f, 0.6f);
-                }
-                button.colors = colors;
-            }
-        }
-
-        public void OnPointerEnter(PointerEventData eventData)
-        {
-            if (!_isLocked)
-            {
-                AudioSFXManager.PlayChoiceHover();
-            }
-        }
-
-        public void OnSelect(BaseEventData eventData)
-        {
-            if (!_isLocked)
-            {
-                AudioSFXManager.PlayChoiceHover();
-            }
-        }
-
-        private void HandleClick()
-        {
-            if (!_isLocked)
-            {
-                _onSelectedCallback?.Invoke(_choiceId);
-            }
-        }
     }
 }

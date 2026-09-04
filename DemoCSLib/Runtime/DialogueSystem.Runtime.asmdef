@@ -1,7 +1,11 @@
 {
     "name": "DialogueSystem.Runtime",
     "rootNamespace": "DialogueSystem",
-    "references": [],
+    "references": [
+        "Unity.TextMeshPro",
+        "UnityEngine.UI",
+        "Unity.InputSystem"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
