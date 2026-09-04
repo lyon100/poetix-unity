@@ -7,6 +7,8 @@ A high-performance, graph-based narrative simulation engine for Unity. Built for
 ## ✨ Features
 
 * **Pure C# Core Simulation**: Zero engine bloat. All dialogue progression, conditions, and state mutations can run in headless CLI unit tests or game servers.
+* **Strongly-Typed Code Generation (`StoryConstantsGenerator`)**: Generate compile-time C# constants for all story beats, blackboard variables, and characters via `Tools > Dialogue System > Generate Story Constants`.
+* **Human-Readable Beat Names & Variable Names**: Target dialogue beats and blackboard variables by semantic names (`"Kael - Campfire Greeting"`, `"Gold"`) instead of fragile hex GUIDs.
 * **Rich Condition Evaluation**:
   * Operators: `==`, `!=`, `<`, `>`, `<=`, `>=`.
   * Boolean Conjunctions: `"logic": "&&"` (all conditions met) and `"logic": "||"` (any condition met).
@@ -19,7 +21,7 @@ A high-performance, graph-based narrative simulation engine for Unity. Built for
 * **1-Line Save & Load**: Export and restore all blackboard variables and the active story beat with `ExportStateJson()` and `ImportStateJson()`.
 * **Out-of-the-Box Presentation UI**: Complete uGUI window (`StandardDialogueUI`) with typewriter streaming, portrait display, choice hotkeys (`1-4`), and pitch-jittered audio blips.
 * **View Abstraction (`DialogueViewBase`)**: Write custom 3D floating speech bubbles, visual novels, or UI Toolkit views by inheriting from one base class.
-* **`[BeatPicker]` Inspector Attribute**: Select story beats from a searchable Inspector dropdown rather than typing raw hex GUIDs.
+* **`[BeatPicker]` Inspector Attribute**: Select story beats from a searchable Inspector dropdown populated directly from the `.story` asset.
 * **Automatic Asset Validation**: Unity importer automatically runs `StoryValidator` on `.story` files to catch missing variables and broken links at design-time.
 * **In-Game Developer Debug Suite (`DeveloperDebugHUD`)**: Toggle live variable editing, beat jumping, and trace diagnostics with `[F1]` or `[Tab]`.
 
@@ -73,14 +75,14 @@ public class QuestNPC : MonoBehaviour
     
     // Automatically generates an Inspector dropdown of all beats in storyAsset!
     [SerializeField, BeatPicker("storyAsset")]
-    private string startingBeatId;
+    private string startingBeatName;
 
     [SerializeField] private Sprite npcPortrait;
 
     public void Talk()
     {
         // Opens dialogue window, sets speaker portrait, and begins typewriter playback
-        StandardDialogueUI.Instance.StartConversation(storyAsset, startingBeatId, npcPortrait);
+        StandardDialogueUI.Instance.StartConversation(storyAsset, startingBeatName, npcPortrait);
     }
 }
 ```
@@ -112,16 +114,17 @@ public class PlayerMovement : MonoBehaviour
 ### Step 3: Mutate Variables from Code
 ```csharp
 using DialogueSystem;
+using DialogueSystem.Generated;
 
 // Access DialogueRunner in your scene
 DialogueRunner runner = FindFirstObjectByType<DialogueRunner>();
 
-// Read with type safety and fallback
-int gold = runner.GetVar<int>("Gold", defaultValue: 0);
+// Read with type safety and fallback (using generated constants or string names)
+int gold = runner.GetVar<int>(StoryVariables.Gold, defaultValue: 0);
 
 // Mutate blackboard variables
-runner.SetVar("Gold", gold + 50);
-runner.SetVar("Sword Upgraded", true);
+runner.SetVar(StoryVariables.Gold, gold + 50);
+runner.SetVar(StoryVariables.SwordUpgraded, true);
 ```
 
 ---

@@ -2,7 +2,7 @@
 
 [![Unity Version](https://img.shields.io/badge/Unity-2021.3%20%7C%202022.3%20%7C%20Unity%206-blue.svg)](https://unity.com/)
 [![Target Framework](https://img.shields.io/badge/.NET%20Standard-2.1-purple.svg)](https://dotnet.microsoft.com/)
-[![Tests](https://img.shields.io/badge/Tests-51%2F51%20Passed-brightgreen.svg)](DemoCSLib/Tests~)
+[![Tests](https://img.shields.io/badge/Tests-56%2F56%20Passed-brightgreen.svg)](DemoCSLib/Tests~)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE.md)
 
 A high-performance, graph-based narrative dialogue engine for **Unity** and **pure C# applications**. Built from the ground up for commercial games requiring branching dialogue, stateful blackboards, conditional logic trees, auto-choice evaluation, and instant 1-line save/load persistence.
@@ -16,7 +16,7 @@ This repository is structured into three decoupled tiers:
 ```mermaid
 graph TD
     subgraph "Pillar 1: Core Engine SDK (UPM Package)"
-        Core["DialogueSystem.Core (.NET Standard 2.1)<br/>• SceneSimulatorManager<br/>• RuntimeBlackboard & StoryValue<br/>• Condition & Result Evaluator<br/>• StoryValidator"]
+        Core["DialogueSystem.Core (.NET Standard 2.1)<br/>• SceneSimulatorManager<br/>• RuntimeBlackboard & StoryValue<br/>• Condition & Result Evaluator<br/>• StoryValidator<br/>• StoryConstantsGenerator"]
         UnityBridge["DialogueSystem.Runtime (Unity)<br/>• DialogueRunner (MonoBehaviour)<br/>• DialogueAsset (ScriptableObject)<br/>• BeatPickerAttribute"]
     end
 
@@ -38,7 +38,7 @@ graph TD
 
 1. **[Core Engine SDK (`DemoCSLib`)](DemoCSLib/README.md)**:
    - **Pure .NET Standard 2.1**: Zero `UnityEngine` dependencies in `Core`. Evaluates dialogue graphs, string/numeric/boolean conditions, relational comparisons (`==, !=, <, >, <=, >=`), and arithmetic results.
-   - Includes `[BeatPicker]` inspector attribute, silent line fast-forwarding, and automated design-time `.story` validation.
+   - Includes **StoryConstantsGenerator** for 1-click compile-time C# constants (`StoryVariables`, `StoryBeats`), `[BeatPicker]` inspector attribute, silent line fast-forwarding, and automated design-time `.story` validation.
    - Runs unit tests in **~100ms** via CLI (`dotnet test`).
 2. **[Adaptable UI & Developer Suite (`DemoCSLib/Runtime/UI`)](DemoCSLib/QUICKSTART.md#5-adaptable-ui--presentation-layer-dialoguesystemui)**:
    - Drop-in presentation layer with typewriter text streaming, portrait presentation, dynamic choices, hotkeys (`1-4`), and pitch-jittered typewriter blips.
@@ -110,7 +110,7 @@ dotnet test DemoCSLib.sln
 ```
 
 ```text
-Passed!  - Failed: 0, Passed: 51, Skipped: 0, Total: 51, Duration: 104 ms
+Passed!  - Failed: 0, Passed: 56, Skipped: 0, Total: 56, Duration: 104 ms
 ```
 
 ---
@@ -120,11 +120,11 @@ Passed!  - Failed: 0, Passed: 51, Skipped: 0, Total: 51, Duration: 104 ms
 | Folder | Description | Target Profile |
 | :--- | :--- | :--- |
 | **[`DemoCSLib/`](DemoCSLib/)** | The standalone UPM package ready for Unity Package Manager & Asset Store. | Unity 2021.3+ |
-| ├── [`Runtime/Core/`](DemoCSLib/Runtime/Core/) | Pure C# simulation engine & blackboard state. | `.NET Standard 2.1` |
+| ├── [`Runtime/Core/`](DemoCSLib/Runtime/Core/) | Pure C# simulation engine, blackboard state & code generator. | `.NET Standard 2.1` |
 | ├── [`Runtime/Unity/`](DemoCSLib/Runtime/Unity/) | MonoBehaviour runner, ScriptableObject wrapper, and beat pickers. | Unity Runtime |
 | ├── [`Runtime/UI/`](DemoCSLib/Runtime/UI/) | Adaptable presentation views, choice buttons, and Developer Suite. | Unity uGUI / TMP |
-| ├── [`Editor/`](DemoCSLib/Editor/) | Custom property drawers and `.story` JSON importers. | Unity Editor |
-| └── [`Tests~/`](DemoCSLib/Tests~) | 51 automated unit and integration tests. | `.NET 8.0` / xUnit |
+| ├── [`Editor/`](DemoCSLib/Editor/) | Custom property drawers, code generator menu, and `.story` JSON importers. | Unity Editor |
+| └── [`Tests~/`](DemoCSLib/Tests~) | 56 automated unit and integration tests. | `.NET 8.0` / xUnit |
 | **[`SampleGame2D/`](SampleGame2D/)** | The complete 2D top-down sample game demonstrating the SDK. | Unity 2021.3+ |
 
 ---

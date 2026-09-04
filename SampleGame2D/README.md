@@ -87,21 +87,23 @@ private void OnEnable()
 ```
 
 ### 2. Triggering NPC Conversations
-In [`NPCInteractable2D.cs`](Assets/Scripts/Interaction/NPCInteractable2D.cs), starting dialogue is a single line with `[BeatPicker]` support:
+In [`NPCInteractable2D.cs`](Assets/Scripts/Interaction/NPCInteractable2D.cs), starting dialogue is a single line with `[BeatPicker]` support and human-readable beat names:
 
 ```csharp
-StandardDialogueUI.Instance.StartConversation(storyAsset, startingBeatId, portraitSprite);
+StandardDialogueUI.Instance.StartConversation(storyAsset, startingBeatName, portraitSprite);
 ```
 
 ### 3. Reactive HUD & Audio SFX
-In [`BlackboardHUD.cs`](Assets/Scripts/UI/BlackboardHUD.cs), gameplay HUD badges and audio chimes react to blackboard events without polling:
+In [`BlackboardHUD.cs`](Assets/Scripts/UI/BlackboardHUD.cs), gameplay HUD badges and audio chimes react to blackboard events without polling, using strongly-typed `StoryVariables` constants:
 
 ```csharp
+using DialogueSystem.Generated;
+
 private void Start()
 {
     dialogueRunner.OnVarChanged += details =>
     {
-        if (details.Name == "Gold")
+        if (string.Equals(details.Name, StoryVariables.Gold, StringComparison.OrdinalIgnoreCase))
         {
             SetGold((int)details.NewValue.NumberValue);
             AudioSFXManager.PlayGoldChange(); // Plays coin chime
@@ -110,11 +112,23 @@ private void Start()
 }
 ```
 
+### 4. Compile-Time Story Constants (`StoryConstants.cs`)
+Run **`Tools > Dialogue System > Generate Story Constants`** anytime your `.story` file is updated. This auto-generates `Assets/Scripts/Generated/StoryConstants.cs`:
+* `StoryVariables`: `StoryVariables.Gold`, `StoryVariables.SwordUpgraded`, `StoryVariables.HasAncientRelic`, `StoryVariables.Karma`
+* `StoryBeats`: `StoryBeats.KaelCampfireGreeting`, `StoryBeats.VarekForgeGreeting`, `StoryBeats.GuardianTheCatacombsGate`
+* `StoryCharacters`: `StoryCharacters.OldHunterKael`, `StoryCharacters.BlacksmithVarek`, `StoryCharacters.GuardianSpirit`
+
+In [`SampleSceneBuilder.cs`](Assets/Scripts/Editor/SampleSceneBuilder.cs), NPCs are wired up using these compile-time constants:
+```csharp
+CreateNPC(npcsParent, "NPC_Kael_Campfire", new Vector3(2f, 0, 0), allKaelSprites, kaelPortrait,
+    storyAsset, StoryBeats.KaelCampfireGreeting, "Old Hunter Kael");
+```
+
 ---
 
 ## 🧪 Testing
 
-The package powering this game includes 51 automated unit tests:
+The package powering this game includes 56 automated unit tests covering the core simulator, blackboard, relational operators, and code generation:
 
 ```bash
 dotnet test ../DemoCSLib.sln
