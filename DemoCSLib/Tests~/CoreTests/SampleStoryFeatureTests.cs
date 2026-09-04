@@ -250,5 +250,42 @@ namespace DialogueSystem.Tests
             Assert.Contains("0 ➔ 5", varTrace.Message);
             Assert.Equal("Variable value modified", varTrace.Reason);
         }
+
+        [Fact]
+        public void StartingBeat_ResolvesByHumanReadableName_CaseInsensitive()
+        {
+            var story = LoadSampleStory();
+            
+            // Resolve using exact name
+            var simKael = new SceneSimulatorManager(story, story.Beats, "Kael - Campfire Greeting");
+            Assert.Equal("Kael - Campfire Greeting", simKael.CurrentBeat.Name);
+
+            // Resolve case-insensitively
+            var simVarek = new SceneSimulatorManager(story, story.Beats, "varek - forge greeting");
+            Assert.Equal("Varek - Forge Greeting", simVarek.CurrentBeat.Name);
+
+            // Resolve with null/empty defaults to root beat
+            var simDefault = new SceneSimulatorManager(story, story.Beats, "");
+            Assert.Equal("Kael - Campfire Greeting", simDefault.CurrentBeat.Name);
+        }
+
+        [Fact]
+        public void RuntimeBlackboard_AccessByVariableName_ReadsAndMutatesCleanly()
+        {
+            var story = LoadSampleStory();
+            var simulator = new SceneSimulatorManager(story, story.Beats, "Kael - Campfire Greeting");
+
+            // Read by name
+            Assert.True(simulator.Blackboard.Contains("Gold"));
+            Assert.Equal(40.0, simulator.Blackboard.GetValue("Gold").NumberValue);
+
+            // Set by name
+            simulator.Blackboard.SetValue("Gold", StoryValue.FromNumber(75.0));
+            Assert.Equal(75.0, simulator.Blackboard.GetValue("Gold").NumberValue);
+
+            // Set boolean by name
+            simulator.Blackboard.SetValue("Sword Upgraded", StoryValue.FromBool(true));
+            Assert.True(simulator.Blackboard.GetValue("Sword Upgraded").BoolValue);
+        }
     }
 }

@@ -179,9 +179,9 @@ namespace DialogueSystem.UI
         }
 
         /// <summary>
-        /// Starts or resumes conversation using the specified DialogueAsset and optional starting beat.
+        /// Starts or resumes conversation using the specified DialogueAsset and optional starting beat name.
         /// </summary>
-        public void StartConversation(DialogueAsset story, string? startingBeatId = null, Sprite? customPortrait = null)
+        public void StartConversation(DialogueAsset story, string? startingBeatName = null, Sprite? customPortrait = null)
         {
             if (dialogueRunner == null)
             {
@@ -220,7 +220,7 @@ namespace DialogueSystem.UI
             OnAnyDialogueOpened?.Invoke();
 
             dialogueRunner.storyAsset = story;
-            dialogueRunner.StartDialogue(string.IsNullOrEmpty(startingBeatId) ? null : startingBeatId);
+            dialogueRunner.StartDialogue(string.IsNullOrEmpty(startingBeatName) ? null : startingBeatName);
         }
 
         public void SetPortrait(Sprite? portrait)

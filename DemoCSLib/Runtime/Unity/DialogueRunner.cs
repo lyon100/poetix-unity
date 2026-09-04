@@ -14,7 +14,17 @@ namespace DialogueSystem
         [Header("Story Configuration")]
         public DialogueAsset storyAsset;
         [BeatPicker("storyAsset")]
-        public string startingBeatId = "";
+        [UnityEngine.Serialization.FormerlySerializedAs("startingBeatId")]
+        [Tooltip("The human-readable name of the starting beat. Leave empty to use the story's root beat.")]
+        public string startingBeatName = "";
+
+        [Obsolete("Use startingBeatName instead.")]
+        public string startingBeatId
+        {
+            get => startingBeatName;
+            set => startingBeatName = value;
+        }
+
         public bool playOnStart = true;
         public bool persistBlackboardState = true;
 
@@ -55,15 +65,15 @@ namespace DialogueSystem
         {
             if (playOnStart && storyAsset != null)
             {
-                StartDialogue(string.IsNullOrEmpty(startingBeatId) ? null : startingBeatId);
+                StartDialogue(string.IsNullOrEmpty(startingBeatName) ? null : startingBeatName);
             }
         }
 
         /// <summary>
-        /// Starts or restarts dialogue from the specified beat ID, or from the story's root beat.
+        /// Starts or restarts dialogue from the specified beat name, or from the story's root beat.
         /// Preserves persisted blackboard variable state across conversations.
         /// </summary>
-        public void StartDialogue(string beatId = null)
+        public void StartDialogue(string beatName = null)
         {
             if (storyAsset == null) throw new InvalidOperationException("StoryAsset is not assigned.");
 
@@ -76,13 +86,18 @@ namespace DialogueSystem
             var story = GetOrParseStory();
             if (story == null) throw new InvalidOperationException("Story could not be parsed from asset payload.");
             
-            if (string.IsNullOrEmpty(beatId))
+            if (string.IsNullOrEmpty(beatName))
             {
-                var roots = FindRootBeats(story.Beats);
-                if (roots.Count > 0) beatId = roots[0].Id;
+                beatName = startingBeatName;
             }
 
-            _simulator = new SceneSimulatorManager(story, story.Beats, beatId, HandleVarChanged);
+            if (string.IsNullOrEmpty(beatName))
+            {
+                var roots = FindRootBeats(story.Beats);
+                if (roots.Count > 0) beatName = roots[0].Name;
+            }
+
+            _simulator = new SceneSimulatorManager(story, story.Beats, beatName, HandleVarChanged);
             _simulator.OnConditionEvaluated += HandleConditionEvaluated;
             _simulator.OnTrace += HandleTrace;
             
@@ -376,11 +391,11 @@ namespace DialogueSystem
                 return JsonParser.SerializeState(dto);
             }
 
-            if (_persistedBlackboard != null)
+            if (persistBlackboardState && _persistedBlackboard != null)
             {
                 var dto = new SimulatorStateDTO
                 {
-                    CurrentBeatId = startingBeatId,
+                    CurrentBeatId = startingBeatName,
                     NextLineIndex = 0,
                     BlackboardState = new List<StoryVarSnapshot>(_persistedBlackboard)
                 };
@@ -425,7 +440,7 @@ namespace DialogueSystem
             _persistedBlackboard = null;
             if (storyAsset != null)
             {
-                StartDialogue(string.IsNullOrEmpty(startingBeatId) ? null : startingBeatId);
+                StartDialogue(string.IsNullOrEmpty(startingBeatName) ? null : startingBeatName);
                 var vars = GetAllVariables();
                 foreach (var v in vars)
                 {

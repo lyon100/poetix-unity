@@ -92,56 +92,70 @@ public class RuntimeBlackboard
         }
     }
 
-    /// <summary>Returns <see langword="true"/> when a variable with the given <paramref name="id"/> is registered.</summary>
-    public bool Contains(string id) => _metadata.ContainsKey(id);
+    /// <summary>Returns <see langword="true"/> when a variable with the given <paramref name="idOrName"/> is registered.</summary>
+    public bool Contains(string idOrName) => _metadata.ContainsKey(idOrName) || _varIdByName.ContainsKey(idOrName);
 
     /// <summary>
-    /// Returns the human-readable name of the variable with the given <paramref name="id"/>.
-    /// Falls back to returning <paramref name="id"/> itself in non-strict mode when the variable is not found.
+    /// Resolves an input identifier that may be either a variable ID or a human-readable variable Name.
     /// </summary>
-    public string GetVarName(string id)
+    public string ResolveVarId(string idOrName)
     {
-        if (_metadata.TryGetValue(id, out var meta))
-            return meta.Name;
-
-        LogDiagnostic(DiagnosticLevel.Error, $"Story variable with id '{id}' was not found.", storyVarId: id);
-        if (_options.StrictMode)
-        {
-            throw new KeyNotFoundException($"Story variable with id '{id}' was not found.");
-        }
-        return id;
+        if (string.IsNullOrEmpty(idOrName)) return idOrName;
+        if (_metadata.ContainsKey(idOrName)) return idOrName;
+        if (_varIdByName.TryGetValue(idOrName, out var resolvedId)) return resolvedId;
+        return idOrName;
     }
 
     /// <summary>
-    /// Returns the declared <see cref="StoryVarType"/> of the variable with the given <paramref name="id"/>.
+    /// Returns the human-readable name of the variable with the given <paramref name="idOrName"/>.
+    /// Falls back to returning <paramref name="idOrName"/> itself in non-strict mode when the variable is not found.
+    /// </summary>
+    public string GetVarName(string idOrName)
+    {
+        string id = ResolveVarId(idOrName);
+        if (_metadata.TryGetValue(id, out var meta))
+            return meta.Name;
+
+        LogDiagnostic(DiagnosticLevel.Error, $"Story variable '{idOrName}' was not found.", storyVarId: idOrName);
+        if (_options.StrictMode)
+        {
+            throw new KeyNotFoundException($"Story variable '{idOrName}' was not found.");
+        }
+        return idOrName;
+    }
+
+    /// <summary>
+    /// Returns the declared <see cref="StoryVarType"/> of the variable with the given <paramref name="idOrName"/>.
     /// Falls back to <see cref="StoryVarType.String"/> in non-strict mode when the variable is not found.
     /// </summary>
-    public StoryVarType GetVarType(string id)
+    public StoryVarType GetVarType(string idOrName)
     {
+        string id = ResolveVarId(idOrName);
         if (_metadata.TryGetValue(id, out var meta))
             return meta.ExpectedType;
 
-        LogDiagnostic(DiagnosticLevel.Error, $"Story variable with id '{id}' was not found.", storyVarId: id);
+        LogDiagnostic(DiagnosticLevel.Error, $"Story variable '{idOrName}' was not found.", storyVarId: idOrName);
         if (_options.StrictMode)
         {
-            throw new KeyNotFoundException($"Story variable with id '{id}' was not found.");
+            throw new KeyNotFoundException($"Story variable '{idOrName}' was not found.");
         }
         return StoryVarType.String;
     }
 
     /// <summary>
-    /// Returns the current <see cref="StoryValue"/> of the variable with the given <paramref name="id"/>.
+    /// Returns the current <see cref="StoryValue"/> of the variable with the given <paramref name="idOrName"/>.
     /// Falls back to an empty string value in non-strict mode when the variable is not found.
     /// </summary>
-    public StoryValue GetValue(string id)
+    public StoryValue GetValue(string idOrName)
     {
+        string id = ResolveVarId(idOrName);
         if (_values.TryGetValue(id, out var val))
             return val;
 
-        LogDiagnostic(DiagnosticLevel.Error, $"Story variable with id '{id}' was not found.", storyVarId: id);
+        LogDiagnostic(DiagnosticLevel.Error, $"Story variable '{idOrName}' was not found.", storyVarId: idOrName);
         if (_options.StrictMode)
         {
-            throw new KeyNotFoundException($"Story variable with id '{id}' was not found.");
+            throw new KeyNotFoundException($"Story variable '{idOrName}' was not found.");
         }
         return new StoryValue(string.Empty);
     }
@@ -189,16 +203,17 @@ public class RuntimeBlackboard
     /// Performs type coercion for numeric variables receiving a string representation.
     /// Raises <see cref="OnVarChanged"/> if the assignment succeeds.
     /// </summary>
-    /// <param name="id">The variable ID.</param>
+    /// <param name="idOrName">The variable ID or human-readable Name.</param>
     /// <param name="newValue">The new value to assign.</param>
-    public void SetValue(string id, StoryValue newValue)
+    public void SetValue(string idOrName, StoryValue newValue)
     {
+        string id = ResolveVarId(idOrName);
         if (!_metadata.TryGetValue(id, out var meta))
         {
-            LogDiagnostic(DiagnosticLevel.Error, $"Cannot set value for unknown variable ID '{id}'.", storyVarId: id);
+            LogDiagnostic(DiagnosticLevel.Error, $"Cannot set value for unknown variable '{idOrName}'.", storyVarId: idOrName);
             if (_options.StrictMode)
             {
-                throw new KeyNotFoundException($"Can't find a state var with id '{id}'");
+                throw new KeyNotFoundException($"Can't find a state var with name or id '{idOrName}'");
             }
             return;
         }
@@ -247,16 +262,17 @@ public class RuntimeBlackboard
     /// Sets the variable to a raw CLR value, converting it to the variable's declared type.
     /// Useful for initialising variables from save-game data or external sources.
     /// </summary>
-    /// <param name="id">The variable ID.</param>
+    /// <param name="idOrName">The variable ID or human-readable Name.</param>
     /// <param name="rawValue">The raw value to convert and assign.</param>
-    public void SetValueRaw(string id, object? rawValue)
+    public void SetValueRaw(string idOrName, object? rawValue)
     {
+        string id = ResolveVarId(idOrName);
         if (!_metadata.TryGetValue(id, out var meta))
         {
-            LogDiagnostic(DiagnosticLevel.Error, $"Cannot set raw value for unknown variable ID '{id}'.", storyVarId: id);
+            LogDiagnostic(DiagnosticLevel.Error, $"Cannot set raw value for unknown variable '{idOrName}'.", storyVarId: idOrName);
             if (_options.StrictMode)
             {
-                throw new KeyNotFoundException($"Can't find a state var with id '{id}'");
+                throw new KeyNotFoundException($"Can't find a state var with name or id '{idOrName}'");
             }
             return;
         }

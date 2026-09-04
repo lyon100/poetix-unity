@@ -54,10 +54,28 @@ public class SceneSimulatorManager
 
         _beatsById = IndexBeats(_beats);
 
-        if (!_beatsById.TryGetValue(startingBeatId, out var startingBeat))
+        Beat? startingBeat = null;
+        if (string.IsNullOrEmpty(startingBeatId))
         {
-            LogDiagnostic(DiagnosticLevel.Error, $"Couldn't find starting beat with id '{startingBeatId}'.", beatId: startingBeatId);
-            throw new KeyNotFoundException($"Couldn't find a beat with id '{startingBeatId}'");
+            var roots = FindRootBeats();
+            startingBeat = roots.Count > 0 ? roots[0] : _beats.FirstOrDefault();
+        }
+        else
+        {
+            // 1. Primary: Search by human-readable Beat Name (case-insensitive)
+            startingBeat = _beats.FirstOrDefault(b => string.Equals(b.Name, startingBeatId, StringComparison.OrdinalIgnoreCase));
+
+            // 2. Fallback: Search by Beat ID (internal / test backward compatibility)
+            if (startingBeat == null)
+            {
+                _beatsById.TryGetValue(startingBeatId, out startingBeat);
+            }
+        }
+
+        if (startingBeat == null)
+        {
+            LogDiagnostic(DiagnosticLevel.Error, $"Couldn't find starting beat with name or id '{startingBeatId}'.", beatId: startingBeatId);
+            throw new KeyNotFoundException($"Couldn't find a beat with name or id '{startingBeatId}'");
         }
 
         _currentBeat = startingBeat;

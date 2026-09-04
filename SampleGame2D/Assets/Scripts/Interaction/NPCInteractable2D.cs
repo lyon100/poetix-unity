@@ -20,9 +20,10 @@ namespace SampleGame2D.Interaction
         [Tooltip("The .story asset containing this NPC's dialogue.")]
         [SerializeField] private DialogueAsset storyAsset;
 
-        [Tooltip("The starting beat ID. Leave empty to use the root beat.")]
+        [Tooltip("The human-readable starting beat name. Leave empty to use the root beat.")]
         [BeatPicker("storyAsset")]
-        [SerializeField] private string startingBeatId;
+        [UnityEngine.Serialization.FormerlySerializedAs("startingBeatId")]
+        [SerializeField] private string startingBeatName;
 
         [System.Serializable]
         public struct EmotionPortrait
@@ -38,7 +39,9 @@ namespace SampleGame2D.Interaction
         [SerializeField] private Sprite portraitSprite;
         [SerializeField] private List<EmotionPortrait> emotionPortraits = new();
 
-        public string StartingBeatId => startingBeatId;
+        public string StartingBeatName => startingBeatName;
+        [Obsolete("Use StartingBeatName instead.")]
+        public string StartingBeatId => startingBeatName;
         public Sprite PortraitSprite => portraitSprite;
         public string NpcName => npcName;
         public IReadOnlyList<EmotionPortrait> EmotionPortraits => emotionPortraits;
@@ -143,7 +146,7 @@ namespace SampleGame2D.Interaction
 
             if (floatingPrompt != null) floatingPrompt.SetVisible(false);
 
-            DialogueUI.Instance.StartConversation(storyAsset, startingBeatId, portraitSprite);
+            DialogueUI.Instance.StartConversation(storyAsset, startingBeatName, portraitSprite);
         }
 
         private void OnDrawGizmosSelected()

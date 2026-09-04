@@ -18,6 +18,7 @@ namespace DialogueSystem.Editor
         private struct BeatOption
         {
             public string Display;
+            public string Name;
             public string Id;
         }
 
@@ -48,24 +49,27 @@ namespace DialogueSystem.Editor
 
             EditorGUI.BeginProperty(position, label, property);
 
-            string currentId = property.stringValue ?? string.Empty;
+            string currentValue = property.stringValue ?? string.Empty;
             int selectedIndex = 0; // default to first option: "(Default / Root Beat)"
 
             string[] displayStrings = new string[options.Count];
             for (int i = 0; i < options.Count; i++)
             {
                 displayStrings[i] = options[i].Display;
-                if (!string.IsNullOrEmpty(currentId) && string.Equals(options[i].Id, currentId, StringComparison.OrdinalIgnoreCase))
+                // Match either by human-readable Name OR legacy ID
+                if (!string.IsNullOrEmpty(currentValue) &&
+                    (string.Equals(options[i].Name, currentValue, StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(options[i].Id, currentValue, StringComparison.OrdinalIgnoreCase)))
                 {
                     selectedIndex = i;
                 }
             }
 
             // If the current value is not recognized in the story asset, dynamically append it so it's not lost
-            if (selectedIndex == 0 && !string.IsNullOrEmpty(currentId))
+            if (selectedIndex == 0 && !string.IsNullOrEmpty(currentValue))
             {
                 var extended = new List<string>(displayStrings);
-                extended.Add($"[Unknown Beat] ({currentId})");
+                extended.Add($"[Unknown Beat] ({currentValue})");
                 displayStrings = extended.ToArray();
                 selectedIndex = displayStrings.Length - 1;
             }
@@ -73,7 +77,8 @@ namespace DialogueSystem.Editor
             int newIndex = EditorGUI.Popup(position, label.text, selectedIndex, displayStrings);
             if (newIndex != selectedIndex && newIndex >= 0 && newIndex < options.Count)
             {
-                property.stringValue = options[newIndex].Id;
+                // Store the human-readable Beat Name
+                property.stringValue = options[newIndex].Name;
             }
 
             EditorGUI.EndProperty();
@@ -92,7 +97,7 @@ namespace DialogueSystem.Editor
 
             var options = new List<BeatOption>
             {
-                new BeatOption { Display = "★ (Root Beat / Auto-Detect)", Id = "" }
+                new BeatOption { Display = "★ (Root Beat / Auto-Detect)", Name = "", Id = "" }
             };
 
             try
@@ -103,8 +108,7 @@ namespace DialogueSystem.Editor
                     foreach (var beat in story.Beats)
                     {
                         string name = string.IsNullOrWhiteSpace(beat.Name) ? "(Untitled Beat)" : beat.Name;
-                        string display = $"{name} [{beat.Id}]";
-                        options.Add(new BeatOption { Display = display, Id = beat.Id });
+                        options.Add(new BeatOption { Display = name, Name = name, Id = beat.Id });
                     }
                 }
             }

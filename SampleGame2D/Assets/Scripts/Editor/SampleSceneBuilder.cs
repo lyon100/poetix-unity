@@ -173,15 +173,15 @@ namespace SampleGame2D.Editor
 
             // NPC 1: Kael (Campfire)
             CreateNPC(npcsParent, "NPC_Kael_Campfire", new Vector3(2f, 0.0f, 0), allKaelSprites, kaelPortrait,
-                storyAsset, "66d04001a1b2c3d4e5f60001", "Old Hunter Kael");
+                storyAsset, "Kael - Campfire Greeting", "Old Hunter Kael");
 
             // NPC 2: Varek (Forge)
             CreateNPC(npcsParent, "NPC_Varek_Forge", new Vector3(12f, 0.0f, 0), allVarekSprites, varekPortrait,
-                storyAsset, "66d04001a1b2c3d4e5f60004", "Blacksmith Varek");
+                storyAsset, "Varek - Forge Greeting", "Blacksmith Varek");
 
             // NPC 3: Guardian (Gate)
             CreateNPC(npcsParent, "NPC_Guardian_Gate", new Vector3(22f, 0.0f, 0), allGuardSprites, guardianPortrait,
-                storyAsset, "66d04001a1b2c3d4e5f60007", "Guardian Spirit");
+                storyAsset, "Guardian - Gate Approach", "Guardian Spirit");
 
             // 5. Dialogue System Manager
             var managerObj = new GameObject("DialogueManager");
@@ -468,7 +468,8 @@ namespace SampleGame2D.Editor
             var interactable = npcObj.AddComponent<NPCInteractable2D>();
             SerializedObject so = new SerializedObject(interactable);
             so.FindProperty("storyAsset").objectReferenceValue = story;
-            so.FindProperty("startingBeatId").stringValue = beatId;
+            var beatProp = so.FindProperty("startingBeatName") ?? so.FindProperty("startingBeatId");
+            if (beatProp != null) beatProp.stringValue = startingBeatName;
             so.FindProperty("npcName").stringValue = npcName;
             so.FindProperty("portraitSprite").objectReferenceValue = portrait;
             so.FindProperty("interactionRadius").floatValue = 2.8f;
