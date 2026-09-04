@@ -37,7 +37,13 @@ namespace DialogueSystem
         public event Action<SimulatorTraceEvent> OnTrace;
         public event Action OnDialogueEnded;
         public event Action<string, string[]> OnCommandExecuted;
+        public event Action<DialogueHistoryEntry> OnHistoryEntryAdded;
 
+        [Header("History & Backlog")]
+        [Tooltip("Maximum number of dialogue turns retained in the rolling history backlog.")]
+        public int maxHistoryCapacity = 100;
+
+        private readonly List<DialogueHistoryEntry> _history = new();
         private readonly Dictionary<string, Action<string[]>> _commandHandlers = new(StringComparer.OrdinalIgnoreCase);
 
         // Public Properties for Live Diagnostics & Inspection
@@ -194,6 +200,39 @@ namespace DialogueSystem
             }
 
             OnCommandExecuted?.Invoke(commandName, args);
+        }
+
+        // =========================================================================
+        // DIALOGUE HISTORY & BACKLOG API
+        // =========================================================================
+
+        /// <summary>
+        /// Gets a read-only snapshot of all dialogue lines recorded in the backlog.
+        /// </summary>
+        public IReadOnlyList<DialogueHistoryEntry> GetHistory() => _history.AsReadOnly();
+
+        /// <summary>
+        /// Clears all recorded dialogue history backlog entries.
+        /// </summary>
+        public void ClearHistory() => _history.Clear();
+
+        /// <summary>
+        /// Records a spoken line into the conversation history buffer, respecting maxHistoryCapacity.
+        /// </summary>
+        public void RecordHistoryEntry(SimLine line)
+        {
+            if (line == null || string.IsNullOrWhiteSpace(line.Text)) return;
+
+            string speaker = GetCharacterName(line.CharId);
+            var entry = new DialogueHistoryEntry(line.CharId, speaker, line.Text);
+            _history.Add(entry);
+
+            while (_history.Count > maxHistoryCapacity && _history.Count > 0)
+            {
+                _history.RemoveAt(0);
+            }
+
+            OnHistoryEntryAdded?.Invoke(entry);
         }
 
         // =========================================================================
@@ -469,6 +508,11 @@ namespace DialogueSystem
                 {
                     Advance();
                     return;
+                }
+
+                if (!string.IsNullOrWhiteSpace(cleanText))
+                {
+                    RecordHistoryEntry(_currentLine);
                 }
             }
 
