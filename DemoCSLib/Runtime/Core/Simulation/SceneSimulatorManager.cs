@@ -137,6 +137,7 @@ public class SceneSimulatorManager
 
         Line nextLine = null!;
         ConditionEval? conditionEval = null;
+        bool foundValidLine = false;
 
         // Empty-Line Fast-Forward Loop
         while (_nextLine < _currentBeat.Lines.Count)
@@ -150,6 +151,7 @@ public class SceneSimulatorManager
             {
                 // Mutation occurs immediately
                 ApplyResults(nextLine.Results, nextLine.Id, null);
+                foundValidLine = true;
             }
             else
             {
@@ -161,6 +163,7 @@ public class SceneSimulatorManager
                     Message = $"Line skipped (Text: '{nextLine.Txt}')",
                     Reason = $"Condition [{conditionEval?.Expression}] evaluated to FALSE"
                 });
+                continue;
             }
 
             // Stop fast-forwarding if the line has actual display text, or if we just exhausted the beat.
@@ -183,6 +186,12 @@ public class SceneSimulatorManager
                 // We reached the end of the beat via empty lines. We still must return the last empty line to trigger the choice UI.
                 break;
             }
+        }
+
+        if (!foundValidLine || nextLine == null)
+        {
+            // All remaining lines in the beat were skipped due to unmet conditions
+            nextLine = new Line { Id = nextLine?.Id ?? string.Empty, Txt = string.Empty, CharacterId = nextLine?.CharacterId ?? string.Empty };
         }
 
         var choices = (IsAtLastLine() && !_currentBeat.AutoChoice) ? CollectSimChoices() : new List<SimChoice>();

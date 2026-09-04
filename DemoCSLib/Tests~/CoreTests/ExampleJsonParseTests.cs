@@ -61,9 +61,9 @@ namespace DialogueSystem.Tests
             Assert.NotNull(story);
             Assert.Equal("The Forsaken Outpost", story.Title);
             Assert.Equal(3, story.Characters.Count);
-            Assert.Equal(5, story.Blackboard.Count);
+            Assert.Equal(7, story.Blackboard.Count);
             Assert.Equal(3, story.Scenes.Count);
-            Assert.Equal(10, story.Beats.Count);
+            Assert.Equal(13, story.Beats.Count);
         }
     }
 }

@@ -64,6 +64,22 @@
         "type": "number",
         "value": 0
       }
+    },
+    {
+      "id": "66d03001a1b2c3d4e5f60006",
+      "name": "Reforge Cost",
+      "value": {
+        "type": "number",
+        "value": 30
+      }
+    },
+    {
+      "id": "66d03001a1b2c3d4e5f60007",
+      "name": "Offering Cost",
+      "value": {
+        "type": "number",
+        "value": 10
+      }
     }
   ],
   "scenes": [
@@ -94,8 +110,14 @@
       "autoChoice": false,
       "storyId": "66d00001a1b2c3d4e5f60001",
       "sceneId": "66d01001a1b2c3d4e5f60001",
-      "coords": { "x": 100, "y": 100 },
-      "size": { "width": 220, "height": 160 },
+      "coords": {
+        "x": 100,
+        "y": 100
+      },
+      "size": {
+        "width": 220,
+        "height": 160
+      },
       "lines": [
         {
           "id": "66d05001a1b2c3d4e5f60001",
@@ -103,6 +125,20 @@
           "characterId": "66d02001a1b2c3d4e5f60001",
           "logic": "&&",
           "conditions": [],
+          "results": []
+        },
+        {
+          "id": "66d05001a1b2c3d4e5f60018",
+          "txt": "The embers burn with quiet warmth when a generous soul draws near.",
+          "characterId": "66d02001a1b2c3d4e5f60001",
+          "logic": "&&",
+          "conditions": [
+            {
+              "storyVarId": "66d03001a1b2c3d4e5f60005",
+              "operator": ">",
+              "value": "0"
+            }
+          ],
           "results": []
         },
         {
@@ -125,7 +161,7 @@
         },
         {
           "id": "66d06001a1b2c3d4e5f60002",
-          "txt": "Take 10 gold for your hospitality, old man.",
+          "txt": "Take {{Offering Cost}} gold for your hospitality, old man.",
           "nextBeatId": "66d04001a1b2c3d4e5f60003",
           "logic": "&&",
           "conditions": [
@@ -149,6 +185,26 @@
           ]
         },
         {
+          "id": "66d06001a1b2c3d4e5f60014",
+          "txt": "'Vagrant' is merely what the wardens called me. Remember me as Dawnseeker.",
+          "nextBeatId": "66d04001a1b2c3d4e5f60011",
+          "logic": "&&",
+          "conditions": [
+            {
+              "storyVarId": "66d03001a1b2c3d4e5f60001",
+              "operator": "==",
+              "value": "Vagrant"
+            }
+          ],
+          "results": [
+            {
+              "storyVarId": "66d03001a1b2c3d4e5f60001",
+              "action": "set",
+              "value": "Dawnseeker"
+            }
+          ]
+        },
+        {
           "id": "66d06001a1b2c3d4e5f60003",
           "txt": "I'll be on my way.",
           "nextBeatId": "",
@@ -167,8 +223,14 @@
       "autoChoice": false,
       "storyId": "66d00001a1b2c3d4e5f60001",
       "sceneId": "66d01001a1b2c3d4e5f60001",
-      "coords": { "x": 360, "y": 50 },
-      "size": { "width": 220, "height": 160 },
+      "coords": {
+        "x": 360,
+        "y": 50
+      },
+      "size": {
+        "width": 220,
+        "height": 160
+      },
       "lines": [
         {
           "id": "66d05001a1b2c3d4e5f60003",
@@ -207,8 +269,14 @@
       "autoChoice": false,
       "storyId": "66d00001a1b2c3d4e5f60001",
       "sceneId": "66d01001a1b2c3d4e5f60001",
-      "coords": { "x": 360, "y": 250 },
-      "size": { "width": 220, "height": 160 },
+      "coords": {
+        "x": 360,
+        "y": 250
+      },
+      "size": {
+        "width": 220,
+        "height": 160
+      },
       "lines": [
         {
           "id": "66d05001a1b2c3d4e5f60005",
@@ -253,8 +321,14 @@
       "autoChoice": false,
       "storyId": "66d00001a1b2c3d4e5f60001",
       "sceneId": "66d01001a1b2c3d4e5f60002",
-      "coords": { "x": 640, "y": 100 },
-      "size": { "width": 220, "height": 160 },
+      "coords": {
+        "x": 640,
+        "y": 100
+      },
+      "size": {
+        "width": 220,
+        "height": 160
+      },
       "lines": [
         {
           "id": "66d05001a1b2c3d4e5f60007",
@@ -265,18 +339,52 @@
           "results": []
         },
         {
-          "id": "66d05001a1b2c3d4e5f60008",
-          "txt": "I can reforge that rusty nail of yours into a razor edge. It costs 30 gold coins. You carry {{Gold}}.",
+          "id": "66d05001a1b2c3d4e5f60020",
+          "txt": "You look light on coin, wanderer. Good steel isn't cheap.",
           "characterId": "66d02001a1b2c3d4e5f60002",
           "logic": "&&",
-          "conditions": [],
+          "conditions": [
+            {
+              "storyVarId": "66d03001a1b2c3d4e5f60002",
+              "operator": "<",
+              "value": "30"
+            }
+          ],
+          "results": []
+        },
+        {
+          "id": "66d05001a1b2c3d4e5f60021",
+          "txt": "Keep that edge clean. The dark beneath has a taste for dull iron.",
+          "characterId": "66d02001a1b2c3d4e5f60002",
+          "logic": "&&",
+          "conditions": [
+            {
+              "storyVarId": "66d03001a1b2c3d4e5f60004",
+              "operator": "==",
+              "value": "true"
+            }
+          ],
+          "results": []
+        },
+        {
+          "id": "66d05001a1b2c3d4e5f60008",
+          "txt": "I can reforge that rusty nail of yours into a razor edge. It costs {{Reforge Cost}} gold coins. You carry {{Gold}}.",
+          "characterId": "66d02001a1b2c3d4e5f60002",
+          "logic": "&&",
+          "conditions": [
+            {
+              "storyVarId": "66d03001a1b2c3d4e5f60004",
+              "operator": "==",
+              "value": "false"
+            }
+          ],
           "results": []
         }
       ],
       "choices": [
         {
           "id": "66d06001a1b2c3d4e5f60006",
-          "txt": "[Pay 30 Gold] Reforge my blade, Varek.",
+          "txt": "[Pay {{Reforge Cost}} Gold] Reforge my blade, Varek.",
           "nextBeatId": "66d04001a1b2c3d4e5f60005",
           "logic": "&&",
           "conditions": [
@@ -331,9 +439,23 @@
       "autoChoice": false,
       "storyId": "66d00001a1b2c3d4e5f60001",
       "sceneId": "66d01001a1b2c3d4e5f60002",
-      "coords": { "x": 900, "y": 50 },
-      "size": { "width": 220, "height": 160 },
+      "coords": {
+        "x": 900,
+        "y": 50
+      },
+      "size": {
+        "width": 220,
+        "height": 160
+      },
       "lines": [
+        {
+          "id": "66d05001a1b2c3d4e5f60022",
+          "txt": "",
+          "characterId": "66d02001a1b2c3d4e5f60002",
+          "logic": "&&",
+          "conditions": [],
+          "results": []
+        },
         {
           "id": "66d05001a1b2c3d4e5f60009",
           "txt": "*The furnace blazes as Varek strikes the anvil.* There! Tempered in dragon-oil.",
@@ -371,12 +493,18 @@
       "autoChoice": false,
       "storyId": "66d00001a1b2c3d4e5f60001",
       "sceneId": "66d01001a1b2c3d4e5f60002",
-      "coords": { "x": 900, "y": 250 },
-      "size": { "width": 220, "height": 160 },
+      "coords": {
+        "x": 900,
+        "y": 250
+      },
+      "size": {
+        "width": 220,
+        "height": 160
+      },
       "lines": [
         {
           "id": "66d05001a1b2c3d4e5f60011",
-          "txt": "The Guardian is not evil—it's a test of resolve. It protects the realm from whatever lurks underneath.",
+          "txt": "The Guardian is not evil\u2014it's a test of resolve. It protects the realm from whatever lurks underneath.",
           "characterId": "66d02001a1b2c3d4e5f60002",
           "logic": "&&",
           "conditions": [],
@@ -403,43 +531,63 @@
       "autoChoice": false,
       "storyId": "66d00001a1b2c3d4e5f60001",
       "sceneId": "66d01001a1b2c3d4e5f60003",
-      "coords": { "x": 1180, "y": 100 },
-      "size": { "width": 220, "height": 160 },
+      "coords": {
+        "x": 1180,
+        "y": 100
+      },
+      "size": {
+        "width": 220,
+        "height": 160
+      },
       "lines": [
+        {
+          "id": "66d05001a1b2c3d4e5f60023",
+          "txt": "The whispering winds foretold a dawnbearer... Welcome, {{Player Name}}.",
+          "characterId": "66d02001a1b2c3d4e5f60003",
+          "logic": "&&",
+          "conditions": [
+            {
+              "storyVarId": "66d03001a1b2c3d4e5f60001",
+              "operator": "!=",
+              "value": "Vagrant"
+            }
+          ],
+          "results": []
+        },
         {
           "id": "66d05001a1b2c3d4e5f60012",
           "txt": "Mortal wanderer... {{Player Name}}... what business brings you to the Gate of Shadows?",
           "characterId": "66d02001a1b2c3d4e5f60003",
           "logic": "&&",
-          "conditions": [],
+          "conditions": [
+            {
+              "storyVarId": "66d03001a1b2c3d4e5f60001",
+              "operator": "==",
+              "value": "Vagrant"
+            }
+          ],
           "results": []
         }
       ],
       "choices": [
         {
           "id": "66d06001a1b2c3d4e5f60011",
-          "txt": "[Present Relic] I bear the ancient amulet given by Hunter Kael.",
-          "nextBeatId": "66d04001a1b2c3d4e5f60008",
+          "txt": "[Approach Wards] Present yourself to the ancient seal.",
+          "nextBeatId": "66d04001a1b2c3d4e5f60012",
           "logic": "&&",
-          "conditions": [
-            {
-              "storyVarId": "66d03001a1b2c3d4e5f60003",
-              "operator": "==",
-              "value": "true"
-            }
-          ],
+          "conditions": [],
           "results": []
         },
         {
-          "id": "66d06001a1b2c3d4e5f60012",
-          "txt": "[Brandish Blade] My steel is forged and ready to shatter this seal.",
-          "nextBeatId": "66d04001a1b2c3d4e5f60009",
+          "id": "66d06001a1b2c3d4e5f60016",
+          "txt": "[Seek Sanctuary] Channel the peaceful warmth of your spirit.",
+          "nextBeatId": "66d04001a1b2c3d4e5f60013",
           "logic": "&&",
           "conditions": [
             {
-              "storyVarId": "66d03001a1b2c3d4e5f60004",
-              "operator": "==",
-              "value": "true"
+              "storyVarId": "66d03001a1b2c3d4e5f60005",
+              "operator": ">=",
+              "value": "2"
             }
           ],
           "results": []
@@ -463,8 +611,14 @@
       "autoChoice": false,
       "storyId": "66d00001a1b2c3d4e5f60001",
       "sceneId": "66d01001a1b2c3d4e5f60003",
-      "coords": { "x": 1440, "y": 0 },
-      "size": { "width": 220, "height": 160 },
+      "coords": {
+        "x": 1440,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 160
+      },
       "lines": [
         {
           "id": "66d05001a1b2c3d4e5f60013",
@@ -494,8 +648,14 @@
       "autoChoice": false,
       "storyId": "66d00001a1b2c3d4e5f60001",
       "sceneId": "66d01001a1b2c3d4e5f60003",
-      "coords": { "x": 1440, "y": 180 },
-      "size": { "width": 220, "height": 160 },
+      "coords": {
+        "x": 1440,
+        "y": 180
+      },
+      "size": {
+        "width": 220,
+        "height": 160
+      },
       "lines": [
         {
           "id": "66d05001a1b2c3d4e5f60015",
@@ -525,8 +685,14 @@
       "autoChoice": false,
       "storyId": "66d00001a1b2c3d4e5f60001",
       "sceneId": "66d01001a1b2c3d4e5f60003",
-      "coords": { "x": 1440, "y": 350 },
-      "size": { "width": 220, "height": 160 },
+      "coords": {
+        "x": 1440,
+        "y": 350
+      },
+      "size": {
+        "width": 220,
+        "height": 160
+      },
       "lines": [
         {
           "id": "66d05001a1b2c3d4e5f60017",
@@ -540,6 +706,149 @@
       "choices": [],
       "createdAt": 1760211754130,
       "updatedAt": 1762196990902,
+      "deletedAt": null
+    },
+    {
+      "_id": "66d04001a1b2c3d4e5f60011",
+      "name": "Kael - Name Revealed",
+      "autoChoice": false,
+      "storyId": "66d00001a1b2c3d4e5f60001",
+      "sceneId": "66d01001a1b2c3d4e5f60001",
+      "coords": {
+        "x": 360,
+        "y": 450
+      },
+      "size": {
+        "width": 220,
+        "height": 160
+      },
+      "lines": [
+        {
+          "id": "66d05001a1b2c3d4e5f60019",
+          "txt": "Dawnseeker... an auspicious name in a twilight realm. Stand tall, {{Player Name}}.",
+          "characterId": "66d02001a1b2c3d4e5f60001",
+          "logic": "&&",
+          "conditions": [],
+          "results": []
+        }
+      ],
+      "choices": [
+        {
+          "id": "66d06001a1b2c3d4e5f60015",
+          "txt": "Thank you, Kael. Farewell.",
+          "nextBeatId": "",
+          "logic": "&&",
+          "conditions": [],
+          "results": []
+        }
+      ],
+      "createdAt": 1760211754131,
+      "updatedAt": 1762196990903,
+      "deletedAt": null
+    },
+    {
+      "_id": "66d04001a1b2c3d4e5f60012",
+      "name": "Guardian - Seal Assessment",
+      "autoChoice": true,
+      "storyId": "66d00001a1b2c3d4e5f60001",
+      "sceneId": "66d01001a1b2c3d4e5f60003",
+      "coords": {
+        "x": 1440,
+        "y": -150
+      },
+      "size": {
+        "width": 220,
+        "height": 160
+      },
+      "lines": [
+        {
+          "id": "66d05001a1b2c3d4e5f60024",
+          "txt": "*The spectral barrier ripples with ancient power as invisible eyes peer into your soul...*",
+          "characterId": "66d02001a1b2c3d4e5f60003",
+          "logic": "&&",
+          "conditions": [],
+          "results": []
+        }
+      ],
+      "choices": [
+        {
+          "id": "66d06001a1b2c3d4e5f60017",
+          "txt": "(Seal Dissolves)",
+          "nextBeatId": "66d04001a1b2c3d4e5f60008",
+          "logic": "||",
+          "conditions": [
+            {
+              "storyVarId": "66d03001a1b2c3d4e5f60003",
+              "operator": "==",
+              "value": "true"
+            },
+            {
+              "storyVarId": "66d03001a1b2c3d4e5f60004",
+              "operator": "==",
+              "value": "true"
+            }
+          ],
+          "results": []
+        },
+        {
+          "id": "66d06001a1b2c3d4e5f60018",
+          "txt": "(Wards Repel)",
+          "nextBeatId": "66d04001a1b2c3d4e5f60010",
+          "logic": "&&",
+          "conditions": [
+            {
+              "storyVarId": "66d03001a1b2c3d4e5f60003",
+              "operator": "==",
+              "value": "false"
+            },
+            {
+              "storyVarId": "66d03001a1b2c3d4e5f60004",
+              "operator": "==",
+              "value": "false"
+            }
+          ],
+          "results": []
+        }
+      ],
+      "createdAt": 1760211754132,
+      "updatedAt": 1762196990904,
+      "deletedAt": null
+    },
+    {
+      "_id": "66d04001a1b2c3d4e5f60013",
+      "name": "Guardian - Ascended Light Victory",
+      "autoChoice": false,
+      "storyId": "66d00001a1b2c3d4e5f60001",
+      "sceneId": "66d01001a1b2c3d4e5f60003",
+      "coords": {
+        "x": 1700,
+        "y": -150
+      },
+      "size": {
+        "width": 220,
+        "height": 160
+      },
+      "lines": [
+        {
+          "id": "66d05001a1b2c3d4e5f60025",
+          "txt": "The guardian spirit bows with ancient reverence. 'A soul purified by selfless compassion needs no steel or sorcery.'",
+          "characterId": "66d02001a1b2c3d4e5f60003",
+          "logic": "&&",
+          "conditions": [],
+          "results": []
+        },
+        {
+          "id": "66d05001a1b2c3d4e5f60026",
+          "txt": "The heavy stone gates dissolve into shimmering aurora light. You have unlocked the peaceful Catacombs Sanctuary!",
+          "characterId": "66d02001a1b2c3d4e5f60003",
+          "logic": "&&",
+          "conditions": [],
+          "results": []
+        }
+      ],
+      "choices": [],
+      "createdAt": 1760211754133,
+      "updatedAt": 1762196990905,
       "deletedAt": null
     }
   ]
