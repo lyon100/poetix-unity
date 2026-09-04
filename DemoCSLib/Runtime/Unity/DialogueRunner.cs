@@ -26,6 +26,8 @@ namespace DialogueSystem
         private bool _pendingAutoChoiceTransition;
         private SimLine _currentLine;
         private bool _isDialogueActive;
+        private Story _cachedStory;
+        private string _cachedStoryPayload;
 
         // Core Dialogue Events
         public event Action<SimLine> OnLineReady;
@@ -63,7 +65,8 @@ namespace DialogueSystem
                 _persistedBlackboard = _simulator.GetCopyOfStateVars();
             }
 
-            var story = JsonParser.ParseStory(storyAsset.JsonPayload);
+            var story = GetOrParseStory();
+            if (story == null) throw new InvalidOperationException("Story could not be parsed from asset payload.");
             
             if (string.IsNullOrEmpty(beatId))
             {
@@ -216,15 +219,19 @@ namespace DialogueSystem
         {
             if (_simulator != null) return _simulator.Blackboard.GetSnapshots();
             if (_persistedBlackboard != null) return new List<StoryVarSnapshot>(_persistedBlackboard);
-            if (storyAsset != null && !string.IsNullOrEmpty(storyAsset.JsonPayload))
+            
+            var story = GetOrParseStory();
+            if (story?.Blackboard != null)
             {
                 try
                 {
-                    var story = JsonParser.ParseStory(storyAsset.JsonPayload);
                     var bb = new RuntimeBlackboard(story.Blackboard);
                     return bb.GetSnapshots();
                 }
-                catch { }
+                catch (Exception ex)
+                {
+                    Debug.LogWarning($"[DialogueRunner] Failed to read variables from story blackboard: {ex.Message}");
+                }
             }
             return new List<StoryVarSnapshot>();
         }
@@ -250,23 +257,60 @@ namespace DialogueSystem
                 return true;
             }
 
-            if (storyAsset != null && !string.IsNullOrEmpty(storyAsset.JsonPayload))
+            var story = GetOrParseStory();
+            if (story?.Characters != null)
             {
-                try
+                var ch = story.Characters.Find(c => string.Equals(c.Id, charId, StringComparison.OrdinalIgnoreCase));
+                if (ch != null && !string.IsNullOrEmpty(ch.Name))
                 {
-                    var story = JsonParser.ParseStory(storyAsset.JsonPayload);
-                    var ch = story.Characters?.Find(c => string.Equals(c.Id, charId, StringComparison.OrdinalIgnoreCase));
-                    if (ch != null && !string.IsNullOrEmpty(ch.Name))
-                    {
-                        displayName = ch.Name;
-                        return true;
-                    }
+                    displayName = ch.Name;
+                    return true;
                 }
-                catch { }
             }
 
             displayName = charId;
             return false;
+        }
+
+        /// <summary>
+        /// Retrieves the parsed Story graph, caching it to prevent redundant JSON parsing across queries.
+        /// </summary>
+        public Story GetOrParseStory()
+        {
+            if (storyAsset == null || string.IsNullOrEmpty(storyAsset.JsonPayload))
+            {
+                _cachedStory = null;
+                _cachedStoryPayload = null;
+                return null;
+            }
+
+            if (_cachedStory != null && string.Equals(_cachedStoryPayload, storyAsset.JsonPayload, StringComparison.Ordinal))
+            {
+                return _cachedStory;
+            }
+
+            try
+            {
+                _cachedStory = JsonParser.ParseStory(storyAsset.JsonPayload);
+                _cachedStoryPayload = storyAsset.JsonPayload;
+                return _cachedStory;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[DialogueRunner] Failed to parse story JSON payload: {ex.Message}");
+                _cachedStory = null;
+                _cachedStoryPayload = null;
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Clears the cached parsed story graph so it will be reloaded on next access.
+        /// </summary>
+        public void InvalidateStoryCache()
+        {
+            _cachedStory = null;
+            _cachedStoryPayload = null;
         }
 
         // =========================================================================
