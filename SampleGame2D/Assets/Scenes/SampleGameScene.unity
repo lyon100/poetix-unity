@@ -2292,7 +2292,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   storyAsset: {fileID: 5022602860645237092, guid: bf856e2b9bbb6e54086af2da466bc385, type: 3}
-  startingBeatName: Guardian - Gate Approach
+  startingBeatName: Guardian - The Catacombs Gate
   npcName: Guardian Spirit
   portraitSprite: {fileID: 21300000, guid: 3c4d5e6f708192a3b4c5d6e7f8091a06, type: 3}
   emotionPortraits: []

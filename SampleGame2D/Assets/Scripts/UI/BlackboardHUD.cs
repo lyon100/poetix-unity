@@ -2,6 +2,7 @@ using UnityEngine;
 using TMPro;
 using DialogueSystem;
 using DialogueSystem.Core;
+using DialogueSystem.Generated;
 using SampleGame2D.Audio;
 
 namespace SampleGame2D.UI
@@ -23,7 +24,7 @@ namespace SampleGame2D.UI
 
         private void Start()
         {
-if (dialogueRunner == null) dialogueRunner = FindFirstObjectByType<DialogueRunner>();
+            if (dialogueRunner == null) dialogueRunner = FindFirstObjectByType<DialogueRunner>();
 
             if (dialogueRunner != null)
             {
@@ -45,10 +46,10 @@ if (dialogueRunner == null) dialogueRunner = FindFirstObjectByType<DialogueRunne
         {
             if (dialogueRunner != null)
             {
-                int gold = dialogueRunner.GetVar<int>("Gold", 40);
-                bool blade = dialogueRunner.GetVar<bool>("Sword Upgraded", false);
-                bool relic = dialogueRunner.GetVar<bool>("Has Ancient Relic", false);
-                int karma = dialogueRunner.GetVar<int>("Karma", 0);
+                int gold = dialogueRunner.GetVar<int>(StoryVariables.Gold, 40);
+                bool blade = dialogueRunner.GetVar<bool>(StoryVariables.SwordUpgraded, false);
+                bool relic = dialogueRunner.GetVar<bool>(StoryVariables.HasAncientRelic, false);
+                int karma = dialogueRunner.GetVar<int>(StoryVariables.Karma, 0);
                 UpdateHUD(gold, blade, relic, karma);
             }
             else
@@ -61,25 +62,25 @@ if (dialogueRunner == null) dialogueRunner = FindFirstObjectByType<DialogueRunne
         {
             string varName = details.Name;
 
-            if (string.Equals(varName, "Gold", System.StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(varName, StoryVariables.Gold, System.StringComparison.OrdinalIgnoreCase))
             {
                 int newGold = (int)details.NewValue.NumberValue;
                 SetGold(newGold);
                 AudioSFXManager.PlayGoldChange();
             }
-            else if (string.Equals(varName, "Sword Upgraded", System.StringComparison.OrdinalIgnoreCase))
+            else if (string.Equals(varName, StoryVariables.SwordUpgraded, System.StringComparison.OrdinalIgnoreCase))
             {
                 bool upgraded = details.NewValue.BoolValue;
                 SetBlade(upgraded);
                 if (upgraded) AudioSFXManager.PlayItemReceived();
             }
-            else if (string.Equals(varName, "Has Ancient Relic", System.StringComparison.OrdinalIgnoreCase))
+            else if (string.Equals(varName, StoryVariables.HasAncientRelic, System.StringComparison.OrdinalIgnoreCase))
             {
                 bool hasRelic = details.NewValue.BoolValue;
                 SetRelic(hasRelic);
                 if (hasRelic) AudioSFXManager.PlayItemReceived();
             }
-            else if (string.Equals(varName, "Karma", System.StringComparison.OrdinalIgnoreCase))
+            else if (string.Equals(varName, StoryVariables.Karma, System.StringComparison.OrdinalIgnoreCase))
             {
                 SetKarma((int)details.NewValue.NumberValue);
             }

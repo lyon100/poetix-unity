@@ -9,6 +9,7 @@ using TMPro;
 using UnityEngine.InputSystem.UI;
 #endif
 using DialogueSystem;
+using DialogueSystem.Generated;
 using SampleGame2D.Audio;
 using SampleGame2D.Gameplay;
 using SampleGame2D.Interaction;
@@ -173,15 +174,15 @@ namespace SampleGame2D.Editor
 
             // NPC 1: Kael (Campfire)
             CreateNPC(npcsParent, "NPC_Kael_Campfire", new Vector3(2f, 0.0f, 0), allKaelSprites, kaelPortrait,
-                storyAsset, "Kael - Campfire Greeting", "Old Hunter Kael");
+                storyAsset, StoryBeats.KaelCampfireGreeting, "Old Hunter Kael");
 
             // NPC 2: Varek (Forge)
             CreateNPC(npcsParent, "NPC_Varek_Forge", new Vector3(12f, 0.0f, 0), allVarekSprites, varekPortrait,
-                storyAsset, "Varek - Forge Greeting", "Blacksmith Varek");
+                storyAsset, StoryBeats.VarekForgeGreeting, "Blacksmith Varek");
 
             // NPC 3: Guardian (Gate)
             CreateNPC(npcsParent, "NPC_Guardian_Gate", new Vector3(22f, 0.0f, 0), allGuardSprites, guardianPortrait,
-                storyAsset, "Guardian - Gate Approach", "Guardian Spirit");
+                storyAsset, StoryBeats.GuardianTheCatacombsGate, "Guardian Spirit");
 
             // 5. Dialogue System Manager
             var managerObj = new GameObject("DialogueManager");
