@@ -196,5 +196,89 @@ namespace DialogueSystem.Tests
             Assert.NotEmpty(diagnostics);
             Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error);
         }
+
+        [Fact]
+        public void RestoreBlackboard_DoesNotFireOnVarChangedOrTrace()
+        {
+            var story = new Story
+            {
+                Blackboard = new List<StoryVar>
+                {
+                    new() { Id = "gold", Name = "Gold", Value = new DynamicValue { Type = "number" } },
+                    new() { Id = "sword", Name = "Sword Upgraded", Value = new DynamicValue { Type = "boolean" } }
+                }
+            };
+
+            var beats = new List<Beat>
+            {
+                new() { Id = "b1", Name = "Intro", Lines = new List<Line> { new() { Id = "l1", Txt = "Hello" } } }
+            };
+
+            int varChangedCallCount = 0;
+            int traceMutationCallCount = 0;
+
+            var sim = new SceneSimulatorManager(story, beats, "b1", onVarChanged: _ => varChangedCallCount++);
+            sim.OnVarChanged += _ => varChangedCallCount++;
+            sim.OnTrace += t =>
+            {
+                if (t.Type == SimulatorTraceType.VariableMutated) traceMutationCallCount++;
+            };
+
+            var restoreSnapshots = new List<StoryVarSnapshot>
+            {
+                new() { Id = "gold", Name = "Gold", Type = StoryVarType.Number, Value = StoryValue.FromNumber(100.0) },
+                new() { Id = "sword", Name = "Sword Upgraded", Type = StoryVarType.Boolean, Value = StoryValue.FromBool(true) }
+            };
+
+            sim.RestoreBlackboard(restoreSnapshots);
+
+            Assert.Equal(100.0, sim.Blackboard.GetValue("gold").NumberValue);
+            Assert.True(sim.Blackboard.GetValue("sword").BoolValue);
+            Assert.Equal(0, varChangedCallCount);
+            Assert.Equal(0, traceMutationCallCount);
+        }
+
+        [Fact]
+        public void ImportState_DoesNotFireOnVarChangedOrTrace()
+        {
+            var story = new Story
+            {
+                Blackboard = new List<StoryVar>
+                {
+                    new() { Id = "gold", Name = "Gold", Value = new DynamicValue { Type = "number" } }
+                }
+            };
+
+            var beats = new List<Beat>
+            {
+                new() { Id = "b1", Name = "Intro", Lines = new List<Line> { new() { Id = "l1", Txt = "Hello" } } }
+            };
+
+            int varChangedCallCount = 0;
+            int traceMutationCallCount = 0;
+
+            var sim = new SceneSimulatorManager(story, beats, "b1", onVarChanged: _ => varChangedCallCount++);
+            sim.OnVarChanged += _ => varChangedCallCount++;
+            sim.OnTrace += t =>
+            {
+                if (t.Type == SimulatorTraceType.VariableMutated) traceMutationCallCount++;
+            };
+
+            var state = new SimulatorStateDTO
+            {
+                CurrentBeatId = "b1",
+                NextLineIndex = 0,
+                BlackboardState = new List<StoryVarSnapshot>
+                {
+                    new() { Id = "gold", Name = "Gold", Type = StoryVarType.Number, Value = StoryValue.FromNumber(500.0) }
+                }
+            };
+
+            sim.ImportState(state);
+
+            Assert.Equal(500.0, sim.Blackboard.GetValue("gold").NumberValue);
+            Assert.Equal(0, varChangedCallCount);
+            Assert.Equal(0, traceMutationCallCount);
+        }
     }
 }

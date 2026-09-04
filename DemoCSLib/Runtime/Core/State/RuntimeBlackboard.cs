@@ -201,11 +201,12 @@ public class RuntimeBlackboard
     /// <summary>
     /// Sets the variable to a typed <see cref="StoryValue"/>.
     /// Performs type coercion for numeric variables receiving a string representation.
-    /// Raises <see cref="OnVarChanged"/> if the assignment succeeds.
+    /// Raises <see cref="OnVarChanged"/> if the assignment succeeds and <paramref name="notify"/> is true.
     /// </summary>
     /// <param name="idOrName">The variable ID or human-readable Name.</param>
     /// <param name="newValue">The new value to assign.</param>
-    public void SetValue(string idOrName, StoryValue newValue)
+    /// <param name="notify">Whether to raise the <see cref="OnVarChanged"/> event. Pass false during state restoration.</param>
+    public void SetValue(string idOrName, StoryValue newValue, bool notify = true)
     {
         string id = ResolveVarId(idOrName);
         if (!_metadata.TryGetValue(id, out var meta))
@@ -249,13 +250,16 @@ public class RuntimeBlackboard
         _values.TryGetValue(id, out var prevValue);
         _values[id] = newValue;
 
-        OnVarChanged?.Invoke(new OnVarChangedDetails
+        if (notify)
         {
-            Id = id,
-            Name = meta.Name,
-            NewValue = newValue,
-            PrevValue = prevValue
-        });
+            OnVarChanged?.Invoke(new OnVarChangedDetails
+            {
+                Id = id,
+                Name = meta.Name,
+                NewValue = newValue,
+                PrevValue = prevValue
+            });
+        }
     }
 
     /// <summary>
@@ -264,7 +268,8 @@ public class RuntimeBlackboard
     /// </summary>
     /// <param name="idOrName">The variable ID or human-readable Name.</param>
     /// <param name="rawValue">The raw value to convert and assign.</param>
-    public void SetValueRaw(string idOrName, object? rawValue)
+    /// <param name="notify">Whether to raise the <see cref="OnVarChanged"/> event.</param>
+    public void SetValueRaw(string idOrName, object? rawValue, bool notify = true)
     {
         string id = ResolveVarId(idOrName);
         if (!_metadata.TryGetValue(id, out var meta))
@@ -280,7 +285,7 @@ public class RuntimeBlackboard
         try
         {
             StoryValue sv = StoryValue.FromRaw(rawValue, meta.ExpectedType, strict: _options.StrictMode);
-            SetValue(id, sv);
+            SetValue(id, sv, notify);
         }
         catch (Exception ex)
         {

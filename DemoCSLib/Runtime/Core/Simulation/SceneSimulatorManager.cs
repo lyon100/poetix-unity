@@ -21,11 +21,12 @@ public class SceneSimulatorManager
     private string? _activeResultDescription;
     private string? _activeLineId;
     private string? _activeChoiceId;
+    private Action<OnVarChangedDetails>? _onVarChanged;
 
     public event Action<OnVarChangedDetails>? OnVarChanged
     {
-        add => _blackboard.OnVarChanged += value;
-        remove => _blackboard.OnVarChanged -= value;
+        add => _onVarChanged += value;
+        remove => _onVarChanged -= value;
     }
 
     public event Action<ConditionEval>? OnConditionEvaluated;
@@ -84,7 +85,7 @@ public class SceneSimulatorManager
 
         if (onVarChanged != null)
         {
-            _blackboard.OnVarChanged += onVarChanged;
+            _onVarChanged += onVarChanged;
         }
         _blackboard.OnVarChanged += HandleBlackboardVarChanged;
     }
@@ -106,6 +107,8 @@ public class SceneSimulatorManager
             Message = $"Variable '{details.Name}' changed{locationDesc}: {details.PrevValue} ➔ {details.NewValue}",
             Reason = reason
         });
+
+        _onVarChanged?.Invoke(details);
     }
 
     public SimulatorStateDTO ExportState()
@@ -135,7 +138,7 @@ public class SceneSimulatorManager
         {
             foreach (var snapshot in state.BlackboardState)
             {
-                _blackboard.SetValue(snapshot.Id, snapshot.Value);
+                _blackboard.SetValue(snapshot.Id, snapshot.Value, notify: false);
             }
         }
         finally
@@ -154,7 +157,7 @@ public class SceneSimulatorManager
             {
                 if (_blackboard.Contains(snapshot.Id))
                 {
-                    _blackboard.SetValue(snapshot.Id, snapshot.Value);
+                    _blackboard.SetValue(snapshot.Id, snapshot.Value, notify: false);
                 }
             }
         }

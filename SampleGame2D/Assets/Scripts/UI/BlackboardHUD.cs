@@ -29,6 +29,7 @@ namespace SampleGame2D.UI
             if (dialogueRunner != null)
             {
                 dialogueRunner.OnVarChanged += HandleVarChanged;
+                dialogueRunner.OnStateRestored += RefreshAll;
             }
 
             RefreshAll();
@@ -39,6 +40,7 @@ namespace SampleGame2D.UI
             if (dialogueRunner != null)
             {
                 dialogueRunner.OnVarChanged -= HandleVarChanged;
+                dialogueRunner.OnStateRestored -= RefreshAll;
             }
         }
 
@@ -65,20 +67,32 @@ namespace SampleGame2D.UI
             if (string.Equals(varName, StoryVariables.Gold, System.StringComparison.OrdinalIgnoreCase))
             {
                 int newGold = (int)details.NewValue.NumberValue;
+                int prevGold = (int)details.PrevValue.NumberValue;
                 SetGold(newGold);
-                AudioSFXManager.PlayGoldChange();
+                if (newGold != prevGold)
+                {
+                    AudioSFXManager.PlayGoldChange();
+                }
             }
             else if (string.Equals(varName, StoryVariables.SwordUpgraded, System.StringComparison.OrdinalIgnoreCase))
             {
                 bool upgraded = details.NewValue.BoolValue;
+                bool prevUpgraded = details.PrevValue.Type == StoryVarType.Boolean && details.PrevValue.BoolValue;
                 SetBlade(upgraded);
-                if (upgraded) AudioSFXManager.PlayItemReceived();
+                if (upgraded && !prevUpgraded)
+                {
+                    AudioSFXManager.PlayItemReceived();
+                }
             }
             else if (string.Equals(varName, StoryVariables.HasAncientRelic, System.StringComparison.OrdinalIgnoreCase))
             {
                 bool hasRelic = details.NewValue.BoolValue;
+                bool prevRelic = details.PrevValue.Type == StoryVarType.Boolean && details.PrevValue.BoolValue;
                 SetRelic(hasRelic);
-                if (hasRelic) AudioSFXManager.PlayItemReceived();
+                if (hasRelic && !prevRelic)
+                {
+                    AudioSFXManager.PlayItemReceived();
+                }
             }
             else if (string.Equals(varName, StoryVariables.Karma, System.StringComparison.OrdinalIgnoreCase))
             {

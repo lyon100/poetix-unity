@@ -47,6 +47,8 @@ namespace DialogueSystem
         public event Action<SimulatorTraceEvent> OnTrace;
         public event Action OnDialogueEnded;
         public event Action<DialogueHistoryEntry> OnHistoryEntryAdded;
+        /// <summary>Raised after dialogue state or blackboard variables are restored or reset from a save state.</summary>
+        public event Action OnStateRestored;
 
         [Header("History & Backlog")]
         [Tooltip("Maximum number of dialogue turns retained in the rolling history backlog.")]
@@ -420,15 +422,7 @@ namespace DialogueSystem
                 {
                     _simulator.RestoreBlackboard(dto.BlackboardState);
                 }
-                foreach (var snapshot in dto.BlackboardState)
-                {
-                    OnVarChanged?.Invoke(new OnVarChangedDetails
-                    {
-                        Id = snapshot.Id,
-                        Name = snapshot.Name,
-                        NewValue = snapshot.Value
-                    });
-                }
+                OnStateRestored?.Invoke();
             }
         }
 
@@ -441,16 +435,7 @@ namespace DialogueSystem
             if (storyAsset != null)
             {
                 StartDialogue(string.IsNullOrEmpty(startingBeatName) ? null : startingBeatName);
-                var vars = GetAllVariables();
-                foreach (var v in vars)
-                {
-                    OnVarChanged?.Invoke(new OnVarChangedDetails
-                    {
-                        Id = v.Id,
-                        Name = v.Name,
-                        NewValue = v.Value
-                    });
-                }
+                OnStateRestored?.Invoke();
             }
         }
 

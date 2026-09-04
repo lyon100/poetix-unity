@@ -65,6 +65,7 @@ namespace SampleGame2D.UI
                 }
 
                 dialogueRunner.OnVarChanged += HandleVariableChanged;
+                dialogueRunner.OnStateRestored += HandleStateRestored;
             }
         }
 
@@ -73,11 +74,22 @@ namespace SampleGame2D.UI
             if (dialogueRunner != null)
             {
                 dialogueRunner.OnVarChanged -= HandleVariableChanged;
+                dialogueRunner.OnStateRestored -= HandleStateRestored;
             }
 
             if (Instance == this)
             {
                 Instance = null;
+            }
+        }
+
+        private void HandleStateRestored()
+        {
+            if (dialogueRunner == null) return;
+            var currentVars = dialogueRunner.GetAllVariables();
+            foreach (var v in currentVars)
+            {
+                _lastKnownValues[v.Name] = v.Value;
             }
         }
 

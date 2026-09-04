@@ -67,5 +67,23 @@ namespace DialogueSystem.Tests
             Assert.Contains(snapshots, s => s.Id == "hp" && s.Value.NumberValue == 99);
             Assert.Contains(snapshots, s => s.Id == "name" && s.Value.StringValue == "Lancelot");
         }
+
+        [Fact]
+        public void SetValue_NotifyFalse_UpdatesValueWithoutFiringEvent()
+        {
+            var initialVars = new List<StoryVar>
+            {
+                new() { Id = "gold", Name = "Gold", Value = new DynamicValue { Type = "number" } }
+            };
+
+            var bb = new RuntimeBlackboard(initialVars);
+            bool eventFired = false;
+            bb.OnVarChanged += _ => eventFired = true;
+
+            bb.SetValue("gold", StoryValue.FromNumber(100.0), notify: false);
+
+            Assert.Equal(100.0, bb.GetValue("gold").NumberValue);
+            Assert.False(eventFired, "OnVarChanged must NOT fire when notify is false.");
+        }
     }
 }
