@@ -14,6 +14,9 @@ namespace DialogueSystem.Core
         /// <summary>Gets the resolved display name of the speaker.</summary>
         public string SpeakerName { get; }
 
+        /// <summary>Convenience alias for <see cref="SpeakerName"/>.</summary>
+        public string Speaker => SpeakerName;
+
         /// <summary>Gets the displayed dialogue text with markup commands stripped.</summary>
         public string Text { get; }
 

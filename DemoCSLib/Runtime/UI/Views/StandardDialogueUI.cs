@@ -185,7 +185,7 @@ namespace DialogueSystem.UI
         {
             if (dialogueRunner == null)
             {
-                Debug.LogError("[StandardDialogueUI] DialogueRunner is not assigned!");
+                UnityEngine.Debug.LogError("[StandardDialogueUI] DialogueRunner is not assigned!");
                 return;
             }
 

@@ -1,5 +1,14 @@
 {
   "dependencies": {
+    "com.democslib.dialogue": {
+      "version": "file:../../DemoCSLib",
+      "depth": 0,
+      "source": "local",
+      "dependencies": {
+        "com.unity.ugui": "1.0.0",
+        "com.unity.inputsystem": "1.0.0"
+      }
+    },
     "com.unity.2d.animation": {
       "version": "10.2.0",
       "depth": 1,
@@ -304,12 +313,6 @@
         "com.unity.modules.jsonserialize": "1.0.0"
       },
       "url": "https://packages.unity.com"
-    },
-    "com.democslib.dialogue": {
-      "version": "file:../../DemoCSLib",
-      "depth": 0,
-      "source": "local",
-      "dependencies": {}
     },
     "com.unity.modules.accessibility": {
       "version": "1.0.0",

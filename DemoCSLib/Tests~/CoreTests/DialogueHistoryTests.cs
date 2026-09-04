@@ -15,6 +15,7 @@ namespace DialogueSystem.Tests
 
             Assert.Equal("char_elder", entry.CharacterId);
             Assert.Equal("Elder Thomas", entry.SpeakerName);
+            Assert.Equal("Elder Thomas", entry.Speaker);
             Assert.Equal("Welcome to our village!", entry.Text);
             Assert.Equal(time, entry.Timestamp);
             Assert.Contains("Elder Thomas: Welcome to our village!", entry.ToString());

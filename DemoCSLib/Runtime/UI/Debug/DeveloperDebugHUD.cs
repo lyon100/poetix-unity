@@ -7,7 +7,7 @@ using UnityEngine.InputSystem;
 #endif
 using DialogueSystem.Core;
 
-namespace DialogueSystem.UI.Debug
+namespace DialogueSystem.UI
 {
     /// <summary>
     /// Generic, story-agnostic Developer Debug Suite for any Unity project using DialogueSystem.
@@ -564,7 +564,7 @@ namespace DialogueSystem.UI.Debug
             foreach (var entry in history)
             {
                 GUILayout.BeginVertical("box");
-                string speaker = string.IsNullOrEmpty(entry.Speaker) ? "Narrator" : entry.Speaker;
+                string speaker = string.IsNullOrEmpty(entry.SpeakerName) ? "Narrator" : entry.SpeakerName;
                 GUILayout.Label($"<b><color=#FFD700>{speaker}</color></b> <size=10><color=#888888>[{entry.Timestamp:HH:mm:ss}]</color></size>");
                 GUILayout.Label(entry.Text);
                 GUILayout.EndVertical();
