@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
+using DialogueSystem;
 using DialogueSystem.Core;
 
 namespace DialogueSystem.Editor
@@ -53,6 +54,41 @@ namespace DialogueSystem.Editor
                 }
             }
 
+            // Fallback: If no loose .story files were found, inspect DialogueAsset objects
+            if (storyFilePaths.Length == 0 && storyGuids.Length > 0)
+            {
+                foreach (string guid in storyGuids)
+                {
+                    string assetPath = AssetDatabase.GUIDToAssetPath(guid);
+                    var asset = AssetDatabase.LoadAssetAtPath<DialogueAsset>(assetPath);
+                    if (asset != null && !string.IsNullOrEmpty(asset.JsonPayload))
+                    {
+                        try
+                        {
+                            var story = JsonParser.ParseStory(asset.JsonPayload);
+                            string targetFolder = DetermineGeneratedFolder();
+                            string targetFile = Path.Combine(targetFolder, "StoryConstants.cs");
+
+                            var options = new StoryConstantsGeneratorOptions
+                            {
+                                Namespace = "DialogueSystem.Generated",
+                                ClassPrefix = "Story"
+                            };
+
+                            string code = StoryConstantsGenerator.GenerateSource(story, options);
+                            File.WriteAllText(targetFile, code);
+                            generatedCount++;
+                            Debug.Log($"[StoryConstantsGenerator] Generated story constants for '{asset.name}' from asset: {assetPath}");
+                            break;
+                        }
+                        catch (Exception ex)
+                        {
+                            Debug.LogError($"[StoryConstantsGenerator] Failed to generate constants from DialogueAsset '{assetPath}': {ex.Message}");
+                        }
+                    }
+                }
+            }
+
             AssetDatabase.Refresh();
             EditorUtility.DisplayDialog("Story Constants Generator", $"Successfully generated constants from {generatedCount} story file(s).", "OK");
         }
@@ -68,7 +104,7 @@ namespace DialogueSystem.Editor
 
             if (selected is DialogueAsset dialogueAsset)
             {
-                json = dialogueAsset.GetStoryJson();
+                json = dialogueAsset.JsonPayload;
             }
             else if (assetPath.EndsWith(".story", StringComparison.OrdinalIgnoreCase))
             {
