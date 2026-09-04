@@ -234,6 +234,7 @@ if (dialogueRunner == null) dialogueRunner = FindFirstObjectByType<DialogueRunne
             if (GUILayout.Toggle(_selectedTab == 1, "Story Beats", "Button")) _selectedTab = 1;
             if (GUILayout.Toggle(_selectedTab == 2, "Traces", "Button")) _selectedTab = 2;
             if (GUILayout.Toggle(_selectedTab == 3, "Save/Settings", "Button")) _selectedTab = 3;
+            if (GUILayout.Toggle(_selectedTab == 4, "History", "Button")) _selectedTab = 4;
             GUILayout.EndHorizontal();
             GUILayout.Space(6);
 
@@ -243,6 +244,7 @@ if (dialogueRunner == null) dialogueRunner = FindFirstObjectByType<DialogueRunne
                 case 1: DrawGenericStoryBeatsTab(); break;
                 case 2: DrawGenericTracesTab(); break;
                 case 3: DrawGenericSettingsTab(); break;
+                case 4: DrawGenericHistoryTab(); break;
             }
 
             GUILayout.EndArea();
@@ -550,6 +552,52 @@ var npcs = FindObjectsByType<SampleGame2D.Interaction.NPCInteractable2D>(FindObj
                     GUIUtility.systemCopyBuffer = json;
                     ShowNotification("<color=#88FF88>State JSON copied to clipboard!</color>");
                 }
+            }
+
+            GUILayout.EndScrollView();
+        }
+
+        // =========================================================================
+        // TAB 5: CONVERSATION HISTORY & BACKLOG
+        // =========================================================================
+        private Vector2 _historyScrollPos;
+
+        private void DrawGenericHistoryTab()
+        {
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("<b>📜 Conversation Backlog:</b>");
+            GUILayout.FlexibleSpace();
+            if (GUILayout.Button("Clear History", GUILayout.Width(100)))
+            {
+                dialogueRunner?.ClearHistory();
+                ShowNotification("<color=#FF8888>History Cleared</color>");
+            }
+            GUILayout.EndHorizontal();
+
+            _historyScrollPos = GUILayout.BeginScrollView(_historyScrollPos);
+
+            if (dialogueRunner != null)
+            {
+                var history = dialogueRunner.GetHistory();
+                if (history.Count == 0)
+                {
+                    GUILayout.Label("<color=#888888>No dialogue turns recorded in the history buffer yet.</color>");
+                }
+                else
+                {
+                    for (int i = 0; i < history.Count; i++)
+                    {
+                        var entry = history[i];
+                        GUILayout.BeginVertical("box");
+                        GUILayout.Label($"<color=#FFD700><b>{entry.SpeakerName}</b></color> <color=#888888>({entry.Timestamp:HH:mm:ss})</color>");
+                        GUILayout.Label(entry.Text);
+                        GUILayout.EndVertical();
+                    }
+                }
+            }
+            else
+            {
+                GUILayout.Label("<color=#FF6666>DialogueRunner reference missing.</color>");
             }
 
             GUILayout.EndScrollView();
