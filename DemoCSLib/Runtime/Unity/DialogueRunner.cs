@@ -13,6 +13,7 @@ namespace DialogueSystem
     {
         [Header("Story Configuration")]
         public DialogueAsset storyAsset;
+        [BeatPicker("storyAsset")]
         public string startingBeatId = "";
         public bool playOnStart = true;
         public bool persistBlackboardState = true;

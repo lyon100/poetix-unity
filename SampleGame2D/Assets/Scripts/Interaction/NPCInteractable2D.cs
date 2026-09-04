@@ -18,7 +18,8 @@ namespace SampleGame2D.Interaction
         [Tooltip("The .story asset containing this NPC's dialogue.")]
         [SerializeField] private DialogueAsset storyAsset;
 
-        [Tooltip("The starting beat ID (e.g. 66d04001a1b2c3d4e5f60001). Leave empty to use the root beat.")]
+        [Tooltip("The starting beat ID. Leave empty to use the root beat.")]
+        [BeatPicker("storyAsset")]
         [SerializeField] private string startingBeatId;
 
         [Header("NPC Visuals & Details")]
