@@ -5,8 +5,11 @@
   "description": "High-performance, event-driven narrative dialogue engine supporting pure C# simulation, rich text streaming, adaptable presentation UI, live developer tools, and Unity UPM integration.",
   "unity": "2021.3",
   "dependencies": {
-    "com.unity.ugui": "1.0.0"
+    "com.unity.ugui": "1.0.0",
+    "com.unity.inputsystem": "1.0.0"
   },
+  "documentationUrl": "QUICKSTART.md",
+  "changelogUrl": "CHANGELOG.md",
   "keywords": [
     "dialogue",
     "narrative",

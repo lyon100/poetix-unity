@@ -1,52 +1,121 @@
-# 2D Side-Scroller Sample Game (`SampleGame2D`)
+# 🎮 SampleGame2D - Adventure Showcase
 
-This is the complete, official 2D Metroidvania sample project showcasing the **Dialogue Engine SDK** (`DemoCSLib`).
-
----
-
-## 🎮 Features Demonstrated
-
-1. **2D Platformer Gameplay:**
-   * Responsive running (`A` / `D` or Arrow keys) and jumping (`Space` or `W`).
-   * Smooth camera tracking with level clamping (`CameraFollow2D`).
-   * Automatic player freeze while dialogue is active.
-
-2. **NPC Proximity Interaction:**
-   * Floating, animated `[E] Talk` speech bubbles above NPCs.
-   * Press `E` / `Space` / `Enter` near an NPC to begin conversation.
-
-3. **Dynamic uGUI Dialogue Canvas:**
-   * Character portrait frames that update automatically per speaker.
-   * Speaker name banner.
-   * Typewriter text effect with fast-skip on click/Space.
-   * Dynamic choice button layout for branching dialogue options.
-
-4. **Live Blackboard HUD:**
-   * Top-left widget displaying live state variables (**Gold**, **Blade Upgrade**, **Ancient Relic**, **Karma**).
-   * Subscribes to `DialogueRunner.OnVarChanged` to update seamlessly in real time when player makes choices.
-
-5. **Dynamic String Interpolation (`{{var_name}}`):**
-   * Story text automatically resolves `{{Player Name}}` and `{{Gold}}` at runtime.
+A complete 2D top-down / platformer showcase game built with Unity to demonstrate how to integrate and use the **Dialogue Engine SDK (`com.democslib.dialogue`)** in a commercial project.
 
 ---
 
-## 🚀 Quickstart: How to Run the Game
+## 🚀 Quick Setup & Scene Entrypoint
 
-1. Open **`SampleGame2D`** in Unity (Unity 6 / 2021.3+).
-2. If the scene is not already open, click **`Tools > Build 2D Sample Scene`** in the top menu bar, then open **`Assets/Scenes/SampleGameScene.unity`**.
-3. Press **Play** in Unity!
-4. Run over to the 3 NPCs:
-   * 🏕️ **Old Hunter Kael (Left - Campfire):** Give 10 gold for hospitality to gain the *Ancient Relic* and +2 Karma.
-   * 🔨 **Blacksmith Varek (Middle - Forge):** Pay 30 gold to reforge your rusty blade into an upgraded blade.
-   * 👻 **Guardian Spirit (Right - Gate):** Use either the *Relic* or the *Upgraded Blade* to shatter the Catacombs seal!
+1. Open the project in Unity `2021.3+`.
+2. Open the main showcase scene:
+   ```text
+   Assets/Scenes/SampleGameScene.unity
+   ```
+3. Press **Play**!
+
+> [!TIP]
+> **1-Click Scene Rebuilder**: If you ever want to regenerate all procedural art, audio, and the level hierarchy from scratch, click **`Tools > Build 2D Sample Scene`** in the Unity menu bar.
 
 ---
 
-## 🛠️ How to Add Your Own NPC or Story
+## 🕹️ Controls & Keybindings
 
-1. Export your story from the Web Editor as a `.story` file and place it into `Assets/Story/`.
-2. Select any NPC in the Hierarchy (or add `NPCInteractable2D` to a new GameObject).
-3. Drag your `.story` asset into the **Story Asset** field.
-4. Set the **Starting Beat ID** (or leave empty to start from the root beat).
-5. Set the **NPC Name** and assign a **Portrait Sprite**.
-6. That's it! The dialogue system handles everything else automatically.
+| Action | Primary Key | Alternate Key |
+| :--- | :--- | :--- |
+| **Move Left / Right** | `A` / `D` | `Left` / `Right` Arrows |
+| **Jump** | `Space` | `W` / `Up` Arrow |
+| **Interact with NPC** | `E` | `Space` / `Enter` |
+| **Pick Dialogue Choice** | `1`, `2`, `3`, `4` | Left Mouse Click |
+| **Advance Dialogue Line** | `Space`, `Enter`, `E` | Left Mouse Click |
+| **Toggle Developer Debug HUD**| `F1` | `Tab` or `~` |
+| **QuickSave State** | `F5` | HUD Button |
+| **QuickLoad State** | `F9` | HUD Button |
+
+---
+
+## 🗺️ The Story & Quests (`sample_adventure.story`)
+
+The sample game features a branching quest with state-tracking and secret endings:
+
+### 1. Hunter Kael (Campfire Outpost)
+* **Greetings**: Introduces the world and observes the player's gold (`Few dare venture... You still carry {{Gold}} gold pieces.`).
+* **Karma Offering**: Give Kael 10 gold to earn his blessing (`Gold -10`, `Karma +2`).
+* **Identity Choice**: Choose to introduce yourself as **Dawnseeker** (`Player Name = "Dawnseeker"`), unlocking custom Guardian Spirit reactions.
+
+### 2. Blacksmith Varek (Sunken Forge)
+* **Reforge Rusty Blade**: Pay 30 gold (`{{Reforge Cost}}`) to forge a tempered blade (`Sword Upgraded = true`, `Gold -30`).
+* **Dynamic Advice**: Varek gives dynamic dialogue if you don't have enough gold or if your sword is already upgraded.
+
+### 3. Guardian Spirit (Gate of Shadows)
+* **Auto-Choice Assessment (`autoChoice: true`)**:
+  * Approaching the gate triggers an automated ward test without manual choice buttons.
+  * **Disjunctive Logic (`||`)**: If you carry the sacred relic **OR** the tempered blade, the barrier dissolves and grants entry.
+* **Secret Ascended Ending**:
+  * If you donated to Hunter Kael (`Karma >= 2`), a hidden choice `[Seek Sanctuary]` unlocks, dissolving the barrier with compassion rather than force of arms!
+
+---
+
+## 🛠️ Architecture & Integration Points
+
+This sample game demonstrates clean, decoupled architecture:
+
+```text
+SampleGame2D/Assets/Scripts/
+├── Gameplay/
+│   └── PlayerController2D.cs      <-- Listens to StandardDialogueUI.OnAnyDialogueOpened to freeze movement
+├── Interaction/
+│   ├── NPCInteractable2D.cs       <-- Displays floating prompt; triggers StandardDialogueUI.StartConversation
+│   └── FloatingPrompt2D.cs        <-- World-space prompt hovering over NPCs
+├── Audio/
+│   └── AudioSFXManager.cs         <-- Sound effects for footsteps, jump, dialogue open, and coin chimes
+└── UI/
+    ├── DialogueUI.cs              <-- Subclasses package StandardDialogueUI (preserves scene GUIDs)
+    ├── DeveloperDebugHUD.cs       <-- Subclasses package DeveloperDebugHUD (preserves scene GUIDs)
+    ├── BlackboardHUD.cs           <-- On-screen HUD displaying live Gold, Blade, Relic, and Karma
+    └── NotificationToastUI.cs     <-- Toast popups when quest variables change
+```
+
+### 1. Freezing Movement Cleanly
+In [`PlayerController2D.cs`](Assets/Scripts/Gameplay/PlayerController2D.cs), the player freezes without any direct reference to UI gameobjects:
+
+```csharp
+private void OnEnable()
+{
+    StandardDialogueUI.OnAnyDialogueOpened += () => CanMove = false;
+    StandardDialogueUI.OnAnyDialogueClosed += () => CanMove = true;
+}
+```
+
+### 2. Triggering NPC Conversations
+In [`NPCInteractable2D.cs`](Assets/Scripts/Interaction/NPCInteractable2D.cs), starting dialogue is a single line with `[BeatPicker]` support:
+
+```csharp
+StandardDialogueUI.Instance.StartConversation(storyAsset, startingBeatId, portraitSprite);
+```
+
+### 3. Reactive HUD & Audio SFX
+In [`BlackboardHUD.cs`](Assets/Scripts/UI/BlackboardHUD.cs), gameplay HUD badges and audio chimes react to blackboard events without polling:
+
+```csharp
+private void Start()
+{
+    dialogueRunner.OnVarChanged += details =>
+    {
+        if (details.Name == "Gold")
+        {
+            SetGold((int)details.NewValue.NumberValue);
+            AudioSFXManager.PlayGoldChange(); // Plays coin chime
+        }
+    };
+}
+```
+
+---
+
+## 🧪 Testing
+
+The package powering this game includes 51 automated unit tests:
+
+```bash
+dotnet test ../DemoCSLib.sln
+```
