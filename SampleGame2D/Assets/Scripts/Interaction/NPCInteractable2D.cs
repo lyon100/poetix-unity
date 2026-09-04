@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
@@ -34,12 +36,12 @@ namespace SampleGame2D.Interaction
         [Header("NPC Visuals & Details")]
         [SerializeField] private string npcName = "NPC";
         [SerializeField] private Sprite portraitSprite;
-        [SerializeField] private System.Collections.Generic.List<EmotionPortrait> emotionPortraits = new();
+        [SerializeField] private List<EmotionPortrait> emotionPortraits = new();
 
         public string StartingBeatId => startingBeatId;
         public Sprite PortraitSprite => portraitSprite;
         public string NpcName => npcName;
-        public System.Collections.Generic.IReadOnlyList<EmotionPortrait> EmotionPortraits => emotionPortraits;
+        public IReadOnlyList<EmotionPortrait> EmotionPortraits => emotionPortraits;
 
         /// <summary>
         /// Resolves a portrait sprite corresponding to the specified emotion name,
