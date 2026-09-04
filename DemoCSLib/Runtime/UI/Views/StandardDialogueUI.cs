@@ -79,7 +79,7 @@ namespace DialogueSystem.UI
             _portraitResolver = resolver;
         }
 
-        private void Awake()
+        protected virtual void Awake()
         {
             Instance = this;
             if (dialoguePanel != null) dialoguePanel.SetActive(false);
@@ -107,7 +107,7 @@ namespace DialogueSystem.UI
             }
         }
 
-        private void Start()
+        protected virtual void Start()
         {
             if (dialogueRunner == null)
             {

@@ -20,6 +20,14 @@ namespace SampleGame2D.Audio
         [SerializeField] private AudioClip goldChangeClip;
         [SerializeField] private AudioClip itemReceivedClip;
 
+        public AudioClip? DialogueOpenClip => dialogueOpenClip;
+        public AudioClip? DialogueCloseClip => dialogueCloseClip;
+        public AudioClip? DialogueNextClip => dialogueNextClip;
+        public AudioClip? ChoiceHoverClip => choiceHoverClip;
+        public AudioClip? TypewriterBlipClip => typewriterBlipClip;
+        public AudioClip? GoldChangeClip => goldChangeClip;
+        public AudioClip? ItemReceivedClip => itemReceivedClip;
+
         private AudioSource _audioSource;
 
         private void Awake()

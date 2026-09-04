@@ -364,6 +364,12 @@ namespace SampleGame2D.Editor
             dialSo.FindProperty("continueIndicator").objectReferenceValue = contObj;
             dialSo.FindProperty("choicesContainer").objectReferenceValue = choicesObj.transform;
             dialSo.FindProperty("choiceButtonPrefab").objectReferenceValue = buttonPrefab;
+            dialSo.FindProperty("audioConfig.dialogueOpenClip").objectReferenceValue = sfxOpen;
+            dialSo.FindProperty("audioConfig.dialogueCloseClip").objectReferenceValue = sfxClose;
+            dialSo.FindProperty("audioConfig.dialogueNextClip").objectReferenceValue = sfxNext;
+            dialSo.FindProperty("audioConfig.choiceHoverClip").objectReferenceValue = sfxHover;
+            dialSo.FindProperty("audioConfig.choiceSelectClip").objectReferenceValue = sfxNext;
+            dialSo.FindProperty("audioConfig.typewriterBlipClip").objectReferenceValue = sfxBlip;
             dialSo.ApplyModifiedProperties();
 
             // Developer Debug HUD (F1 / Tab Drawer & F5/F9 QuickSave/QuickLoad)

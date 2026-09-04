@@ -37,6 +37,49 @@ namespace DialogueSystem.UI.Audio
             set => audioSource = value;
         }
 
+        public AudioClip? DialogueOpenClip
+        {
+            get => dialogueOpenClip;
+            set => dialogueOpenClip = value;
+        }
+
+        public AudioClip? DialogueCloseClip
+        {
+            get => dialogueCloseClip;
+            set => dialogueCloseClip = value;
+        }
+
+        public AudioClip? DialogueNextClip
+        {
+            get => dialogueNextClip;
+            set => dialogueNextClip = value;
+        }
+
+        public AudioClip? ChoiceHoverClip
+        {
+            get => choiceHoverClip;
+            set => choiceHoverClip = value;
+        }
+
+        public AudioClip? ChoiceSelectClip
+        {
+            get => choiceSelectClip;
+            set => choiceSelectClip = value;
+        }
+
+        public AudioClip? TypewriterBlipClip
+        {
+            get => typewriterBlipClip;
+            set => typewriterBlipClip = value;
+        }
+
+        public Action? CustomPlayOpen { get; set; }
+        public Action? CustomPlayClose { get; set; }
+        public Action? CustomPlayNext { get; set; }
+        public Action? CustomPlayChoiceHover { get; set; }
+        public Action? CustomPlayChoiceSelect { get; set; }
+        public Action? CustomPlayTypewriterBlip { get; set; }
+
         public void Initialize(GameObject host)
         {
             if (audioSource == null && host != null)
@@ -51,14 +94,45 @@ namespace DialogueSystem.UI.Audio
             }
         }
 
-        public void PlayOpen() => Play(dialogueOpenClip, 0.75f);
-        public void PlayClose() => Play(dialogueCloseClip, 0.75f);
-        public void PlayNext() => Play(dialogueNextClip, 0.65f);
-        public void PlayChoiceHover() => Play(choiceHoverClip, 0.55f);
-        public void PlayChoiceSelect() => Play(choiceSelectClip, 0.75f);
+        public void PlayOpen()
+        {
+            if (CustomPlayOpen != null) { CustomPlayOpen.Invoke(); return; }
+            Play(dialogueOpenClip, 0.75f);
+        }
+
+        public void PlayClose()
+        {
+            if (CustomPlayClose != null) { CustomPlayClose.Invoke(); return; }
+            Play(dialogueCloseClip, 0.75f);
+        }
+
+        public void PlayNext()
+        {
+            if (CustomPlayNext != null) { CustomPlayNext.Invoke(); return; }
+            Play(dialogueNextClip, 0.65f);
+        }
+
+        public void PlayChoiceHover()
+        {
+            if (CustomPlayChoiceHover != null) { CustomPlayChoiceHover.Invoke(); return; }
+            Play(choiceHoverClip, 0.55f);
+        }
+
+        public void PlayChoiceSelect()
+        {
+            if (CustomPlayChoiceSelect != null) { CustomPlayChoiceSelect.Invoke(); return; }
+            var clip = choiceSelectClip != null ? choiceSelectClip : dialogueNextClip;
+            Play(clip, 0.75f);
+        }
 
         public void PlayTypewriterBlip()
         {
+            if (CustomPlayTypewriterBlip != null)
+            {
+                CustomPlayTypewriterBlip.Invoke();
+                return;
+            }
+
             if (audioSource == null || typewriterBlipClip == null) return;
 
             float originalPitch = audioSource.pitch;
