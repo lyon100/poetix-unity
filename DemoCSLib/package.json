@@ -1,7 +1,20 @@
 {
-  "name": "com.yourcompany.dialogue",
+  "name": "com.democslib.dialogue",
   "version": "1.0.0",
   "displayName": "Dialogue Engine SDK",
-  "description": "A high-performance dialogue engine supporting C# simulation and Unity UPM integration.",
-  "unity": "2021.3"
+  "description": "High-performance, event-driven narrative dialogue engine supporting pure C# simulation, rich text streaming, and Unity UPM integration.",
+  "unity": "2021.3",
+  "license": "MIT",
+  "author": {
+    "name": "DemoCSLib Contributors"
+  },
+  "keywords": [
+    "dialogue",
+    "narrative",
+    "story",
+    "interactive-fiction",
+    "branching",
+    "visual-novel"
+  ]
 }
+

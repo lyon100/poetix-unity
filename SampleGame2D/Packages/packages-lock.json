@@ -305,7 +305,7 @@
       },
       "url": "https://packages.unity.com"
     },
-    "com.yourcompany.dialogue": {
+    "com.democslib.dialogue": {
       "version": "file:../../DemoCSLib",
       "depth": 0,
       "source": "local",
