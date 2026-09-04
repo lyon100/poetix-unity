@@ -22,13 +22,41 @@ namespace SampleGame2D.Interaction
         [BeatPicker("storyAsset")]
         [SerializeField] private string startingBeatId;
 
+        [System.Serializable]
+        public struct EmotionPortrait
+        {
+            [Tooltip("Emotion identifier, e.g. 'happy', 'angry', 'surprised', 'sad'.")]
+            public string emotion;
+            [Tooltip("Sprite portrait representing this emotional state.")]
+            public Sprite portrait;
+        }
+
         [Header("NPC Visuals & Details")]
         [SerializeField] private string npcName = "NPC";
         [SerializeField] private Sprite portraitSprite;
+        [SerializeField] private System.Collections.Generic.List<EmotionPortrait> emotionPortraits = new();
 
         public string StartingBeatId => startingBeatId;
         public Sprite PortraitSprite => portraitSprite;
         public string NpcName => npcName;
+        public System.Collections.Generic.IReadOnlyList<EmotionPortrait> EmotionPortraits => emotionPortraits;
+
+        /// <summary>
+        /// Resolves a portrait sprite corresponding to the specified emotion name,
+        /// falling back to the default portraitSprite if not found.
+        /// </summary>
+        public Sprite GetPortraitForEmotion(string emotion)
+        {
+            if (string.IsNullOrWhiteSpace(emotion)) return portraitSprite;
+            foreach (var ep in emotionPortraits)
+            {
+                if (string.Equals(ep.emotion, emotion, StringComparison.OrdinalIgnoreCase) && ep.portrait != null)
+                {
+                    return ep.portrait;
+                }
+            }
+            return portraitSprite;
+        }
 
         [Header("Interaction Settings")]
         [SerializeField] private float interactionRadius = 2.2f;

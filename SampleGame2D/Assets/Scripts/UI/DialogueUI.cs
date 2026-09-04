@@ -91,6 +91,10 @@ namespace SampleGame2D.UI
                 dialogueRunner.showDebugUI = false;
                 dialogueRunner.OnLineReady += HandleLineReady;
                 dialogueRunner.OnDialogueEnded += HandleDialogueEnded;
+                dialogueRunner.RegisterCommandHandler("emotion", HandleEmotionCommand);
+                dialogueRunner.RegisterCommandHandler("portrait", HandleEmotionCommand);
+                dialogueRunner.RegisterCommandHandler("sfx", HandleSfxCommand);
+                dialogueRunner.RegisterCommandHandler("toast", HandleToastCommand);
             }
         }
 
@@ -100,12 +104,62 @@ namespace SampleGame2D.UI
             {
                 dialogueRunner.OnLineReady -= HandleLineReady;
                 dialogueRunner.OnDialogueEnded -= HandleDialogueEnded;
+                dialogueRunner.UnregisterCommandHandler("emotion");
+                dialogueRunner.UnregisterCommandHandler("portrait");
+                dialogueRunner.UnregisterCommandHandler("sfx");
+                dialogueRunner.UnregisterCommandHandler("toast");
             }
 
             if (Instance == this)
             {
                 Instance = null;
             }
+        }
+
+        private void HandleEmotionCommand(string[] args)
+        {
+            if (args != null && args.Length > 0)
+            {
+                SetEmotion(args[0]);
+            }
+        }
+
+        private void HandleSfxCommand(string[] args)
+        {
+            if (args == null || args.Length == 0) return;
+            string sfx = args[0].ToLowerInvariant();
+            switch (sfx)
+            {
+                case "gold":
+                case "coin":
+                    AudioSFXManager.PlayGoldChange();
+                    break;
+                case "item":
+                case "reward":
+                    AudioSFXManager.PlayItemReceived();
+                    break;
+                case "open":
+                    AudioSFXManager.PlayDialogueOpen();
+                    break;
+                case "close":
+                    AudioSFXManager.PlayDialogueClose();
+                    break;
+                case "next":
+                case "advance":
+                    AudioSFXManager.PlayDialogueNext();
+                    break;
+                case "hover":
+                    AudioSFXManager.PlayChoiceHover();
+                    break;
+            }
+        }
+
+        private void HandleToastCommand(string[] args)
+        {
+            if (args == null || args.Length == 0 || NotificationToastUI.Instance == null) return;
+            string title = args[0];
+            string detail = args.Length > 1 ? args[1] : "";
+            NotificationToastUI.Instance.QueueToast(title, detail, true);
         }
 
         private void Update()
@@ -182,6 +236,8 @@ dialogueRunner = FindFirstObjectByType<DialogueRunner>();
                 }
             }
 
+            _activeNpc = ResolveNpcForBeat(startingBeatId);
+
             if (portrait == null && !string.IsNullOrEmpty(startingBeatId))
             {
                 portrait = ResolvePortraitForBeat(startingBeatId);
@@ -209,15 +265,46 @@ dialogueRunner = FindFirstObjectByType<DialogueRunner>();
             dialogueRunner.StartDialogue(string.IsNullOrEmpty(startingBeatId) ? null : startingBeatId);
         }
 
+        private SampleGame2D.Interaction.NPCInteractable2D _activeNpc;
+
+        public void SetEmotion(string emotion)
+        {
+            if (portraitImage == null) return;
+
+            Sprite targetPortrait = null;
+            if (_activeNpc != null)
+            {
+                targetPortrait = _activeNpc.GetPortraitForEmotion(emotion);
+            }
+
+            if (targetPortrait == null && _currentLine != null)
+            {
+                var npc = ResolveNpcForChar(_currentLine.CharId);
+                if (npc != null) targetPortrait = npc.GetPortraitForEmotion(emotion);
+            }
+
+            if (targetPortrait != null)
+            {
+                portraitImage.sprite = targetPortrait;
+                portraitImage.gameObject.SetActive(true);
+            }
+        }
+
         public Sprite ResolvePortraitForBeat(string beatId)
         {
+            var npc = ResolveNpcForBeat(beatId);
+            return npc?.PortraitSprite;
+        }
+
+        public SampleGame2D.Interaction.NPCInteractable2D ResolveNpcForBeat(string beatId)
+        {
             if (string.IsNullOrEmpty(beatId)) return null;
-var npcs = FindObjectsByType<SampleGame2D.Interaction.NPCInteractable2D>(FindObjectsSortMode.None);
+            var npcs = FindObjectsByType<SampleGame2D.Interaction.NPCInteractable2D>(FindObjectsSortMode.None);
             foreach (var npc in npcs)
             {
                 if (string.Equals(npc.StartingBeatId, beatId, StringComparison.OrdinalIgnoreCase))
                 {
-                    return npc.PortraitSprite;
+                    return npc;
                 }
             }
             return null;
@@ -225,14 +312,20 @@ var npcs = FindObjectsByType<SampleGame2D.Interaction.NPCInteractable2D>(FindObj
 
         public Sprite ResolvePortraitForChar(string charId)
         {
+            var npc = ResolveNpcForChar(charId);
+            return npc?.PortraitSprite;
+        }
+
+        public SampleGame2D.Interaction.NPCInteractable2D ResolveNpcForChar(string charId)
+        {
             if (string.IsNullOrEmpty(charId)) return null;
             string charName = _characterNames.TryGetValue(charId, out var n) ? n : charId;
-var npcs = FindObjectsByType<SampleGame2D.Interaction.NPCInteractable2D>(FindObjectsSortMode.None);
+            var npcs = FindObjectsByType<SampleGame2D.Interaction.NPCInteractable2D>(FindObjectsSortMode.None);
             foreach (var npc in npcs)
             {
                 if (npc.NpcName != null && (npc.NpcName.IndexOf(charName, StringComparison.OrdinalIgnoreCase) >= 0 || charName.IndexOf(npc.NpcName, StringComparison.OrdinalIgnoreCase) >= 0))
                 {
-                    return npc.PortraitSprite;
+                    return npc;
                 }
             }
             return null;
@@ -423,6 +516,7 @@ var npcs = FindObjectsByType<SampleGame2D.Interaction.NPCInteractable2D>(FindObj
         {
             AudioSFXManager.PlayDialogueClose();
             _isDialogueActive = false;
+            _activeNpc = null;
             ClearChoices();
 
             if (dialoguePanel != null) dialoguePanel.SetActive(false);
