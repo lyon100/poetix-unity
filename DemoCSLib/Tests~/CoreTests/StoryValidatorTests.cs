@@ -1,0 +1,168 @@
+using System.Collections.Generic;
+using DialogueSystem.Core;
+using Xunit;
+
+namespace DialogueSystem.Tests
+{
+    public class StoryValidatorTests
+    {
+        [Fact]
+        public void Validate_NullStory_ReturnsError()
+        {
+            var report = StoryValidator.Validate(null);
+            Assert.False(report.IsValid);
+            Assert.Single(report.Errors);
+            Assert.Contains("null", report.Errors[0].Message);
+        }
+
+        [Fact]
+        public void Validate_ValidStory_ReturnsSuccess()
+        {
+            var story = new Story
+            {
+                Characters = new List<Character>
+                {
+                    new() { Id = "hero", Name = "Hero" }
+                },
+                Blackboard = new List<StoryVar>
+                {
+                    new() { Id = "gold", Name = "Gold", Value = new DynamicValue { Type = "number" } }
+                },
+                Beats = new List<Beat>
+                {
+                    new()
+                    {
+                        Id = "b1",
+                        Name = "Beat 1",
+                        Lines = new List<Line>
+                        {
+                            new()
+                            {
+                                Id = "l1",
+                                CharacterId = "hero",
+                                Conditions = new List<Condition>
+                                {
+                                    new() { StoryVarId = "gold", Operator = ">", Value = "0" }
+                                },
+                                Results = new List<Result>
+                                {
+                                    new() { StoryVarId = "gold", Action = "+=", Value = "10" }
+                                }
+                            }
+                        },
+                        Choices = new List<Choice>
+                        {
+                            new()
+                            {
+                                Id = "c1",
+                                NextBeatId = "b2",
+                                Conditions = new List<Condition>
+                                {
+                                    new() { StoryVarId = "gold", Operator = ">", Value = "5" }
+                                },
+                                Results = new List<Result>
+                                {
+                                    new() { StoryVarId = "gold", Action = "-=", Value = "5" }
+                                }
+                            }
+                        }
+                    },
+                    new()
+                    {
+                        Id = "b2",
+                        Name = "Beat 2"
+                    }
+                }
+            };
+
+            var report = StoryValidator.Validate(story);
+            Assert.True(report.IsValid);
+            Assert.Empty(report.Errors);
+        }
+
+        [Fact]
+        public void Validate_MissingReferences_AggregatesAllErrors()
+        {
+            var story = new Story
+            {
+                Characters = new List<Character>(), // No characters
+                Blackboard = new List<StoryVar>(),  // No variables
+                Beats = new List<Beat>
+                {
+                    new()
+                    {
+                        Id = "b1",
+                        Lines = new List<Line>
+                        {
+                            new()
+                            {
+                                Id = "l1",
+                                CharacterId = "ghost_npc", // Missing character
+                                Conditions = new List<Condition>
+                                {
+                                    new() { StoryVarId = "missing_var_1" } // Missing variable
+                                },
+                                Results = new List<Result>
+                                {
+                                    new() { StoryVarId = "missing_var_2" } // Missing variable
+                                }
+                            }
+                        },
+                        Choices = new List<Choice>
+                        {
+                            new()
+                            {
+                                Id = "c1",
+                                NextBeatId = "nonexistent_beat", // Missing next beat
+                                Conditions = new List<Condition>
+                                {
+                                    new() { StoryVarId = "missing_var_3" }
+                                },
+                                Results = new List<Result>
+                                {
+                                    new() { StoryVarId = "missing_var_4" }
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+
+            var report = StoryValidator.Validate(story);
+            Assert.False(report.IsValid);
+            // Expecting 6 distinct errors aggregated together:
+            // 1) missing character ghost_npc
+            // 2) missing line condition var missing_var_1
+            // 3) missing line result var missing_var_2
+            // 4) missing choice next beat nonexistent_beat
+            // 5) missing choice condition var missing_var_3
+            // 6) missing choice result var missing_var_4
+            Assert.Equal(6, report.Errors.Count);
+
+            Assert.Contains(report.Errors, e => e.Message.Contains("ghost_npc") && e.LineId == "l1");
+            Assert.Contains(report.Errors, e => e.StoryVarId == "missing_var_1" && e.LineId == "l1");
+            Assert.Contains(report.Errors, e => e.StoryVarId == "missing_var_2" && e.LineId == "l1");
+            Assert.Contains(report.Errors, e => e.ChoiceId == "c1" && e.Message.Contains("nonexistent_beat"));
+            Assert.Contains(report.Errors, e => e.StoryVarId == "missing_var_3" && e.ChoiceId == "c1");
+            Assert.Contains(report.Errors, e => e.StoryVarId == "missing_var_4" && e.ChoiceId == "c1");
+        }
+
+        [Fact]
+        public void Validate_DuplicateBeatIds_ReportsError()
+        {
+            var story = new Story
+            {
+                Beats = new List<Beat>
+                {
+                    new() { Id = "b1", Name = "Beat 1" },
+                    new() { Id = "b1", Name = "Duplicate Beat 1" }
+                }
+            };
+
+            var report = StoryValidator.Validate(story);
+            Assert.False(report.IsValid);
+            Assert.Single(report.Errors);
+            Assert.Contains("Duplicate beat ID", report.Errors[0].Message);
+        }
+    }
+}
