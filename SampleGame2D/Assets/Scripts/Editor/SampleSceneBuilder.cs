@@ -316,7 +316,13 @@ namespace SampleGame2D.Editor
             bodyText.text = "Dialogue line text appears here...";
             bodyText.fontSize = 23;
             bodyText.color = new Color(0.94f, 0.94f, 0.96f);
+#if UNITY_6000_0_OR_NEWER
+            bodyText.textWrappingMode = TextWrappingModes.Normal;
+#else
+#pragma warning disable CS0618
             bodyText.enableWordWrapping = true;
+#pragma warning restore CS0618
+#endif
             bodyText.overflowMode = TextOverflowModes.Ellipsis;
 
             // Choices Container (Placed above dialogue panel)

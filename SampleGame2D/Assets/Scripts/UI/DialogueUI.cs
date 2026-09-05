@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using Poetix.UI;
 using SampleGame2D.Audio;
 
@@ -11,7 +11,7 @@ namespace SampleGame2D.UI
     /// </summary>
     public class DialogueUI : StandardDialogueUI
     {
-        public static new DialogueUI? Instance => StandardDialogueUI.Instance as DialogueUI;
+        public static new DialogueUI Instance => StandardDialogueUI.Instance as DialogueUI;
         public static new bool IsDialogueOpen => StandardDialogueUI.IsDialogueOpen;
 
         protected override void Awake()

@@ -304,7 +304,9 @@ namespace SampleGame2D.Editor
                 };
             }
 
+#pragma warning disable CS0618
             importer.spritesheet = sheet;
+#pragma warning restore CS0618
             EditorUtility.SetDirty(importer);
             importer.SaveAndReimport();
         }

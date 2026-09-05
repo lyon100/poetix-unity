@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -13,9 +13,9 @@ namespace Poetix.Editor
     [CustomEditor(typeof(DialogueAsset))]
     public class DialogueAssetEditor : UnityEditor.Editor
     {
-        private Story? _cachedStory;
-        private string? _cachedPayload;
-        private ValidationReport? _lastValidationReport;
+        private Story _cachedStory;
+        private string _cachedPayload;
+        private ValidationReport _lastValidationReport;
         private bool _showRawJson = false;
 
         public override void OnInspectorGUI()
