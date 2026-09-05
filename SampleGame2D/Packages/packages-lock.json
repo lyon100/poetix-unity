@@ -1,7 +1,7 @@
 {
   "dependencies": {
-    "com.democslib.dialogue": {
-      "version": "file:../../DemoCSLib",
+    "com.poetix.sdk": {
+      "version": "file:../../Poetix",
       "depth": 0,
       "source": "local",
       "dependencies": {

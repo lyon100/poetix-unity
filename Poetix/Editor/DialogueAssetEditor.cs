@@ -1,10 +1,8 @@
-using System;
+ï»¿using System;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
 using Poetix.Core;
-using Poetix.Core.Diagnostics;
-using Poetix.Core.Generation;
 
 namespace Poetix.Editor
 {
@@ -65,9 +63,9 @@ namespace Poetix.Editor
             // --- Stats Card ---
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
             EditorGUILayout.LabelField("Story Statistics", EditorStyles.boldLabel);
-            EditorGUILayout.LabelField($"• Beats:", $"{_cachedStory.Beats?.Count ?? 0} narrative beats");
-            EditorGUILayout.LabelField($"• Characters:", $"{_cachedStory.Characters?.Count ?? 0} declared characters");
-            EditorGUILayout.LabelField($"• Blackboard Variables:", $"{_cachedStory.Blackboard?.Count ?? 0} state variables");
+            EditorGUILayout.LabelField($"â€¢ Beats:", $"{_cachedStory.Beats?.Count ?? 0} narrative beats");
+            EditorGUILayout.LabelField($"â€¢ Characters:", $"{_cachedStory.Characters?.Count ?? 0} declared characters");
+            EditorGUILayout.LabelField($"â€¢ Blackboard Variables:", $"{_cachedStory.Blackboard?.Count ?? 0} state variables");
             EditorGUILayout.EndVertical();
 
             EditorGUILayout.Space(8);
@@ -102,7 +100,7 @@ namespace Poetix.Editor
                         EditorGUILayout.HelpBox($"? {_lastValidationReport.Errors.Count} Validation Error(s) Found:", MessageType.Error);
                         foreach (var err in _lastValidationReport.Errors)
                         {
-                            EditorGUILayout.LabelField($"• [{err.Level}] {err.Message}", EditorStyles.wordWrappedMiniLabel);
+                            EditorGUILayout.LabelField($"â€¢ [{err.Level}] {err.Message}", EditorStyles.wordWrappedMiniLabel);
                         }
                     }
                     if (_lastValidationReport.Warnings.Count > 0)
@@ -110,7 +108,7 @@ namespace Poetix.Editor
                         EditorGUILayout.HelpBox($"? {_lastValidationReport.Warnings.Count} Warning(s) Found:", MessageType.Warning);
                         foreach (var warn in _lastValidationReport.Warnings)
                         {
-                            EditorGUILayout.LabelField($"• [{warn.Level}] {warn.Message}", EditorStyles.wordWrappedMiniLabel);
+                            EditorGUILayout.LabelField($"â€¢ [{warn.Level}] {warn.Message}", EditorStyles.wordWrappedMiniLabel);
                         }
                     }
                 }
