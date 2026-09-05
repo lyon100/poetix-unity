@@ -1,0 +1,158 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using Poetix.Core;
+using Poetix.Core.Diagnostics;
+using Poetix.Core.Generation;
+
+namespace Poetix.Editor
+{
+    /// <summary>
+    /// Custom Inspector for DialogueAsset ScriptableObjects imported from Poetix .story files.
+    /// Provides story metadata diagnostics, beat/variable stats, and 1-click validation and constants generation.
+    /// </summary>
+    [CustomEditor(typeof(DialogueAsset))]
+    public class DialogueAssetEditor : UnityEditor.Editor
+    {
+        private Story? _cachedStory;
+        private string? _cachedPayload;
+        private ValidationReport? _lastValidationReport;
+        private bool _showRawJson = false;
+
+        public override void OnInspectorGUI()
+        {
+            var asset = (DialogueAsset)target;
+            if (asset == null || string.IsNullOrEmpty(asset.JsonPayload))
+            {
+                EditorGUILayout.HelpBox("DialogueAsset payload is empty.", MessageType.Warning);
+                return;
+            }
+
+            if (_cachedStory == null || !string.Equals(_cachedPayload, asset.JsonPayload, StringComparison.Ordinal))
+            {
+                try
+                {
+                    _cachedStory = JsonParser.ParseStory(asset.JsonPayload);
+                    _cachedPayload = asset.JsonPayload;
+                    _lastValidationReport = null;
+                }
+                catch (Exception ex)
+                {
+                    EditorGUILayout.HelpBox($"Failed to parse story payload: {ex.Message}", MessageType.Error);
+                    return;
+                }
+            }
+
+            // --- Header Banner ---
+            EditorGUILayout.Space(6);
+            var titleStyle = new GUIStyle(EditorStyles.boldLabel)
+            {
+                fontSize = 15,
+                alignment = TextAnchor.MiddleLeft
+            };
+
+            string title = !string.IsNullOrEmpty(_cachedStory.Title) ? _cachedStory.Title : target.name;
+            EditorGUILayout.LabelField(title, titleStyle);
+
+            if (!string.IsNullOrEmpty(_cachedStory.Logline))
+            {
+                EditorGUILayout.LabelField(_cachedStory.Logline, EditorStyles.wordWrappedMiniLabel);
+            }
+
+            EditorGUILayout.Space(6);
+
+            // --- Stats Card ---
+            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            EditorGUILayout.LabelField("Story Statistics", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField($"• Beats:", $"{_cachedStory.Beats?.Count ?? 0} narrative beats");
+            EditorGUILayout.LabelField($"• Characters:", $"{_cachedStory.Characters?.Count ?? 0} declared characters");
+            EditorGUILayout.LabelField($"• Blackboard Variables:", $"{_cachedStory.Blackboard?.Count ?? 0} state variables");
+            EditorGUILayout.EndVertical();
+
+            EditorGUILayout.Space(8);
+
+            // --- Action Buttons ---
+            EditorGUILayout.BeginHorizontal();
+
+            if (GUILayout.Button("Validate Story Graph", GUILayout.Height(28)))
+            {
+                _lastValidationReport = StoryValidator.Validate(_cachedStory);
+            }
+
+            if (GUILayout.Button("Generate Story Constants", GUILayout.Height(28)))
+            {
+                GenerateConstantsForAsset(asset, _cachedStory);
+            }
+
+            EditorGUILayout.EndHorizontal();
+
+            // --- Validation Results Display ---
+            if (_lastValidationReport != null)
+            {
+                EditorGUILayout.Space(6);
+                if (_lastValidationReport.IsValid && _lastValidationReport.Warnings.Count == 0)
+                {
+                    EditorGUILayout.HelpBox("? Story Graph is 100% valid! (0 errors, 0 warnings)", MessageType.Info);
+                }
+                else
+                {
+                    if (!_lastValidationReport.IsValid)
+                    {
+                        EditorGUILayout.HelpBox($"? {_lastValidationReport.Errors.Count} Validation Error(s) Found:", MessageType.Error);
+                        foreach (var err in _lastValidationReport.Errors)
+                        {
+                            EditorGUILayout.LabelField($"• [{err.Level}] {err.Message}", EditorStyles.wordWrappedMiniLabel);
+                        }
+                    }
+                    if (_lastValidationReport.Warnings.Count > 0)
+                    {
+                        EditorGUILayout.HelpBox($"? {_lastValidationReport.Warnings.Count} Warning(s) Found:", MessageType.Warning);
+                        foreach (var warn in _lastValidationReport.Warnings)
+                        {
+                            EditorGUILayout.LabelField($"• [{warn.Level}] {warn.Message}", EditorStyles.wordWrappedMiniLabel);
+                        }
+                    }
+                }
+            }
+
+            // --- Raw JSON Foldout ---
+            EditorGUILayout.Space(10);
+            _showRawJson = EditorGUILayout.Foldout(_showRawJson, "Inspect Raw Story JSON");
+            if (_showRawJson)
+            {
+                EditorGUILayout.TextArea(asset.JsonPayload, GUILayout.MaxHeight(250));
+            }
+        }
+
+        private static void GenerateConstantsForAsset(DialogueAsset asset, Story story)
+        {
+            try
+            {
+                string targetFolder = Path.Combine(Application.dataPath, "Scripts", "Generated");
+                if (!Directory.Exists(targetFolder))
+                {
+                    Directory.CreateDirectory(targetFolder);
+                }
+
+                string targetFile = Path.Combine(targetFolder, "StoryConstants.cs");
+                var options = new StoryConstantsGeneratorOptions
+                {
+                    Namespace = "Poetix.Generated",
+                    ClassPrefix = "Story"
+                };
+
+                string code = StoryConstantsGenerator.GenerateSource(story, options);
+                File.WriteAllText(targetFile, code);
+                AssetDatabase.Refresh();
+
+                string relPath = "Assets" + targetFile.Substring(Application.dataPath.Length).Replace('\\', '/');
+                EditorUtility.DisplayDialog("Poetix SDK", $"Successfully generated story constants at:\n{relPath}", "OK");
+            }
+            catch (Exception ex)
+            {
+                EditorUtility.DisplayDialog("Poetix SDK", $"Failed to generate story constants: {ex.Message}", "OK");
+            }
+        }
+    }
+}

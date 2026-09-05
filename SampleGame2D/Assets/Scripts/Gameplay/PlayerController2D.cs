@@ -2,6 +2,7 @@ using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
+using Poetix.UI;
 
 namespace SampleGame2D.Gameplay
 {
@@ -79,14 +80,14 @@ namespace SampleGame2D.Gameplay
 
         private void OnEnable()
         {
-            DialogueSystem.UI.StandardDialogueUI.OnAnyDialogueOpened += HandleDialogueOpened;
-            DialogueSystem.UI.StandardDialogueUI.OnAnyDialogueClosed += HandleDialogueClosed;
+            StandardDialogueUI.OnAnyDialogueOpened += HandleDialogueOpened;
+            StandardDialogueUI.OnAnyDialogueClosed += HandleDialogueClosed;
         }
 
         private void OnDisable()
         {
-            DialogueSystem.UI.StandardDialogueUI.OnAnyDialogueOpened -= HandleDialogueOpened;
-            DialogueSystem.UI.StandardDialogueUI.OnAnyDialogueClosed -= HandleDialogueClosed;
+            StandardDialogueUI.OnAnyDialogueOpened -= HandleDialogueOpened;
+            StandardDialogueUI.OnAnyDialogueClosed -= HandleDialogueClosed;
         }
 
         private void HandleDialogueOpened() => CanMove = false;

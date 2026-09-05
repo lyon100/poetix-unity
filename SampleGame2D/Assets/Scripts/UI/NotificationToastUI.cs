@@ -1,11 +1,11 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
-using DialogueSystem;
-using DialogueSystem.Core;
+using Poetix;
+using Poetix.Core;
 using SampleGame2D.Audio;
 
 namespace SampleGame2D.UI

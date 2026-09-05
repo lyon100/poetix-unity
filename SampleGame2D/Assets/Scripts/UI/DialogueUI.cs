@@ -1,5 +1,5 @@
-using UnityEngine;
-using DialogueSystem.UI;
+﻿using UnityEngine;
+using Poetix.UI;
 using SampleGame2D.Audio;
 
 namespace SampleGame2D.UI

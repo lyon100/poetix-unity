@@ -53,9 +53,9 @@ crashlytics-build.properties
 # Ignore Unity-generated csproj & sln, but keep standalone authored project files
 *.csproj
 *.sln
-!/DemoCSLib.sln
-!DemoCSLib/**/*.csproj
-!DemoCSLib/**/*.sln
+!/Poetix.sln
+!Poetix/**/*.csproj
+!Poetix/**/*.sln
 
 # Allow shipping precompiled DLL plugins in Packages / Assets
 !**/Plugins/**/*.dll

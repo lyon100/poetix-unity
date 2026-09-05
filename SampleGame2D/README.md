@@ -1,6 +1,6 @@
-# 🎮 SampleGame2D - Adventure Showcase
+# 🎮 The Forsaken Outpost (A Poetix Showcase)
 
-A complete 2D top-down / platformer showcase game built with Unity to demonstrate how to integrate and use the **Dialogue Engine SDK (`com.democslib.dialogue`)** in a commercial project.
+A complete 2D top-down / platformer showcase game built with Unity to demonstrate how to integrate and use the **Poetix SDK (`com.poetix.sdk`)** in a commercial project.
 
 ---
 
@@ -14,7 +14,7 @@ A complete 2D top-down / platformer showcase game built with Unity to demonstrat
 3. Press **Play**!
 
 > [!TIP]
-> **1-Click Scene Rebuilder**: If you ever want to regenerate all procedural art, audio, and the level hierarchy from scratch, click **`Tools > Build 2D Sample Scene`** in the Unity menu bar.
+> **1-Click Scene Rebuilder**: If you ever want to regenerate all procedural art, audio, and the level hierarchy from scratch, click **`Tools > Poetix > Samples > Build The Forsaken Outpost Scene`** in the Unity menu bar.
 
 ---
 
@@ -97,7 +97,7 @@ StandardDialogueUI.Instance.StartConversation(storyAsset, startingBeatName, port
 In [`BlackboardHUD.cs`](Assets/Scripts/UI/BlackboardHUD.cs), gameplay HUD badges and audio chimes react to blackboard events without polling, using strongly-typed `StoryVariables` constants:
 
 ```csharp
-using DialogueSystem.Generated;
+using Poetix.Generated;
 
 private void Start()
 {
@@ -113,7 +113,7 @@ private void Start()
 ```
 
 ### 4. Compile-Time Story Constants (`StoryConstants.cs`)
-Run **`Tools > Dialogue System > Generate Story Constants`** anytime your `.story` file is updated. This auto-generates `Assets/Scripts/Generated/StoryConstants.cs`:
+Run **`Tools > Poetix > Generate Story Constants`** (or click the button in the `.story` Inspector) anytime your `.story` file is updated. This auto-generates `Assets/Scripts/Generated/StoryConstants.cs`:
 * `StoryVariables`: `StoryVariables.Gold`, `StoryVariables.SwordUpgraded`, `StoryVariables.HasAncientRelic`, `StoryVariables.Karma`
 * `StoryBeats`: `StoryBeats.KaelCampfireGreeting`, `StoryBeats.VarekForgeGreeting`, `StoryBeats.GuardianTheCatacombsGate`
 * `StoryCharacters`: `StoryCharacters.OldHunterKael`, `StoryCharacters.BlacksmithVarek`, `StoryCharacters.GuardianSpirit`
@@ -128,8 +128,8 @@ CreateNPC(npcsParent, "NPC_Kael_Campfire", new Vector3(2f, 0, 0), allKaelSprites
 
 ## 🧪 Testing
 
-The package powering this game includes 56 automated unit tests covering the core simulator, blackboard, relational operators, and code generation:
+The package powering this game includes 59 automated unit tests covering the core simulator, blackboard, relational operators, and code generation:
 
 ```bash
-dotnet test ../DemoCSLib.sln
+dotnet test ../Poetix.sln
 ```

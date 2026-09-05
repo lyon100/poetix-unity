@@ -1,0 +1,28 @@
+{
+  "name": "com.poetix.sdk",
+  "version": "1.0.0",
+  "displayName": "Poetix SDK",
+  "description": "Official Unity runtime and narrative engine for Poetix. High-performance pure C# simulation, branching dialogue, stateful variables, dynamic templating, adaptable UI presentation, and live debugging tools.",
+  "unity": "2021.3",
+  "dependencies": {
+    "com.unity.ugui": "1.0.0",
+    "com.unity.inputsystem": "1.0.0"
+  },
+  "documentationUrl": "QUICKSTART.md",
+  "changelogUrl": "CHANGELOG.md",
+  "keywords": [
+    "poetix",
+    "dialogue",
+    "narrative",
+    "story",
+    "interactive-fiction",
+    "branching",
+    "visual-novel",
+    "rpg"
+  ],
+  "author": {
+    "name": "Poetix",
+    "url": "https://poetix.io"
+  }
+}
+

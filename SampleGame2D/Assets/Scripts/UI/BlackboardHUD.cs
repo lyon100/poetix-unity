@@ -1,8 +1,8 @@
-using UnityEngine;
+﻿using UnityEngine;
 using TMPro;
-using DialogueSystem;
-using DialogueSystem.Core;
-using DialogueSystem.Generated;
+using Poetix;
+using Poetix.Core;
+using Poetix.Generated;
 using SampleGame2D.Audio;
 
 namespace SampleGame2D.UI

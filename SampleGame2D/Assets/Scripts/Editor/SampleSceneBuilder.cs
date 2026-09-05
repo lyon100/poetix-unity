@@ -8,8 +8,8 @@ using TMPro;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem.UI;
 #endif
-using DialogueSystem;
-using DialogueSystem.Generated;
+using Poetix;
+using Poetix.Generated;
 using SampleGame2D.Audio;
 using SampleGame2D.Gameplay;
 using SampleGame2D.Interaction;
@@ -19,11 +19,11 @@ namespace SampleGame2D.Editor
 {
     /// <summary>
     /// Programmatically constructs the complete 2D Side-Scroller Sample Scene with 1 click.
-    /// Menu: Tools > Build 2D Sample Scene
+    /// Menu: Tools > Poetix > Samples > Build The Forsaken Outpost Scene
     /// </summary>
     public static class SampleSceneBuilder
     {
-        [MenuItem("Tools/Build 2D Sample Scene")]
+        [MenuItem("Tools/Poetix/Samples/Build The Forsaken Outpost Scene", false, 200)]
         public static void BuildScene()
         {
             // 1. Generate & Slice Sprite Sheets, Soundtrack & SFX

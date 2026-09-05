@@ -1,10 +1,10 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
-using DialogueSystem;
+using Poetix;
 using SampleGame2D.Gameplay;
 using SampleGame2D.UI;
 

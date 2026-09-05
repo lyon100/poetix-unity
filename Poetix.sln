@@ -1,0 +1,30 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.8.34330.188
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Poetix.Core", "Poetix\Runtime\Core\Poetix.Core.csproj", "{D7447B07-098F-4474-96B6-2BA8EB1A2E0F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Poetix.Tests", "Poetix\Tests~\Poetix.Tests.csproj", "{6825A85D-278F-4224-9992-271D13E6F39F}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{D7447B07-098F-4474-96B6-2BA8EB1A2E0F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D7447B07-098F-4474-96B6-2BA8EB1A2E0F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D7447B07-098F-4474-96B6-2BA8EB1A2E0F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D7447B07-098F-4474-96B6-2BA8EB1A2E0F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6825A85D-278F-4224-9992-271D13E6F39F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6825A85D-278F-4224-9992-271D13E6F39F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6825A85D-278F-4224-9992-271D13E6F39F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6825A85D-278F-4224-9992-271D13E6F39F}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {35137CCF-9FAF-4783-91E7-91E6F843AB92}
+	EndGlobalSection
+EndGlobal
