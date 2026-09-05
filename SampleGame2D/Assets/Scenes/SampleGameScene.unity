@@ -2154,7 +2154,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 292b764ac82ee304781a4e7a2999b2ef, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  storyAsset: {fileID: 5022602860645237092, guid: bf856e2b9bbb6e54086af2da466bc385, type: 3}
+  storyAsset: {fileID: 301467041795056326, guid: bf856e2b9bbb6e54086af2da466bc385, type: 3}
   startingBeatName: Guardian - The Catacombs Gate
   npcName: Guardian Spirit
   portraitSprite: {fileID: 21300000, guid: 3c4d5e6f708192a3b4c5d6e7f8091a06, type: 3}
@@ -3006,7 +3006,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 292b764ac82ee304781a4e7a2999b2ef, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  storyAsset: {fileID: 5022602860645237092, guid: bf856e2b9bbb6e54086af2da466bc385, type: 3}
+  storyAsset: {fileID: 301467041795056326, guid: bf856e2b9bbb6e54086af2da466bc385, type: 3}
   startingBeatName: Kael - Campfire Greeting
   npcName: Old Hunter Kael
   portraitSprite: {fileID: 21300000, guid: 1a2b3c4d5e6f708192a3b4c5d6e7f804, type: 3}
@@ -3722,7 +3722,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 72dc187023934874a8ee593c4c275099, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  storyAsset: {fileID: 5022602860645237092, guid: bf856e2b9bbb6e54086af2da466bc385, type: 3}
+  storyAsset: {fileID: 301467041795056326, guid: bf856e2b9bbb6e54086af2da466bc385, type: 3}
   startingBeatName: 
   playOnStart: 0
   persistBlackboardState: 1
@@ -3791,7 +3791,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 292b764ac82ee304781a4e7a2999b2ef, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  storyAsset: {fileID: 5022602860645237092, guid: bf856e2b9bbb6e54086af2da466bc385, type: 3}
+  storyAsset: {fileID: 301467041795056326, guid: bf856e2b9bbb6e54086af2da466bc385, type: 3}
   startingBeatName: Varek - Forge Greeting
   npcName: Blacksmith Varek
   portraitSprite: {fileID: 21300000, guid: 2b3c4d5e6f708192a3b4c5d6e7f80905, type: 3}

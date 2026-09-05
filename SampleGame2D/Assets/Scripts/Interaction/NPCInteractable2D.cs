@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
@@ -75,6 +75,19 @@ namespace SampleGame2D.Interaction
             {
                 floatingPrompt = GetComponentInChildren<FloatingPrompt2D>(true);
             }
+            EnsureStoryAssetAssigned();
+        }
+
+        private void EnsureStoryAssetAssigned()
+        {
+            if (storyAsset == null)
+            {
+                var runner = UnityEngine.Object.FindFirstObjectByType<DialogueRunner>();
+                if (runner != null && runner.storyAsset != null)
+                {
+                    storyAsset = runner.storyAsset;
+                }
+            }
         }
 
         private void Start()
@@ -138,6 +151,8 @@ namespace SampleGame2D.Interaction
 
         public void Interact()
         {
+            EnsureStoryAssetAssigned();
+
             if (storyAsset == null)
             {
                 Debug.LogWarning($"[NPCInteractable2D] No StoryAsset assigned to '{gameObject.name}'.", this);

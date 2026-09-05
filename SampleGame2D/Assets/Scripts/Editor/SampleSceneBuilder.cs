@@ -59,7 +59,14 @@ namespace SampleGame2D.Editor
             var sfxItem = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/item_received.wav");
             var sfxBlip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/typewriter_blip.wav");
 
-            var storyAsset = AssetDatabase.LoadAssetAtPath<DialogueAsset>("Assets/Story/sample_adventure.story");
+            var storyAsset = AssetDatabase.LoadAssetAtPath<DialogueAsset>("Assets/Story/sample_adventure.story")
+                ?? AssetDatabase.LoadAssetAtPath<DialogueAsset>("Packages/com.poetix.sdk/sample_adventure.story");
+
+            if (storyAsset == null)
+            {
+                AssetDatabase.ImportAsset("Assets/Story/sample_adventure.story", ImportAssetOptions.ForceUpdate);
+                storyAsset = AssetDatabase.LoadAssetAtPath<DialogueAsset>("Assets/Story/sample_adventure.story");
+            }
 
             // 1. Camera & Audio Listener
             var camObj = new GameObject("Main Camera");
