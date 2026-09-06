@@ -20,6 +20,8 @@ csharp_using_directive_placement = outside_namespace:warning
 # Expression-bodied members where sensible
 csharp_style_expression_bodied_methods = when_possible:suggestion
 csharp_style_expression_bodied_properties = when_possible:suggestion
-# var only when type is obvious
-csharp_style_var_when_type_is_apparent = true:suggestion
-csharp_style_var_elsewhere = false:suggestion
+# var preferences: explicit primitives, var for objects/generics, no nagging analyzer warnings
+csharp_style_var_for_built_in_types = false:silent
+csharp_style_var_when_type_is_apparent = true:silent
+csharp_style_var_elsewhere = true:silent
+dotnet_diagnostic.IDE0008.severity = none
