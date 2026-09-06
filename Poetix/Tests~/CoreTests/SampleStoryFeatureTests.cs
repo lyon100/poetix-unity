@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.IO;
 using Xunit;
 using Poetix.Core;
@@ -9,9 +9,7 @@ namespace Poetix.Tests
     {
         private Story LoadSampleStory()
         {
-            string jsonPath = Path.Combine("..", "..", "..", "..", "sample_adventure.story");
-            string json = File.ReadAllText(jsonPath);
-            return JsonParser.ParseStory(json);
+            return TestStoryFixture.LoadSampleStory();
         }
 
         [Fact]

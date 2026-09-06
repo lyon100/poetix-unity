@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using Xunit;
 using Poetix.Core;
@@ -46,17 +46,7 @@ namespace Poetix.Tests.CoreTests
         [Fact]
         public void GenerateSource_GeneratesExpectedConstants_FromSampleStory()
         {
-            string baseDir = AppDomain.CurrentDomain.BaseDirectory;
-            string storyPath = Path.Combine(baseDir, "..", "..", "..", "..", "..", "SampleGame2D", "Assets", "Story", "sample_adventure.story");
-            if (!File.Exists(storyPath))
-            {
-                string dir = Directory.GetCurrentDirectory();
-                storyPath = Path.Combine(dir, "..", "SampleGame2D", "Assets", "Story", "sample_adventure.story");
-            }
-
-            Assert.True(File.Exists(storyPath), $"Could not find story at {storyPath}");
-            string json = File.ReadAllText(storyPath);
-            var story = JsonParser.ParseStory(json);
+            var story = TestStoryFixture.LoadSampleStory();
 
             string generated = StoryConstantsGenerator.GenerateSource(story);
 
@@ -68,9 +58,18 @@ namespace Poetix.Tests.CoreTests
             Assert.Contains("public static class StoryCharacters", generated);
             Assert.Contains("public const string OldHunterKael = \"66d02001a1b2c3d4e5f60001\";", generated);
 
-            string targetDir = Path.Combine(Path.GetDirectoryName(storyPath)!, "..", "Scripts", "Generated");
-            Directory.CreateDirectory(targetDir);
-            File.WriteAllText(Path.Combine(targetDir, "StoryConstants.cs"), generated);
+            string sampleStory = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "..", "..", "SampleGame2D", "Assets", "Story", "sample_adventure.story");
+            if (!File.Exists(sampleStory))
+            {
+                sampleStory = Path.Combine(Directory.GetCurrentDirectory(), "..", "SampleGame2D", "Assets", "Story", "sample_adventure.story");
+            }
+
+            if (File.Exists(sampleStory))
+            {
+                string targetDir = Path.Combine(Path.GetDirectoryName(sampleStory)!, "..", "Scripts", "Generated");
+                Directory.CreateDirectory(targetDir);
+                File.WriteAllText(Path.Combine(targetDir, "StoryConstants.cs"), generated);
+            }
         }
     }
 }

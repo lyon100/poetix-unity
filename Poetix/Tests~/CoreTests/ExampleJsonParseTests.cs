@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using Xunit;
 using Poetix.Core;
 
@@ -7,56 +7,50 @@ namespace Poetix.Tests
     public class ExampleJsonParseTests
     {
         [Fact]
-        public void ParseStory_LoadsExampleJson_Successfully()
+        public void ParseStory_ValidatesSampleAdventureStructure_Successfully()
         {
-            // Arrange
-            // Since this test runs in bin/Debug/net8.0, we traverse up to find the project root example.json
-            string jsonPath = Path.Combine("..", "..", "..", "..", "example.json");
-            string json = File.ReadAllText(jsonPath);
-
             // Act
-            Story story = JsonParser.ParseStory(json);
+            Story story = TestStoryFixture.LoadSampleStory();
 
             // Assert
             Assert.NotNull(story);
-            Assert.Equal("Untitled", story.Title);
+            Assert.Equal("The Forsaken Outpost", story.Title);
             
-            // It has characters?
-            Assert.Single(story.Characters);
-            Assert.Equal("1f769b90-abb7-4aeb-a110-fc2f4e48552f", story.Characters[0].Id);
-            Assert.Equal("New Character", story.Characters[0].Name);
+            // Characters
+            Assert.Equal(3, story.Characters.Count);
+            Assert.Equal("66d02001a1b2c3d4e5f60001", story.Characters[0].Id);
+            Assert.Equal("Old Hunter Kael", story.Characters[0].Name);
 
-            // It has scenes?
-            Assert.Single(story.Scenes);
-            Assert.Equal("5041f077-d3e9-4734-acfa-f7f94f9ff55a", story.Scenes[0].Id);
+            // Scenes
+            Assert.Equal(3, story.Scenes.Count);
+            Assert.Equal("66d01001a1b2c3d4e5f60001", story.Scenes[0].Id);
+            Assert.Equal("Campfire Outpost", story.Scenes[0].Name);
 
-            // It has beats?
-            Assert.Equal(4, story.Beats.Count);
-            
+            // Beats
+            Assert.Equal(13, story.Beats.Count);
             var firstBeat = story.Beats[0];
-            Assert.Equal("68eab32a23ec4c70b304bdfa", firstBeat.Id);
-            Assert.Equal("fgfgdfg", firstBeat.Name);
+            Assert.Equal("66d04001a1b2c3d4e5f60001", firstBeat.Id);
+            Assert.Equal("Kael - Campfire Greeting", firstBeat.Name);
             Assert.False(firstBeat.AutoChoice);
 
-            // Check lines in first beat
+            // Lines in first beat
             Assert.Equal(3, firstBeat.Lines.Count);
-            Assert.Equal("treterter ret\nterter\ntretr\nt", firstBeat.Lines[1].Txt);
+            Assert.Contains("Greetings, {{Player Name}}", firstBeat.Lines[0].Txt);
 
-            // Check conditions in 3rd line
-            Assert.Equal(2, firstBeat.Lines[2].Conditions.Count);
-            Assert.Equal("&&", firstBeat.Lines[2].Logic);
+            // Choices in first beat
+            Assert.Equal(4, firstBeat.Choices.Count);
+            Assert.Equal("66d06001a1b2c3d4e5f60001", firstBeat.Choices[0].Id);
 
-            // Check choices in first beat
-            Assert.Equal(2, firstBeat.Choices.Count);
+            // Blackboard variables
+            Assert.Equal(7, story.Blackboard.Count);
+            Assert.Contains(story.Blackboard, v => v.Name == "Gold" && v.Value.Type == "number");
+            Assert.Contains(story.Blackboard, v => v.Name == "Karma" && v.Value.Type == "number");
         }
 
         [Fact]
         public void ParseStory_LoadsSampleAdventureStory_Successfully()
         {
-            string jsonPath = Path.Combine("..", "..", "..", "..", "sample_adventure.story");
-            string json = File.ReadAllText(jsonPath);
-
-            Story story = JsonParser.ParseStory(json);
+            Story story = TestStoryFixture.LoadSampleStory();
 
             Assert.NotNull(story);
             Assert.Equal("The Forsaken Outpost", story.Title);

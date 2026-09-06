@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using Xunit;
@@ -65,9 +65,7 @@ namespace Poetix.Tests
         [Fact]
         public void SceneSimulatorManager_FormatsDialogueLines_AndChoices_InLiveSimulation()
         {
-            string jsonPath = Path.Combine("..", "..", "..", "..", "sample_adventure.story");
-            string json = File.ReadAllText(jsonPath);
-            Story story = JsonParser.ParseStory(json);
+            Story story = TestStoryFixture.LoadSampleStory();
 
             var simulator = new SceneSimulatorManager(story, story.Beats, "66d04001a1b2c3d4e5f60001");
 
