@@ -13,6 +13,9 @@ namespace Poetix.Core
         /// <summary>Gets the human-readable diagnostic message.</summary>
         public string Message { get; }
 
+        /// <summary>Gets the human-readable name of the beat where the issue occurred, if applicable.</summary>
+        public string? BeatName { get; }
+
         /// <summary>Gets the ID of the beat where the issue occurred, if applicable.</summary>
         public string? BeatId { get; }
 
@@ -26,25 +29,28 @@ namespace Poetix.Core
         public string? StoryVarId { get; }
 
         /// <summary>
-        /// Initialises a new <see cref="SimulatorDiagnostic"/>.
+        /// Initializes a new <see cref="SimulatorDiagnostic"/>.
         /// </summary>
         /// <param name="level">Severity of the diagnostic.</param>
         /// <param name="message">Human-readable description of the issue.</param>
-        /// <param name="beatId">Optional beat context.</param>
+        /// <param name="beatName">Optional human-readable beat context.</param>
         /// <param name="lineId">Optional line context.</param>
         /// <param name="choiceId">Optional choice context.</param>
         /// <param name="storyVarId">Optional story-variable context.</param>
+        /// <param name="beatId">Optional beat ID context for backward compatibility.</param>
         public SimulatorDiagnostic(
             DiagnosticLevel level,
             string message,
-            string? beatId = null,
+            string? beatName = null,
             string? lineId = null,
             string? choiceId = null,
-            string? storyVarId = null)
+            string? storyVarId = null,
+            string? beatId = null)
         {
             Level = level;
             Message = message;
-            BeatId = beatId;
+            BeatName = beatName;
+            BeatId = beatId ?? beatName;
             LineId = lineId;
             ChoiceId = choiceId;
             StoryVarId = storyVarId;
@@ -54,7 +60,8 @@ namespace Poetix.Core
         public override string ToString()
         {
             var ctx = string.Empty;
-            if (!string.IsNullOrEmpty(BeatId)) ctx += $" [Beat: {BeatId}]";
+            string? displayBeat = !string.IsNullOrEmpty(BeatName) ? BeatName : BeatId;
+            if (!string.IsNullOrEmpty(displayBeat)) ctx += $" [Beat: {displayBeat}]";
             if (!string.IsNullOrEmpty(LineId)) ctx += $" [Line: {LineId}]";
             if (!string.IsNullOrEmpty(ChoiceId)) ctx += $" [Choice: {ChoiceId}]";
             if (!string.IsNullOrEmpty(StoryVarId)) ctx += $" [Var: {StoryVarId}]";

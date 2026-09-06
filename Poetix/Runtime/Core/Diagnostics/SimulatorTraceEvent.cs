@@ -23,6 +23,7 @@ namespace Poetix.Core
     public class SimulatorTraceEvent
     {
         public SimulatorTraceType Type { get; set; }
+        public string BeatName { get; set; } = string.Empty;
         public string BeatId { get; set; } = string.Empty;
         public string? LineId { get; set; }
         public string? ChoiceId { get; set; }
@@ -34,7 +35,8 @@ namespace Poetix.Core
         {
             string timeStr = Timestamp.ToString("HH:mm:ss");
             string reasonStr = string.IsNullOrEmpty(Reason) ? "" : $" | Reason: {Reason}";
-            return $"[{timeStr}] [{Type}] {Message}{reasonStr}";
+            string beatStr = !string.IsNullOrEmpty(BeatName) ? $" [{BeatName}]" : (!string.IsNullOrEmpty(BeatId) ? $" [{BeatId}]" : "");
+            return $"[{timeStr}] [{Type}]{beatStr} {Message}{reasonStr}";
         }
     }
 }

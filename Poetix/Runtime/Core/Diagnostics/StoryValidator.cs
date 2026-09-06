@@ -43,9 +43,10 @@ namespace Poetix.Core
                 {
                     if (beat != null && !string.IsNullOrEmpty(beat.Id))
                     {
+                        string beatName = !string.IsNullOrEmpty(beat.Name) ? beat.Name : beat.Id;
                         if (!beatIds.Add(beat.Id))
                         {
-                            report.AddError($"Duplicate beat ID found: '{beat.Id}'", beatId: beat.Id);
+                            report.AddError($"Duplicate beat ID found: '{beat.Id}'", beatName: beatName, beatId: beat.Id);
                         }
                     }
                 }
@@ -71,6 +72,7 @@ namespace Poetix.Core
                 foreach (var beat in story.Beats)
                 {
                     if (beat == null) continue;
+                    string beatName = !string.IsNullOrEmpty(beat.Name) ? beat.Name : beat.Id;
 
                     if (beat.Lines != null)
                     {
@@ -80,7 +82,7 @@ namespace Poetix.Core
 
                             if (!string.IsNullOrEmpty(line.CharacterId) && !charIds.Contains(line.CharacterId))
                             {
-                                report.AddError($"Line '{line.Id}' references undefined Character '{line.CharacterId}'", beatId: beat.Id, lineId: line.Id);
+                                report.AddError($"Line '{line.Id}' references undefined Character '{line.CharacterId}'", beatName: beatName, lineId: line.Id, beatId: beat.Id);
                             }
 
                             if (line.Results != null)
@@ -89,7 +91,7 @@ namespace Poetix.Core
                                 {
                                     if (res != null && !string.IsNullOrEmpty(res.StoryVarId) && !varIds.Contains(res.StoryVarId))
                                     {
-                                        report.AddError($"Line '{line.Id}' Result references undefined Variable '{res.StoryVarId}'", beatId: beat.Id, lineId: line.Id, storyVarId: res.StoryVarId);
+                                        report.AddError($"Line '{line.Id}' Result references undefined Variable '{res.StoryVarId}'", beatName: beatName, lineId: line.Id, storyVarId: res.StoryVarId, beatId: beat.Id);
                                     }
                                 }
                             }
@@ -100,7 +102,7 @@ namespace Poetix.Core
                                 {
                                     if (cond != null && !string.IsNullOrEmpty(cond.StoryVarId) && !varIds.Contains(cond.StoryVarId))
                                     {
-                                        report.AddError($"Line '{line.Id}' Condition references undefined Variable '{cond.StoryVarId}'", beatId: beat.Id, lineId: line.Id, storyVarId: cond.StoryVarId);
+                                        report.AddError($"Line '{line.Id}' Condition references undefined Variable '{cond.StoryVarId}'", beatName: beatName, lineId: line.Id, storyVarId: cond.StoryVarId, beatId: beat.Id);
                                     }
                                 }
                             }
@@ -115,7 +117,7 @@ namespace Poetix.Core
 
                             if (!string.IsNullOrEmpty(choice.NextBeatId) && !beatIds.Contains(choice.NextBeatId))
                             {
-                                report.AddError($"Choice '{choice.Id}' transitions to undefined Beat '{choice.NextBeatId}'", beatId: beat.Id, choiceId: choice.Id);
+                                report.AddError($"Choice '{choice.Id}' transitions to undefined Beat '{choice.NextBeatId}'", beatName: beatName, choiceId: choice.Id, beatId: beat.Id);
                             }
 
                             if (choice.Results != null)
@@ -124,7 +126,7 @@ namespace Poetix.Core
                                 {
                                     if (res != null && !string.IsNullOrEmpty(res.StoryVarId) && !varIds.Contains(res.StoryVarId))
                                     {
-                                        report.AddError($"Choice '{choice.Id}' Result references undefined Variable '{res.StoryVarId}'", beatId: beat.Id, choiceId: choice.Id, storyVarId: res.StoryVarId);
+                                        report.AddError($"Choice '{choice.Id}' Result references undefined Variable '{res.StoryVarId}'", beatName: beatName, choiceId: choice.Id, storyVarId: res.StoryVarId, beatId: beat.Id);
                                     }
                                 }
                             }
@@ -135,7 +137,7 @@ namespace Poetix.Core
                                 {
                                     if (cond != null && !string.IsNullOrEmpty(cond.StoryVarId) && !varIds.Contains(cond.StoryVarId))
                                     {
-                                        report.AddError($"Choice '{choice.Id}' Condition references undefined Variable '{cond.StoryVarId}'", beatId: beat.Id, choiceId: choice.Id, storyVarId: cond.StoryVarId);
+                                        report.AddError($"Choice '{choice.Id}' Condition references undefined Variable '{cond.StoryVarId}'", beatName: beatName, choiceId: choice.Id, storyVarId: cond.StoryVarId, beatId: beat.Id);
                                     }
                                 }
                             }

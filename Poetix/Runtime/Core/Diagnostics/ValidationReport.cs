@@ -18,11 +18,11 @@ namespace Poetix.Core
         public List<SimulatorDiagnostic> Warnings { get; } = new();
 
         /// <summary>Records a new error diagnostic.</summary>
-        public void AddError(string message, string? beatId = null, string? lineId = null, string? choiceId = null, string? storyVarId = null)
-            => Errors.Add(new SimulatorDiagnostic(DiagnosticLevel.Error, message, beatId, lineId, choiceId, storyVarId));
+        public void AddError(string message, string? beatName = null, string? lineId = null, string? choiceId = null, string? storyVarId = null, string? beatId = null)
+            => Errors.Add(new SimulatorDiagnostic(DiagnosticLevel.Error, message, beatName: beatName, lineId: lineId, choiceId: choiceId, storyVarId: storyVarId, beatId: beatId));
 
         /// <summary>Records a new warning diagnostic.</summary>
-        public void AddWarning(string message, string? beatId = null, string? lineId = null, string? choiceId = null, string? storyVarId = null)
-            => Warnings.Add(new SimulatorDiagnostic(DiagnosticLevel.Warning, message, beatId, lineId, choiceId, storyVarId));
+        public void AddWarning(string message, string? beatName = null, string? lineId = null, string? choiceId = null, string? storyVarId = null, string? beatId = null)
+            => Warnings.Add(new SimulatorDiagnostic(DiagnosticLevel.Warning, message, beatName: beatName, lineId: lineId, choiceId: choiceId, storyVarId: storyVarId, beatId: beatId));
     }
 }

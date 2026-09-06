@@ -166,5 +166,34 @@ namespace Poetix.Tests
             Assert.Single(report.Errors);
             Assert.Contains("Duplicate beat ID", report.Errors[0].Message);
         }
+
+        [Fact]
+        public void Validate_ErrorsIncludeHumanReadableBeatName()
+        {
+            var story = new Story
+            {
+                Beats = new List<Beat>
+                {
+                    new()
+                    {
+                        Id = "b1",
+                        Name = "Kael Campfire",
+                        Choices = new List<Choice>
+                        {
+                            new() { Id = "c1", NextBeatId = "nonexistent" }
+                        }
+                    }
+                }
+            };
+
+            var report = StoryValidator.Validate(story);
+            Assert.False(report.IsValid);
+            Assert.Single(report.Errors);
+
+            var error = report.Errors[0];
+            Assert.Equal("Kael Campfire", error.BeatName);
+            Assert.Equal("b1", error.BeatId);
+            Assert.Contains("[Beat: Kael Campfire]", error.ToString());
+        }
     }
 }
