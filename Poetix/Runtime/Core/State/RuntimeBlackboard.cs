@@ -51,14 +51,13 @@ namespace Poetix.Core
                 }
 
                 StoryVarType expectedType;
-                try
+                if (!EnumHelpers.TryParseStoryVarType(v.Value?.Type, out expectedType))
                 {
-                    expectedType = EnumHelpers.ParseStoryVarType(v.Value?.Type, strict: _options.StrictMode);
-                }
-                catch (Exception ex)
-                {
-                    LogDiagnostic(DiagnosticLevel.Error, $"Error parsing StoryVarType for var '{v.Name}' ({v.Id}): {ex.Message}", storyVarId: v.Id);
-                    if (_options.StrictMode) throw;
+                    LogDiagnostic(DiagnosticLevel.Error, $"Error parsing StoryVarType for var '{v.Name}' ({v.Id}): Invalid type '{v.Value?.Type}'", storyVarId: v.Id);
+                    if (_options.StrictMode)
+                    {
+                        throw new FormatException($"Invalid StoryVarType '{v.Value?.Type}' for var '{v.Name}'");
+                    }
                     expectedType = StoryVarType.String;
                 }
 

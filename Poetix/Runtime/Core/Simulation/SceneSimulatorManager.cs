@@ -491,16 +491,16 @@ namespace Poetix.Core
 
         private ConditionOperator ParseOperator(string? opStr, string? lineId, string? choiceId, string? varId)
         {
-            try
+            if (!EnumHelpers.TryParseConditionOperator(opStr, out var op))
             {
-                return EnumHelpers.ParseConditionOperator(opStr, strict: _options.StrictMode);
-            }
-            catch (Exception ex)
-            {
-                LogDiagnostic(DiagnosticLevel.Error, $"Error parsing condition operator '{opStr}': {ex.Message}", _currentBeat.Id, lineId, choiceId, varId);
-                if (_options.StrictMode) throw;
+                LogDiagnostic(DiagnosticLevel.Error, $"Error parsing condition operator '{opStr}'", lineId: lineId, choiceId: choiceId, storyVarId: varId);
+                if (_options.StrictMode)
+                {
+                    throw new FormatException($"Invalid ConditionOperator: '{opStr}'");
+                }
                 return ConditionOperator.Equals;
             }
+            return op;
         }
 
         private bool EvaluateNumberCondition(double actual, ConditionOperator op, string targetStr, string varName, string? lineId, string? choiceId, string? varId)
@@ -565,29 +565,27 @@ namespace Poetix.Core
 
         private ConditionLogic ParseLogic(string? logicStr, string? lineId, string? choiceId)
         {
-            try
+            if (!EnumHelpers.TryParseConditionLogic(logicStr, out var logic))
             {
-                return EnumHelpers.ParseConditionLogic(logicStr, strict: _options.StrictMode);
-            }
-            catch (Exception ex)
-            {
-                LogDiagnostic(DiagnosticLevel.Error, $"Error parsing condition logic '{logicStr}': {ex.Message}", _currentBeat.Id, lineId, choiceId);
-                if (_options.StrictMode) throw;
+                LogDiagnostic(DiagnosticLevel.Error, $"Error parsing condition logic '{logicStr}'", lineId: lineId, choiceId: choiceId);
+                if (_options.StrictMode)
+                {
+                    throw new FormatException($"Invalid ConditionLogic: '{logicStr}'");
+                }
                 return ConditionLogic.And;
             }
+            return logic;
         }
 
         private void ApplyResult(Result result, string? lineId = null, string? choiceId = null)
         {
-            ResultAction action;
-            try
+            if (!EnumHelpers.TryParseResultAction(result.Action, out var action))
             {
-                action = EnumHelpers.ParseResultAction(result.Action, strict: _options.StrictMode);
-            }
-            catch (Exception ex)
-            {
-                LogDiagnostic(DiagnosticLevel.Error, $"Error parsing result action '{result.Action}': {ex.Message}", _currentBeat.Id, lineId, choiceId, result.StoryVarId);
-                if (_options.StrictMode) throw;
+                LogDiagnostic(DiagnosticLevel.Error, $"Error parsing result action '{result.Action}'", lineId: lineId, choiceId: choiceId, storyVarId: result.StoryVarId);
+                if (_options.StrictMode)
+                {
+                    throw new FormatException($"Invalid ResultAction: '{result.Action}'");
+                }
                 return;
             }
 
