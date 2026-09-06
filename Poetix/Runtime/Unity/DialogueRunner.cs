@@ -45,10 +45,18 @@ namespace Poetix
         public event Action<OnVarChangedDetails> OnVarChanged;
         public event Action<ConditionEval> OnConditionEvaluated;
         public event Action<SimulatorTraceEvent> OnTrace;
+        public event Action<SimulatorDiagnostic> OnDiagnostic;
         public event Action OnDialogueEnded;
         public event Action<DialogueHistoryEntry> OnHistoryEntryAdded;
         /// <summary>Raised after dialogue state or blackboard variables are restored or reset from a save state.</summary>
         public event Action OnStateRestored;
+
+        [Header("Diagnostics & Quality Gates")]
+        [Tooltip("When true, narrative errors (missing variables, choice starvation) throw exceptions immediately to catch bugs in development.\nWhen false, errors log to the Unity Console and use safe fallbacks so the game doesn't crash for players.")]
+        public bool strictMode = false;
+
+        [Tooltip("When true, logs all diagnostic warnings and errors emitted by the story simulator to the Unity Console.")]
+        public bool logDiagnosticsToConsole = true;
 
         [Header("History & Backlog")]
         [Tooltip("Maximum number of dialogue turns retained in the rolling history backlog.")]
@@ -99,7 +107,13 @@ namespace Poetix
                 if (roots.Count > 0) beatName = roots[0].Name;
             }
 
-            _simulator = new SceneSimulatorManager(story, story.Beats, beatName, HandleVarChanged);
+            var options = new SimulatorOptions
+            {
+                StrictMode = strictMode,
+                DiagnosticLogger = HandleDiagnostic
+            };
+
+            _simulator = new SceneSimulatorManager(story, story.Beats, beatName, HandleVarChanged, options);
             _simulator.OnConditionEvaluated += HandleConditionEvaluated;
             _simulator.OnTrace += HandleTrace;
 
@@ -492,6 +506,27 @@ namespace Poetix
             TraceHistory.Add(trace);
             if (TraceHistory.Count > 100) TraceHistory.RemoveAt(0);
             OnTrace?.Invoke(trace);
+        }
+
+        private void HandleDiagnostic(SimulatorDiagnostic diagnostic)
+        {
+            if (logDiagnosticsToConsole)
+            {
+                if (diagnostic.Level == DiagnosticLevel.Error)
+                {
+                    Debug.LogError($"[Poetix] {diagnostic}");
+                }
+                else if (diagnostic.Level == DiagnosticLevel.Warning)
+                {
+                    Debug.LogWarning($"[Poetix] {diagnostic}");
+                }
+                else
+                {
+                    Debug.Log($"[Poetix] {diagnostic}");
+                }
+            }
+
+            OnDiagnostic?.Invoke(diagnostic);
         }
 
         private T ConvertStoryValue<T>(StoryValue sv, T defaultValue)
