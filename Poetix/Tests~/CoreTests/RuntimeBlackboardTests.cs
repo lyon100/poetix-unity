@@ -1,6 +1,8 @@
-﻿using Poetix.Core;
 using System;
 using System.Collections.Generic;
+
+using Poetix.Core;
+
 using Xunit;
 
 namespace Poetix.Tests

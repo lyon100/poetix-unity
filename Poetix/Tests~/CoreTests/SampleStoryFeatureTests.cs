@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using System.IO;
-using Xunit;
+
 using Poetix.Core;
+
+using Xunit;
 
 namespace Poetix.Tests
 {
@@ -253,7 +255,7 @@ namespace Poetix.Tests
         public void StartingBeat_ResolvesByHumanReadableName_CaseInsensitive()
         {
             var story = LoadSampleStory();
-            
+
             // Resolve using exact name
             var simKael = new SceneSimulatorManager(story, story.Beats, "Kael - Campfire Greeting");
             Assert.Equal("Kael - Campfire Greeting", simKael.CurrentBeat.Name);

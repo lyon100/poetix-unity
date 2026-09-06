@@ -1,4 +1,5 @@
-﻿using System;
+using System;
+
 using UnityEngine;
 
 namespace Poetix.UI.Audio
@@ -29,7 +30,7 @@ namespace Poetix.UI.Audio
         [SerializeField] private float typewriterPitchJitter = 0.08f;
 
         [Header("Volume Controls")]
-        [Range(0f, 1f)] [SerializeField] private float masterVolume = 1f;
+        [Range(0f, 1f)][SerializeField] private float masterVolume = 1f;
 
         public AudioSource AudioSource
         {

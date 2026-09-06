@@ -1,5 +1,7 @@
-﻿using Poetix.Core;
 using System;
+
+using Poetix.Core;
+
 using Xunit;
 
 namespace Poetix.Tests

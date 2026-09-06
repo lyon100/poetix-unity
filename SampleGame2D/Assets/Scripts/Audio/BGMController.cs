@@ -11,7 +11,7 @@ namespace SampleGame2D.Audio
     public class BGMController : MonoBehaviour
     {
         [SerializeField] private AudioClip musicClip;
-        [Range(0f, 1f)] [SerializeField] private float volume = 0.5f;
+        [Range(0f, 1f)][SerializeField] private float volume = 0.5f;
 
         private AudioSource _audioSource;
 

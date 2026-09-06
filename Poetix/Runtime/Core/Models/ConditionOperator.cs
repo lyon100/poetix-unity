@@ -1,13 +1,13 @@
-﻿namespace Poetix.Core
+namespace Poetix.Core
 {
 
-public enum ConditionOperator
-{
-    Equals,
-    NotEquals,
-    GreaterThan,
-    LessThan,
-    GreaterThanOrEquals,
-    LessThanOrEquals
-}
+    public enum ConditionOperator
+    {
+        Equals,
+        NotEquals,
+        GreaterThan,
+        LessThan,
+        GreaterThanOrEquals,
+        LessThanOrEquals
+    }
 }

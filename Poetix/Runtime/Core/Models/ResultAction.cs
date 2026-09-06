@@ -1,10 +1,10 @@
-﻿namespace Poetix.Core
+namespace Poetix.Core
 {
 
-public enum ResultAction
-{
-    Set,
-    Add,
-    Subtract
-}
+    public enum ResultAction
+    {
+        Set,
+        Add,
+        Subtract
+    }
 }

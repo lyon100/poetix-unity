@@ -1,4 +1,4 @@
-﻿namespace Poetix.Core
+namespace Poetix.Core
 {
 
     /// <summary>

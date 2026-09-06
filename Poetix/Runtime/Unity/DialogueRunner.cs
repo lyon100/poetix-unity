@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using Poetix.Core;
@@ -87,7 +87,7 @@ namespace Poetix
 
             var story = GetOrParseStory();
             if (story == null) throw new InvalidOperationException("Story could not be parsed from asset payload.");
-            
+
             if (string.IsNullOrEmpty(beatName))
             {
                 beatName = startingBeatName;
@@ -102,7 +102,7 @@ namespace Poetix
             _simulator = new SceneSimulatorManager(story, story.Beats, beatName, HandleVarChanged);
             _simulator.OnConditionEvaluated += HandleConditionEvaluated;
             _simulator.OnTrace += HandleTrace;
-            
+
             // Restore persisted blackboard state so variables stay persistent across conversations!
             if (persistBlackboardState && _persistedBlackboard != null)
             {
@@ -112,7 +112,7 @@ namespace Poetix
             _pendingDialogueEnd = false;
             _pendingAutoChoiceTransition = false;
             _isDialogueActive = true;
-            
+
             Advance();
         }
 
@@ -122,7 +122,7 @@ namespace Poetix
         public void SelectChoice(string choiceId)
         {
             if (!_isDialogueActive || _pendingAutoChoiceTransition || _pendingDialogueEnd) return;
-            
+
             _simulator.GoToNextBeatAndApplyResults(choiceId);
 
             if (_simulator.HasEnded)
@@ -284,7 +284,7 @@ namespace Poetix
         {
             if (_simulator != null) return _simulator.Blackboard.GetSnapshots();
             if (_persistedBlackboard != null) return new List<StoryVarSnapshot>(_persistedBlackboard);
-            
+
             var story = GetOrParseStory();
             if (story?.Blackboard != null)
             {

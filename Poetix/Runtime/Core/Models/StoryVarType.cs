@@ -1,10 +1,10 @@
-﻿namespace Poetix.Core
+namespace Poetix.Core
 {
 
-public enum StoryVarType
-{
-    Number,
-    String,
-    Boolean
-}
+    public enum StoryVarType
+    {
+        Number,
+        String,
+        Boolean
+    }
 }

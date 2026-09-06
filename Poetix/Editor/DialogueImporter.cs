@@ -15,7 +15,7 @@ namespace Poetix.Editor
         public override void OnImportAsset(AssetImportContext ctx)
         {
             string json = File.ReadAllText(ctx.assetPath);
-            
+
             Story storyRoot;
             try
             {

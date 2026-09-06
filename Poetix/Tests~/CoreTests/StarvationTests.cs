@@ -1,7 +1,9 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
-using Xunit;
+
 using Poetix.Core;
+
+using Xunit;
 
 namespace Poetix.Tests
 {
@@ -19,10 +21,10 @@ namespace Poetix.Tests
                 Lines = new List<Line> { new Line { Txt = "Hello" } },
                 Choices = new List<Choice>
                 {
-                    new Choice 
-                    { 
-                        NextBeatId = "beat2", 
-                        Conditions = new List<Condition> { new Condition { StoryVarId = "var1", Operator = "==", Value = "1.0" } } 
+                    new Choice
+                    {
+                        NextBeatId = "beat2",
+                        Conditions = new List<Condition> { new Condition { StoryVarId = "var1", Operator = "==", Value = "1.0" } }
                     }
                 }
             };

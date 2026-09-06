@@ -1,6 +1,8 @@
-﻿using System.Collections.Generic;
-using Xunit;
+using System.Collections.Generic;
+
 using Poetix.Core;
+
+using Xunit;
 
 namespace Poetix.Tests
 {
@@ -25,7 +27,7 @@ namespace Poetix.Tests
             simulator.GetNextLineAndApplyResults(); // Applies +1
 
             var state = simulator.ExportState();
-            
+
             // Re-instantiate to simulate loading
             var simulator2 = new SceneSimulatorManager(story, new List<Beat> { beat }, "beat1");
             simulator2.ImportState(state);

@@ -1,6 +1,8 @@
 using System.IO;
-using Xunit;
+
 using Poetix.Core;
+
+using Xunit;
 
 namespace Poetix.Tests
 {
@@ -15,7 +17,7 @@ namespace Poetix.Tests
             // Assert
             Assert.NotNull(story);
             Assert.Equal("The Forsaken Outpost", story.Title);
-            
+
             // Characters
             Assert.Equal(3, story.Characters.Count);
             Assert.Equal("66d02001a1b2c3d4e5f60001", story.Characters[0].Id);

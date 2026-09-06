@@ -1,13 +1,13 @@
-﻿namespace Poetix.Core
+namespace Poetix.Core
 {
 
-/// <summary>Represents a diagnostic severity level.</summary>
-public enum DiagnosticLevel
-{
-    /// <summary>Non-fatal issue; simulation can continue.</summary>
-    Warning,
+    /// <summary>Represents a diagnostic severity level.</summary>
+    public enum DiagnosticLevel
+    {
+        /// <summary>Non-fatal issue; simulation can continue.</summary>
+        Warning,
 
-    /// <summary>Fatal issue that prevented correct execution.</summary>
-    Error
-}
+        /// <summary>Fatal issue that prevented correct execution.</summary>
+        Error
+    }
 }

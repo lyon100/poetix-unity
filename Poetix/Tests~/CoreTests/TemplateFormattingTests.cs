@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Xunit;
+
 using Poetix.Core;
+
+using Xunit;
 
 namespace Poetix.Tests
 {

@@ -10,7 +10,7 @@ namespace SampleGame2D.Gameplay
     {
         [Header("Camera & Tracking")]
         [SerializeField] private Camera targetCamera;
-        
+
         [Header("Parallax Settings")]
         [Tooltip("0 = locked to world, 1 = locked to camera. 0.85 means it moves at 85% of camera speed, appearing distant.")]
         [Range(0f, 1f)]
@@ -32,7 +32,7 @@ namespace SampleGame2D.Gameplay
             {
                 _lastCameraPosition = targetCamera.transform.position;
             }
-            
+
             _startPosition = transform.position;
         }
 
@@ -41,7 +41,7 @@ namespace SampleGame2D.Gameplay
             if (targetCamera == null) return;
 
             Vector3 cameraDelta = targetCamera.transform.position - _lastCameraPosition;
-            
+
             // Move background in the direction of camera movement scaled by parallax factor
             transform.position += new Vector3(cameraDelta.x * parallaxFactorX, cameraDelta.y * parallaxFactorY, 0);
 

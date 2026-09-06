@@ -39,25 +39,25 @@ namespace SampleGame2D.Editor
                 for (int x = 0; x < tex.width; x++)
                     tex.SetPixel(x, y, transparent);
 
-            Color armorDark   = new Color(0.08f, 0.09f, 0.14f);
-            Color armorMid    = new Color(0.18f, 0.22f, 0.31f);
-            Color armorLight  = new Color(0.33f, 0.40f, 0.53f);
-            Color armorHi     = new Color(0.66f, 0.74f, 0.85f);
-            Color goldMid     = new Color(0.69f, 0.49f, 0.13f);
-            Color goldHi      = new Color(0.96f, 0.80f, 0.32f);
-            Color cloakDeep   = new Color(0.16f, 0.03f, 0.05f);
-            Color cloakDark   = new Color(0.34f, 0.07f, 0.10f);
-            Color cloakMid    = new Color(0.58f, 0.14f, 0.18f);
-            Color cloakLight  = new Color(0.79f, 0.24f, 0.27f);
-            Color cloakHi     = new Color(0.92f, 0.42f, 0.45f);
-            Color leatherMid  = new Color(0.28f, 0.19f, 0.13f);
-            Color bootCol     = new Color(0.09f, 0.09f, 0.12f);
-            Color eyeCyan     = new Color(0.24f, 0.82f, 1.0f);
-            Color eyeWhite    = new Color(0.82f, 0.97f, 1.0f);
-            Color bladeDark   = new Color(0.24f, 0.29f, 0.37f);
-            Color bladeMid    = new Color(0.59f, 0.69f, 0.80f);
-            Color bladeHi     = new Color(0.90f, 0.95f, 1.0f);
-            Color shadowCol   = new Color(0.04f, 0.05f, 0.09f, 0.45f);
+            Color armorDark = new Color(0.08f, 0.09f, 0.14f);
+            Color armorMid = new Color(0.18f, 0.22f, 0.31f);
+            Color armorLight = new Color(0.33f, 0.40f, 0.53f);
+            Color armorHi = new Color(0.66f, 0.74f, 0.85f);
+            Color goldMid = new Color(0.69f, 0.49f, 0.13f);
+            Color goldHi = new Color(0.96f, 0.80f, 0.32f);
+            Color cloakDeep = new Color(0.16f, 0.03f, 0.05f);
+            Color cloakDark = new Color(0.34f, 0.07f, 0.10f);
+            Color cloakMid = new Color(0.58f, 0.14f, 0.18f);
+            Color cloakLight = new Color(0.79f, 0.24f, 0.27f);
+            Color cloakHi = new Color(0.92f, 0.42f, 0.45f);
+            Color leatherMid = new Color(0.28f, 0.19f, 0.13f);
+            Color bootCol = new Color(0.09f, 0.09f, 0.12f);
+            Color eyeCyan = new Color(0.24f, 0.82f, 1.0f);
+            Color eyeWhite = new Color(0.82f, 0.97f, 1.0f);
+            Color bladeDark = new Color(0.24f, 0.29f, 0.37f);
+            Color bladeMid = new Color(0.59f, 0.69f, 0.80f);
+            Color bladeHi = new Color(0.90f, 0.95f, 1.0f);
+            Color shadowCol = new Color(0.04f, 0.05f, 0.09f, 0.45f);
 
             for (int f = 0; f < frameCount; f++)
             {

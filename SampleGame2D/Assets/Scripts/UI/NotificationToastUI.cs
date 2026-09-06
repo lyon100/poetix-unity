@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -116,8 +116,8 @@ namespace SampleGame2D.UI
                 _lastKnownValues[details.Name] = details.NewValue;
 
                 string sign = diff > 0 ? "+" : "";
-                string title = diff > 0 
-                    ? $"<color=#FFD700><b>[ {sign}{diff:0} {details.Name.ToUpper()} ]</b></color>" 
+                string title = diff > 0
+                    ? $"<color=#FFD700><b>[ {sign}{diff:0} {details.Name.ToUpper()} ]</b></color>"
                     : $"<color=#FF6666><b>[ {diff:0} {details.Name.ToUpper()} ]</b></color>";
                 string detail = $"Current Total: <color=#FFFFFF><b>{currNum:0}</b></color>";
 

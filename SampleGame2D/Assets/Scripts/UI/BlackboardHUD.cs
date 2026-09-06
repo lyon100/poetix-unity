@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using TMPro;
 using Poetix;
 using Poetix.Core;
@@ -117,8 +117,8 @@ namespace SampleGame2D.UI
         {
             if (bladeLabel != null)
             {
-                bladeLabel.text = upgraded 
-                    ? "<b>Blade:</b> <color=#00FFFF>Reforged Blade [Tempered]</color>" 
+                bladeLabel.text = upgraded
+                    ? "<b>Blade:</b> <color=#00FFFF>Reforged Blade [Tempered]</color>"
                     : "<b>Blade:</b> <color=#AAAAAA>Rusty Steel</color>";
             }
         }
@@ -127,8 +127,8 @@ namespace SampleGame2D.UI
         {
             if (relicLabel != null)
             {
-                relicLabel.text = hasRelic 
-                    ? "<b>Relic:</b> <color=#FF88FF>Ancient Amulet [Active]</color>" 
+                relicLabel.text = hasRelic
+                    ? "<b>Relic:</b> <color=#FF88FF>Ancient Amulet [Active]</color>"
                     : "<b>Relic:</b> <color=#AAAAAA>None</color>";
             }
         }
