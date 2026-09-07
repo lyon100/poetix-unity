@@ -33,10 +33,6 @@ namespace Poetix.Core
             throw new FormatException($"Invalid StoryVarType: '{val}'");
         }
 
-        [Obsolete("Use TryParseStoryVarType or ParseStoryVarType instead.")]
-        public static StoryVarType ParseStoryVarType(string? val, bool strict)
-            => strict ? ParseStoryVarType(val) : (TryParseStoryVarType(val, out var r) ? r : StoryVarType.String);
-
         public static bool TryParseConditionOperator(string? val, out ConditionOperator result)
         {
             switch (val)
@@ -74,10 +70,6 @@ namespace Poetix.Core
             throw new FormatException($"Invalid ConditionOperator: '{val}'");
         }
 
-        [Obsolete("Use TryParseConditionOperator or ParseConditionOperator instead.")]
-        public static ConditionOperator ParseConditionOperator(string? val, bool strict)
-            => strict ? ParseConditionOperator(val) : (TryParseConditionOperator(val, out var r) ? r : ConditionOperator.Equals);
-
         public static bool TryParseResultAction(string? val, out ResultAction result)
         {
             switch (val?.ToLowerInvariant())
@@ -106,10 +98,6 @@ namespace Poetix.Core
             throw new FormatException($"Invalid ResultAction: '{val}'");
         }
 
-        [Obsolete("Use TryParseResultAction or ParseResultAction instead.")]
-        public static ResultAction ParseResultAction(string? val, bool strict)
-            => strict ? ParseResultAction(val) : (TryParseResultAction(val, out var r) ? r : ResultAction.Set);
-
         public static bool TryParseConditionLogic(string? val, out ConditionLogic result)
         {
             switch (val)
@@ -134,10 +122,6 @@ namespace Poetix.Core
             }
             throw new FormatException($"Invalid ConditionLogic: '{val}'");
         }
-
-        [Obsolete("Use TryParseConditionLogic or ParseConditionLogic instead.")]
-        public static ConditionLogic ParseConditionLogic(string? val, bool strict)
-            => strict ? ParseConditionLogic(val) : (TryParseConditionLogic(val, out var r) ? r : ConditionLogic.And);
 
         public static string Symbol(this ConditionOperator op) => op switch
         {

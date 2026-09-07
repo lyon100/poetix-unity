@@ -63,39 +63,39 @@ namespace Poetix.Core
         public static StoryValue FromBool(bool val) => new(val);
 
         /// <summary>
-        /// Converts an arbitrary CLR object into a <see cref="StoryValue"/>, optionally coercing
-        /// it to match a target type.
+        /// Attempts to convert an arbitrary CLR object into a <see cref="StoryValue"/>, optionally
+        /// coercing it to match a target type.
         /// </summary>
         /// <param name="rawValue">The raw value to convert.</param>
         /// <param name="targetType">When provided, the value is coerced to this type.</param>
-        /// <param name="strict">
-        /// When <see langword="true"/>, throws on conversion failure.
-        /// When <see langword="false"/>, returns a zero/empty/false default.
-        /// </param>
-        public static StoryValue FromRaw(object? rawValue, StoryVarType? targetType = null, bool strict = true)
+        /// <param name="result">The parsed <see cref="StoryValue"/> if successful; otherwise default.</param>
+        /// <returns><see langword="true"/> if conversion succeeded; otherwise <see langword="false"/>.</returns>
+        public static bool TryFromRaw(object? rawValue, StoryVarType? targetType, out StoryValue result)
         {
             if (rawValue is null)
             {
-                return targetType switch
+                result = targetType switch
                 {
                     StoryVarType.Number => new StoryValue(0.0),
                     StoryVarType.Boolean => new StoryValue(false),
                     _ => new StoryValue(string.Empty)
                 };
+                return true;
             }
 
             if (rawValue is StoryValue sv)
             {
                 if (targetType.HasValue && sv.Type != targetType.Value)
                 {
-                    return ConvertType(sv, targetType.Value, strict);
+                    return TryConvertType(sv, targetType.Value, out result);
                 }
-                return sv;
+                result = sv;
+                return true;
             }
 
             if (rawValue is JsonElement jsonElement)
             {
-                return FromJsonElement(jsonElement, targetType, strict);
+                return TryFromJsonElement(jsonElement, targetType, out result);
             }
 
             if (targetType.HasValue)
@@ -103,66 +103,95 @@ namespace Poetix.Core
                 switch (targetType.Value)
                 {
                     case StoryVarType.Number:
-                        if (rawValue is double dVal) return new StoryValue(dVal);
-                        if (rawValue is float fVal) return new StoryValue(fVal);
-                        if (rawValue is int iVal) return new StoryValue(iVal);
-                        if (rawValue is long lVal) return new StoryValue(lVal);
+                        if (rawValue is double dVal) { result = new StoryValue(dVal); return true; }
+                        if (rawValue is float fVal) { result = new StoryValue(fVal); return true; }
+                        if (rawValue is int iVal) { result = new StoryValue(iVal); return true; }
+                        if (rawValue is long lVal) { result = new StoryValue(lVal); return true; }
                         if (double.TryParse(rawValue.ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, out double d))
-                            return new StoryValue(d);
-                        if (strict)
-                            throw new FormatException($"Cannot parse value '{rawValue}' of type {rawValue.GetType().Name} to {nameof(StoryVarType.Number)}.");
-                        return new StoryValue(0.0);
+                        {
+                            result = new StoryValue(d);
+                            return true;
+                        }
+                        result = default;
+                        return false;
 
                     case StoryVarType.Boolean:
-                        if (rawValue is bool bVal) return new StoryValue(bVal);
+                        if (rawValue is bool bVal) { result = new StoryValue(bVal); return true; }
                         if (bool.TryParse(rawValue.ToString(), out bool b))
-                            return new StoryValue(b);
-                        if (strict)
-                            throw new FormatException($"Cannot parse value '{rawValue}' of type {rawValue.GetType().Name} to {nameof(StoryVarType.Boolean)}.");
-                        return new StoryValue(false);
+                        {
+                            result = new StoryValue(b);
+                            return true;
+                        }
+                        result = default;
+                        return false;
 
                     case StoryVarType.String:
-                        return new StoryValue(rawValue.ToString() ?? string.Empty);
+                        result = new StoryValue(rawValue.ToString() ?? string.Empty);
+                        return true;
                 }
             }
 
-            if (rawValue is double d2) return new StoryValue(d2);
-            if (rawValue is float f2) return new StoryValue(f2);
-            if (rawValue is int i2) return new StoryValue(i2);
-            if (rawValue is long l2) return new StoryValue(l2);
-            if (rawValue is bool b2) return new StoryValue(b2);
+            if (rawValue is double d2) { result = new StoryValue(d2); return true; }
+            if (rawValue is float f2) { result = new StoryValue(f2); return true; }
+            if (rawValue is int i2) { result = new StoryValue(i2); return true; }
+            if (rawValue is long l2) { result = new StoryValue(l2); return true; }
+            if (rawValue is bool b2) { result = new StoryValue(b2); return true; }
             if (rawValue is string s2)
             {
                 if (double.TryParse(s2, NumberStyles.Any, CultureInfo.InvariantCulture, out double parsedD))
-                    return new StoryValue(parsedD);
+                {
+                    result = new StoryValue(parsedD);
+                    return true;
+                }
                 if (bool.TryParse(s2, out bool parsedB))
-                    return new StoryValue(parsedB);
-                return new StoryValue(s2);
+                {
+                    result = new StoryValue(parsedB);
+                    return true;
+                }
+                result = new StoryValue(s2);
+                return true;
             }
 
-            return new StoryValue(rawValue.ToString() ?? string.Empty);
+            result = new StoryValue(rawValue.ToString() ?? string.Empty);
+            return true;
         }
 
         /// <summary>
-        /// Converts a <see cref="JsonElement"/> into a <see cref="StoryValue"/>,
-        /// optionally coercing it to a target type.
+        /// Converts an arbitrary CLR object into a <see cref="StoryValue"/>, optionally coercing
+        /// it to match a target type. Throws <see cref="FormatException"/> on conversion failure.
+        /// </summary>
+        /// <param name="rawValue">The raw value to convert.</param>
+        /// <param name="targetType">When provided, the value is coerced to this type.</param>
+        /// <returns>The parsed <see cref="StoryValue"/>.</returns>
+        /// <exception cref="FormatException">Thrown when <paramref name="rawValue"/> cannot be coerced to <paramref name="targetType"/>.</exception>
+        public static StoryValue FromRaw(object? rawValue, StoryVarType? targetType = null)
+        {
+            if (TryFromRaw(rawValue, targetType, out var result))
+            {
+                return result;
+            }
+            throw new FormatException($"Cannot parse value '{rawValue}' to {targetType}.");
+        }
+
+        /// <summary>
+        /// Attempts to convert a <see cref="JsonElement"/> into a <see cref="StoryValue"/>,
+        /// optionally coercing it to match a target type.
         /// </summary>
         /// <param name="element">The JSON element to convert.</param>
         /// <param name="targetType">When provided, the element is coerced to this type.</param>
-        /// <param name="strict">
-        /// When <see langword="true"/>, throws on conversion failure.
-        /// When <see langword="false"/>, returns a zero/empty/false default.
-        /// </param>
-        public static StoryValue FromJsonElement(JsonElement element, StoryVarType? targetType = null, bool strict = true)
+        /// <param name="result">The parsed <see cref="StoryValue"/> if successful; otherwise default.</param>
+        /// <returns><see langword="true"/> if conversion succeeded; otherwise <see langword="false"/>.</returns>
+        public static bool TryFromJsonElement(JsonElement element, StoryVarType? targetType, out StoryValue result)
         {
             if (element.ValueKind == JsonValueKind.Undefined || element.ValueKind == JsonValueKind.Null)
             {
-                return targetType switch
+                result = targetType switch
                 {
                     StoryVarType.Number => new StoryValue(0.0),
                     StoryVarType.Boolean => new StoryValue(false),
                     _ => new StoryValue(string.Empty)
                 };
+                return true;
             }
 
             if (targetType.HasValue)
@@ -171,76 +200,132 @@ namespace Poetix.Core
                 {
                     case StoryVarType.Number:
                         if (element.ValueKind == JsonValueKind.Number && element.TryGetDouble(out double num))
-                            return new StoryValue(num);
+                        {
+                            result = new StoryValue(num);
+                            return true;
+                        }
                         if (element.ValueKind == JsonValueKind.String && double.TryParse(element.GetString(), NumberStyles.Any, CultureInfo.InvariantCulture, out double parsedNum))
-                            return new StoryValue(parsedNum);
-                        if (strict)
-                            throw new FormatException($"JSON element '{element.GetRawText()}' cannot be converted to number.");
-                        return new StoryValue(0.0);
+                        {
+                            result = new StoryValue(parsedNum);
+                            return true;
+                        }
+                        result = default;
+                        return false;
 
                     case StoryVarType.Boolean:
                         if (element.ValueKind == JsonValueKind.True || element.ValueKind == JsonValueKind.False)
-                            return new StoryValue(element.GetBoolean());
+                        {
+                            result = new StoryValue(element.GetBoolean());
+                            return true;
+                        }
                         if (element.ValueKind == JsonValueKind.String && bool.TryParse(element.GetString(), out bool parsedBool))
-                            return new StoryValue(parsedBool);
-                        if (strict)
-                            throw new FormatException($"JSON element '{element.GetRawText()}' cannot be converted to boolean.");
-                        return new StoryValue(false);
+                        {
+                            result = new StoryValue(parsedBool);
+                            return true;
+                        }
+                        result = default;
+                        return false;
 
                     case StoryVarType.String:
-                        return new StoryValue(element.ValueKind == JsonValueKind.String ? (element.GetString() ?? string.Empty) : element.GetRawText());
+                        result = new StoryValue(element.ValueKind == JsonValueKind.String ? (element.GetString() ?? string.Empty) : element.GetRawText());
+                        return true;
                 }
             }
 
             switch (element.ValueKind)
             {
                 case JsonValueKind.Number:
-                    return new StoryValue(element.GetDouble());
+                    result = new StoryValue(element.GetDouble());
+                    return true;
                 case JsonValueKind.True:
                 case JsonValueKind.False:
-                    return new StoryValue(element.GetBoolean());
+                    result = new StoryValue(element.GetBoolean());
+                    return true;
                 case JsonValueKind.String:
-                    return new StoryValue(element.GetString() ?? string.Empty);
+                    result = new StoryValue(element.GetString() ?? string.Empty);
+                    return true;
                 default:
-                    return new StoryValue(element.GetRawText());
+                    result = new StoryValue(element.GetRawText());
+                    return true;
             }
         }
 
-        private static StoryValue ConvertType(StoryValue sv, StoryVarType targetType, bool strict)
+        /// <summary>
+        /// Converts a <see cref="JsonElement"/> into a <see cref="StoryValue"/>,
+        /// optionally coercing it to a target type. Throws <see cref="FormatException"/> on failure.
+        /// </summary>
+        /// <param name="element">The JSON element to convert.</param>
+        /// <param name="targetType">When provided, the element is coerced to this type.</param>
+        /// <returns>The parsed <see cref="StoryValue"/>.</returns>
+        /// <exception cref="FormatException">Thrown when <paramref name="element"/> cannot be converted to <paramref name="targetType"/>.</exception>
+        public static StoryValue FromJsonElement(JsonElement element, StoryVarType? targetType = null)
+        {
+            if (TryFromJsonElement(element, targetType, out var result))
+            {
+                return result;
+            }
+            throw new FormatException($"JSON element '{element.GetRawText()}' cannot be converted to {targetType}.");
+        }
+
+        public static bool TryConvertType(StoryValue sv, StoryVarType targetType, out StoryValue result)
         {
             switch (targetType)
             {
                 case StoryVarType.Number:
+                    if (sv.Type == StoryVarType.Number)
+                    {
+                        result = sv;
+                        return true;
+                    }
                     if (sv.Type == StoryVarType.String)
                     {
                         if (double.TryParse(sv.StringValue, NumberStyles.Any, CultureInfo.InvariantCulture, out double d))
-                            return new StoryValue(d);
-                        if (strict)
-                            throw new FormatException($"Cannot convert string '{sv.StringValue}' to number.");
-                        return new StoryValue(0.0);
+                        {
+                            result = new StoryValue(d);
+                            return true;
+                        }
+                        result = default;
+                        return false;
                     }
                     if (sv.Type == StoryVarType.Boolean)
-                        return new StoryValue(sv.BoolValue ? 1.0 : 0.0);
-                    return sv;
+                    {
+                        result = new StoryValue(sv.BoolValue ? 1.0 : 0.0);
+                        return true;
+                    }
+                    result = default;
+                    return false;
 
                 case StoryVarType.Boolean:
+                    if (sv.Type == StoryVarType.Boolean)
+                    {
+                        result = sv;
+                        return true;
+                    }
                     if (sv.Type == StoryVarType.String)
                     {
                         if (bool.TryParse(sv.StringValue, out bool b))
-                            return new StoryValue(b);
-                        if (strict)
-                            throw new FormatException($"Cannot convert string '{sv.StringValue}' to boolean.");
-                        return new StoryValue(false);
+                        {
+                            result = new StoryValue(b);
+                            return true;
+                        }
+                        result = default;
+                        return false;
                     }
                     if (sv.Type == StoryVarType.Number)
-                        return new StoryValue(Math.Abs(sv.NumberValue) > 1e-9);
-                    return sv;
+                    {
+                        result = new StoryValue(Math.Abs(sv.NumberValue) > 1e-9);
+                        return true;
+                    }
+                    result = default;
+                    return false;
 
                 case StoryVarType.String:
-                    return new StoryValue(sv.ToString());
+                    result = new StoryValue(sv.ToString());
+                    return true;
 
                 default:
-                    return sv;
+                    result = sv;
+                    return true;
             }
         }
 

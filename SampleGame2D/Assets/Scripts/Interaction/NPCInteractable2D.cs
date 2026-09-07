@@ -40,8 +40,6 @@ namespace SampleGame2D.Interaction
         [SerializeField] private List<EmotionPortrait> emotionPortraits = new();
 
         public string StartingBeatName => startingBeatName;
-        [Obsolete("Use StartingBeatName instead.")]
-        public string StartingBeatId => startingBeatName;
         public Sprite PortraitSprite => portraitSprite;
         public string NpcName => npcName;
         public IReadOnlyList<EmotionPortrait> EmotionPortraits => emotionPortraits;

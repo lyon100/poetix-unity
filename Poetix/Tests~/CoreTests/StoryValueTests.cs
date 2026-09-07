@@ -51,18 +51,26 @@ namespace Poetix.Tests
         }
 
         [Fact]
-        public void FromRaw_InvalidNumberString_StrictThrowsFormatException()
+        public void FromRaw_InvalidNumberString_ThrowsFormatException()
         {
-            Assert.Throws<FormatException>(() => StoryValue.FromRaw("invalid_number", StoryVarType.Number, strict: true));
+            Assert.Throws<FormatException>(() => StoryValue.FromRaw("invalid_number", StoryVarType.Number));
         }
 
         [Fact]
-        public void FromRaw_InvalidNumberString_LenientFallsBackToZero()
+        public void TryFromRaw_InvalidNumberString_ReturnsFalse()
         {
-            var val = StoryValue.FromRaw("invalid_number", StoryVarType.Number, strict: false);
+            bool success = StoryValue.TryFromRaw("invalid_number", StoryVarType.Number, out var val);
+            Assert.False(success);
+            Assert.Equal(default, val);
+        }
 
-            Assert.Equal(StoryVarType.Number, val.Type);
-            Assert.Equal(0.0, val.NumberValue);
+        [Fact]
+        public void TryFromJsonElement_InvalidNumber_ReturnsFalse()
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse("\"not_a_number\"");
+            bool success = StoryValue.TryFromJsonElement(doc.RootElement, StoryVarType.Number, out var val);
+            Assert.False(success);
+            Assert.Equal(default, val);
         }
 
         [Fact]

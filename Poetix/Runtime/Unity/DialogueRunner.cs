@@ -18,13 +18,6 @@ namespace Poetix
         [Tooltip("The human-readable name of the starting beat. Leave empty to use the story's root beat.")]
         public string startingBeatName = "";
 
-        [Obsolete("Use startingBeatName instead.")]
-        public string startingBeatId
-        {
-            get => startingBeatName;
-            set => startingBeatName = value;
-        }
-
         public bool playOnStart = true;
         public bool persistBlackboardState = true;
 

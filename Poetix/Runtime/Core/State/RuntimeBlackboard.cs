@@ -53,12 +53,12 @@ namespace Poetix.Core
                 StoryVarType expectedType;
                 if (!EnumHelpers.TryParseStoryVarType(v.Value?.Type, out expectedType))
                 {
-                    LogDiagnostic(DiagnosticLevel.Error, $"Error parsing StoryVarType for var '{v.Name}' ({v.Id}): Invalid type '{v.Value?.Type}'", storyVarId: v.Id);
-                    if (_options.StrictMode)
-                    {
-                        throw new FormatException($"Invalid StoryVarType '{v.Value?.Type}' for var '{v.Name}'");
-                    }
-                    expectedType = StoryVarType.String;
+                    expectedType = FailWithFallback(
+                        DiagnosticLevel.Error,
+                        $"Error parsing StoryVarType for var '{v.Name}' ({v.Id}): Invalid type '{v.Value?.Type}'",
+                        StoryVarType.String,
+                        () => new FormatException($"Invalid StoryVarType '{v.Value?.Type}' for var '{v.Name}'"),
+                        v.Id);
                 }
 
                 _metadata[v.Id] = new StoryVarMeta
@@ -73,18 +73,18 @@ namespace Poetix.Core
                     _varIdByName[v.Name] = v.Id;
                 }
 
-                StoryValue initialValue;
-                try
+                if (!StoryValue.TryFromJsonElement(v.Value?.Value ?? default, expectedType, out var initialValue))
                 {
-                    initialValue = StoryValue.FromJsonElement(v.Value?.Value ?? default, expectedType, strict: _options.StrictMode);
-                }
-                catch (Exception ex)
-                {
-                    LogDiagnostic(DiagnosticLevel.Error, $"Error parsing default value for var '{v.Name}' ({v.Id}): {ex.Message}", storyVarId: v.Id);
-                    if (_options.StrictMode) throw;
-                    initialValue = expectedType == StoryVarType.Number ? new StoryValue(0.0) :
+                    var fallback = expectedType == StoryVarType.Number ? new StoryValue(0.0) :
                                    expectedType == StoryVarType.Boolean ? new StoryValue(false) :
                                    new StoryValue(string.Empty);
+
+                    initialValue = FailWithFallback(
+                        DiagnosticLevel.Error,
+                        $"Error parsing default value for var '{v.Name}' ({v.Id})",
+                        fallback,
+                        () => new FormatException($"Error parsing default value for var '{v.Name}' ({v.Id})"),
+                        v.Id);
                 }
 
                 _values[v.Id] = initialValue;
@@ -115,12 +115,12 @@ namespace Poetix.Core
             if (_metadata.TryGetValue(id, out var meta))
                 return meta.Name;
 
-            LogDiagnostic(DiagnosticLevel.Error, $"Story variable '{idOrName}' was not found.", storyVarId: idOrName);
-            if (_options.StrictMode)
-            {
-                throw new KeyNotFoundException($"Story variable '{idOrName}' was not found.");
-            }
-            return idOrName;
+            return FailWithFallback(
+                DiagnosticLevel.Error,
+                $"Story variable '{idOrName}' was not found.",
+                idOrName,
+                () => new KeyNotFoundException($"Story variable '{idOrName}' was not found."),
+                idOrName);
         }
 
         /// <summary>
@@ -133,12 +133,12 @@ namespace Poetix.Core
             if (_metadata.TryGetValue(id, out var meta))
                 return meta.ExpectedType;
 
-            LogDiagnostic(DiagnosticLevel.Error, $"Story variable '{idOrName}' was not found.", storyVarId: idOrName);
-            if (_options.StrictMode)
-            {
-                throw new KeyNotFoundException($"Story variable '{idOrName}' was not found.");
-            }
-            return StoryVarType.String;
+            return FailWithFallback(
+                DiagnosticLevel.Error,
+                $"Story variable '{idOrName}' was not found.",
+                StoryVarType.String,
+                () => new KeyNotFoundException($"Story variable '{idOrName}' was not found."),
+                idOrName);
         }
 
         /// <summary>
@@ -151,12 +151,12 @@ namespace Poetix.Core
             if (_values.TryGetValue(id, out var val))
                 return val;
 
-            LogDiagnostic(DiagnosticLevel.Error, $"Story variable '{idOrName}' was not found.", storyVarId: idOrName);
-            if (_options.StrictMode)
-            {
-                throw new KeyNotFoundException($"Story variable '{idOrName}' was not found.");
-            }
-            return new StoryValue(string.Empty);
+            return FailWithFallback(
+                DiagnosticLevel.Error,
+                $"Story variable '{idOrName}' was not found.",
+                new StoryValue(string.Empty),
+                () => new KeyNotFoundException($"Story variable '{idOrName}' was not found."),
+                idOrName);
         }
 
         /// <summary>
@@ -188,12 +188,11 @@ namespace Poetix.Core
                     return val.ToString();
                 }
 
-                LogDiagnostic(DiagnosticLevel.Warning, $"Could not find variable named '{varName}' for text formatting template.");
-                if (_options.StrictMode)
-                {
-                    throw new KeyNotFoundException($"Could not find variable named '{varName}' for text formatting template.");
-                }
-                return match.Value;
+                return FailWithFallback(
+                    DiagnosticLevel.Warning,
+                    $"Could not find variable named '{varName}' for text formatting template.",
+                    match.Value,
+                    () => new KeyNotFoundException($"Could not find variable named '{varName}' for text formatting template."));
             });
         }
 
@@ -210,11 +209,7 @@ namespace Poetix.Core
             string id = ResolveVarId(idOrName);
             if (!_metadata.TryGetValue(id, out var meta))
             {
-                LogDiagnostic(DiagnosticLevel.Error, $"Cannot set value for unknown variable '{idOrName}'.", storyVarId: idOrName);
-                if (_options.StrictMode)
-                {
-                    throw new KeyNotFoundException($"Can't find a state var with name or id '{idOrName}'");
-                }
+                ReportError($"Cannot set value for unknown variable '{idOrName}'.", () => new KeyNotFoundException($"Can't find a state var with name or id '{idOrName}'"), idOrName);
                 return;
             }
 
@@ -228,21 +223,20 @@ namespace Poetix.Core
                     }
                     else
                     {
-                        LogDiagnostic(DiagnosticLevel.Error, $"Cannot assign string '{newValue.StringValue}' to numeric variable '{meta.Name}'.", storyVarId: id);
-                        if (_options.StrictMode)
-                        {
-                            throw new InvalidOperationException($"Cannot assign value '{newValue}' to numeric state var '{meta.Name}'.");
-                        }
-                        newValue = new StoryValue(0.0);
+                        newValue = FailWithFallback(
+                            DiagnosticLevel.Error,
+                            $"Cannot assign string '{newValue.StringValue}' to numeric variable '{meta.Name}'.",
+                            new StoryValue(0.0),
+                            () => new InvalidOperationException($"Cannot assign value '{newValue}' to numeric state var '{meta.Name}'."),
+                            id);
                     }
                 }
                 else
                 {
-                    LogDiagnostic(DiagnosticLevel.Error, $"Type mismatch: cannot assign {newValue.Type} to variable '{meta.Name}' of type {meta.ExpectedType}.", storyVarId: id);
-                    if (_options.StrictMode)
-                    {
-                        throw new InvalidOperationException($"Cannot assign value of type {newValue.Type} to state var '{meta.Name}' of type {meta.ExpectedType}.");
-                    }
+                    ReportError(
+                        $"Type mismatch: cannot assign {newValue.Type} to variable '{meta.Name}' of type {meta.ExpectedType}.",
+                        () => new InvalidOperationException($"Cannot assign value of type {newValue.Type} to state var '{meta.Name}' of type {meta.ExpectedType}."),
+                        id);
                 }
             }
 
@@ -273,24 +267,17 @@ namespace Poetix.Core
             string id = ResolveVarId(idOrName);
             if (!_metadata.TryGetValue(id, out var meta))
             {
-                LogDiagnostic(DiagnosticLevel.Error, $"Cannot set raw value for unknown variable '{idOrName}'.", storyVarId: idOrName);
-                if (_options.StrictMode)
-                {
-                    throw new KeyNotFoundException($"Can't find a state var with name or id '{idOrName}'");
-                }
+                ReportError($"Cannot set raw value for unknown variable '{idOrName}'.", () => new KeyNotFoundException($"Can't find a state var with name or id '{idOrName}'"), idOrName);
                 return;
             }
 
-            try
+            if (!StoryValue.TryFromRaw(rawValue, meta.ExpectedType, out var sv))
             {
-                StoryValue sv = StoryValue.FromRaw(rawValue, meta.ExpectedType, strict: _options.StrictMode);
-                SetValue(id, sv, notify);
+                ReportError($"Failed converting raw value '{rawValue}' for variable '{meta.Name}' to {meta.ExpectedType}", () => new FormatException($"Cannot convert raw value '{rawValue}' to {meta.ExpectedType} for variable '{meta.Name}'."), id);
+                return;
             }
-            catch (Exception ex)
-            {
-                LogDiagnostic(DiagnosticLevel.Error, $"Failed setting raw value '{rawValue}' for variable '{meta.Name}': {ex.Message}", storyVarId: id);
-                if (_options.StrictMode) throw;
-            }
+
+            SetValue(id, sv, notify);
         }
 
         /// <summary>Returns a snapshot of all variables and their current values.</summary>
@@ -309,6 +296,26 @@ namespace Poetix.Core
                 });
             }
             return list;
+        }
+
+        private T FailWithFallback<T>(DiagnosticLevel level, string message, T fallback, Func<Exception> exceptionFactory, string? storyVarId = null)
+        {
+            LogDiagnostic(level, message, storyVarId);
+            if (_options.StrictMode)
+            {
+                throw exceptionFactory();
+            }
+            return fallback;
+        }
+
+        private bool ReportError(string message, Func<Exception> exceptionFactory, string? storyVarId = null)
+        {
+            LogDiagnostic(DiagnosticLevel.Error, message, storyVarId);
+            if (_options.StrictMode)
+            {
+                throw exceptionFactory();
+            }
+            return false;
         }
 
         private void LogDiagnostic(DiagnosticLevel level, string message, string? storyVarId = null)

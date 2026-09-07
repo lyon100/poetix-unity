@@ -87,5 +87,69 @@ namespace Poetix.Tests
             Assert.Equal(100.0, bb.GetValue("gold").NumberValue);
             Assert.False(eventFired, "OnVarChanged must NOT fire when notify is false.");
         }
+
+        [Fact]
+        public void NonStrictMode_InvalidDefaultValue_LogsDiagnosticAndFallsBack()
+        {
+            using var invalidJson = System.Text.Json.JsonDocument.Parse("\"not_a_number\"");
+            var initialVars = new List<StoryVar>
+            {
+                new() { Id = "gold", Name = "Gold", Value = new DynamicValue { Type = "number", Value = invalidJson.RootElement } }
+            };
+
+            var diagnostics = new List<SimulatorDiagnostic>();
+            var options = new SimulatorOptions
+            {
+                StrictMode = false,
+                DiagnosticLogger = d => diagnostics.Add(d)
+            };
+
+            var bb = new RuntimeBlackboard(initialVars, options);
+
+            Assert.Single(diagnostics);
+            Assert.Equal(DiagnosticLevel.Error, diagnostics[0].Level);
+            Assert.Contains("Error parsing default value for var 'Gold'", diagnostics[0].Message);
+            Assert.Equal(0.0, bb.GetValue("gold").NumberValue);
+        }
+
+        [Fact]
+        public void StrictMode_InvalidDefaultValue_ThrowsFormatException()
+        {
+            using var invalidJson = System.Text.Json.JsonDocument.Parse("\"not_a_number\"");
+            var initialVars = new List<StoryVar>
+            {
+                new() { Id = "gold", Name = "Gold", Value = new DynamicValue { Type = "number", Value = invalidJson.RootElement } }
+            };
+
+            var options = new SimulatorOptions { StrictMode = true };
+
+            Assert.Throws<FormatException>(() => new RuntimeBlackboard(initialVars, options));
+        }
+
+        [Fact]
+        public void NonStrictMode_SetValueRaw_InvalidType_LogsDiagnosticAndSkipsMutation()
+        {
+            var initialVars = new List<StoryVar>
+            {
+                new() { Id = "gold", Name = "Gold", Value = new DynamicValue { Type = "number" } }
+            };
+
+            var diagnostics = new List<SimulatorDiagnostic>();
+            var options = new SimulatorOptions
+            {
+                StrictMode = false,
+                DiagnosticLogger = d => diagnostics.Add(d)
+            };
+
+            var bb = new RuntimeBlackboard(initialVars, options);
+            bb.SetValue("gold", StoryValue.FromNumber(50.0));
+
+            bb.SetValueRaw("gold", "unparseable_text");
+
+            Assert.Single(diagnostics);
+            Assert.Equal(DiagnosticLevel.Error, diagnostics[0].Level);
+            Assert.Contains("Failed converting raw value", diagnostics[0].Message);
+            Assert.Equal(50.0, bb.GetValue("gold").NumberValue);
+        }
     }
 }

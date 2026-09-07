@@ -487,7 +487,7 @@ namespace SampleGame2D.Editor
             var interactable = npcObj.AddComponent<NPCInteractable2D>();
             SerializedObject so = new SerializedObject(interactable);
             so.FindProperty("storyAsset").objectReferenceValue = story;
-            var beatProp = so.FindProperty("startingBeatName") ?? so.FindProperty("startingBeatId");
+            var beatProp = so.FindProperty("startingBeatName");
             if (beatProp != null) beatProp.stringValue = startingBeatName;
             so.FindProperty("npcName").stringValue = npcName;
             so.FindProperty("portraitSprite").objectReferenceValue = portrait;

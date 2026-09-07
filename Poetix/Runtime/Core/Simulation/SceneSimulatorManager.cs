@@ -493,12 +493,14 @@ namespace Poetix.Core
         {
             if (!EnumHelpers.TryParseConditionOperator(opStr, out var op))
             {
-                LogDiagnostic(DiagnosticLevel.Error, $"Error parsing condition operator '{opStr}'", lineId: lineId, choiceId: choiceId, storyVarId: varId);
-                if (_options.StrictMode)
-                {
-                    throw new FormatException($"Invalid ConditionOperator: '{opStr}'");
-                }
-                return ConditionOperator.Equals;
+                return FailWithFallback(
+                    DiagnosticLevel.Error,
+                    $"Error parsing condition operator '{opStr}'",
+                    ConditionOperator.Equals,
+                    () => new FormatException($"Invalid ConditionOperator: '{opStr}'"),
+                    lineId: lineId,
+                    choiceId: choiceId,
+                    storyVarId: varId);
             }
             return op;
         }
@@ -507,12 +509,15 @@ namespace Poetix.Core
         {
             if (!double.TryParse(targetStr, NumberStyles.Any, CultureInfo.InvariantCulture, out double targetNum))
             {
-                LogDiagnostic(DiagnosticLevel.Error, $"Condition value '{targetStr}' cannot be parsed as a number for variable '{varName}'.", _currentBeat.Id, lineId, choiceId, varId);
-                if (_options.StrictMode)
-                {
-                    throw new InvalidOperationException($"Condition value '{targetStr}' cannot be parsed as a number for variable '{varName}'.");
-                }
-                targetNum = 0.0;
+                targetNum = FailWithFallback(
+                    DiagnosticLevel.Error,
+                    $"Condition value '{targetStr}' cannot be parsed as a number for variable '{varName}'.",
+                    0.0,
+                    () => new InvalidOperationException($"Condition value '{targetStr}' cannot be parsed as a number for variable '{varName}'."),
+                    beatId: _currentBeat.Id,
+                    lineId: lineId,
+                    choiceId: choiceId,
+                    storyVarId: varId);
             }
 
             return op switch
@@ -567,12 +572,13 @@ namespace Poetix.Core
         {
             if (!EnumHelpers.TryParseConditionLogic(logicStr, out var logic))
             {
-                LogDiagnostic(DiagnosticLevel.Error, $"Error parsing condition logic '{logicStr}'", lineId: lineId, choiceId: choiceId);
-                if (_options.StrictMode)
-                {
-                    throw new FormatException($"Invalid ConditionLogic: '{logicStr}'");
-                }
-                return ConditionLogic.And;
+                return FailWithFallback(
+                    DiagnosticLevel.Error,
+                    $"Error parsing condition logic '{logicStr}'",
+                    ConditionLogic.And,
+                    () => new FormatException($"Invalid ConditionLogic: '{logicStr}'"),
+                    lineId: lineId,
+                    choiceId: choiceId);
             }
             return logic;
         }
@@ -581,11 +587,12 @@ namespace Poetix.Core
         {
             if (!EnumHelpers.TryParseResultAction(result.Action, out var action))
             {
-                LogDiagnostic(DiagnosticLevel.Error, $"Error parsing result action '{result.Action}'", lineId: lineId, choiceId: choiceId, storyVarId: result.StoryVarId);
-                if (_options.StrictMode)
-                {
-                    throw new FormatException($"Invalid ResultAction: '{result.Action}'");
-                }
+                ReportError(
+                    $"Error parsing result action '{result.Action}'",
+                    () => new FormatException($"Invalid ResultAction: '{result.Action}'"),
+                    lineId: lineId,
+                    choiceId: choiceId,
+                    storyVarId: result.StoryVarId);
                 return;
             }
 
@@ -610,21 +617,25 @@ namespace Poetix.Core
         {
             if (currentVal.Type != StoryVarType.Number)
             {
-                LogDiagnostic(DiagnosticLevel.Error, $"Cannot perform arithmetic on non-numeric variable '{varName}'.", _currentBeat.Id, lineId, choiceId, varId);
-                if (_options.StrictMode)
-                {
-                    throw new InvalidOperationException($"Unsupported action '{action}' for non-numeric variable '{varName}'.");
-                }
+                ReportError(
+                    $"Cannot perform arithmetic on non-numeric variable '{varName}'.",
+                    () => new InvalidOperationException($"Unsupported action '{action}' for non-numeric variable '{varName}'."),
+                    beatId: _currentBeat.Id,
+                    lineId: lineId,
+                    choiceId: choiceId,
+                    storyVarId: varId);
                 return;
             }
 
             if (!double.TryParse(stepStr, NumberStyles.Any, CultureInfo.InvariantCulture, out double stepVal))
             {
-                LogDiagnostic(DiagnosticLevel.Error, $"Result value '{stepStr}' cannot be parsed as a number step for variable '{varName}'.", _currentBeat.Id, lineId, choiceId, varId);
-                if (_options.StrictMode)
-                {
-                    throw new InvalidOperationException($"Unsupported action: {action} for non-numeric value '{stepStr}'.");
-                }
+                ReportError(
+                    $"Result value '{stepStr}' cannot be parsed as a number step for variable '{varName}'.",
+                    () => new InvalidOperationException($"Unsupported action: {action} for non-numeric value '{stepStr}'."),
+                    beatId: _currentBeat.Id,
+                    lineId: lineId,
+                    choiceId: choiceId,
+                    storyVarId: varId);
                 return;
             }
 
@@ -692,6 +703,40 @@ namespace Poetix.Core
             }
 
             OnDiagnostic?.Invoke(new SimulatorDiagnostic(level, message, beatName: beatName, lineId: lineId, choiceId: choiceId, storyVarId: storyVarId, beatId: beatId ?? _currentBeat?.Id));
+        }
+
+        private T FailWithFallback<T>(
+            DiagnosticLevel level,
+            string message,
+            T fallback,
+            Func<Exception> exceptionFactory,
+            string? beatId = null,
+            string? lineId = null,
+            string? choiceId = null,
+            string? storyVarId = null)
+        {
+            LogDiagnostic(level, message, beatId: beatId, lineId: lineId, choiceId: choiceId, storyVarId: storyVarId);
+            if (_options.StrictMode)
+            {
+                throw exceptionFactory();
+            }
+            return fallback;
+        }
+
+        private bool ReportError(
+            string message,
+            Func<Exception> exceptionFactory,
+            string? beatId = null,
+            string? lineId = null,
+            string? choiceId = null,
+            string? storyVarId = null)
+        {
+            LogDiagnostic(DiagnosticLevel.Error, message, beatId: beatId, lineId: lineId, choiceId: choiceId, storyVarId: storyVarId);
+            if (_options.StrictMode)
+            {
+                throw exceptionFactory();
+            }
+            return false;
         }
     }
 }
