@@ -91,13 +91,13 @@ namespace Poetix.Editor
                 EditorGUILayout.Space(6);
                 if (_lastValidationReport.IsValid && _lastValidationReport.Warnings.Count == 0)
                 {
-                    EditorGUILayout.HelpBox("? Story Graph is 100% valid! (0 errors, 0 warnings)", MessageType.Info);
+                    EditorGUILayout.HelpBox("Story graph is 100% valid! (0 errors, 0 warnings)", MessageType.Info);
                 }
                 else
                 {
                     if (!_lastValidationReport.IsValid)
                     {
-                        EditorGUILayout.HelpBox($"? {_lastValidationReport.Errors.Count} Validation Error(s) Found:", MessageType.Error);
+                        EditorGUILayout.HelpBox($"{_lastValidationReport.Errors.Count} Validation Error(s) Found:", MessageType.Error);
                         foreach (var err in _lastValidationReport.Errors)
                         {
                             EditorGUILayout.LabelField($"• [{err.Level}] {err.Message}", EditorStyles.wordWrappedMiniLabel);
@@ -105,7 +105,7 @@ namespace Poetix.Editor
                     }
                     if (_lastValidationReport.Warnings.Count > 0)
                     {
-                        EditorGUILayout.HelpBox($"? {_lastValidationReport.Warnings.Count} Warning(s) Found:", MessageType.Warning);
+                        EditorGUILayout.HelpBox($"{_lastValidationReport.Warnings.Count} Warning(s) Found:", MessageType.Warning);
                         foreach (var warn in _lastValidationReport.Warnings)
                         {
                             EditorGUILayout.LabelField($"• [{warn.Level}] {warn.Message}", EditorStyles.wordWrappedMiniLabel);
@@ -133,11 +133,13 @@ namespace Poetix.Editor
                     Directory.CreateDirectory(targetFolder);
                 }
 
-                string targetFile = Path.Combine(targetFolder, "StoryConstants.cs");
+                string assetName = !string.IsNullOrEmpty(asset.name) ? asset.name : "Story";
+                string prefix = StoryConstantsGenerator.SanitizeIdentifier(assetName);
+                string targetFile = Path.Combine(targetFolder, $"{prefix}Constants.cs");
                 var options = new StoryConstantsGeneratorOptions
                 {
                     Namespace = "Poetix.Generated",
-                    ClassPrefix = "Story"
+                    ClassPrefix = prefix
                 };
 
                 string code = StoryConstantsGenerator.GenerateSource(story, options);

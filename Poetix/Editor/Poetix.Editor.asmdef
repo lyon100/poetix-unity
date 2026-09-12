@@ -2,7 +2,10 @@
     "name": "Poetix.Editor",
     "rootNamespace": "Poetix.Editor",
     "references": [
-        "Poetix.Runtime"
+        "Poetix.Runtime",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [
         "Editor"

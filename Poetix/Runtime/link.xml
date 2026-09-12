@@ -1,0 +1,6 @@
+<linker>
+  <!-- Preserve all Poetix Runtime & Core types from IL2CPP bytecode stripping -->
+  <assembly fullname="Poetix.Runtime" preserve="all" />
+  <!-- Preserve System.Text.Json reflection and serializer types -->
+  <assembly fullname="System.Text.Json" preserve="all" />
+</linker>

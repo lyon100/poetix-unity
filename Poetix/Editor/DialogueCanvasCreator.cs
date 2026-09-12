@@ -1,0 +1,200 @@
+#if UNITY_EDITOR
+using System;
+using TMPro;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.EventSystems;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem.UI;
+#endif
+using Poetix.UI;
+
+namespace Poetix.Editor
+{
+    /// <summary>
+    /// Editor utility for creating a pre-styled, ready-to-use Standard Dialogue Canvas
+    /// in any active Unity scene with 1 click.
+    /// </summary>
+    public static class DialogueCanvasCreator
+    {
+        [MenuItem("GameObject/UI/Poetix/Standard Dialogue Canvas", false, 10)]
+        [MenuItem("Tools/Poetix/UI/Create Standard Dialogue Canvas", false, 100)]
+        public static void CreateStandardDialogueCanvas()
+        {
+            // 1. Ensure EventSystem exists in the scene
+            EnsureEventSystem();
+
+            // 2. Ensure DialogueRunner exists in the scene
+            DialogueRunner runner = UnityEngine.Object.FindFirstObjectByType<DialogueRunner>();
+            if (runner == null)
+            {
+                var managerObj = new GameObject("DialogueManager");
+                runner = managerObj.AddComponent<DialogueRunner>();
+                runner.playOnStart = false;
+                Undo.RegisterCreatedObjectUndo(managerObj, "Create Dialogue Manager");
+            }
+
+            // 3. Create DialogueCanvas
+            var canvasObj = new GameObject("DialogueCanvas");
+            Undo.RegisterCreatedObjectUndo(canvasObj, "Create Standard Dialogue Canvas");
+
+            var canvas = canvasObj.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 100;
+
+            var scaler = canvasObj.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = 0.5f;
+
+            canvasObj.AddComponent<GraphicRaycaster>();
+
+            // 4. Bottom Dialogue Panel
+            var panelObj = new GameObject("DialoguePanel");
+            panelObj.transform.SetParent(canvasObj.transform, false);
+            var panelRect = panelObj.AddComponent<RectTransform>();
+            panelRect.anchorMin = new Vector2(0.5f, 0f);
+            panelRect.anchorMax = new Vector2(0.5f, 0f);
+            panelRect.pivot = new Vector2(0.5f, 0f);
+            panelRect.anchoredPosition = new Vector2(0f, 30f);
+            panelRect.sizeDelta = new Vector2(1200f, 270f);
+
+            var panelImg = panelObj.AddComponent<Image>();
+            panelImg.color = new Color(0.08f, 0.10f, 0.15f, 0.94f);
+
+            // 5. Portrait Container & Image
+            var portContainer = new GameObject("PortraitContainer");
+            portContainer.transform.SetParent(panelObj.transform, false);
+            var portContRect = portContainer.AddComponent<RectTransform>();
+            portContRect.anchorMin = new Vector2(0f, 0.5f);
+            portContRect.anchorMax = new Vector2(0f, 0.5f);
+            portContRect.pivot = new Vector2(0f, 0.5f);
+            portContRect.anchoredPosition = new Vector2(25f, 0f);
+            portContRect.sizeDelta = new Vector2(190f, 190f);
+
+            var portBg = portContainer.AddComponent<Image>();
+            portBg.color = new Color(0.15f, 0.18f, 0.25f, 0.8f);
+
+            var portraitObj = new GameObject("PortraitImage");
+            portraitObj.transform.SetParent(portContainer.transform, false);
+            var portRect = portraitObj.AddComponent<RectTransform>();
+            portRect.anchorMin = Vector2.zero;
+            portRect.anchorMax = Vector2.one;
+            portRect.offsetMin = new Vector2(8f, 8f);
+            portRect.offsetMax = new Vector2(-8f, -8f);
+            var portImg = portraitObj.AddComponent<Image>();
+            portImg.color = Color.white;
+
+            // 6. Speaker Name Label
+            var nameObj = new GameObject("SpeakerName");
+            nameObj.transform.SetParent(panelObj.transform, false);
+            var nameRect = nameObj.AddComponent<RectTransform>();
+            nameRect.anchorMin = new Vector2(0f, 1f);
+            nameRect.anchorMax = new Vector2(1f, 1f);
+            nameRect.pivot = new Vector2(0f, 1f);
+            nameRect.offsetMin = new Vector2(245f, -55f);
+            nameRect.offsetMax = new Vector2(-35f, -18f);
+
+            var nameText = nameObj.AddComponent<TextMeshProUGUI>();
+            nameText.text = "Speaker Name";
+            nameText.fontSize = 26f;
+            nameText.fontStyle = FontStyles.Bold;
+            nameText.color = new Color(1f, 0.88f, 0.45f);
+
+            // 7. Dialogue Body Text
+            var bodyObj = new GameObject("DialogueBody");
+            bodyObj.transform.SetParent(panelObj.transform, false);
+            var bodyRect = bodyObj.AddComponent<RectTransform>();
+            bodyRect.anchorMin = new Vector2(0f, 0f);
+            bodyRect.anchorMax = new Vector2(1f, 1f);
+            bodyRect.pivot = new Vector2(0f, 1f);
+            bodyRect.offsetMin = new Vector2(245f, 25f);
+            bodyRect.offsetMax = new Vector2(-35f, -65f);
+
+            var bodyText = bodyObj.AddComponent<TextMeshProUGUI>();
+            bodyText.text = "Dialogue line will stream here via typewriter playback...";
+            bodyText.fontSize = 20f;
+            bodyText.color = new Color(0.92f, 0.94f, 0.96f);
+#if UNITY_6000_0_OR_NEWER
+            bodyText.textWrappingMode = TextWrappingModes.Normal;
+#else
+#pragma warning disable CS0618
+            bodyText.enableWordWrapping = true;
+#pragma warning restore CS0618
+#endif
+
+            // 8. Continue Indicator
+            var continueObj = new GameObject("ContinueIndicator");
+            continueObj.transform.SetParent(panelObj.transform, false);
+            var contRect = continueObj.AddComponent<RectTransform>();
+            contRect.anchorMin = new Vector2(1f, 0f);
+            contRect.anchorMax = new Vector2(1f, 0f);
+            contRect.pivot = new Vector2(1f, 0f);
+            contRect.anchoredPosition = new Vector2(-20f, 15f);
+            contRect.sizeDelta = new Vector2(40f, 30f);
+
+            var contText = continueObj.AddComponent<TextMeshProUGUI>();
+            contText.text = "▼";
+            contText.fontSize = 18f;
+            contText.alignment = TextAlignmentOptions.Center;
+            contText.color = new Color(1f, 0.88f, 0.45f, 0.8f);
+
+            // 9. Choices Container
+            var choicesObj = new GameObject("ChoicesContainer");
+            choicesObj.transform.SetParent(canvasObj.transform, false);
+            var choicesRect = choicesObj.AddComponent<RectTransform>();
+            choicesRect.anchorMin = new Vector2(0.5f, 0f);
+            choicesRect.anchorMax = new Vector2(0.5f, 0f);
+            choicesRect.pivot = new Vector2(0.5f, 0f);
+            choicesRect.anchoredPosition = new Vector2(0f, 320f);
+            choicesRect.sizeDelta = new Vector2(800f, 200f);
+
+            var choicesLayout = choicesObj.AddComponent<VerticalLayoutGroup>();
+            choicesLayout.spacing = 8f;
+            choicesLayout.childAlignment = TextAnchor.LowerCenter;
+            choicesLayout.childControlWidth = true;
+            choicesLayout.childControlHeight = false;
+            choicesLayout.childForceExpandWidth = true;
+            choicesLayout.childForceExpandHeight = false;
+
+            var choicesFitter = choicesObj.AddComponent<ContentSizeFitter>();
+            choicesFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            // 10. Wire StandardDialogueUI
+            var dialogueUI = canvasObj.AddComponent<StandardDialogueUI>();
+            SerializedObject uiSo = new SerializedObject(dialogueUI);
+            uiSo.FindProperty("dialogueRunner").objectReferenceValue = runner;
+            uiSo.FindProperty("dialoguePanel").objectReferenceValue = panelObj;
+            uiSo.FindProperty("speakerNameText").objectReferenceValue = nameText;
+            uiSo.FindProperty("dialogueBodyText").objectReferenceValue = bodyText;
+            uiSo.FindProperty("portraitImage").objectReferenceValue = portImg;
+            uiSo.FindProperty("continueIndicator").objectReferenceValue = continueObj;
+            uiSo.FindProperty("choicesContainer").objectReferenceValue = choicesObj.transform;
+            uiSo.ApplyModifiedProperties();
+
+            panelObj.SetActive(false);
+
+            Selection.activeGameObject = canvasObj;
+            Debug.Log("[Poetix] Standard Dialogue Canvas created successfully in scene.", canvasObj);
+        }
+
+        private static void EnsureEventSystem()
+        {
+            if (UnityEngine.Object.FindFirstObjectByType<UnityEngine.EventSystems.EventSystem>() != null)
+            {
+                return;
+            }
+
+            var eventObj = new GameObject("EventSystem");
+            eventObj.AddComponent<UnityEngine.EventSystems.EventSystem>();
+#if ENABLE_INPUT_SYSTEM
+            eventObj.AddComponent<InputSystemUIInputModule>();
+#else
+            eventObj.AddComponent<StandaloneInputModule>();
+#endif
+            Undo.RegisterCreatedObjectUndo(eventObj, "Create EventSystem");
+        }
+    }
+}
+#endif

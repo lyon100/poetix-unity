@@ -24,6 +24,7 @@ namespace Poetix.Editor
             int generatedCount = 0;
 
             // Generate for .story files on disk
+            bool multipleFiles = storyFilePaths.Length > 1;
             foreach (string filePath in storyFilePaths)
             {
                 try
@@ -33,12 +34,14 @@ namespace Poetix.Editor
 
                     string fileName = Path.GetFileNameWithoutExtension(filePath);
                     string targetFolder = DetermineGeneratedFolder();
-                    string targetFile = Path.Combine(targetFolder, "StoryConstants.cs");
+                    string targetFile = multipleFiles
+                        ? Path.Combine(targetFolder, $"{StoryConstantsGenerator.SanitizeIdentifier(fileName)}StoryConstants.cs")
+                        : Path.Combine(targetFolder, "StoryConstants.cs");
 
                     var options = new StoryConstantsGeneratorOptions
                     {
                         Namespace = "Poetix.Generated",
-                        ClassPrefix = "Story"
+                        ClassPrefix = multipleFiles ? StoryConstantsGenerator.SanitizeIdentifier(fileName) : "Story"
                     };
 
                     string code = StoryConstantsGenerator.GenerateSource(story, options);
@@ -57,6 +60,7 @@ namespace Poetix.Editor
             // Fallback: If no loose .story files were found, inspect DialogueAsset objects
             if (storyFilePaths.Length == 0 && storyGuids.Length > 0)
             {
+                bool multipleAssets = storyGuids.Length > 1;
                 foreach (string guid in storyGuids)
                 {
                     string assetPath = AssetDatabase.GUIDToAssetPath(guid);
@@ -67,19 +71,21 @@ namespace Poetix.Editor
                         {
                             var story = JsonParser.ParseStory(asset.JsonPayload);
                             string targetFolder = DetermineGeneratedFolder();
-                            string targetFile = Path.Combine(targetFolder, "StoryConstants.cs");
+                            string targetFile = multipleAssets
+                                ? Path.Combine(targetFolder, $"{StoryConstantsGenerator.SanitizeIdentifier(asset.name)}StoryConstants.cs")
+                                : Path.Combine(targetFolder, "StoryConstants.cs");
 
                             var options = new StoryConstantsGeneratorOptions
                             {
                                 Namespace = "Poetix.Generated",
-                                ClassPrefix = "Story"
+                                ClassPrefix = multipleAssets ? StoryConstantsGenerator.SanitizeIdentifier(asset.name) : "Story"
                             };
 
                             string code = StoryConstantsGenerator.GenerateSource(story, options);
                             File.WriteAllText(targetFile, code);
                             generatedCount++;
                             Debug.Log($"[StoryConstantsGenerator] Generated story constants for '{asset.name}' from asset: {assetPath}");
-                            break;
+                            if (!multipleAssets) break;
                         }
                         catch (Exception ex)
                         {

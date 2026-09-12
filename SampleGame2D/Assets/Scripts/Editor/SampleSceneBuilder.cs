@@ -195,7 +195,6 @@ namespace SampleGame2D.Editor
             var runner = managerObj.AddComponent<DialogueRunner>();
             runner.storyAsset = storyAsset;
             runner.playOnStart = false;
-            runner.showDebugUI = false;
 
             // 6. UI Canvas
             var canvasObj = new GameObject("DialogueCanvas");
