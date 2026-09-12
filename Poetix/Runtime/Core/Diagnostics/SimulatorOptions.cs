@@ -12,7 +12,7 @@ namespace Poetix.Core
         /// <summary>
         /// When <see langword="true"/> (default), unexpected types, missing variables, or malformed
         /// expressions throw exceptions immediately.
-        /// When <see langword="false"/>, an <see cref="Error"/> diagnostic is emitted and the
+        /// When <see langword="false"/>, a <see cref="DiagnosticLevel.Error"/> diagnostic is emitted and the
         /// simulator attempts a safe fallback value to prevent crashes during gameplay.
         /// </summary>
         public bool StrictMode { get; set; } = true;

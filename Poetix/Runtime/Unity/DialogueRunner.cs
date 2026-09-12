@@ -12,17 +12,23 @@ namespace Poetix
     public class DialogueRunner : MonoBehaviour
     {
         [Header("Story Configuration")]
+        /// <summary>The compiled story asset containing dialogue graphs and blackboard variables.</summary>
+        [Tooltip("The compiled story asset containing dialogue graphs and blackboard variables.")]
         public DialogueAsset storyAsset;
+
+        /// <summary>The human-readable name of the starting beat. Leave empty to use the story's root beat.</summary>
         [BeatPicker("storyAsset")]
         [UnityEngine.Serialization.FormerlySerializedAs("startingBeatId")]
         [Tooltip("The human-readable name of the starting beat. Leave empty to use the story's root beat.")]
         public string startingBeatName = "";
 
+        /// <summary>If true, automatically begins conversation playback when the GameObject starts.</summary>
+        [Tooltip("If true, automatically begins conversation playback when the GameObject starts.")]
         public bool playOnStart = true;
-        public bool persistBlackboardState = true;
 
-        [Header("Debug UI")]
-        public bool showDebugUI = false;
+        /// <summary>If true, preserves blackboard variable state across multiple conversations.</summary>
+        [Tooltip("If true, preserves blackboard variable state across multiple conversations.")]
+        public bool persistBlackboardState = true;
 
         private SceneSimulatorManager _simulator;
         private List<StoryVarSnapshot> _persistedBlackboard;
@@ -34,34 +40,60 @@ namespace Poetix
         private string _cachedStoryPayload;
 
         // Core Dialogue Events
+        /// <summary>Fired when a new dialogue line has been prepared and evaluated for presentation.</summary>
         public event Action<SimLine> OnLineReady;
+
+        /// <summary>Fired when any story variable changes value on the blackboard.</summary>
         public event Action<OnVarChangedDetails> OnVarChanged;
+
+        /// <summary>Fired when a line or choice condition is evaluated.</summary>
         public event Action<ConditionEval> OnConditionEvaluated;
+
+        /// <summary>Fired when a simulation trace event occurs (line presented, skipped, mutated).</summary>
         public event Action<SimulatorTraceEvent> OnTrace;
+
+        /// <summary>Fired when a diagnostic warning or error is emitted by the story engine.</summary>
         public event Action<SimulatorDiagnostic> OnDiagnostic;
+
+        /// <summary>Fired when the current conversation tree reaches a terminal beat or end condition.</summary>
         public event Action OnDialogueEnded;
+
+        /// <summary>Fired when a spoken dialogue turn is added to the conversation history backlog.</summary>
         public event Action<DialogueHistoryEntry> OnHistoryEntryAdded;
+
         /// <summary>Raised after dialogue state or blackboard variables are restored or reset from a save state.</summary>
         public event Action OnStateRestored;
 
         [Header("Diagnostics & Quality Gates")]
+        /// <summary>When true, narrative errors throw exceptions immediately. When false, errors log and use safe fallbacks.</summary>
         [Tooltip("When true, narrative errors (missing variables, choice starvation) throw exceptions immediately to catch bugs in development.\nWhen false, errors log to the Unity Console and use safe fallbacks so the game doesn't crash for players.")]
         public bool strictMode = false;
 
+        /// <summary>When true, logs all diagnostic warnings and errors emitted by the story simulator to the Unity Console.</summary>
         [Tooltip("When true, logs all diagnostic warnings and errors emitted by the story simulator to the Unity Console.")]
         public bool logDiagnosticsToConsole = true;
 
         [Header("History & Backlog")]
+        /// <summary>Maximum number of dialogue turns retained in the rolling history backlog.</summary>
         [Tooltip("Maximum number of dialogue turns retained in the rolling history backlog.")]
         public int maxHistoryCapacity = 100;
 
         private readonly List<DialogueHistoryEntry> _history = new();
 
         // Public Properties for Live Diagnostics & Inspection
+        /// <summary>Gets a value indicating whether a dialogue conversation is currently playing.</summary>
         public bool IsDialogueActive => _isDialogueActive;
+
+        /// <summary>Gets the currently active spoken line and choices.</summary>
         public SimLine CurrentLine => _currentLine;
+
+        /// <summary>Gets the underlying pure C# simulation engine instance.</summary>
         public SceneSimulatorManager Simulator => _simulator;
+
+        /// <summary>Gets the most recently evaluated condition evaluation details.</summary>
         public ConditionEval LastConditionEval { get; private set; }
+
+        /// <summary>Gets the rolling history of simulation trace events for developer diagnostics.</summary>
         public List<SimulatorTraceEvent> TraceHistory { get; } = new List<SimulatorTraceEvent>();
 
         private void Start()
@@ -69,6 +101,15 @@ namespace Poetix
             if (playOnStart && storyAsset != null)
             {
                 StartDialogue(string.IsNullOrEmpty(startingBeatName) ? null : startingBeatName);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (_simulator != null)
+            {
+                _simulator.OnConditionEvaluated -= HandleConditionEvaluated;
+                _simulator.OnTrace -= HandleTrace;
             }
         }
 
@@ -80,10 +121,15 @@ namespace Poetix
         {
             if (storyAsset == null) throw new InvalidOperationException("StoryAsset is not assigned.");
 
-            // Save previous state if available
-            if (_simulator != null && persistBlackboardState)
+            // Save previous state and unhook events if available
+            if (_simulator != null)
             {
-                _persistedBlackboard = _simulator.GetCopyOfStateVars();
+                if (persistBlackboardState)
+                {
+                    _persistedBlackboard = _simulator.GetCopyOfStateVars();
+                }
+                _simulator.OnConditionEvaluated -= HandleConditionEvaluated;
+                _simulator.OnTrace -= HandleTrace;
             }
 
             var story = GetOrParseStory();
@@ -446,6 +492,9 @@ namespace Poetix
             }
         }
 
+        /// <summary>
+        /// Clears persisted blackboard variable state in memory without restarting active dialogue playback.
+        /// </summary>
         public void ResetBlackboard()
         {
             _persistedBlackboard = null;

@@ -5,28 +5,31 @@ using System.Text;
 
 namespace Poetix.Core
 {
+    /// <summary>
+    /// Configuration options for the C# story constants generator.
+    /// </summary>
     public class StoryConstantsGeneratorOptions
     {
+        /// <summary>Target namespace for the generated C# classes.</summary>
         public string Namespace { get; set; } = "Poetix.Generated";
+
+        /// <summary>Class prefix prepended to generated type names (e.g. "Story" -> "StoryVariables", "StoryBeats").</summary>
         public string ClassPrefix { get; set; } = "Story";
     }
 
+    /// <summary>
+    /// Generates strongly-typed C# constants classes from parsed Story data structures,
+    /// enabling compile-time type safety for variables, beat IDs, character IDs, and choice IDs.
+    /// </summary>
     public static class StoryConstantsGenerator
     {
-        private static readonly HashSet<string> CSharpKeywords = new(StringComparer.Ordinal)
-        {
-            "abstract", "as", "base", "bool", "break", "byte", "case", "catch", "char",
-            "checked", "class", "const", "continue", "decimal", "default", "delegate", "do",
-            "double", "else", "enum", "event", "explicit", "extern", "false", "finally",
-            "fixed", "float", "for", "foreach", "goto", "if", "implicit", "in", "int",
-            "interface", "internal", "is", "lock", "long", "namespace", "new", "null",
-            "object", "operator", "out", "override", "params", "private", "protected",
-            "public", "readonly", "ref", "return", "sbyte", "sealed", "short", "sizeof",
-            "stackalloc", "static", "string", "struct", "switch", "this", "throw", "true",
-            "try", "typeof", "uint", "ulong", "unchecked", "unsafe", "ushort", "using",
-            "virtual", "void", "volatile", "while"
-        };
 
+        /// <summary>
+        /// Generates C# source code containing constant definitions for story variables, beat IDs, character IDs, and choice IDs.
+        /// </summary>
+        /// <param name="story">The parsed story asset to generate constants from.</param>
+        /// <param name="options">Optional generator settings such as namespace and prefix.</param>
+        /// <returns>A string containing valid C# source code.</returns>
         public static string GenerateSource(Story story, StoryConstantsGeneratorOptions? options = null)
         {
             if (story == null) throw new ArgumentNullException(nameof(story));
@@ -109,6 +112,11 @@ namespace Poetix.Core
             return sb.ToString();
         }
 
+        /// <summary>
+        /// Transforms arbitrary story variable/beat/choice names into valid C# PascalCase identifiers.
+        /// </summary>
+        /// <param name="input">The raw name from story data.</param>
+        /// <returns>A valid C# identifier string.</returns>
         public static string SanitizeIdentifier(string input)
         {
             if (string.IsNullOrWhiteSpace(input)) return "_";
@@ -157,11 +165,6 @@ namespace Poetix.Core
             if (char.IsDigit(result[0]))
             {
                 result = "_" + result;
-            }
-
-            if (CSharpKeywords.Contains(result))
-            {
-                result = "@" + result;
             }
 
             return result;

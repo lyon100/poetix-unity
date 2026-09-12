@@ -6,6 +6,11 @@ using System.Linq;
 namespace Poetix.Core
 {
 
+    /// <summary>
+    /// Core simulation engine responsible for stepping through story beats, evaluating
+    /// conditions, applying mutations/results to the blackboard, resolving branching choices,
+    /// and emitting diagnostic and trace events.
+    /// </summary>
     public class SceneSimulatorManager
     {
         private readonly Story _story;
@@ -23,20 +28,39 @@ namespace Poetix.Core
         private string? _activeChoiceId;
         private Action<OnVarChangedDetails>? _onVarChanged;
 
+        /// <summary>Occurs when any story variable on the blackboard changes value.</summary>
         public event Action<OnVarChangedDetails>? OnVarChanged
         {
             add => _onVarChanged += value;
             remove => _onVarChanged -= value;
         }
 
+        /// <summary>Occurs when a condition on a line or choice is evaluated.</summary>
         public event Action<ConditionEval>? OnConditionEvaluated;
+
+        /// <summary>Occurs when a simulation trace step is executed (line presented, skipped, mutated).</summary>
         public event Action<SimulatorTraceEvent>? OnTrace;
+
+        /// <summary>Occurs when a diagnostic warning, info, or error is emitted by the engine.</summary>
         public event Action<SimulatorDiagnostic>? OnDiagnostic;
 
+        /// <summary>Gets the runtime blackboard holding all story variables and their current values.</summary>
         public RuntimeBlackboard Blackboard => _blackboard;
+
+        /// <summary>Gets the underlying story metadata and configuration.</summary>
         public Story Story => _story;
+
+        /// <summary>Gets the currently active story beat.</summary>
         public Beat CurrentBeat => _currentBeat;
 
+        /// <summary>
+        /// Initializes a new instance of the <see cref="SceneSimulatorManager"/> class.
+        /// </summary>
+        /// <param name="story">The story definition containing blackboard definitions and metadata.</param>
+        /// <param name="beats">The collection of beats comprising the dialogue tree.</param>
+        /// <param name="startingBeatId">The name or ID of the initial beat to begin playback from.</param>
+        /// <param name="onVarChanged">Optional initial callback for variable change events.</param>
+        /// <param name="options">Optional simulator configuration settings.</param>
         public SceneSimulatorManager(
             Story story,
             List<Beat> beats,
@@ -112,6 +136,10 @@ namespace Poetix.Core
             _onVarChanged?.Invoke(details);
         }
 
+        /// <summary>
+        /// Exports the current simulation state including active beat, line cursor position, and variable values.
+        /// </summary>
+        /// <returns>A serializable <see cref="SimulatorStateDTO"/> snapshot.</returns>
         public SimulatorStateDTO ExportState()
         {
             return new SimulatorStateDTO
@@ -122,6 +150,12 @@ namespace Poetix.Core
             };
         }
 
+        /// <summary>
+        /// Imports and restores a previously exported simulation state.
+        /// </summary>
+        /// <param name="state">The state snapshot to restore.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="state"/> is null.</exception>
+        /// <exception cref="KeyNotFoundException">Thrown when the beat in <paramref name="state"/> is not found.</exception>
         public void ImportState(SimulatorStateDTO state)
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
@@ -148,6 +182,10 @@ namespace Poetix.Core
             }
         }
 
+        /// <summary>
+        /// Restores blackboard variable values from a list of variable snapshots without altering the active beat position.
+        /// </summary>
+        /// <param name="snapshots">The collection of variable snapshots to apply.</param>
         public void RestoreBlackboard(IEnumerable<StoryVarSnapshot> snapshots)
         {
             if (snapshots == null) return;
@@ -168,6 +206,11 @@ namespace Poetix.Core
             }
         }
 
+        /// <summary>
+        /// Retrieves the current line corresponding to a restored state without re-executing results or mutations.
+        /// </summary>
+        /// <returns>The restored <see cref="SimLine"/> instance.</returns>
+        /// <exception cref="InvalidOperationException">Thrown when NextLineIndex is 0.</exception>
         public SimLine ConsumeRestoredLine()
         {
             if (_nextLine == 0) throw new InvalidOperationException("Cannot consume restored line when NextLineIndex is 0.");
@@ -189,6 +232,12 @@ namespace Poetix.Core
             };
         }
 
+        /// <summary>
+        /// Advances to the next eligible dialogue line in the current beat, evaluating conditions
+        /// and applying any results/mutations declared on that line.
+        /// </summary>
+        /// <returns>The presented <see cref="SimLine"/>.</returns>
+        /// <exception cref="InvalidOperationException">Thrown when no further lines exist in the current beat.</exception>
         public SimLine GetNextLineAndApplyResults()
         {
             if (_nextLine >= _currentBeat.Lines.Count)
@@ -277,13 +326,23 @@ namespace Poetix.Core
                 IsLastLine = IsAtLastLine(),
                 Choices = choices,
                 ConditionEval = conditionEval,
-                ResultsExpressions = nextLine.Results.Select(r => StringifyResult(r)).ToList()
+                ResultsExpressions = nextLine.Results != null ? nextLine.Results.Select(r => StringifyResult(r)).ToList() : new List<string>()
             };
         }
 
+        /// <summary>Determines whether the current beat has no outgoing choices and terminates the story.</summary>
+        /// <returns>True if the beat is terminal; otherwise false.</returns>
         public bool IsLastBeat() => _currentBeat == null || _currentBeat.Choices.Count == 0;
+
+        /// <summary>Gets a value indicating whether the dialogue simulation has finished.</summary>
         public bool HasEnded { get; private set; }
 
+        /// <summary>
+        /// Advances the simulation to the next beat via the selected choice or automatic progression.
+        /// </summary>
+        /// <param name="choiceId">The ID of the branch choice to follow, or null if following an automatic transition.</param>
+        /// <exception cref="InvalidOperationException">Thrown if beat cannot be advanced in current state.</exception>
+        /// <exception cref="KeyNotFoundException">Thrown if destination beat does not exist.</exception>
         public void GoToNextBeatAndApplyResults(string? choiceId = null)
         {
             ValidateCanAdvanceBeat(choiceId);
@@ -308,6 +367,10 @@ namespace Poetix.Core
             _nextLine = 0;
         }
 
+        /// <summary>
+        /// Discovers all root beats within the story (beats that are not targeted by any choice's nextBeatId).
+        /// </summary>
+        /// <returns>A list of root beats.</returns>
         public List<Beat> FindRootBeats()
         {
             var nonRootBeatIds = new HashSet<string>(StringComparer.Ordinal);
@@ -325,8 +388,13 @@ namespace Poetix.Core
             return _beats.Where(beat => !nonRootBeatIds.Contains(beat.Id)).ToList();
         }
 
+        /// <summary>
+        /// Captures and returns an independent snapshot list of all current blackboard variable values.
+        /// </summary>
+        /// <returns>A list of <see cref="StoryVarSnapshot"/> entries.</returns>
         public List<StoryVarSnapshot> GetCopyOfStateVars() => _blackboard.GetSnapshots();
 
+        /// <summary>Gets a value indicating whether the current beat automatically transitions via autoChoice.</summary>
         public bool CurrentBeatHasAutoChoice => _currentBeat.AutoChoice;
 
         private Dictionary<string, Beat> IndexBeats(List<Beat> beats)
@@ -354,7 +422,7 @@ namespace Poetix.Core
                     Id = choice.Id,
                     Text = _blackboard.FormatTemplateText(choice.Txt),
                     ConditionEval = IsConditionalMet(choice, null, choice.Id),
-                    ResultsExpressions = choice.Results.Select(r => StringifyResult(r)).ToList()
+                    ResultsExpressions = choice.Results != null ? choice.Results.Select(r => StringifyResult(r)).ToList() : new List<string>()
                 });
             }
             return choices;
@@ -442,8 +510,7 @@ namespace Poetix.Core
                     throw new InvalidOperationException("CHOICE_STARVATION");
                 }
                 var fallback = _currentBeat.Choices.FirstOrDefault(c => c.Id == choiceId) ?? _currentBeat.Choices.FirstOrDefault();
-                if (fallback != null) return fallback;
-                throw new InvalidOperationException("CHOICE_STARVATION");
+                return fallback ?? throw new InvalidOperationException("CHOICE_STARVATION");
             }
 
             if (matchingChoices.Count > 1)
@@ -478,8 +545,8 @@ namespace Poetix.Core
             bool result = stateVal.Type switch
             {
                 StoryVarType.Number => EvaluateNumberCondition(stateVal.NumberValue, op, condition.Value, varName, lineId, choiceId, condition.StoryVarId),
-                StoryVarType.Boolean => EvaluateBooleanCondition(stateVal.BoolValue, op, condition.Value),
-                _ => EvaluateStringCondition(stateVal.StringValue ?? string.Empty, op, condition.Value ?? string.Empty)
+                StoryVarType.Boolean => EvaluateBooleanCondition(stateVal.BoolValue, op, condition.Value, varName, lineId, choiceId, condition.StoryVarId),
+                _ => EvaluateStringCondition(stateVal.StringValue ?? string.Empty, op, condition.Value ?? string.Empty, varName, lineId, choiceId, condition.StoryVarId)
             };
 
             return new ConditionEval
@@ -522,24 +589,45 @@ namespace Poetix.Core
 
             return op switch
             {
-                ConditionOperator.Equals => Math.Abs(actual - targetNum) < NumberTolerance,
                 ConditionOperator.NotEquals => Math.Abs(actual - targetNum) >= 1e-9,
                 ConditionOperator.GreaterThan => actual > targetNum,
                 ConditionOperator.GreaterThanOrEquals => actual >= targetNum,
                 ConditionOperator.LessThan => actual < targetNum,
                 ConditionOperator.LessThanOrEquals => actual <= targetNum,
-                _ => false
+                _ => Math.Abs(actual - targetNum) < NumberTolerance
             };
         }
 
-        private static bool EvaluateBooleanCondition(bool actual, ConditionOperator op, string targetStr)
+        private bool EvaluateBooleanCondition(bool actual, ConditionOperator op, string targetStr, string varName, string? lineId, string? choiceId, string? varId)
         {
+            if (op != ConditionOperator.Equals && op != ConditionOperator.NotEquals)
+            {
+                ReportError(
+                    $"Operator '{op.Symbol()}' is invalid for boolean variable '{varName}'. Only '==' and '!=' are supported.",
+                    () => new InvalidOperationException($"Operator '{op.Symbol()}' is invalid for boolean variable '{varName}'."),
+                    beatId: _currentBeat.Id,
+                    lineId: lineId,
+                    choiceId: choiceId,
+                    storyVarId: varId);
+            }
+
             bool targetBool = bool.TryParse(targetStr, out bool b) && b;
             return op == ConditionOperator.Equals ? (actual == targetBool) : (actual != targetBool);
         }
 
-        private static bool EvaluateStringCondition(string actual, ConditionOperator op, string targetStr)
+        private bool EvaluateStringCondition(string actual, ConditionOperator op, string targetStr, string varName, string? lineId, string? choiceId, string? varId)
         {
+            if (op != ConditionOperator.Equals && op != ConditionOperator.NotEquals)
+            {
+                ReportError(
+                    $"Operator '{op.Symbol()}' is invalid for string variable '{varName}'. Only '==' and '!=' are supported.",
+                    () => new InvalidOperationException($"Operator '{op.Symbol()}' is invalid for string variable '{varName}'."),
+                    beatId: _currentBeat.Id,
+                    lineId: lineId,
+                    choiceId: choiceId,
+                    storyVarId: varId);
+            }
+
             bool isEqual = string.Equals(actual, targetStr, StringComparison.Ordinal);
             return op == ConditionOperator.Equals ? isEqual : !isEqual;
         }
@@ -606,8 +694,7 @@ namespace Poetix.Core
                     _blackboard.SetValueRaw(varId, result.Value);
                     break;
 
-                case ResultAction.Add:
-                case ResultAction.Subtract:
+                default: // ResultAction.Add or ResultAction.Subtract
                     ApplyArithmeticMutation(action, varId, varName, currentVal, result.Value, lineId, choiceId);
                     break;
             }

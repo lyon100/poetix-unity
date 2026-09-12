@@ -44,6 +44,8 @@ namespace Poetix.UI
         [SerializeField] private DialogueAudioConfig audioConfig = new();
 
         [Header("Developer & Diagnostics")]
+        /// <summary>When true, unmet/locked choices are displayed in a disabled greyed-out state with failure reasons.</summary>
+        [Tooltip("When true, unmet/locked choices are displayed in a disabled greyed-out state with failure reasons.")]
         public bool showLockedChoicesInDebug = true;
 
         private Coroutine? _typingCoroutine;
@@ -58,17 +60,27 @@ namespace Poetix.UI
         private readonly Dictionary<string, string> _characterNames = new(StringComparer.OrdinalIgnoreCase);
         private Func<string, Sprite?>? _portraitResolver;
 
+        /// <summary>Singleton instance of the active StandardDialogueUI in the scene.</summary>
         public static StandardDialogueUI? Instance { get; private set; }
+
+        /// <summary>Returns true if the dialogue panel is currently open and presenting text or choices.</summary>
         public static bool IsDialogueOpen => Instance != null && Instance._isDialogueActive;
 
         private bool _isDialogueActive;
 
+        /// <summary>Raised when this dialogue UI instance opens.</summary>
         public event Action? OnDialogueOpened;
+
+        /// <summary>Raised when this dialogue UI instance closes.</summary>
         public event Action? OnDialogueClosed;
 
+        /// <summary>Global static event fired when any dialogue window opens across the game.</summary>
         public static event Action? OnAnyDialogueOpened;
+
+        /// <summary>Global static event fired when any dialogue window closes across the game.</summary>
         public static event Action? OnAnyDialogueClosed;
 
+        /// <summary>Gets the audio effects configuration for dialogue transitions and typewriter sounds.</summary>
         public DialogueAudioConfig AudioConfig => audioConfig;
 
         /// <summary>
@@ -97,7 +109,14 @@ namespace Poetix.UI
                 var standalone = eventSystem.GetComponent<UnityEngine.EventSystems.StandaloneInputModule>();
                 if (standalone != null)
                 {
-                    DestroyImmediate(standalone);
+                    if (Application.isPlaying)
+                    {
+                        Destroy(standalone);
+                    }
+                    else
+                    {
+                        DestroyImmediate(standalone);
+                    }
                 }
                 if (eventSystem.GetComponent<InputSystemUIInputModule>() == null)
                 {
@@ -116,7 +135,6 @@ namespace Poetix.UI
 
             if (dialogueRunner != null)
             {
-                dialogueRunner.showDebugUI = false;
                 dialogueRunner.OnLineReady += HandleLineReady;
                 dialogueRunner.OnDialogueEnded += HandleDialogueEnded;
             }

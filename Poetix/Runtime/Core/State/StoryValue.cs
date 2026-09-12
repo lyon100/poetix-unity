@@ -107,6 +107,9 @@ namespace Poetix.Core
                         if (rawValue is float fVal) { result = new StoryValue(fVal); return true; }
                         if (rawValue is int iVal) { result = new StoryValue(iVal); return true; }
                         if (rawValue is long lVal) { result = new StoryValue(lVal); return true; }
+                        if (rawValue is short sVal) { result = new StoryValue(sVal); return true; }
+                        if (rawValue is byte byVal) { result = new StoryValue(byVal); return true; }
+                        if (rawValue is decimal decVal) { result = new StoryValue((double)decVal); return true; }
                         if (double.TryParse(rawValue.ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, out double d))
                         {
                             result = new StoryValue(d);
@@ -125,7 +128,7 @@ namespace Poetix.Core
                         result = default;
                         return false;
 
-                    case StoryVarType.String:
+                    default: // StoryVarType.String
                         result = new StoryValue(rawValue.ToString() ?? string.Empty);
                         return true;
                 }
@@ -135,6 +138,9 @@ namespace Poetix.Core
             if (rawValue is float f2) { result = new StoryValue(f2); return true; }
             if (rawValue is int i2) { result = new StoryValue(i2); return true; }
             if (rawValue is long l2) { result = new StoryValue(l2); return true; }
+            if (rawValue is short sh2) { result = new StoryValue(sh2); return true; }
+            if (rawValue is byte by2) { result = new StoryValue(by2); return true; }
+            if (rawValue is decimal dec2) { result = new StoryValue((double)dec2); return true; }
             if (rawValue is bool b2) { result = new StoryValue(b2); return true; }
             if (rawValue is string s2)
             {
@@ -152,8 +158,8 @@ namespace Poetix.Core
                 return true;
             }
 
-            result = new StoryValue(rawValue.ToString() ?? string.Empty);
-            return true;
+            result = default;
+            return false;
         }
 
         /// <summary>
@@ -226,7 +232,7 @@ namespace Poetix.Core
                         result = default;
                         return false;
 
-                    case StoryVarType.String:
+                    default: // StoryVarType.String
                         result = new StoryValue(element.ValueKind == JsonValueKind.String ? (element.GetString() ?? string.Empty) : element.GetRawText());
                         return true;
                 }
@@ -245,8 +251,8 @@ namespace Poetix.Core
                     result = new StoryValue(element.GetString() ?? string.Empty);
                     return true;
                 default:
-                    result = new StoryValue(element.GetRawText());
-                    return true;
+                    result = default;
+                    return false;
             }
         }
 
@@ -267,6 +273,14 @@ namespace Poetix.Core
             throw new FormatException($"JSON element '{element.GetRawText()}' cannot be converted to {targetType}.");
         }
 
+        /// <summary>Tries to convert this value to the specified target <see cref="StoryVarType"/>.</summary>
+        public bool TryConvertType(StoryVarType targetType, out StoryValue result) => TryConvertType(this, targetType, out result);
+
+        /// <summary>Tries to convert a given <see cref="StoryValue"/> to the specified target <see cref="StoryVarType"/>.</summary>
+        /// <param name="sv">The source story value.</param>
+        /// <param name="targetType">The destination type.</param>
+        /// <param name="result">The converted value if successful; otherwise default.</param>
+        /// <returns>True if conversion succeeded; otherwise false.</returns>
         public static bool TryConvertType(StoryValue sv, StoryVarType targetType, out StoryValue result)
         {
             switch (targetType)
@@ -287,13 +301,9 @@ namespace Poetix.Core
                         result = default;
                         return false;
                     }
-                    if (sv.Type == StoryVarType.Boolean)
-                    {
-                        result = new StoryValue(sv.BoolValue ? 1.0 : 0.0);
-                        return true;
-                    }
-                    result = default;
-                    return false;
+                    // sv.Type == StoryVarType.Boolean
+                    result = new StoryValue(sv.BoolValue ? 1.0 : 0.0);
+                    return true;
 
                 case StoryVarType.Boolean:
                     if (sv.Type == StoryVarType.Boolean)
@@ -308,24 +318,30 @@ namespace Poetix.Core
                             result = new StoryValue(b);
                             return true;
                         }
+                        if (string.Equals(sv.StringValue, "1", StringComparison.Ordinal))
+                        {
+                            result = new StoryValue(true);
+                            return true;
+                        }
+                        if (string.Equals(sv.StringValue, "0", StringComparison.Ordinal))
+                        {
+                            result = new StoryValue(false);
+                            return true;
+                        }
                         result = default;
                         return false;
                     }
-                    if (sv.Type == StoryVarType.Number)
-                    {
-                        result = new StoryValue(Math.Abs(sv.NumberValue) > 1e-9);
-                        return true;
-                    }
-                    result = default;
-                    return false;
+                    // sv.Type == StoryVarType.Number
+                    result = new StoryValue(Math.Abs(sv.NumberValue) > 1e-9);
+                    return true;
 
                 case StoryVarType.String:
                     result = new StoryValue(sv.ToString());
                     return true;
 
                 default:
-                    result = sv;
-                    return true;
+                    result = default;
+                    return false;
             }
         }
 
@@ -334,8 +350,7 @@ namespace Poetix.Core
         {
             StoryVarType.Number => NumberValue,
             StoryVarType.Boolean => BoolValue,
-            StoryVarType.String => StringValue ?? string.Empty,
-            _ => string.Empty
+            _ => StringValue ?? string.Empty
         };
 
         /// <inheritdoc/>
@@ -343,8 +358,7 @@ namespace Poetix.Core
         {
             StoryVarType.Number => NumberValue.ToString(CultureInfo.InvariantCulture),
             StoryVarType.Boolean => BoolValue ? "true" : "false",
-            StoryVarType.String => StringValue ?? string.Empty,
-            _ => string.Empty
+            _ => StringValue ?? string.Empty
         };
 
         /// <inheritdoc/>
@@ -355,8 +369,7 @@ namespace Poetix.Core
             {
                 StoryVarType.Number => Math.Abs(NumberValue - other.NumberValue) < 1e-9,
                 StoryVarType.Boolean => BoolValue == other.BoolValue,
-                StoryVarType.String => string.Equals(StringValue, other.StringValue, StringComparison.Ordinal),
-                _ => false
+                _ => string.Equals(StringValue, other.StringValue, StringComparison.Ordinal)
             };
         }
 

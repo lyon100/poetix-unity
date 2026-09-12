@@ -33,6 +33,15 @@ namespace Poetix.UI
             }
         }
 
+        /// <summary>
+        /// Configures the choice button with display text, selection callback, and optional locked state details.
+        /// </summary>
+        /// <param name="choiceId">The ID of the branch choice.</param>
+        /// <param name="text">The display text for the choice button.</param>
+        /// <param name="onSelected">Callback invoked when the button is clicked.</param>
+        /// <param name="isLocked">True if the choice's condition was not satisfied.</param>
+        /// <param name="lockReason">Optional description of the failed condition.</param>
+        /// <param name="onHover">Optional callback invoked on pointer hover.</param>
         public void Setup(string choiceId, string text, Action<string> onSelected, bool isLocked = false, string? lockReason = null, Action? onHover = null)
         {
             _choiceId = choiceId;
@@ -65,7 +74,10 @@ namespace Poetix.UI
             }
         }
 
+        /// <summary>Invoked by Unity EventSystem when the pointer enters the button.</summary>
         public void OnPointerEnter(PointerEventData eventData) => HandleHover();
+
+        /// <summary>Invoked by Unity EventSystem when the button is selected via navigation.</summary>
         public void OnSelect(BaseEventData eventData) => HandleHover();
 
         private void HandleHover()

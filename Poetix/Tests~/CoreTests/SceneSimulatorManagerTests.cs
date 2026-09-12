@@ -282,5 +282,92 @@ namespace Poetix.Tests
             Assert.Equal(0, varChangedCallCount);
             Assert.Equal(0, traceMutationCallCount);
         }
+
+        [Fact]
+        public void ConditionEvaluation_InvalidRelationalOperatorOnBoolean_EmitsDiagnostic()
+        {
+            var story = new Story
+            {
+                Blackboard = new List<StoryVar>
+                {
+                    new() { Id = "isFlag", Name = "IsFlag", Value = new DynamicValue { Type = "boolean" } }
+                }
+            };
+
+            var beats = new List<Beat>
+            {
+                new()
+                {
+                    Id = "b1",
+                    Name = "Intro",
+                    Lines = new List<Line>
+                    {
+                        new()
+                        {
+                            Id = "l1",
+                            Txt = "Hello",
+                            Conditions = new List<Condition>
+                            {
+                                new() { StoryVarId = "isFlag", Operator = ">", Value = "true" }
+                            }
+                        }
+                    }
+                }
+            };
+
+            var diagnostics = new List<SimulatorDiagnostic>();
+            var options = new SimulatorOptions
+            {
+                StrictMode = false,
+                DiagnosticLogger = d => diagnostics.Add(d)
+            };
+
+            var sim = new SceneSimulatorManager(story, beats, "b1", options: options);
+            var line = sim.GetNextLineAndApplyResults();
+
+            Assert.NotNull(line);
+            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("invalid for boolean variable"));
+        }
+
+        [Fact]
+        public void ConditionEvaluation_InvalidRelationalOperatorOnString_ThrowsInStrictMode()
+        {
+            var story = new Story
+            {
+                Blackboard = new List<StoryVar>
+                {
+                    new() { Id = "name", Name = "Name", Value = new DynamicValue { Type = "string" } }
+                }
+            };
+
+            var beats = new List<Beat>
+            {
+                new()
+                {
+                    Id = "b1",
+                    Name = "Intro",
+                    Lines = new List<Line>
+                    {
+                        new()
+                        {
+                            Id = "l1",
+                            Txt = "Hello",
+                            Conditions = new List<Condition>
+                            {
+                                new() { StoryVarId = "name", Operator = "<", Value = "Hero" }
+                            }
+                        }
+                    }
+                }
+            };
+
+            var options = new SimulatorOptions
+            {
+                StrictMode = true
+            };
+
+            var sim = new SceneSimulatorManager(story, beats, "b1", options: options);
+            Assert.Throws<InvalidOperationException>(() => sim.GetNextLineAndApplyResults());
+        }
     }
 }

@@ -195,5 +195,20 @@ namespace Poetix.Tests
             Assert.Equal("b1", error.BeatId);
             Assert.Contains("[Beat: Kael Campfire]", error.ToString());
         }
+
+        [Fact]
+        public void Validate_QuickstartAdventureStory_HasZeroErrorsAndWarnings()
+        {
+            string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Samples~", "Quickstart Demo", "quickstart_adventure.story"));
+            Assert.True(System.IO.File.Exists(path), $"Story file must exist at {path}");
+            string json = System.IO.File.ReadAllText(path);
+            var story = JsonParser.ParseStory(json);
+            Assert.NotNull(story);
+
+            var report = StoryValidator.Validate(story);
+            Assert.True(report.IsValid, $"Quickstart story should be valid. Errors: {string.Join("; ", report.Errors)}");
+            Assert.Empty(report.Errors);
+            Assert.Empty(report.Warnings);
+        }
     }
 }

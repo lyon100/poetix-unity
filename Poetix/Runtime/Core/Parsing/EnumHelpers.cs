@@ -3,8 +3,15 @@ using System;
 namespace Poetix.Core
 {
 
+    /// <summary>
+    /// Utility methods for parsing and formatting story condition operators, logic gates, and variable types.
+    /// </summary>
     public static class EnumHelpers
     {
+        /// <summary>Attempts to parse a string into a <see cref="StoryVarType"/>.</summary>
+        /// <param name="val">The string representation of the variable type.</param>
+        /// <param name="result">The parsed type if successful; otherwise default.</param>
+        /// <returns>True if parsing succeeded; otherwise false.</returns>
         public static bool TryParseStoryVarType(string? val, out StoryVarType result)
         {
             switch (val?.ToLowerInvariant())
@@ -24,6 +31,10 @@ namespace Poetix.Core
             }
         }
 
+        /// <summary>Parses a string into a <see cref="StoryVarType"/>, throwing <see cref="FormatException"/> on invalid inputs.</summary>
+        /// <param name="val">The string representation of the variable type.</param>
+        /// <returns>The parsed <see cref="StoryVarType"/>.</returns>
+        /// <exception cref="FormatException">Thrown when <paramref name="val"/> is invalid.</exception>
         public static StoryVarType ParseStoryVarType(string? val)
         {
             if (TryParseStoryVarType(val, out var result))
@@ -33,6 +44,10 @@ namespace Poetix.Core
             throw new FormatException($"Invalid StoryVarType: '{val}'");
         }
 
+        /// <summary>Attempts to parse a string symbol into a <see cref="ConditionOperator"/>.</summary>
+        /// <param name="val">The operator symbol string (e.g. "==", "!=", "&gt;", "&lt;", "&gt;=", "&lt;=").</param>
+        /// <param name="result">The parsed operator if successful; otherwise default.</param>
+        /// <returns>True if parsing succeeded; otherwise false.</returns>
         public static bool TryParseConditionOperator(string? val, out ConditionOperator result)
         {
             switch (val)
@@ -61,6 +76,10 @@ namespace Poetix.Core
             }
         }
 
+        /// <summary>Parses an operator symbol string into a <see cref="ConditionOperator"/>.</summary>
+        /// <param name="val">The operator symbol string.</param>
+        /// <returns>The parsed <see cref="ConditionOperator"/>.</returns>
+        /// <exception cref="FormatException">Thrown when <paramref name="val"/> is invalid.</exception>
         public static ConditionOperator ParseConditionOperator(string? val)
         {
             if (TryParseConditionOperator(val, out var result))
@@ -70,6 +89,10 @@ namespace Poetix.Core
             throw new FormatException($"Invalid ConditionOperator: '{val}'");
         }
 
+        /// <summary>Attempts to parse a result action string into a <see cref="ResultAction"/>.</summary>
+        /// <param name="val">The action name string ("set", "add", "subtract").</param>
+        /// <param name="result">The parsed action if successful; otherwise default.</param>
+        /// <returns>True if parsing succeeded; otherwise false.</returns>
         public static bool TryParseResultAction(string? val, out ResultAction result)
         {
             switch (val?.ToLowerInvariant())
@@ -89,6 +112,10 @@ namespace Poetix.Core
             }
         }
 
+        /// <summary>Parses an action string into a <see cref="ResultAction"/>.</summary>
+        /// <param name="val">The action name string.</param>
+        /// <returns>The parsed <see cref="ResultAction"/>.</returns>
+        /// <exception cref="FormatException">Thrown when <paramref name="val"/> is invalid.</exception>
         public static ResultAction ParseResultAction(string? val)
         {
             if (TryParseResultAction(val, out var result))
@@ -98,6 +125,10 @@ namespace Poetix.Core
             throw new FormatException($"Invalid ResultAction: '{val}'");
         }
 
+        /// <summary>Attempts to parse a condition logic operator ("&amp;&amp;" or "||") into a <see cref="ConditionLogic"/>.</summary>
+        /// <param name="val">The logic operator string.</param>
+        /// <param name="result">The parsed logic gate if successful; otherwise default.</param>
+        /// <returns>True if parsing succeeded; otherwise false.</returns>
         public static bool TryParseConditionLogic(string? val, out ConditionLogic result)
         {
             switch (val)
@@ -114,6 +145,10 @@ namespace Poetix.Core
             }
         }
 
+        /// <summary>Parses a logic operator string into a <see cref="ConditionLogic"/>.</summary>
+        /// <param name="val">The logic operator string ("&amp;&amp;" or "||").</param>
+        /// <returns>The parsed <see cref="ConditionLogic"/>.</returns>
+        /// <exception cref="FormatException">Thrown when <paramref name="val"/> is invalid.</exception>
         public static ConditionLogic ParseConditionLogic(string? val)
         {
             if (TryParseConditionLogic(val, out var result))
@@ -123,6 +158,9 @@ namespace Poetix.Core
             throw new FormatException($"Invalid ConditionLogic: '{val}'");
         }
 
+        /// <summary>Returns the canonical string symbol for the specified <see cref="ConditionOperator"/>.</summary>
+        /// <param name="op">The condition operator.</param>
+        /// <returns>The operator symbol (e.g. "==", "!=", "&gt;", "&lt;").</returns>
         public static string Symbol(this ConditionOperator op) => op switch
         {
             ConditionOperator.Equals => "==",

@@ -126,5 +126,67 @@ namespace Poetix.Tests
             Assert.Equal(DiagnosticLevel.Error, diagnostics[0].Level);
             Assert.Contains("Error parsing condition operator", diagnostics[0].Message);
         }
+
+        [Fact]
+        public void ParseStoryVarType_Valid_ReturnsEnum()
+        {
+            Assert.Equal(StoryVarType.Number, EnumHelpers.ParseStoryVarType("number"));
+            Assert.Equal(StoryVarType.Boolean, EnumHelpers.ParseStoryVarType("boolean"));
+            Assert.Equal(StoryVarType.String, EnumHelpers.ParseStoryVarType("string"));
+        }
+
+        [Fact]
+        public void ParseStoryVarType_Invalid_ThrowsFormatException()
+        {
+            Assert.Throws<FormatException>(() => EnumHelpers.ParseStoryVarType("not_a_type"));
+            Assert.Throws<FormatException>(() => EnumHelpers.ParseStoryVarType(null));
+        }
+
+        [Fact]
+        public void ParseConditionOperator_Valid_ReturnsEnum()
+        {
+            Assert.Equal(ConditionOperator.Equals, EnumHelpers.ParseConditionOperator("=="));
+            Assert.Equal(ConditionOperator.NotEquals, EnumHelpers.ParseConditionOperator("!="));
+            Assert.Equal(ConditionOperator.GreaterThan, EnumHelpers.ParseConditionOperator(">"));
+            Assert.Equal(ConditionOperator.GreaterThanOrEquals, EnumHelpers.ParseConditionOperator(">="));
+            Assert.Equal(ConditionOperator.LessThan, EnumHelpers.ParseConditionOperator("<"));
+            Assert.Equal(ConditionOperator.LessThanOrEquals, EnumHelpers.ParseConditionOperator("<="));
+        }
+
+        [Fact]
+        public void ParseConditionOperator_Invalid_ThrowsFormatException()
+        {
+            Assert.Throws<FormatException>(() => EnumHelpers.ParseConditionOperator("~="));
+            Assert.Throws<FormatException>(() => EnumHelpers.ParseConditionOperator(null));
+        }
+
+        [Fact]
+        public void ParseResultAction_Valid_ReturnsEnum()
+        {
+            Assert.Equal(ResultAction.Set, EnumHelpers.ParseResultAction("set"));
+            Assert.Equal(ResultAction.Add, EnumHelpers.ParseResultAction("add"));
+            Assert.Equal(ResultAction.Subtract, EnumHelpers.ParseResultAction("subtract"));
+        }
+
+        [Fact]
+        public void ParseResultAction_Invalid_ThrowsFormatException()
+        {
+            Assert.Throws<FormatException>(() => EnumHelpers.ParseResultAction("multiply"));
+            Assert.Throws<FormatException>(() => EnumHelpers.ParseResultAction(null));
+        }
+
+        [Fact]
+        public void ParseConditionLogic_Valid_ReturnsEnum()
+        {
+            Assert.Equal(ConditionLogic.And, EnumHelpers.ParseConditionLogic("&&"));
+            Assert.Equal(ConditionLogic.Or, EnumHelpers.ParseConditionLogic("||"));
+        }
+
+        [Fact]
+        public void ParseConditionLogic_Invalid_ThrowsFormatException()
+        {
+            Assert.Throws<FormatException>(() => EnumHelpers.ParseConditionLogic("XOR"));
+            Assert.Throws<FormatException>(() => EnumHelpers.ParseConditionLogic(null));
+        }
     }
 }

@@ -23,6 +23,13 @@ namespace Poetix.Core
         /// <summary>Gets the UTC timestamp when this dialogue turn occurred.</summary>
         public DateTime Timestamp { get; }
 
+        /// <summary>
+        /// Initializes a new instance of the <see cref="DialogueHistoryEntry"/> class.
+        /// </summary>
+        /// <param name="characterId">The identifier of the character speaking.</param>
+        /// <param name="speakerName">The display name of the speaker.</param>
+        /// <param name="text">The spoken text.</param>
+        /// <param name="timestamp">Optional UTC timestamp when the line occurred; defaults to <see cref="DateTime.UtcNow"/>.</param>
         public DialogueHistoryEntry(string characterId, string speakerName, string text, DateTime? timestamp = null)
         {
             CharacterId = characterId ?? string.Empty;
@@ -31,6 +38,10 @@ namespace Poetix.Core
             Timestamp = timestamp ?? DateTime.UtcNow;
         }
 
+        /// <summary>
+        /// Returns a string representation of the history entry formatted with timestamp and speaker.
+        /// </summary>
+        /// <returns>A formatted string representing the history entry.</returns>
         public override string ToString()
         {
             return $"[{Timestamp:HH:mm:ss}] {SpeakerName}: {Text}";

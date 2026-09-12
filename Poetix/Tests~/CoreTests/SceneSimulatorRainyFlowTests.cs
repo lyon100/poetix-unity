@@ -1,0 +1,743 @@
+using System;
+using System.Collections.Generic;
+
+using Poetix.Core;
+
+using Xunit;
+
+namespace Poetix.Tests
+{
+    public class SceneSimulatorRainyFlowTests
+    {
+        private Story CreateBaseStory()
+        {
+            return new Story
+            {
+                Characters = new List<Character>
+                {
+                    new() { Id = "hero", Name = "Hero" }
+                },
+                Blackboard = new List<StoryVar>
+                {
+                    new()
+                    {
+                        Id = "var_name",
+                        Name = "PlayerName",
+                        Value = new DynamicValue { Type = "string", Value = System.Text.Json.JsonDocument.Parse("\"Alex\"").RootElement }
+                    },
+                    new()
+                    {
+                        Id = "var_gold",
+                        Name = "Gold",
+                        Value = new DynamicValue { Type = "number", Value = System.Text.Json.JsonDocument.Parse("100").RootElement }
+                    }
+                },
+                Beats = new List<Beat>
+                {
+                    new()
+                    {
+                        Id = "b1",
+                        Name = "Start",
+                        Lines = new List<Line>
+                        {
+                            new() { Id = "l1", Txt = "Start line" }
+                        }
+                    }
+                }
+            };
+        }
+
+        [Fact]
+        public void ApplyArithmetic_OnNonNumericVariable_StrictMode_ThrowsInvalidOperationException()
+        {
+            var story = CreateBaseStory();
+            story.Beats[0].Lines[0].Results = new List<Result>
+            {
+                new() { StoryVarId = "var_name", Action = "add", Value = "5" }
+            };
+
+            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions { StrictMode = true });
+            Assert.Throws<InvalidOperationException>(() => sim.GetNextLineAndApplyResults());
+        }
+
+        [Fact]
+        public void ApplyArithmetic_OnNonNumericVariable_NonStrictMode_LogsDiagnostic()
+        {
+            var story = CreateBaseStory();
+            story.Beats[0].Lines[0].Results = new List<Result>
+            {
+                new() { StoryVarId = "var_name", Action = "add", Value = "5" }
+            };
+
+            var diagnostics = new List<SimulatorDiagnostic>();
+            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions
+            {
+                StrictMode = false,
+                DiagnosticLogger = diagnostics.Add
+            });
+
+            var line = sim.GetNextLineAndApplyResults();
+            Assert.NotNull(line);
+            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("Cannot perform arithmetic on non-numeric variable"));
+        }
+
+        [Fact]
+        public void ApplyArithmetic_UnparseableStepValue_StrictMode_ThrowsInvalidOperationException()
+        {
+            var story = CreateBaseStory();
+            story.Beats[0].Lines[0].Results = new List<Result>
+            {
+                new() { StoryVarId = "var_gold", Action = "add", Value = "five_gold" }
+            };
+
+            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions { StrictMode = true });
+            Assert.Throws<InvalidOperationException>(() => sim.GetNextLineAndApplyResults());
+        }
+
+        [Fact]
+        public void ApplyArithmetic_UnparseableStepValue_NonStrictMode_LogsDiagnostic()
+        {
+            var story = CreateBaseStory();
+            story.Beats[0].Lines[0].Results = new List<Result>
+            {
+                new() { StoryVarId = "var_gold", Action = "add", Value = "five_gold" }
+            };
+
+            var diagnostics = new List<SimulatorDiagnostic>();
+            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions
+            {
+                StrictMode = false,
+                DiagnosticLogger = diagnostics.Add
+            });
+
+            var line = sim.GetNextLineAndApplyResults();
+            Assert.NotNull(line);
+            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("cannot be parsed as a number step"));
+            Assert.Equal(100.0, sim.Blackboard.GetValue("var_gold").NumberValue);
+        }
+
+        [Fact]
+        public void ImportState_NonExistentBeat_ThrowsKeyNotFoundException()
+        {
+            var story = CreateBaseStory();
+            var sim = new SceneSimulatorManager(story, story.Beats, "Start");
+
+            var state = new SimulatorStateDTO
+            {
+                CurrentBeatId = "non_existent_beat_id",
+                NextLineIndex = 0,
+                BlackboardState = new List<StoryVarSnapshot>()
+            };
+
+            Assert.Throws<KeyNotFoundException>(() => sim.ImportState(state));
+        }
+
+        [Fact]
+        public void EvaluateNumberCondition_UnparseableTarget_StrictMode_ThrowsInvalidOperationException()
+        {
+            var story = CreateBaseStory();
+            story.Beats[0].Lines[0].Conditions = new List<Condition>
+            {
+                new() { StoryVarId = "var_gold", Operator = ">", Value = "unparseable_target" }
+            };
+
+            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions { StrictMode = true });
+            Assert.Throws<InvalidOperationException>(() => sim.GetNextLineAndApplyResults());
+        }
+
+        [Fact]
+        public void EvaluateNumberCondition_UnparseableTarget_NonStrictMode_LogsDiagnosticAndEvaluates()
+        {
+            var story = CreateBaseStory();
+            story.Beats[0].Lines[0].Conditions = new List<Condition>
+            {
+                new() { StoryVarId = "var_gold", Operator = ">", Value = "unparseable_target" }
+            };
+
+            var diagnostics = new List<SimulatorDiagnostic>();
+            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions
+            {
+                StrictMode = false,
+                DiagnosticLogger = diagnostics.Add
+            });
+
+            var line = sim.GetNextLineAndApplyResults();
+            Assert.NotNull(line);
+            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("cannot be parsed as a number"));
+        }
+
+        [Fact]
+        public void ParseLogic_InvalidLogicString_StrictMode_ThrowsFormatException()
+        {
+            var story = CreateBaseStory();
+            story.Beats[0].Lines[0].Logic = "INVALID_LOGIC";
+            story.Beats[0].Lines[0].Conditions = new List<Condition>
+            {
+                new() { StoryVarId = "var_gold", Operator = "==", Value = "100" }
+            };
+
+            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions { StrictMode = true });
+            Assert.Throws<FormatException>(() => sim.GetNextLineAndApplyResults());
+        }
+
+        [Fact]
+        public void ParseLogic_InvalidLogicString_NonStrictMode_LogsDiagnosticAndDefaultsToAnd()
+        {
+            var story = CreateBaseStory();
+            story.Beats[0].Lines[0].Logic = "INVALID_LOGIC";
+            story.Beats[0].Lines[0].Conditions = new List<Condition>
+            {
+                new() { StoryVarId = "var_gold", Operator = "==", Value = "100" }
+            };
+
+            var diagnostics = new List<SimulatorDiagnostic>();
+            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions
+            {
+                StrictMode = false,
+                DiagnosticLogger = diagnostics.Add
+            });
+
+            var line = sim.GetNextLineAndApplyResults();
+            Assert.NotNull(line);
+            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("condition logic"));
+        }
+
+        [Fact]
+        public void SimulatorTraceEvent_ToString_FormatsCorrectly()
+        {
+            var trace1 = new SimulatorTraceEvent
+            {
+                Type = SimulatorTraceType.LineExecuted,
+                BeatName = "Campfire",
+                LineId = "l1",
+                Message = "Hello Traveler",
+                Reason = "Next line in sequence"
+            };
+
+            string str1 = trace1.ToString();
+            Assert.Contains("[Campfire]", str1);
+            Assert.Contains("[LineExecuted]", str1);
+            Assert.Contains("Hello Traveler", str1);
+            Assert.Contains("Next line in sequence", str1);
+
+            var trace2 = new SimulatorTraceEvent
+            {
+                Type = SimulatorTraceType.VariableMutated,
+                Message = "Gold +10"
+            };
+
+            string str2 = trace2.ToString();
+            Assert.Contains("[VariableMutated]", str2);
+            Assert.Contains("Gold +10", str2);
+        }
+
+        [Fact]
+        public void JsonParser_DeserializeState_InvalidInputs_ThrowsArgumentException()
+        {
+            Assert.Throws<ArgumentException>(() => JsonParser.DeserializeState(""));
+            Assert.Throws<ArgumentException>(() => JsonParser.DeserializeState("   "));
+            Assert.Throws<ArgumentException>(() => JsonParser.DeserializeState(null!));
+        }
+
+        [Fact]
+        public void StoryValidator_DuplicateCharacterAndVariableIds_ProducesWarnings()
+        {
+            var story = new Story
+            {
+                Characters = new List<Character>
+                {
+                    new() { Id = "c1", Name = "Kael" },
+                    new() { Id = "c1", Name = "Kael Clone" }
+                },
+                Blackboard = new List<StoryVar>
+                {
+                    new() { Id = "v1", Name = "Gold", Value = new DynamicValue { Type = "number" } },
+                    new() { Id = "v1", Name = "Gold Clone", Value = new DynamicValue { Type = "number" } }
+                },
+                Beats = new List<Beat>
+                {
+                    new() { Id = "b1", Name = "Intro", Lines = new List<Line> { new() { Id = "l1", Txt = "Hi" } } }
+                }
+            };
+
+            var report = StoryValidator.Validate(story);
+
+            Assert.True(report.IsValid); // Warnings do not invalidate the graph
+            Assert.Contains(report.Warnings, w => w.Message.Contains("Duplicate character ID declared"));
+            Assert.Contains(report.Warnings, w => w.Message.Contains("Duplicate blackboard variable ID declared"));
+        }
+
+        [Fact]
+        public void StoryConstantsGenerator_SanitizeIdentifier_EdgeCases()
+        {
+            // Single-letter words
+            Assert.Equal("ABC", StoryConstantsGenerator.SanitizeIdentifier("a b c"));
+
+            // Leading digit
+            Assert.Equal("_1stPlace", StoryConstantsGenerator.SanitizeIdentifier("1st place"));
+
+            // Special characters only
+            Assert.Equal("_", StoryConstantsGenerator.SanitizeIdentifier("!@#$%^&*()"));
+
+            // Null or whitespace
+            Assert.Equal("_", StoryConstantsGenerator.SanitizeIdentifier(""));
+            Assert.Equal("_", StoryConstantsGenerator.SanitizeIdentifier(null!));
+        }
+
+        private Story CreateMultiBeatStory()
+        {
+            return new Story
+            {
+                Characters = new List<Character>
+                {
+                    new() { Id = "hero", Name = "Hero" }
+                },
+                Blackboard = new List<StoryVar>
+                {
+                    new()
+                    {
+                        Id = "var_gold",
+                        Name = "Gold",
+                        Value = new DynamicValue { Type = "number", Value = System.Text.Json.JsonDocument.Parse("100").RootElement.Clone() }
+                    },
+                    new()
+                    {
+                        Id = "var_sword",
+                        Name = "HasSword",
+                        Value = new DynamicValue { Type = "boolean", Value = System.Text.Json.JsonDocument.Parse("true").RootElement.Clone() }
+                    },
+                    new()
+                    {
+                        Id = "var_name",
+                        Name = "HeroName",
+                        Value = new DynamicValue { Type = "string", Value = System.Text.Json.JsonDocument.Parse("\"Arthur\"").RootElement.Clone() }
+                    }
+                },
+                Beats = new List<Beat>
+                {
+                    new()
+                    {
+                        Id = "b1",
+                        Name = "Start",
+                        Lines = new List<Line>
+                        {
+                            new() { Id = "l1", Txt = "First line" },
+                            new() { Id = "l2", Txt = "Second line" }
+                        },
+                        Choices = new List<Choice>
+                        {
+                            new() { Id = "c1", Txt = "Go to End", NextBeatId = "b2" }
+                        }
+                    },
+                    new()
+                    {
+                        Id = "b2",
+                        Name = "End",
+                        Lines = new List<Line>
+                        {
+                            new() { Id = "l3", Txt = "Final line" }
+                        },
+                        Choices = new List<Choice>()
+                    }
+                }
+            };
+        }
+
+        [Fact]
+        public void Constructor_InvalidStartingBeat_ThrowsKeyNotFoundException()
+        {
+            var story = CreateMultiBeatStory();
+            Assert.Throws<KeyNotFoundException>(() => new SceneSimulatorManager(story, story.Beats, "NonExistentBeat"));
+        }
+
+        [Fact]
+        public void Constructor_BeatWithEmptyId_LogsWarning()
+        {
+            var story = CreateMultiBeatStory();
+            story.Beats.Add(new Beat { Id = "", Name = "EmptyIdBeat" });
+
+            var diagnostics = new List<SimulatorDiagnostic>();
+            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions
+            {
+                DiagnosticLogger = diagnostics.Add
+            });
+
+            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Warning && d.Message.Contains("missing or empty ID"));
+        }
+
+        [Fact]
+        public void AccessorsAndEventSubscription_WorkCorrectly()
+        {
+            var story = CreateMultiBeatStory();
+            var sim = new SceneSimulatorManager(story, story.Beats, "Start");
+
+            Assert.Same(story, sim.Story);
+            Assert.False(sim.CurrentBeatHasAutoChoice);
+            Assert.False(sim.HasEnded);
+
+            void DummyHandler(OnVarChangedDetails _) { }
+            sim.OnVarChanged += DummyHandler;
+            sim.OnVarChanged -= DummyHandler;
+        }
+
+        [Fact]
+        public void GoToNextBeat_NotAtLastLine_ThrowsInvalidOperationException()
+        {
+            var story = CreateMultiBeatStory();
+            var sim = new SceneSimulatorManager(story, story.Beats, "Start");
+
+            // Line 1 of 2 not consumed yet
+            Assert.Throws<InvalidOperationException>(() => sim.GoToNextBeatAndApplyResults("c1"));
+        }
+
+        [Fact]
+        public void GoToNextBeat_LastBeatNoChoices_ThrowsInvalidOperationException()
+        {
+            var story = CreateMultiBeatStory();
+            var sim = new SceneSimulatorManager(story, story.Beats, "Start");
+
+            // Consume lines in b1
+            sim.GetNextLineAndApplyResults();
+            sim.GetNextLineAndApplyResults();
+            sim.GoToNextBeatAndApplyResults("c1");
+
+            // In b2 (End beat, no choices)
+            sim.GetNextLineAndApplyResults();
+            Assert.True(sim.IsLastBeat());
+
+            Assert.Throws<InvalidOperationException>(() => sim.GoToNextBeatAndApplyResults());
+        }
+
+        [Fact]
+        public void GoToNextBeat_AutoChoiceBeat_WithChoiceId_StrictMode_ThrowsArgumentException()
+        {
+            var story = CreateMultiBeatStory();
+            story.Beats[0].AutoChoice = true;
+            story.Beats[0].Choices[0].NextBeatId = "b2";
+
+            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions { StrictMode = true });
+            sim.GetNextLineAndApplyResults();
+            sim.GetNextLineAndApplyResults();
+
+            Assert.Throws<ArgumentException>(() => sim.GoToNextBeatAndApplyResults("c1"));
+        }
+
+        [Fact]
+        public void GoToNextBeat_AutoChoiceBeat_WithChoiceId_NonStrictMode_LogsWarningAndProceeds()
+        {
+            var story = CreateMultiBeatStory();
+            story.Beats[0].AutoChoice = true;
+            story.Beats[0].Choices[0].NextBeatId = "b2";
+
+            var diagnostics = new List<SimulatorDiagnostic>();
+            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions
+            {
+                StrictMode = false,
+                DiagnosticLogger = diagnostics.Add
+            });
+
+            sim.GetNextLineAndApplyResults();
+            sim.GetNextLineAndApplyResults();
+            sim.GoToNextBeatAndApplyResults("c1");
+
+            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Warning && d.Message.Contains("should not be passed to auto-choice beat"));
+            Assert.Equal("End", sim.CurrentBeat.Name);
+        }
+
+        [Fact]
+        public void ResolveNextChoice_AutoChoice_MultipleValidChoices_StrictMode_ThrowsInvalidOperationException()
+        {
+            var story = CreateMultiBeatStory();
+            story.Beats[0].AutoChoice = true;
+            story.Beats[0].Choices.Add(new Choice { Id = "c2", Txt = "Alternative", NextBeatId = "b2" });
+
+            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions { StrictMode = true });
+            sim.GetNextLineAndApplyResults();
+            sim.GetNextLineAndApplyResults();
+
+            Assert.Throws<InvalidOperationException>(() => sim.GoToNextBeatAndApplyResults());
+        }
+
+        [Fact]
+        public void ResolveNextChoice_AutoChoice_MultipleValidChoices_NonStrictMode_LogsWarningAndPicksFirst()
+        {
+            var story = CreateMultiBeatStory();
+            story.Beats[0].AutoChoice = true;
+            story.Beats[0].Choices.Add(new Choice { Id = "c2", Txt = "Alternative", NextBeatId = "b2" });
+
+            var diagnostics = new List<SimulatorDiagnostic>();
+            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions
+            {
+                StrictMode = false,
+                DiagnosticLogger = diagnostics.Add
+            });
+
+            sim.GetNextLineAndApplyResults();
+            sim.GetNextLineAndApplyResults();
+            sim.GoToNextBeatAndApplyResults();
+
+            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Warning && d.Message.Contains("has 2 valid choices"));
+        }
+
+        [Fact]
+        public void ResolveNextChoice_ManualChoice_NullChoiceId_ThrowsArgumentNullException()
+        {
+            var story = CreateMultiBeatStory();
+            var sim = new SceneSimulatorManager(story, story.Beats, "Start");
+
+            sim.GetNextLineAndApplyResults();
+            sim.GetNextLineAndApplyResults();
+
+            Assert.Throws<ArgumentNullException>(() => sim.GoToNextBeatAndApplyResults(null));
+        }
+
+        [Fact]
+        public void ResolveNextChoice_ManualChoice_UnmetCondition_StrictMode_ThrowsChoiceStarvation()
+        {
+            var story = CreateMultiBeatStory();
+            story.Beats[0].Choices[0].Conditions = new List<Condition>
+            {
+                new() { StoryVarId = "var_gold", Operator = "==", Value = "9999" }
+            };
+
+            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions { StrictMode = true });
+            sim.GetNextLineAndApplyResults();
+            sim.GetNextLineAndApplyResults();
+
+            var ex = Assert.Throws<InvalidOperationException>(() => sim.GoToNextBeatAndApplyResults("c1"));
+            Assert.Equal("CHOICE_STARVATION", ex.Message);
+        }
+
+        [Fact]
+        public void ResolveNextChoice_ManualChoice_UnmetCondition_NonStrictMode_FallsBackAndLogsError()
+        {
+            var story = CreateMultiBeatStory();
+            story.Beats[0].Choices[0].Conditions = new List<Condition>
+            {
+                new() { StoryVarId = "var_gold", Operator = "==", Value = "9999" }
+            };
+
+            var diagnostics = new List<SimulatorDiagnostic>();
+            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions
+            {
+                StrictMode = false,
+                DiagnosticLogger = diagnostics.Add
+            });
+
+            sim.GetNextLineAndApplyResults();
+            sim.GetNextLineAndApplyResults();
+            sim.GoToNextBeatAndApplyResults("c1");
+
+            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("no valid choice matching ID"));
+        }
+
+        [Fact]
+        public void ResolveNextChoice_ManualChoice_DuplicateChoiceIds_LogsWarning()
+        {
+            var story = CreateMultiBeatStory();
+            story.Beats[0].Choices.Add(new Choice { Id = "c1", Txt = "Duplicate C1", NextBeatId = "b2" });
+
+            var diagnostics = new List<SimulatorDiagnostic>();
+            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions
+            {
+                StrictMode = false,
+                DiagnosticLogger = diagnostics.Add
+            });
+
+            sim.GetNextLineAndApplyResults();
+            sim.GetNextLineAndApplyResults();
+            sim.GoToNextBeatAndApplyResults("c1");
+
+            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Warning && d.Message.Contains("multiple choices matching ID"));
+        }
+
+        [Fact]
+        public void GetNextLine_AllLinesSkippedByConditions_ReturnsFallbackEmptyLine()
+        {
+            var story = CreateMultiBeatStory();
+            story.Beats[0].Lines[0].Conditions = new List<Condition> { new() { StoryVarId = "var_gold", Operator = "==", Value = "9999" } };
+            story.Beats[0].Lines[1].Conditions = new List<Condition> { new() { StoryVarId = "var_gold", Operator = "==", Value = "9999" } };
+
+            var sim = new SceneSimulatorManager(story, story.Beats, "Start");
+            var line = sim.GetNextLineAndApplyResults();
+
+            Assert.NotNull(line);
+            Assert.Equal(string.Empty, line.Text);
+        }
+
+        [Theory]
+        [InlineData("<", "150", true)]
+        [InlineData("<", "50", false)]
+        [InlineData("<=", "100", true)]
+        [InlineData("<=", "50", false)]
+        public void EvaluateNumberCondition_RelationalOperators_WorkCorrectly(string op, string target, bool expected)
+        {
+            var story = CreateMultiBeatStory();
+            story.Beats[0].Lines[0].Conditions = new List<Condition>
+            {
+                new() { StoryVarId = "var_gold", Operator = op, Value = target }
+            };
+
+            var sim = new SceneSimulatorManager(story, story.Beats, "Start");
+            var line = sim.GetNextLineAndApplyResults();
+
+            if (expected)
+            {
+                Assert.Equal("First line", line.Text);
+            }
+            else
+            {
+                Assert.Equal("Second line", line.Text);
+            }
+        }
+
+        [Fact]
+        public void EvaluateBooleanCondition_RelationalOperator_StrictMode_ThrowsInvalidOperationException()
+        {
+            var story = CreateMultiBeatStory();
+            story.Beats[0].Lines[0].Conditions = new List<Condition>
+            {
+                new() { StoryVarId = "var_sword", Operator = ">", Value = "false" }
+            };
+
+            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions { StrictMode = true });
+            Assert.Throws<InvalidOperationException>(() => sim.GetNextLineAndApplyResults());
+        }
+
+        [Fact]
+        public void EvaluateStringCondition_RelationalOperator_StrictMode_ThrowsInvalidOperationException()
+        {
+            var story = CreateMultiBeatStory();
+            story.Beats[0].Lines[0].Conditions = new List<Condition>
+            {
+                new() { StoryVarId = "var_name", Operator = ">", Value = "Arthur" }
+            };
+
+            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions { StrictMode = true });
+            Assert.Throws<InvalidOperationException>(() => sim.GetNextLineAndApplyResults());
+        }
+
+        [Fact]
+        public void ApplyResult_InvalidAction_StrictMode_ThrowsFormatException()
+        {
+            var story = CreateMultiBeatStory();
+            story.Beats[0].Lines[0].Results = new List<Result>
+            {
+                new() { StoryVarId = "var_gold", Action = "invalid_action", Value = "50" }
+            };
+
+            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions { StrictMode = true });
+            Assert.Throws<FormatException>(() => sim.GetNextLineAndApplyResults());
+        }
+
+        [Fact]
+        public void ApplyResult_InvalidAction_NonStrictMode_LogsErrorAndSkips()
+        {
+            var story = CreateMultiBeatStory();
+            story.Beats[0].Lines[0].Results = new List<Result>
+            {
+                new() { StoryVarId = "var_gold", Action = "invalid_action", Value = "50" }
+            };
+
+            var diagnostics = new List<SimulatorDiagnostic>();
+            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions
+            {
+                StrictMode = false,
+                DiagnosticLogger = diagnostics.Add
+            });
+
+            sim.GetNextLineAndApplyResults();
+            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("result action"));
+        }
+
+        [Fact]
+        public void ApplyResult_Subtract_DecreasesNumericVariable()
+        {
+            var story = CreateMultiBeatStory();
+            story.Beats[0].Lines[0].Results = new List<Result>
+            {
+                new() { StoryVarId = "var_gold", Action = "subtract", Value = "25" }
+            };
+
+            var sim = new SceneSimulatorManager(story, story.Beats, "Start");
+            sim.GetNextLineAndApplyResults();
+
+            Assert.Equal(75.0, sim.Blackboard.GetValue("var_gold").NumberValue);
+        }
+
+        [Fact]
+        public void TerminalChoice_WithoutNextBeatId_SetsHasEnded()
+        {
+            var story = CreateMultiBeatStory();
+            story.Beats[0].Choices[0].NextBeatId = string.Empty;
+
+            var sim = new SceneSimulatorManager(story, story.Beats, "Start");
+            sim.GetNextLineAndApplyResults();
+            sim.GetNextLineAndApplyResults();
+            sim.GoToNextBeatAndApplyResults("c1");
+
+            Assert.True(sim.HasEnded);
+        }
+
+        [Fact]
+        public void GoToNextBeat_DestinationBeatNotFound_ThrowsKeyNotFoundException()
+        {
+            var story = CreateMultiBeatStory();
+            story.Beats[0].Choices[0].NextBeatId = "nonexistent_destination";
+
+            var sim = new SceneSimulatorManager(story, story.Beats, "Start");
+            sim.GetNextLineAndApplyResults();
+            sim.GetNextLineAndApplyResults();
+
+            Assert.Throws<KeyNotFoundException>(() => sim.GoToNextBeatAndApplyResults("c1"));
+        }
+
+        [Fact]
+        public void EvaluateNumberCondition_NotEquals_WorksCorrectly()
+        {
+            var story = CreateMultiBeatStory();
+            story.Beats[0].Lines[0].Conditions = new List<Condition>
+            {
+                new() { StoryVarId = "var_gold", Operator = "!=", Value = "99" }
+            };
+
+            var sim = new SceneSimulatorManager(story, story.Beats, "Start");
+            var line = sim.GetNextLineAndApplyResults();
+
+            Assert.Equal("First line", line.Text);
+        }
+
+        [Fact]
+        public void ParseOperator_InvalidOperator_StrictMode_ThrowsFormatException()
+        {
+            var story = CreateMultiBeatStory();
+            story.Beats[0].Lines[0].Conditions = new List<Condition>
+            {
+                new() { StoryVarId = "var_gold", Operator = "INVALID_OPERATOR", Value = "100" }
+            };
+
+            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions { StrictMode = true });
+            Assert.Throws<FormatException>(() => sim.GetNextLineAndApplyResults());
+        }
+
+        [Fact]
+        public void EvaluateStringCondition_RelationalOperator_NonStrictMode_LogsError()
+        {
+            var story = CreateMultiBeatStory();
+            story.Beats[0].Lines[0].Conditions = new List<Condition>
+            {
+                new() { StoryVarId = "var_name", Operator = ">", Value = "Arthur" }
+            };
+
+            var diagnostics = new List<SimulatorDiagnostic>();
+            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions
+            {
+                StrictMode = false,
+                DiagnosticLogger = diagnostics.Add
+            });
+
+            sim.GetNextLineAndApplyResults();
+            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("invalid for string variable"));
+        }
+    }
+}

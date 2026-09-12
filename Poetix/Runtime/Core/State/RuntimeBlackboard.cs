@@ -237,6 +237,7 @@ namespace Poetix.Core
                         $"Type mismatch: cannot assign {newValue.Type} to variable '{meta.Name}' of type {meta.ExpectedType}.",
                         () => new InvalidOperationException($"Cannot assign value of type {newValue.Type} to state var '{meta.Name}' of type {meta.ExpectedType}."),
                         id);
+                    return;
                 }
             }
 
