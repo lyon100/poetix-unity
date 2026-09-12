@@ -53,6 +53,8 @@ namespace Poetix.Core
         /// <summary>Gets the currently active story beat.</summary>
         public Beat CurrentBeat => _currentBeat;
 
+        private string CurrentBeatName => !string.IsNullOrEmpty(_currentBeat?.Name) ? _currentBeat.Name : string.Empty;
+
         /// <summary>
         /// Initializes a new instance of the <see cref="SceneSimulatorManager"/> class.
         /// </summary>
@@ -118,14 +120,14 @@ namespace Poetix.Core
         {
             if (_isRestoringState) return;
 
-            string beatName = GetBeatName(_currentBeat?.Id);
+            string beatName = CurrentBeatName;
             string locationDesc = !string.IsNullOrEmpty(beatName) ? $" in '{beatName}'" : string.Empty;
             string reason = _activeResultDescription ?? "Variable value modified";
 
             OnTrace?.Invoke(new SimulatorTraceEvent
             {
                 Type = SimulatorTraceType.VariableMutated,
-                BeatName = !string.IsNullOrEmpty(_currentBeat?.Name) ? _currentBeat.Name : _currentBeat?.Id ?? string.Empty,
+                BeatName = beatName,
                 BeatId = _currentBeat?.Id ?? string.Empty,
                 LineId = _activeLineId,
                 ChoiceId = _activeChoiceId,
@@ -270,10 +272,10 @@ namespace Poetix.Core
                     OnTrace?.Invoke(new SimulatorTraceEvent
                     {
                         Type = SimulatorTraceType.LineSkipped,
-                        BeatName = !string.IsNullOrEmpty(_currentBeat.Name) ? _currentBeat.Name : _currentBeat.Id,
+                        BeatName = CurrentBeatName,
                         BeatId = _currentBeat.Id,
                         LineId = nextLine.Id,
-                        Message = $"Line skipped in '{GetBeatName(_currentBeat.Id)}' (Speaker: '{GetSpeakerName(nextLine.CharacterId)}', Text: '{nextLine.Txt}')",
+                        Message = $"Line skipped in '{CurrentBeatName}' (Speaker: '{GetSpeakerName(nextLine.CharacterId)}', Text: '{nextLine.Txt}')",
                         Reason = $"Condition [{conditionEval?.Expression}] evaluated to FALSE"
                     });
                     continue;
@@ -288,10 +290,10 @@ namespace Poetix.Core
                 OnTrace?.Invoke(new SimulatorTraceEvent
                 {
                     Type = SimulatorTraceType.LineFastForwarded,
-                    BeatName = !string.IsNullOrEmpty(_currentBeat.Name) ? _currentBeat.Name : _currentBeat.Id,
+                    BeatName = CurrentBeatName,
                     BeatId = _currentBeat.Id,
                     LineId = nextLine.Id,
-                    Message = $"Fast-forwarded empty line in '{GetBeatName(_currentBeat.Id)}'",
+                    Message = $"Fast-forwarded empty line in '{CurrentBeatName}'",
                     Reason = "Line has no display text"
                 });
 
@@ -313,10 +315,10 @@ namespace Poetix.Core
             OnTrace?.Invoke(new SimulatorTraceEvent
             {
                 Type = SimulatorTraceType.LineExecuted,
-                BeatName = !string.IsNullOrEmpty(_currentBeat.Name) ? _currentBeat.Name : _currentBeat.Id,
+                BeatName = CurrentBeatName,
                 BeatId = _currentBeat.Id,
                 LineId = nextLine.Id,
-                Message = $"Line presented in '{GetBeatName(_currentBeat.Id)}' (Speaker: '{GetSpeakerName(nextLine.CharacterId)}', Text: '{nextLine.Txt}')"
+                Message = $"Line presented in '{CurrentBeatName}' (Speaker: '{GetSpeakerName(nextLine.CharacterId)}', Text: '{nextLine.Txt}')"
             });
 
             return new SimLine
@@ -475,7 +477,7 @@ namespace Poetix.Core
                 var autoEval = IsConditionalMet(selectedAuto, null, selectedAuto.Id);
                 string targetBeatName = GetBeatName(selectedAuto.NextBeatId);
                 string choiceLabel = string.IsNullOrEmpty(selectedAuto.Txt) ? string.Empty : $" '{selectedAuto.Txt}'";
-                string currentBeatName = GetBeatName(_currentBeat.Id);
+                string currentBeatName = CurrentBeatName;
                 string reasonStr = autoEval != null
                     ? $"Condition [{autoEval.Expression}] evaluated to TRUE"
                     : "Default unconditional choice / fallback";
@@ -483,7 +485,7 @@ namespace Poetix.Core
                 OnTrace?.Invoke(new SimulatorTraceEvent
                 {
                     Type = SimulatorTraceType.AutoChoiceSelected,
-                    BeatName = !string.IsNullOrEmpty(_currentBeat.Name) ? _currentBeat.Name : _currentBeat.Id,
+                    BeatName = currentBeatName,
                     BeatId = _currentBeat.Id,
                     ChoiceId = selectedAuto.Id,
                     Message = $"Auto-Choice{choiceLabel} in '{currentBeatName}' ➔ '{targetBeatName}'",
@@ -520,13 +522,13 @@ namespace Poetix.Core
 
             var chosen = matchingChoices[0];
             string manualTargetBeatName = GetBeatName(chosen.NextBeatId);
-            string currentBeat = GetBeatName(_currentBeat.Id);
+            string currentBeat = CurrentBeatName;
             string choiceText = string.IsNullOrEmpty(chosen.Txt) ? "(Continue)" : chosen.Txt;
 
             OnTrace?.Invoke(new SimulatorTraceEvent
             {
                 Type = SimulatorTraceType.ChoiceSelected,
-                BeatName = !string.IsNullOrEmpty(_currentBeat.Name) ? _currentBeat.Name : _currentBeat.Id,
+                BeatName = currentBeat,
                 BeatId = _currentBeat.Id,
                 ChoiceId = chosen.Id,
                 Message = $"Player selected '{choiceText}' in '{currentBeat}' ➔ '{manualTargetBeatName}'",
@@ -767,7 +769,7 @@ namespace Poetix.Core
         private string GetBeatName(string? beatId)
         {
             if (string.IsNullOrEmpty(beatId)) return "(End of Story)";
-            return _beatsById.TryGetValue(beatId, out var b) && !string.IsNullOrEmpty(b.Name) ? b.Name : beatId;
+            return _beatsById.TryGetValue(beatId, out var b) && !string.IsNullOrEmpty(b.Name) ? b.Name : string.Empty;
         }
 
         private string GetSpeakerName(string? charId)
@@ -786,7 +788,7 @@ namespace Poetix.Core
             }
             else if (_currentBeat != null)
             {
-                beatName = !string.IsNullOrEmpty(_currentBeat.Name) ? _currentBeat.Name : _currentBeat.Id;
+                beatName = CurrentBeatName;
             }
 
             OnDiagnostic?.Invoke(new SimulatorDiagnostic(level, message, beatName: beatName, lineId: lineId, choiceId: choiceId, storyVarId: storyVarId, beatId: beatId ?? _currentBeat?.Id));

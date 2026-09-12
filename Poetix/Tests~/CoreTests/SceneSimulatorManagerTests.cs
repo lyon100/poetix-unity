@@ -238,6 +238,11 @@ namespace Poetix.Tests
             Assert.True(sim.Blackboard.GetValue("sword").BoolValue);
             Assert.Equal(0, varChangedCallCount);
             Assert.Equal(0, traceMutationCallCount);
+
+            // Verify constructor onVarChanged delegate fires during normal modification
+            sim.Blackboard.SetValue("gold", StoryValue.FromNumber(200.0));
+            Assert.Equal(2, varChangedCallCount);
+            Assert.Equal(1, traceMutationCallCount);
         }
 
         [Fact]
