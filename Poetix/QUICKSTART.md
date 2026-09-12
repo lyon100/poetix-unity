@@ -91,7 +91,11 @@ Now your scripts have **100% compile-time autocomplete and safety**—typos in b
 ## 🚀 3-Minute Quickstart
 
 ### 1. Scene Setup
-Attach `DialogueRunner` to a GameObject in your scene and assign your `.story` asset:
+
+> [!TIP]
+> **Fastest Setup (1-Click)**: In Unity, select **`GameObject > UI > Poetix > Standard Dialogue Canvas`** (or **`Tools > Poetix > UI > Create Standard Dialogue Canvas`**). This instantly creates a pre-configured Canvas, `StandardDialogueUI`, TextMesh Pro text components, portrait box, choice container, and `DialogueRunner` in your scene!
+
+Alternatively, attach `DialogueRunner` manually to any GameObject in your scene and assign your `.story` asset:
 
 ```csharp
 using UnityEngine;
@@ -358,6 +362,11 @@ dialogueRunner.ImportStateJson(loadedJson);
 ## 🎨 6. Adaptable UI & Presentation Layer (`Poetix.UI`)
 
 The package includes a complete, out-of-the-box presentation suite that requires zero coding to get started:
+
+### 1-Click Dialogue Canvas Spawner
+To instantly create a ready-to-run dialogue canvas in your scene:
+1. In the Unity menu, select **GameObject > UI > Poetix > Standard Dialogue Canvas** (or **Tools > Poetix > UI > Create Standard Dialogue Canvas**).
+2. The editor immediately creates an optimized Canvas with `StandardDialogueUI`, TextMesh Pro speaker name, dialogue body text, continue indicator, choices container, portrait box, and a pre-wired `DialogueRunner`.
 
 ### Standard uGUI Window (`StandardDialogueUI`)
 Attach `StandardDialogueUI` to a Canvas to get:

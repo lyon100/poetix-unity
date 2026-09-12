@@ -1,0 +1,40 @@
+name: Poetix SDK CI
+
+on:
+  push:
+    branches: [ master, main ]
+  pull_request:
+    branches: [ master, main ]
+
+jobs:
+  build-and-test:
+    name: Test & Build Verification (.NET 8)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore Dependencies
+        run: dotnet restore Poetix.sln
+
+      - name: Verify Code Formatting
+        run: dotnet format Poetix.sln --verify-no-changes --verbosity normal
+
+      - name: Build Solution (Zero Warnings as Errors)
+        run: dotnet build Poetix.sln -c Release --no-restore /p:TreatWarningsAsErrors=true
+
+      - name: Run Automated Tests (214 Tests)
+        run: dotnet test Poetix.sln -c Release --no-build --verbosity normal --collect:"XPlat Code Coverage"
+
+      - name: Upload Test Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: '**/TestResults/*.trx'

@@ -30,6 +30,7 @@ ExportedObj/
 [Bb]uild/
 [Bb]uilds/
 [Ll]ogs/
+*.log
 [Mm]emoryCaptures/
 [Uu]serSettings/
 [Rr]ecordings/
@@ -65,6 +66,7 @@ crashlytics-build.properties
 *.aab
 *.unitypackage
 *.app
+[Rr]eleases/
 
 # Unity metadata handling (keep .meta except for temporary symbols)
 *.pidb.meta

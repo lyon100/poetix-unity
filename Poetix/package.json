@@ -23,6 +23,12 @@
   "author": {
     "name": "Poetix",
     "url": "https://poetix.io"
-  }
+  },
+  "samples": [
+    {
+      "displayName": "Quickstart Demo",
+      "description": "A minimal, self-contained dialogue scene with a pre-wired UI canvas, sample branching story, and simple interaction trigger.",
+      "path": "Samples~/Quickstart Demo"
+    }
+  ]
 }
-
