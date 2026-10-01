@@ -401,9 +401,10 @@ namespace Poetix.UI
                 if (isCurrent) beatTitle = $"<color=#00FF88>▶ [CURRENT] {beatTitle}</color>";
                 GUILayout.Label($"<b>{beatTitle}</b>", GUILayout.Width(240));
 
+                string targetBeat = !string.IsNullOrEmpty(beat.Name) ? beat.Name : beat.Id;
                 if (GUILayout.Button("▶ Play Beat", GUILayout.Width(90)))
                 {
-                    JumpToBeat(beat.Id);
+                    JumpToBeat(targetBeat);
                 }
                 GUILayout.EndHorizontal();
 
@@ -425,15 +426,15 @@ namespace Poetix.UI
             GUILayout.EndScrollView();
         }
 
-        private void JumpToBeat(string beatId)
+        private void JumpToBeat(string beatNameOrId)
         {
             if (dialogueUI != null && dialogueRunner != null && dialogueRunner.storyAsset != null)
             {
-                dialogueUI.StartConversation(dialogueRunner.storyAsset, beatId);
+                dialogueUI.StartConversation(dialogueRunner.storyAsset, beatNameOrId);
             }
             else if (dialogueRunner != null)
             {
-                dialogueRunner.StartDialogue(beatId);
+                dialogueRunner.StartDialogue(beatNameOrId);
             }
         }
 

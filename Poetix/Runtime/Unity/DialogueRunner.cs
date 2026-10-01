@@ -149,6 +149,15 @@ namespace Poetix
                 }
             }
 
+            if (!string.IsNullOrEmpty(beatName) && story.Beats != null)
+            {
+                var matchById = story.Beats.Find(b => string.Equals(b.Id, beatName, StringComparison.Ordinal));
+                if (matchById != null && !string.IsNullOrWhiteSpace(matchById.Name))
+                {
+                    beatName = matchById.Name;
+                }
+            }
+
             if (string.IsNullOrWhiteSpace(beatName))
             {
                 string assetName = storyAsset != null ? storyAsset.name : "unassigned";
