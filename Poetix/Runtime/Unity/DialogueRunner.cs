@@ -117,17 +117,11 @@ namespace Poetix
         /// Starts or restarts dialogue using the beat name resolved by the specified starting beat provider.
         /// </summary>
         /// <param name="beatProvider">The provider resolving the starting beat name.</param>
-        /// <param name="context">Optional context or caller-supplied data passed to the provider.</param>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="beatProvider"/> is null.</exception>
-        public void StartDialogue(IStartingBeatProvider beatProvider, object context = null)
+        public void StartDialogue(IStartingBeatProvider beatProvider)
         {
             if (beatProvider == null) throw new ArgumentNullException(nameof(beatProvider));
-
-            string beatName = beatProvider is StartingBeatSelector selector
-                ? selector.GetStartingBeatName(this, context)
-                : beatProvider.GetStartingBeatName(context ?? this);
-
-            StartDialogue(beatName);
+            StartDialogue(beatProvider.GetStartingBeatName());
         }
 
         /// <summary>

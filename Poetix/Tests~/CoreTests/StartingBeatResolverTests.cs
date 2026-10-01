@@ -9,7 +9,7 @@ namespace Poetix.Tests.CoreTests
     public class StartingBeatResolverTests
     {
         [Fact]
-        public void GetStartingBeatName_ReturnsConfiguredBeatName_WhenNoResolverProvided()
+        public void GetStartingBeatName_ReturnsConfiguredBeatName_ByDefault()
         {
             var resolver = new StartingBeatResolver("Merchant_Greeting");
 
@@ -19,60 +19,44 @@ namespace Poetix.Tests.CoreTests
         }
 
         [Fact]
-        public void GetStartingBeatName_ReturnsDynamicBeat_WhenResolverProvided()
+        public void GetStartingBeatName_ReturnsNull_WhenStartingBeatNameIsNull()
         {
-            var resolver = new StartingBeatResolver("Merchant_Greeting", _ => "Merchant_SpecialOffer");
+            var resolver = new StartingBeatResolver();
 
             string? resolved = resolver.GetStartingBeatName();
 
-            Assert.Equal("Merchant_SpecialOffer", resolved);
-        }
-
-        [Theory]
-        [InlineData(null)]
-        [InlineData("")]
-        public void GetStartingBeatName_ReturnsResolverResultDirectly_EvenWhenNullOrEmpty(string? emptyResult)
-        {
-            var resolver = new StartingBeatResolver("Merchant_Greeting")
-            {
-                DynamicResolver = _ => emptyResult
-            };
-
-            string? resolved = resolver.GetStartingBeatName();
-
-            Assert.Equal(emptyResult, resolved);
+            Assert.Null(resolved);
         }
 
         [Fact]
-        public void GetStartingBeatName_PassesContextObject_ToDynamicResolver()
+        public void SubclassedStartingBeatResolver_PolymorphicallyOverridesBeatResolution_BasedOnState()
         {
-            var resolver = new StartingBeatResolver("Guard_Standard")
-            {
-                DynamicResolver = context =>
-                {
-                    if (context is MockPlayerState player && player.IsCriminal)
-                    {
-                        return "Guard_Arrest";
-                    }
-                    return "Guard_Friendly";
-                }
-            };
+            var completedQuestResolver = new QuestBeatResolver("Innkeeper_Default", isQuestComplete: true);
+            var activeQuestResolver = new QuestBeatResolver("Innkeeper_Default", isQuestComplete: false);
 
+            Assert.Equal("Innkeeper_QuestReward", completedQuestResolver.GetStartingBeatName());
+            Assert.Equal("Innkeeper_Default", activeQuestResolver.GetStartingBeatName());
+        }
+
+        [Fact]
+        public void SubclassedStartingBeatResolver_InitializedWithContext_RoutesAccurately()
+        {
             var innocentPlayer = new MockPlayerState { IsCriminal = false };
             var criminalPlayer = new MockPlayerState { IsCriminal = true };
 
-            Assert.Equal("Guard_Friendly", resolver.GetStartingBeatName(innocentPlayer));
-            Assert.Equal("Guard_Arrest", resolver.GetStartingBeatName(criminalPlayer));
+            var innocentGuard = new GuardBeatResolver("Guard_Standard", innocentPlayer);
+            var criminalGuard = new GuardBeatResolver("Guard_Standard", criminalPlayer);
+
+            Assert.Equal("Guard_Standard", innocentGuard.GetStartingBeatName());
+            Assert.Equal("Guard_Arrest", criminalGuard.GetStartingBeatName());
         }
 
         [Fact]
-        public void SubclassedStartingBeatResolver_PolymorphicallyOverridesBeatResolution()
+        public void CustomClass_ImplementingIStartingBeatProvider_WorksWithoutInheriting()
         {
-            var customResolver = new QuestBeatResolver("Innkeeper_Default", isQuestComplete: true);
+            IStartingBeatProvider provider = new CustomNpcController("Tavern_Entrance");
 
-            string? resolved = customResolver.GetStartingBeatName();
-
-            Assert.Equal("Innkeeper_QuestReward", resolved);
+            Assert.Equal("Tavern_Entrance", provider.GetStartingBeatName());
         }
 
         [Fact]
@@ -85,33 +69,23 @@ namespace Poetix.Tests.CoreTests
             string targetBeatName = story.Beats[1].Name;
             var resolver = new StartingBeatResolver(targetBeatName);
 
-            // Test string constructor
+            // 1. Direct string constructor
             string? startingBeat = resolver.GetStartingBeatName();
             Assert.NotNull(startingBeat);
             var simulator = new SceneSimulatorManager(story, startingBeat);
             Assert.Equal(targetBeatName, simulator.CurrentBeat.Name);
 
-            // Test IStartingBeatProvider constructor overload
+            // 2. IStartingBeatProvider constructor overload
             var directSimulator = new SceneSimulatorManager(story, resolver);
             Assert.Equal(targetBeatName, directSimulator.CurrentBeat.Name);
         }
 
         [Fact]
-        public void GetStartingBeatName_ReturnsNull_WhenBothConfiguredAndDynamicAreNull()
+        public void SceneSimulatorManager_ThrowsArgumentNullException_WhenNullProviderPassed()
         {
-            var resolver = new StartingBeatResolver();
+            var story = TestStoryFixture.LoadSampleStory();
 
-            string? resolved = resolver.GetStartingBeatName();
-
-            Assert.Null(resolved);
-        }
-
-        [Fact]
-        public void IStartingBeatProvider_InterfacePolymorphism_WorksCleanly()
-        {
-            IStartingBeatProvider provider = new StartingBeatResolver("Tavern_Entrance");
-
-            Assert.Equal("Tavern_Entrance", provider.GetStartingBeatName());
+            Assert.Throws<ArgumentNullException>(() => new SceneSimulatorManager(story, (IStartingBeatProvider)null!));
         }
 
         private sealed class MockPlayerState
@@ -129,13 +103,48 @@ namespace Poetix.Tests.CoreTests
                 _isQuestComplete = isQuestComplete;
             }
 
-            public override string? GetStartingBeatName(object? context = null)
+            public override string? GetStartingBeatName()
             {
                 if (_isQuestComplete)
                 {
                     return "Innkeeper_QuestReward";
                 }
-                return base.GetStartingBeatName(context);
+                return base.GetStartingBeatName();
+            }
+        }
+
+        private sealed class GuardBeatResolver : StartingBeatResolver
+        {
+            private readonly MockPlayerState _player;
+
+            public GuardBeatResolver(string defaultBeat, MockPlayerState player)
+                : base(defaultBeat)
+            {
+                _player = player;
+            }
+
+            public override string? GetStartingBeatName()
+            {
+                if (_player.IsCriminal)
+                {
+                    return "Guard_Arrest";
+                }
+                return base.GetStartingBeatName();
+            }
+        }
+
+        private sealed class CustomNpcController : IStartingBeatProvider
+        {
+            private readonly string _entryBeat;
+
+            public CustomNpcController(string entryBeat)
+            {
+                _entryBeat = entryBeat;
+            }
+
+            public string? GetStartingBeatName()
+            {
+                return _entryBeat;
             }
         }
     }

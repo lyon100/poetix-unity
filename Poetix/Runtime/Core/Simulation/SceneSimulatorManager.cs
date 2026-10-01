@@ -62,18 +62,16 @@ namespace Poetix.Core
         /// <param name="startingBeatProvider">The provider resolving the initial beat name.</param>
         /// <param name="onVarChanged">Optional initial callback for variable change events.</param>
         /// <param name="options">Optional simulator configuration settings.</param>
-        /// <param name="context">Optional context passed to the starting beat provider.</param>
         public SceneSimulatorManager(
             Story story,
             IStartingBeatProvider startingBeatProvider,
             Action<OnVarChangedDetails>? onVarChanged = null,
-            SimulatorOptions? options = null,
-            object? context = null)
+            SimulatorOptions? options = null)
             : this(
                 story ?? throw new ArgumentNullException(nameof(story)),
                 story.Beats ?? new List<Beat>(),
                 (startingBeatProvider ?? throw new ArgumentNullException(nameof(startingBeatProvider)))
-                    .GetStartingBeatName(context) ?? (story.Beats != null && story.Beats.Count > 0 ? story.Beats[0].Name : string.Empty),
+                    .GetStartingBeatName() ?? (story.Beats != null && story.Beats.Count > 0 ? story.Beats[0].Name : string.Empty),
                 onVarChanged,
                 options)
         {

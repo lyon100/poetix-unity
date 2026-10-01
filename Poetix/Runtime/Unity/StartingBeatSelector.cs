@@ -5,8 +5,9 @@ using Poetix.Core;
 namespace Poetix
 {
     /// <summary>
-    /// Lightweight, non-intrusive component for resolving the starting beat of a dialogue interaction.
-    /// Supports Inspector dropdown selection via <see cref="BeatPickerAttribute"/> and dynamic programmatic routing.
+    /// Lightweight component for resolving the starting beat of a dialogue interaction.
+    /// Provides Inspector dropdown selection via [BeatPicker]. Inherit from this class or
+    /// implement <see cref="IStartingBeatProvider"/> to provide custom dynamic routing.
     /// </summary>
     [AddComponentMenu("Poetix/Dialogue/Starting Beat Selector")]
     public class StartingBeatSelector : MonoBehaviour, IStartingBeatProvider
@@ -23,52 +24,23 @@ namespace Poetix
         public string startingBeatName = "";
 
         /// <summary>
-        /// Optional delegate hook for programmatic beat selection in Unity.
-        /// Receives the active <see cref="DialogueRunner"/> and caller context.
-        /// When set and returns a valid name, it overrides <see cref="startingBeatName"/>.
+        /// Resolves the starting beat name.
+        /// Override this method in custom NPC subclasses to provide dynamic routing based on game state.
         /// </summary>
-        public Func<DialogueRunner, object, string> DynamicBeatResolver { get; set; }
-
-        /// <summary>
-        /// Resolves the starting beat name. If <see cref="DynamicBeatResolver"/> is set, invokes and returns
-        /// its result directly; otherwise returns <see cref="startingBeatName"/>.
-        /// </summary>
-        /// <param name="runner">The active dialogue runner, if available.</param>
-        /// <param name="context">Optional caller-supplied context.</param>
         /// <returns>The resolved beat name, or null/empty to auto-detect the root beat.</returns>
-        public virtual string GetStartingBeatName(DialogueRunner runner = null, object context = null)
+        public virtual string GetStartingBeatName()
         {
-            if (DynamicBeatResolver != null)
-            {
-                return DynamicBeatResolver.Invoke(runner, context);
-            }
-
             return startingBeatName;
-        }
-
-        /// <summary>
-        /// Implements <see cref="IStartingBeatProvider.GetStartingBeatName(object)"/>.
-        /// </summary>
-        /// <param name="context">Optional context or caller-supplied data.</param>
-        /// <returns>The resolved starting beat name.</returns>
-        string IStartingBeatProvider.GetStartingBeatName(object context)
-        {
-            if (context is DialogueRunner runner)
-            {
-                return GetStartingBeatName(runner, null);
-            }
-            return GetStartingBeatName(null, context);
         }
 
         /// <summary>
         /// Convenience helper to start dialogue on the given runner using this selector's resolved beat.
         /// </summary>
         /// <param name="runner">The target dialogue runner.</param>
-        /// <param name="context">Optional caller context.</param>
-        public void StartDialogue(DialogueRunner runner, object context = null)
+        public void StartDialogue(DialogueRunner runner)
         {
             if (runner == null) throw new ArgumentNullException(nameof(runner));
-            runner.StartDialogue(GetStartingBeatName(runner, context));
+            runner.StartDialogue(GetStartingBeatName());
         }
     }
 }
