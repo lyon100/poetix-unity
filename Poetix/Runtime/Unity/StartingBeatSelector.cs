@@ -30,8 +30,8 @@ namespace Poetix
         public Func<DialogueRunner, object, string> DynamicBeatResolver { get; set; }
 
         /// <summary>
-        /// Resolves the starting beat name. Checks the dynamic resolver first,
-        /// falling back to the Inspector-selected starting beat name.
+        /// Resolves the starting beat name. If <see cref="DynamicBeatResolver"/> is set, invokes and returns
+        /// its result directly; otherwise returns <see cref="startingBeatName"/>.
         /// </summary>
         /// <param name="runner">The active dialogue runner, if available.</param>
         /// <param name="context">Optional caller-supplied context.</param>
@@ -40,11 +40,7 @@ namespace Poetix
         {
             if (DynamicBeatResolver != null)
             {
-                var dynamicBeat = DynamicBeatResolver.Invoke(runner, context);
-                if (!string.IsNullOrEmpty(dynamicBeat))
-                {
-                    return dynamicBeat;
-                }
+                return DynamicBeatResolver.Invoke(runner, context);
             }
 
             return startingBeatName;

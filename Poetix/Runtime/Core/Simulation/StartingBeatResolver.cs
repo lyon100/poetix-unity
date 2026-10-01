@@ -32,8 +32,8 @@ namespace Poetix.Core
         }
 
         /// <summary>
-        /// Resolves the starting beat name. Checks the dynamic resolver first,
-        /// falling back to <see cref="StartingBeatName"/> if the resolver is null or returns null/empty.
+        /// Resolves the starting beat name. If <see cref="DynamicResolver"/> is set, invokes and returns
+        /// its result directly; otherwise returns <see cref="StartingBeatName"/>.
         /// </summary>
         /// <param name="context">Optional context or caller-supplied data.</param>
         /// <returns>The resolved beat name, or null/empty if no beat is specified.</returns>
@@ -41,11 +41,7 @@ namespace Poetix.Core
         {
             if (DynamicResolver != null)
             {
-                var dynamicBeat = DynamicResolver.Invoke(context);
-                if (!string.IsNullOrEmpty(dynamicBeat))
-                {
-                    return dynamicBeat;
-                }
+                return DynamicResolver.Invoke(context);
             }
 
             return StartingBeatName;

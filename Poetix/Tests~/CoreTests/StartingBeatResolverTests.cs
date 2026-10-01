@@ -31,7 +31,7 @@ namespace Poetix.Tests.CoreTests
         [Theory]
         [InlineData(null)]
         [InlineData("")]
-        public void GetStartingBeatName_FallsBackToConfiguredBeat_WhenResolverReturnsNullOrEmpty(string? emptyResult)
+        public void GetStartingBeatName_ReturnsResolverResultDirectly_EvenWhenNullOrEmpty(string? emptyResult)
         {
             var resolver = new StartingBeatResolver("Merchant_Greeting")
             {
@@ -40,7 +40,7 @@ namespace Poetix.Tests.CoreTests
 
             string? resolved = resolver.GetStartingBeatName();
 
-            Assert.Equal("Merchant_Greeting", resolved);
+            Assert.Equal(emptyResult, resolved);
         }
 
         [Fact]
@@ -54,14 +54,14 @@ namespace Poetix.Tests.CoreTests
                     {
                         return "Guard_Arrest";
                     }
-                    return null;
+                    return "Guard_Friendly";
                 }
             };
 
             var innocentPlayer = new MockPlayerState { IsCriminal = false };
             var criminalPlayer = new MockPlayerState { IsCriminal = true };
 
-            Assert.Equal("Guard_Standard", resolver.GetStartingBeatName(innocentPlayer));
+            Assert.Equal("Guard_Friendly", resolver.GetStartingBeatName(innocentPlayer));
             Assert.Equal("Guard_Arrest", resolver.GetStartingBeatName(criminalPlayer));
         }
 
