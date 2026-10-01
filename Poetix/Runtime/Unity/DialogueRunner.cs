@@ -357,6 +357,8 @@ namespace Poetix
                     return;
                 }
             }
+
+            Debug.LogWarning($"[DialogueRunner] SetVar failed: Variable '{varName}' was not found in the blackboard.");
         }
 
         /// <summary>

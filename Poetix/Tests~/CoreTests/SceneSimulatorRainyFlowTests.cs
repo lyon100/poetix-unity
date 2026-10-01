@@ -509,7 +509,7 @@ namespace Poetix.Tests
         }
 
         [Fact]
-        public void ResolveNextChoice_ManualChoice_UnmetCondition_NonStrictMode_FallsBackAndLogsError()
+        public void ResolveNextChoice_ManualChoice_UnmetCondition_NonStrictMode_ThrowsChoiceStarvationAndLogsError()
         {
             var story = CreateMultiBeatStory();
             story.Beats[0].Choices[0].Conditions = new List<Condition>
@@ -526,7 +526,8 @@ namespace Poetix.Tests
 
             sim.GetNextLineAndApplyResults();
             sim.GetNextLineAndApplyResults();
-            sim.GoToNextBeatAndApplyResults("c1");
+            var ex = Assert.Throws<InvalidOperationException>(() => sim.GoToNextBeatAndApplyResults("c1"));
+            Assert.Equal("CHOICE_STARVATION", ex.Message);
 
             Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("no valid choice matching ID"));
         }

@@ -187,16 +187,13 @@ namespace Poetix.Core
         /// <param name="snapshots">The collection of variable snapshots to apply.</param>
         public void RestoreBlackboard(IEnumerable<StoryVarSnapshot> snapshots)
         {
-            if (snapshots == null) return;
+            EnsureNotNull(snapshots, nameof(snapshots), "Snapshots collection cannot be null.");
             _isRestoringState = true;
             try
             {
                 foreach (var snapshot in snapshots)
                 {
-                    if (_blackboard.Contains(snapshot.Id))
-                    {
-                        _blackboard.SetValue(snapshot.Id, snapshot.Value, notify: false);
-                    }
+                    _blackboard.SetValue(snapshot.Id, snapshot.Value, notify: false);
                 }
             }
             finally
@@ -523,12 +520,7 @@ namespace Poetix.Core
             if (matchingChoices.Count == 0)
             {
                 LogDiagnostic(DiagnosticLevel.Error, $"Beat '{_currentBeat.Name}' has no valid choice matching ID '{choiceId}'.", beatId: _currentBeat.Id, choiceId: choiceId);
-                if (_options.StrictMode)
-                {
-                    throw new InvalidOperationException("CHOICE_STARVATION");
-                }
-                var fallback = _currentBeat.Choices.FirstOrDefault(c => c.Id == choiceId) ?? _currentBeat.Choices.FirstOrDefault();
-                return fallback ?? throw new InvalidOperationException("CHOICE_STARVATION");
+                throw new InvalidOperationException("CHOICE_STARVATION");
             }
 
             if (matchingChoices.Count > 1)

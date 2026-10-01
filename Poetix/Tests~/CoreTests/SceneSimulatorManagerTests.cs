@@ -252,6 +252,50 @@ namespace Poetix.Tests
         }
 
         [Fact]
+        public void RestoreBlackboard_NullSnapshots_ThrowsArgumentNullException()
+        {
+            var story = new Story { Beats = new List<Beat> { new() { Id = "b1", Name = "Intro" } } };
+            var sim = new SceneSimulatorManager(story, "Intro");
+
+            Assert.Throws<ArgumentNullException>(() => sim.RestoreBlackboard(null!));
+        }
+
+        [Fact]
+        public void RestoreBlackboard_UnknownVariable_StrictMode_ThrowsKeyNotFoundException()
+        {
+            var story = new Story { Beats = new List<Beat> { new() { Id = "b1", Name = "Intro" } } };
+            var sim = new SceneSimulatorManager(story, "Intro", options: new SimulatorOptions { StrictMode = true });
+
+            var snapshots = new List<StoryVarSnapshot>
+            {
+                new() { Id = "nonExistentVar", Name = "Missing", Type = StoryVarType.Number, Value = StoryValue.FromNumber(10) }
+            };
+
+            Assert.Throws<KeyNotFoundException>(() => sim.RestoreBlackboard(snapshots));
+        }
+
+        [Fact]
+        public void RestoreBlackboard_UnknownVariable_LenientMode_LogsDiagnosticError()
+        {
+            var diagnostics = new List<SimulatorDiagnostic>();
+            var story = new Story { Beats = new List<Beat> { new() { Id = "b1", Name = "Intro" } } };
+            var sim = new SceneSimulatorManager(story, "Intro", options: new SimulatorOptions
+            {
+                StrictMode = false,
+                DiagnosticLogger = diagnostics.Add
+            });
+
+            var snapshots = new List<StoryVarSnapshot>
+            {
+                new() { Id = "nonExistentVar", Name = "Missing", Type = StoryVarType.Number, Value = StoryValue.FromNumber(10) }
+            };
+
+            sim.RestoreBlackboard(snapshots);
+
+            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("Cannot set value for unknown variable 'nonExistentVar'"));
+        }
+
+        [Fact]
         public void ImportState_DoesNotFireOnVarChangedOrTrace()
         {
             var story = new Story
@@ -807,6 +851,38 @@ namespace Poetix.Tests
             Assert.Equal(string.Empty, line.Text);
             Assert.True(line.IsLastLine);
             Assert.Null(line.ConditionEval);
+        }
+
+        [Fact]
+        public void GoToNextBeat_ManualChoice_InvalidChoiceId_NonStrictMode_ThrowsChoiceStarvationWithoutFallback()
+        {
+            var beat = new Beat
+            {
+                Id = "b1",
+                Name = "Intro",
+                Lines = new List<Line> { new() { Id = "l1", Txt = "Hello" } },
+                Choices = new List<Choice>
+                {
+                    new() { Id = "c_valid", Txt = "Valid", NextBeatId = "" }
+                }
+            };
+            var story = new Story
+            {
+                Beats = new List<Beat> { beat }
+            };
+
+            var diagnostics = new List<SimulatorDiagnostic>();
+            var sim = new SceneSimulatorManager(story, "Intro", options: new SimulatorOptions
+            {
+                StrictMode = false,
+                DiagnosticLogger = diagnostics.Add
+            });
+
+            sim.GetNextLineAndApplyResults();
+
+            var ex = Assert.Throws<InvalidOperationException>(() => sim.GoToNextBeatAndApplyResults("non_existent_choice"));
+            Assert.Equal("CHOICE_STARVATION", ex.Message);
+            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("no valid choice matching ID"));
         }
     }
 }
