@@ -118,7 +118,7 @@ namespace Poetix.Tests
                 }
             };
 
-            var sim = new SceneSimulatorManager(story, story.Beats, "Beat 1", options: options);
+            var sim = new SceneSimulatorManager(story, "Beat 1", options: options);
             var line = sim.GetNextLineAndApplyResults();
 
             Assert.NotNull(line);

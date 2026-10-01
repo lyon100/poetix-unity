@@ -30,8 +30,9 @@ namespace Poetix.Tests
                 }
             };
             var beat2 = new Beat { Id = "beat2", Name = "Beat 2", Lines = new List<Line> { new Line { Txt = "Beat 2" } } };
+            story.Beats = new List<Beat> { beat, beat2 };
 
-            var simulator = new SceneSimulatorManager(story, new List<Beat> { beat, beat2 }, "Beat 1");
+            var simulator = new SceneSimulatorManager(story, "Beat 1");
             simulator.GetNextLineAndApplyResults(); // Reaches end of beat1
 
             // Act & Assert

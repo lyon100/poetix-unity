@@ -56,7 +56,7 @@ namespace Poetix.Tests
                 new() { StoryVarId = "var_name", Action = "add", Value = "5" }
             };
 
-            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions { StrictMode = true });
+            var sim = new SceneSimulatorManager(story, "Start", options: new SimulatorOptions { StrictMode = true });
             Assert.Throws<InvalidOperationException>(() => sim.GetNextLineAndApplyResults());
         }
 
@@ -70,7 +70,7 @@ namespace Poetix.Tests
             };
 
             var diagnostics = new List<SimulatorDiagnostic>();
-            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions
+            var sim = new SceneSimulatorManager(story, "Start", options: new SimulatorOptions
             {
                 StrictMode = false,
                 DiagnosticLogger = diagnostics.Add
@@ -90,7 +90,7 @@ namespace Poetix.Tests
                 new() { StoryVarId = "var_gold", Action = "add", Value = "five_gold" }
             };
 
-            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions { StrictMode = true });
+            var sim = new SceneSimulatorManager(story, "Start", options: new SimulatorOptions { StrictMode = true });
             Assert.Throws<InvalidOperationException>(() => sim.GetNextLineAndApplyResults());
         }
 
@@ -104,7 +104,7 @@ namespace Poetix.Tests
             };
 
             var diagnostics = new List<SimulatorDiagnostic>();
-            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions
+            var sim = new SceneSimulatorManager(story, "Start", options: new SimulatorOptions
             {
                 StrictMode = false,
                 DiagnosticLogger = diagnostics.Add
@@ -120,7 +120,7 @@ namespace Poetix.Tests
         public void ImportState_NonExistentBeat_ThrowsKeyNotFoundException()
         {
             var story = CreateBaseStory();
-            var sim = new SceneSimulatorManager(story, story.Beats, "Start");
+            var sim = new SceneSimulatorManager(story, "Start");
 
             var state = new SimulatorStateDTO
             {
@@ -141,7 +141,7 @@ namespace Poetix.Tests
                 new() { StoryVarId = "var_gold", Operator = ">", Value = "unparseable_target" }
             };
 
-            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions { StrictMode = true });
+            var sim = new SceneSimulatorManager(story, "Start", options: new SimulatorOptions { StrictMode = true });
             Assert.Throws<InvalidOperationException>(() => sim.GetNextLineAndApplyResults());
         }
 
@@ -155,7 +155,7 @@ namespace Poetix.Tests
             };
 
             var diagnostics = new List<SimulatorDiagnostic>();
-            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions
+            var sim = new SceneSimulatorManager(story, "Start", options: new SimulatorOptions
             {
                 StrictMode = false,
                 DiagnosticLogger = diagnostics.Add
@@ -176,7 +176,7 @@ namespace Poetix.Tests
                 new() { StoryVarId = "var_gold", Operator = "==", Value = "100" }
             };
 
-            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions { StrictMode = true });
+            var sim = new SceneSimulatorManager(story, "Start", options: new SimulatorOptions { StrictMode = true });
             Assert.Throws<FormatException>(() => sim.GetNextLineAndApplyResults());
         }
 
@@ -191,7 +191,7 @@ namespace Poetix.Tests
             };
 
             var diagnostics = new List<SimulatorDiagnostic>();
-            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions
+            var sim = new SceneSimulatorManager(story, "Start", options: new SimulatorOptions
             {
                 StrictMode = false,
                 DiagnosticLogger = diagnostics.Add
@@ -347,7 +347,7 @@ namespace Poetix.Tests
         public void Constructor_InvalidStartingBeat_ThrowsKeyNotFoundException()
         {
             var story = CreateMultiBeatStory();
-            Assert.Throws<KeyNotFoundException>(() => new SceneSimulatorManager(story, story.Beats, "NonExistentBeat"));
+            Assert.Throws<KeyNotFoundException>(() => new SceneSimulatorManager(story, "NonExistentBeat"));
         }
 
         [Fact]
@@ -357,7 +357,7 @@ namespace Poetix.Tests
             story.Beats.Add(new Beat { Id = "", Name = "EmptyIdBeat" });
 
             var diagnostics = new List<SimulatorDiagnostic>();
-            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions
+            var sim = new SceneSimulatorManager(story, "Start", options: new SimulatorOptions
             {
                 DiagnosticLogger = diagnostics.Add
             });
@@ -369,7 +369,7 @@ namespace Poetix.Tests
         public void AccessorsAndEventSubscription_WorkCorrectly()
         {
             var story = CreateMultiBeatStory();
-            var sim = new SceneSimulatorManager(story, story.Beats, "Start");
+            var sim = new SceneSimulatorManager(story, "Start");
 
             Assert.Same(story, sim.Story);
             Assert.False(sim.CurrentBeatHasAutoChoice);
@@ -384,7 +384,7 @@ namespace Poetix.Tests
         public void GoToNextBeat_NotAtLastLine_ThrowsInvalidOperationException()
         {
             var story = CreateMultiBeatStory();
-            var sim = new SceneSimulatorManager(story, story.Beats, "Start");
+            var sim = new SceneSimulatorManager(story, "Start");
 
             // Line 1 of 2 not consumed yet
             Assert.Throws<InvalidOperationException>(() => sim.GoToNextBeatAndApplyResults("c1"));
@@ -394,7 +394,7 @@ namespace Poetix.Tests
         public void GoToNextBeat_LastBeatNoChoices_ThrowsInvalidOperationException()
         {
             var story = CreateMultiBeatStory();
-            var sim = new SceneSimulatorManager(story, story.Beats, "Start");
+            var sim = new SceneSimulatorManager(story, "Start");
 
             // Consume lines in b1
             sim.GetNextLineAndApplyResults();
@@ -415,7 +415,7 @@ namespace Poetix.Tests
             story.Beats[0].AutoChoice = true;
             story.Beats[0].Choices[0].NextBeatId = "b2";
 
-            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions { StrictMode = true });
+            var sim = new SceneSimulatorManager(story, "Start", options: new SimulatorOptions { StrictMode = true });
             sim.GetNextLineAndApplyResults();
             sim.GetNextLineAndApplyResults();
 
@@ -430,7 +430,7 @@ namespace Poetix.Tests
             story.Beats[0].Choices[0].NextBeatId = "b2";
 
             var diagnostics = new List<SimulatorDiagnostic>();
-            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions
+            var sim = new SceneSimulatorManager(story, "Start", options: new SimulatorOptions
             {
                 StrictMode = false,
                 DiagnosticLogger = diagnostics.Add
@@ -451,7 +451,7 @@ namespace Poetix.Tests
             story.Beats[0].AutoChoice = true;
             story.Beats[0].Choices.Add(new Choice { Id = "c2", Txt = "Alternative", NextBeatId = "b2" });
 
-            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions { StrictMode = true });
+            var sim = new SceneSimulatorManager(story, "Start", options: new SimulatorOptions { StrictMode = true });
             sim.GetNextLineAndApplyResults();
             sim.GetNextLineAndApplyResults();
 
@@ -466,7 +466,7 @@ namespace Poetix.Tests
             story.Beats[0].Choices.Add(new Choice { Id = "c2", Txt = "Alternative", NextBeatId = "b2" });
 
             var diagnostics = new List<SimulatorDiagnostic>();
-            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions
+            var sim = new SceneSimulatorManager(story, "Start", options: new SimulatorOptions
             {
                 StrictMode = false,
                 DiagnosticLogger = diagnostics.Add
@@ -483,7 +483,7 @@ namespace Poetix.Tests
         public void ResolveNextChoice_ManualChoice_NullChoiceId_ThrowsArgumentNullException()
         {
             var story = CreateMultiBeatStory();
-            var sim = new SceneSimulatorManager(story, story.Beats, "Start");
+            var sim = new SceneSimulatorManager(story, "Start");
 
             sim.GetNextLineAndApplyResults();
             sim.GetNextLineAndApplyResults();
@@ -500,7 +500,7 @@ namespace Poetix.Tests
                 new() { StoryVarId = "var_gold", Operator = "==", Value = "9999" }
             };
 
-            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions { StrictMode = true });
+            var sim = new SceneSimulatorManager(story, "Start", options: new SimulatorOptions { StrictMode = true });
             sim.GetNextLineAndApplyResults();
             sim.GetNextLineAndApplyResults();
 
@@ -518,7 +518,7 @@ namespace Poetix.Tests
             };
 
             var diagnostics = new List<SimulatorDiagnostic>();
-            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions
+            var sim = new SceneSimulatorManager(story, "Start", options: new SimulatorOptions
             {
                 StrictMode = false,
                 DiagnosticLogger = diagnostics.Add
@@ -538,7 +538,7 @@ namespace Poetix.Tests
             story.Beats[0].Choices.Add(new Choice { Id = "c1", Txt = "Duplicate C1", NextBeatId = "b2" });
 
             var diagnostics = new List<SimulatorDiagnostic>();
-            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions
+            var sim = new SceneSimulatorManager(story, "Start", options: new SimulatorOptions
             {
                 StrictMode = false,
                 DiagnosticLogger = diagnostics.Add
@@ -558,7 +558,7 @@ namespace Poetix.Tests
             story.Beats[0].Lines[0].Conditions = new List<Condition> { new() { StoryVarId = "var_gold", Operator = "==", Value = "9999" } };
             story.Beats[0].Lines[1].Conditions = new List<Condition> { new() { StoryVarId = "var_gold", Operator = "==", Value = "9999" } };
 
-            var sim = new SceneSimulatorManager(story, story.Beats, "Start");
+            var sim = new SceneSimulatorManager(story, "Start");
             var line = sim.GetNextLineAndApplyResults();
 
             Assert.NotNull(line);
@@ -578,7 +578,7 @@ namespace Poetix.Tests
                 new() { StoryVarId = "var_gold", Operator = op, Value = target }
             };
 
-            var sim = new SceneSimulatorManager(story, story.Beats, "Start");
+            var sim = new SceneSimulatorManager(story, "Start");
             var line = sim.GetNextLineAndApplyResults();
 
             if (expected)
@@ -600,7 +600,7 @@ namespace Poetix.Tests
                 new() { StoryVarId = "var_sword", Operator = ">", Value = "false" }
             };
 
-            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions { StrictMode = true });
+            var sim = new SceneSimulatorManager(story, "Start", options: new SimulatorOptions { StrictMode = true });
             Assert.Throws<InvalidOperationException>(() => sim.GetNextLineAndApplyResults());
         }
 
@@ -613,7 +613,7 @@ namespace Poetix.Tests
                 new() { StoryVarId = "var_name", Operator = ">", Value = "Arthur" }
             };
 
-            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions { StrictMode = true });
+            var sim = new SceneSimulatorManager(story, "Start", options: new SimulatorOptions { StrictMode = true });
             Assert.Throws<InvalidOperationException>(() => sim.GetNextLineAndApplyResults());
         }
 
@@ -626,7 +626,7 @@ namespace Poetix.Tests
                 new() { StoryVarId = "var_gold", Action = "invalid_action", Value = "50" }
             };
 
-            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions { StrictMode = true });
+            var sim = new SceneSimulatorManager(story, "Start", options: new SimulatorOptions { StrictMode = true });
             Assert.Throws<FormatException>(() => sim.GetNextLineAndApplyResults());
         }
 
@@ -640,7 +640,7 @@ namespace Poetix.Tests
             };
 
             var diagnostics = new List<SimulatorDiagnostic>();
-            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions
+            var sim = new SceneSimulatorManager(story, "Start", options: new SimulatorOptions
             {
                 StrictMode = false,
                 DiagnosticLogger = diagnostics.Add
@@ -659,7 +659,7 @@ namespace Poetix.Tests
                 new() { StoryVarId = "var_gold", Action = "subtract", Value = "25" }
             };
 
-            var sim = new SceneSimulatorManager(story, story.Beats, "Start");
+            var sim = new SceneSimulatorManager(story, "Start");
             sim.GetNextLineAndApplyResults();
 
             Assert.Equal(75.0, sim.Blackboard.GetValue("var_gold").NumberValue);
@@ -671,7 +671,7 @@ namespace Poetix.Tests
             var story = CreateMultiBeatStory();
             story.Beats[0].Choices[0].NextBeatId = string.Empty;
 
-            var sim = new SceneSimulatorManager(story, story.Beats, "Start");
+            var sim = new SceneSimulatorManager(story, "Start");
             sim.GetNextLineAndApplyResults();
             sim.GetNextLineAndApplyResults();
             sim.GoToNextBeatAndApplyResults("c1");
@@ -685,7 +685,7 @@ namespace Poetix.Tests
             var story = CreateMultiBeatStory();
             story.Beats[0].Choices[0].NextBeatId = "nonexistent_destination";
 
-            var sim = new SceneSimulatorManager(story, story.Beats, "Start");
+            var sim = new SceneSimulatorManager(story, "Start");
             sim.GetNextLineAndApplyResults();
             sim.GetNextLineAndApplyResults();
 
@@ -701,7 +701,7 @@ namespace Poetix.Tests
                 new() { StoryVarId = "var_gold", Operator = "!=", Value = "99" }
             };
 
-            var sim = new SceneSimulatorManager(story, story.Beats, "Start");
+            var sim = new SceneSimulatorManager(story, "Start");
             var line = sim.GetNextLineAndApplyResults();
 
             Assert.Equal("First line", line.Text);
@@ -716,7 +716,7 @@ namespace Poetix.Tests
                 new() { StoryVarId = "var_gold", Operator = "INVALID_OPERATOR", Value = "100" }
             };
 
-            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions { StrictMode = true });
+            var sim = new SceneSimulatorManager(story, "Start", options: new SimulatorOptions { StrictMode = true });
             Assert.Throws<FormatException>(() => sim.GetNextLineAndApplyResults());
         }
 
@@ -730,7 +730,7 @@ namespace Poetix.Tests
             };
 
             var diagnostics = new List<SimulatorDiagnostic>();
-            var sim = new SceneSimulatorManager(story, story.Beats, "Start", options: new SimulatorOptions
+            var sim = new SceneSimulatorManager(story, "Start", options: new SimulatorOptions
             {
                 StrictMode = false,
                 DiagnosticLogger = diagnostics.Add

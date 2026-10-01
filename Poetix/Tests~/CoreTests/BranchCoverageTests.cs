@@ -204,11 +204,11 @@ namespace Poetix.Tests
         public void SceneSimulatorManager_Constructor_NullArguments()
         {
             var story = new Story { Beats = new List<Beat>() };
-            Assert.Throws<ArgumentNullException>(() => new SceneSimulatorManager(null!, story.Beats, "Start"));
-            Assert.Throws<ArgumentNullException>(() => new SceneSimulatorManager(story, null!, "Start"));
-            Assert.Throws<ArgumentException>(() => new SceneSimulatorManager(story, story.Beats, null!));
-            Assert.Throws<ArgumentException>(() => new SceneSimulatorManager(story, story.Beats, ""));
-            Assert.Throws<ArgumentException>(() => new SceneSimulatorManager(story, story.Beats, "   "));
+            Assert.Throws<ArgumentNullException>(() => new SceneSimulatorManager(null!, "Start"));
+            Assert.Throws<ArgumentNullException>(() => new SceneSimulatorManager(new Story { Beats = null! }, "Start"));
+            Assert.Throws<ArgumentException>(() => new SceneSimulatorManager(story, (string)null!));
+            Assert.Throws<ArgumentException>(() => new SceneSimulatorManager(story, ""));
+            Assert.Throws<ArgumentException>(() => new SceneSimulatorManager(story, "   "));
         }
 
         [Fact]
@@ -244,7 +244,7 @@ namespace Poetix.Tests
 
             var traces = new List<SimulatorTraceEvent>();
             var evals = new List<ConditionEval>();
-            var sim = new SceneSimulatorManager(story, story.Beats, "Intro");
+            var sim = new SceneSimulatorManager(story, "Intro");
             sim.OnTrace += traces.Add;
             sim.OnConditionEvaluated += evals.Add;
 
@@ -281,7 +281,7 @@ namespace Poetix.Tests
             b2.Choices = new List<Choice> { new() { Id = "c2", NextBeatId = "b1" } }; // Circular loop: no root beats!
 
             var story = new Story { Beats = new List<Beat> { b1, b2 } };
-            var sim = new SceneSimulatorManager(story, story.Beats, "Beat1");
+            var sim = new SceneSimulatorManager(story, "Beat1");
 
             Assert.Empty(sim.FindRootBeats());
         }
@@ -301,7 +301,7 @@ namespace Poetix.Tests
         public void SceneSimulatorManager_ImportState_NullState_ThrowsArgumentNullException()
         {
             var story = new Story { Beats = new List<Beat> { new() { Id = "b1", Name = "B1" } } };
-            var sim = new SceneSimulatorManager(story, story.Beats, "B1");
+            var sim = new SceneSimulatorManager(story, "B1");
             Assert.Throws<ArgumentNullException>(() => sim.ImportState(null!));
         }
 
@@ -309,7 +309,7 @@ namespace Poetix.Tests
         public void SceneSimulatorManager_ConsumeRestoredLine_AtZero_ThrowsInvalidOperationException()
         {
             var story = new Story { Beats = new List<Beat> { new() { Id = "b1", Name = "B1", Lines = new List<Line> { new() { Id = "l1" } } } } };
-            var sim = new SceneSimulatorManager(story, story.Beats, "B1");
+            var sim = new SceneSimulatorManager(story, "B1");
             Assert.Throws<InvalidOperationException>(() => sim.ConsumeRestoredLine());
         }
 
@@ -340,7 +340,7 @@ namespace Poetix.Tests
                     }
                 }
             };
-            var sim = new SceneSimulatorManager(story, story.Beats, "B1");
+            var sim = new SceneSimulatorManager(story, "B1");
             var line = sim.GetNextLineAndApplyResults();
             Assert.Equal("Hello", line.Text);
         }
@@ -355,7 +355,7 @@ namespace Poetix.Tests
                     new() { Id = "b1", Name = "B1", Choices = new List<Choice>() }
                 }
             };
-            var sim = new SceneSimulatorManager(story, story.Beats, "B1", options: new SimulatorOptions { StrictMode = false });
+            var sim = new SceneSimulatorManager(story, "B1", options: new SimulatorOptions { StrictMode = false });
             var method = typeof(SceneSimulatorManager).GetMethod("ResolveNextChoice", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
             var ex = Assert.Throws<System.Reflection.TargetInvocationException>(() => method.Invoke(sim, new object?[] { "c1" }));
             Assert.IsType<InvalidOperationException>(ex.InnerException);

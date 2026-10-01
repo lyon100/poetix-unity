@@ -58,7 +58,7 @@ namespace Poetix.Core
         /// <summary>
         /// Initializes a new instance of the <see cref="SceneSimulatorManager"/> class using a starting beat provider.
         /// </summary>
-        /// <param name="story">The story definition containing blackboard definitions and metadata.</param>
+        /// <param name="story">The story definition containing blackboard definitions, beats, and metadata.</param>
         /// <param name="startingBeatProvider">The provider resolving the initial beat name.</param>
         /// <param name="onVarChanged">Optional initial callback for variable change events.</param>
         /// <param name="options">Optional simulator configuration settings.</param>
@@ -74,30 +74,12 @@ namespace Poetix.Core
         /// <summary>
         /// Initializes a new instance of the <see cref="SceneSimulatorManager"/> class from a story and starting beat name.
         /// </summary>
-        /// <param name="story">The story definition containing blackboard definitions and metadata.</param>
+        /// <param name="story">The story definition containing blackboard definitions, beats, and metadata.</param>
         /// <param name="startingBeatName">The name of the initial beat to begin playback from.</param>
         /// <param name="onVarChanged">Optional initial callback for variable change events.</param>
         /// <param name="options">Optional simulator configuration settings.</param>
         public SceneSimulatorManager(
             Story story,
-            string startingBeatName,
-            Action<OnVarChangedDetails>? onVarChanged = null,
-            SimulatorOptions? options = null)
-            : this(story, story?.Beats!, startingBeatName, onVarChanged, options)
-        {
-        }
-
-        /// <summary>
-        /// Initializes a new instance of the <see cref="SceneSimulatorManager"/> class.
-        /// </summary>
-        /// <param name="story">The story definition containing blackboard definitions and metadata.</param>
-        /// <param name="beats">The collection of beats comprising the dialogue tree.</param>
-        /// <param name="startingBeatName">The name of the initial beat to begin playback from.</param>
-        /// <param name="onVarChanged">Optional initial callback for variable change events.</param>
-        /// <param name="options">Optional simulator configuration settings.</param>
-        public SceneSimulatorManager(
-            Story story,
-            List<Beat> beats,
             string startingBeatName,
             Action<OnVarChangedDetails>? onVarChanged = null,
             SimulatorOptions? options = null)
@@ -110,7 +92,7 @@ namespace Poetix.Core
             }
 
             _story = EnsureNotNull(story, nameof(story), "Story cannot be null.");
-            _beats = new List<Beat>(EnsureNotNull(beats, nameof(beats), "Beats collection cannot be null."));
+            _beats = new List<Beat>(EnsureNotNull(story?.Beats, nameof(story.Beats), "Beats collection cannot be null."));
             EnsureNotNullOrWhiteSpace(startingBeatName, nameof(startingBeatName), "Starting beat name cannot be null, empty, or whitespace.");
 
             _beatsById = IndexBeats(_beats);

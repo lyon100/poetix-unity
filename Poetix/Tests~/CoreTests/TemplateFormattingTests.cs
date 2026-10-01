@@ -69,7 +69,7 @@ namespace Poetix.Tests
         {
             Story story = TestStoryFixture.LoadSampleStory();
 
-            var simulator = new SceneSimulatorManager(story, story.Beats, "Kael - Campfire Greeting");
+            var simulator = new SceneSimulatorManager(story, "Kael - Campfire Greeting");
 
             // Line 1: "Greetings, {{Player Name}}. Warm your hands by the embers."
             SimLine line1 = simulator.GetNextLineAndApplyResults();

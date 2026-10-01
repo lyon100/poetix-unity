@@ -94,7 +94,7 @@ namespace Poetix.Tests.CoreTests
             var story = new Story { Beats = null! };
 
             var ex = Assert.Throws<ArgumentNullException>(() => new SceneSimulatorManager(story, "Intro"));
-            Assert.Equal("beats", ex.ParamName);
+            Assert.Equal("Beats", ex.ParamName);
         }
 
         private sealed class MockPlayerState

@@ -25,7 +25,8 @@ namespace Poetix.Tests
                 }
             };
 
-            var simulator = new SceneSimulatorManager(story, new List<Beat> { beat }, "Beat 1");
+            story.Beats = new List<Beat> { beat };
+            var simulator = new SceneSimulatorManager(story, "Beat 1");
 
             // Act
             var simLine = simulator.GetNextLineAndApplyResults();

@@ -181,7 +181,7 @@ namespace Poetix
                 DiagnosticLogger = HandleDiagnostic
             };
 
-            _simulator = new SceneSimulatorManager(story, story.Beats, beatName, HandleVarChanged, options);
+            _simulator = new SceneSimulatorManager(story, beatName, HandleVarChanged, options);
             _simulator.OnConditionEvaluated += HandleConditionEvaluated;
             _simulator.OnTrace += HandleTrace;
 

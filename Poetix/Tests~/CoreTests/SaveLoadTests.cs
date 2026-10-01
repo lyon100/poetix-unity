@@ -24,13 +24,14 @@ namespace Poetix.Tests
                 }
             };
 
-            var simulator = new SceneSimulatorManager(story, new List<Beat> { beat }, "Beat 1");
+            story.Beats = new List<Beat> { beat };
+            var simulator = new SceneSimulatorManager(story, "Beat 1");
             simulator.GetNextLineAndApplyResults(); // Applies +1
 
             var state = simulator.ExportState();
 
             // Re-instantiate to simulate loading
-            var simulator2 = new SceneSimulatorManager(story, new List<Beat> { beat }, "Beat 1");
+            var simulator2 = new SceneSimulatorManager(story, "Beat 1");
             simulator2.ImportState(state);
 
             // Act
