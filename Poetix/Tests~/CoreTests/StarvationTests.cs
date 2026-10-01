@@ -17,6 +17,7 @@ namespace Poetix.Tests
             var beat = new Beat
             {
                 Id = "beat1",
+                Name = "Beat 1",
                 AutoChoice = true,
                 Lines = new List<Line> { new Line { Txt = "Hello" } },
                 Choices = new List<Choice>
@@ -28,9 +29,9 @@ namespace Poetix.Tests
                     }
                 }
             };
-            var beat2 = new Beat { Id = "beat2", Lines = new List<Line> { new Line { Txt = "Beat 2" } } };
+            var beat2 = new Beat { Id = "beat2", Name = "Beat 2", Lines = new List<Line> { new Line { Txt = "Beat 2" } } };
 
-            var simulator = new SceneSimulatorManager(story, new List<Beat> { beat, beat2 }, "beat1");
+            var simulator = new SceneSimulatorManager(story, new List<Beat> { beat, beat2 }, "Beat 1");
             simulator.GetNextLineAndApplyResults(); // Reaches end of beat1
 
             // Act & Assert

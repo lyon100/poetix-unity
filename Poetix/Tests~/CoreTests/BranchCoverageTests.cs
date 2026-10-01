@@ -206,6 +206,9 @@ namespace Poetix.Tests
             var story = new Story { Beats = new List<Beat>() };
             Assert.Throws<ArgumentNullException>(() => new SceneSimulatorManager(null!, story.Beats, "Start"));
             Assert.Throws<ArgumentNullException>(() => new SceneSimulatorManager(story, null!, "Start"));
+            Assert.Throws<ArgumentException>(() => new SceneSimulatorManager(story, story.Beats, null!));
+            Assert.Throws<ArgumentException>(() => new SceneSimulatorManager(story, story.Beats, ""));
+            Assert.Throws<ArgumentException>(() => new SceneSimulatorManager(story, story.Beats, "   "));
         }
 
         [Fact]
@@ -223,7 +226,7 @@ namespace Poetix.Tests
                     new()
                     {
                         Id = "b1",
-                        Name = "", // Empty beat name
+                        Name = "Intro",
                         Lines = new List<Line>
                         {
                             new() { Id = "l1", CharacterId = "", Txt = "Narrator line" },
@@ -241,7 +244,7 @@ namespace Poetix.Tests
 
             var traces = new List<SimulatorTraceEvent>();
             var evals = new List<ConditionEval>();
-            var sim = new SceneSimulatorManager(story, story.Beats, "b1");
+            var sim = new SceneSimulatorManager(story, story.Beats, "Intro");
             sim.OnTrace += traces.Add;
             sim.OnConditionEvaluated += evals.Add;
 
@@ -270,7 +273,7 @@ namespace Poetix.Tests
         }
 
         [Fact]
-        public void SceneSimulatorManager_StartingBeat_RootsEmpty_UsesFirstBeat()
+        public void SceneSimulatorManager_FindRootBeats_CircularLoop_ReturnsEmptyList()
         {
             var b1 = new Beat { Id = "b1", Name = "Beat1", Lines = new List<Line>() };
             var b2 = new Beat { Id = "b2", Name = "Beat2", Lines = new List<Line>() };
@@ -278,9 +281,9 @@ namespace Poetix.Tests
             b2.Choices = new List<Choice> { new() { Id = "c2", NextBeatId = "b1" } }; // Circular loop: no root beats!
 
             var story = new Story { Beats = new List<Beat> { b1, b2 } };
-            var sim = new SceneSimulatorManager(story, story.Beats, startingBeatId: "");
+            var sim = new SceneSimulatorManager(story, story.Beats, "Beat1");
 
-            Assert.Equal("b1", sim.CurrentBeat.Id);
+            Assert.Empty(sim.FindRootBeats());
         }
 
         [Fact]
@@ -297,16 +300,16 @@ namespace Poetix.Tests
         [Fact]
         public void SceneSimulatorManager_ImportState_NullState_ThrowsArgumentNullException()
         {
-            var story = new Story { Beats = new List<Beat> { new() { Id = "b1" } } };
-            var sim = new SceneSimulatorManager(story, story.Beats, "b1");
+            var story = new Story { Beats = new List<Beat> { new() { Id = "b1", Name = "B1" } } };
+            var sim = new SceneSimulatorManager(story, story.Beats, "B1");
             Assert.Throws<ArgumentNullException>(() => sim.ImportState(null!));
         }
 
         [Fact]
         public void SceneSimulatorManager_ConsumeRestoredLine_AtZero_ThrowsInvalidOperationException()
         {
-            var story = new Story { Beats = new List<Beat> { new() { Id = "b1", Lines = new List<Line> { new() { Id = "l1" } } } } };
-            var sim = new SceneSimulatorManager(story, story.Beats, "b1");
+            var story = new Story { Beats = new List<Beat> { new() { Id = "b1", Name = "B1", Lines = new List<Line> { new() { Id = "l1" } } } } };
+            var sim = new SceneSimulatorManager(story, story.Beats, "B1");
             Assert.Throws<InvalidOperationException>(() => sim.ConsumeRestoredLine());
         }
 
@@ -329,6 +332,7 @@ namespace Poetix.Tests
                     new()
                     {
                         Id = "b1",
+                        Name = "B1",
                         Lines = new List<Line>
                         {
                             new() { Id = "l1", Txt = "Hello", Results = null! }
@@ -336,7 +340,7 @@ namespace Poetix.Tests
                     }
                 }
             };
-            var sim = new SceneSimulatorManager(story, story.Beats, "b1");
+            var sim = new SceneSimulatorManager(story, story.Beats, "B1");
             var line = sim.GetNextLineAndApplyResults();
             Assert.Equal("Hello", line.Text);
         }
@@ -348,10 +352,10 @@ namespace Poetix.Tests
             {
                 Beats = new List<Beat>
                 {
-                    new() { Id = "b1", Choices = new List<Choice>() }
+                    new() { Id = "b1", Name = "B1", Choices = new List<Choice>() }
                 }
             };
-            var sim = new SceneSimulatorManager(story, story.Beats, "b1", options: new SimulatorOptions { StrictMode = false });
+            var sim = new SceneSimulatorManager(story, story.Beats, "B1", options: new SimulatorOptions { StrictMode = false });
             var method = typeof(SceneSimulatorManager).GetMethod("ResolveNextChoice", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
             var ex = Assert.Throws<System.Reflection.TargetInvocationException>(() => method.Invoke(sim, new object?[] { "c1" }));
             Assert.IsType<InvalidOperationException>(ex.InnerException);

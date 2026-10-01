@@ -49,7 +49,7 @@ class Program
         if (!report.IsValid) throw new Exception("Story has syntax errors!");
 
         // 3. Initialize Simulator with designated beat
-        var simulator = new SceneSimulatorManager(story, story.Beats, story.Beats[0].Id);
+        var simulator = new SceneSimulatorManager(story, story.Beats, story.Beats[0].Name);
         simulator.OnTrace += trace => Console.WriteLine(trace);
 
         // Or query root beats with zero incoming edges dynamically:
@@ -105,7 +105,7 @@ var options = new SimulatorOptions
     DiagnosticLogger = diag => Console.WriteLine($"[{diag.Level}] {diag.Message}")
 };
 
-var simulator = new SceneSimulatorManager(story, story.Beats, startBeatId, options: options);
+var simulator = new SceneSimulatorManager(story, story.Beats, startBeatName, options: options);
 ```
 
 ---

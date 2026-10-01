@@ -29,7 +29,7 @@ namespace Poetix.Tests
         public void Karma_Choice_UnlocksAscendedVictory_WhenKarmaIs2()
         {
             var story = LoadSampleStory();
-            var simulator = new SceneSimulatorManager(story, story.Beats, "66d04001a1b2c3d4e5f60007");
+            var simulator = new SceneSimulatorManager(story, story.Beats, "Guardian - The Catacombs Gate");
 
             // Set Karma to 2 (e.g. from donating to Kael)
             simulator.Blackboard.SetValue("66d03001a1b2c3d4e5f60005", StoryValue.FromNumber(2.0));
@@ -52,7 +52,7 @@ namespace Poetix.Tests
         public void AutoChoice_AssessmentBeat_AutoSelects_RelicOrBlade_WhenOnlyRelicHeld()
         {
             var story = LoadSampleStory();
-            var simulator = new SceneSimulatorManager(story, story.Beats, "66d04001a1b2c3d4e5f60007");
+            var simulator = new SceneSimulatorManager(story, story.Beats, "Guardian - The Catacombs Gate");
 
             // Karma = 0, Relic = true, Blade = false
             simulator.Blackboard.SetValue("66d03001a1b2c3d4e5f60005", StoryValue.FromNumber(0.0));
@@ -74,7 +74,7 @@ namespace Poetix.Tests
         {
             var story = LoadSampleStory();
             var traces = new List<SimulatorTraceEvent>();
-            var simulator = new SceneSimulatorManager(story, story.Beats, "66d04001a1b2c3d4e5f60007");
+            var simulator = new SceneSimulatorManager(story, story.Beats, "Guardian - The Catacombs Gate");
             simulator.OnTrace += traces.Add;
 
             simulator.Blackboard.SetValue("66d03001a1b2c3d4e5f60003", StoryValue.FromBool(true));
@@ -97,7 +97,7 @@ namespace Poetix.Tests
         public void AutoChoice_AssessmentBeat_AutoSelects_RelicOrBlade_WhenOnlyBladeHeld()
         {
             var story = LoadSampleStory();
-            var simulator = new SceneSimulatorManager(story, story.Beats, "66d04001a1b2c3d4e5f60007");
+            var simulator = new SceneSimulatorManager(story, story.Beats, "Guardian - The Catacombs Gate");
 
             // Karma = 0, Relic = false, Blade = true
             simulator.Blackboard.SetValue("66d03001a1b2c3d4e5f60005", StoryValue.FromNumber(0.0));
@@ -118,7 +118,7 @@ namespace Poetix.Tests
         public void AutoChoice_AssessmentBeat_FallsBackToTurnedBack_WhenUnprepared()
         {
             var story = LoadSampleStory();
-            var simulator = new SceneSimulatorManager(story, story.Beats, "66d04001a1b2c3d4e5f60007");
+            var simulator = new SceneSimulatorManager(story, story.Beats, "Guardian - The Catacombs Gate");
 
             // Karma = 0, Relic = false, Blade = false
             simulator.Blackboard.SetValue("66d03001a1b2c3d4e5f60005", StoryValue.FromNumber(0.0));
@@ -142,7 +142,7 @@ namespace Poetix.Tests
 
             // Run 1: Karma = 0 -> Karma line skipped
             var traces = new List<SimulatorTraceEvent>();
-            var sim1 = new SceneSimulatorManager(story, story.Beats, "66d04001a1b2c3d4e5f60001");
+            var sim1 = new SceneSimulatorManager(story, story.Beats, "Kael - Campfire Greeting");
             sim1.OnTrace += traces.Add;
 
             var line1 = sim1.GetNextLineAndApplyResults();
@@ -153,7 +153,7 @@ namespace Poetix.Tests
             Assert.Contains(traces, t => t.Type == SimulatorTraceType.LineSkipped);
 
             // Run 2: Karma = 2 -> Karma line presented
-            var sim2 = new SceneSimulatorManager(story, story.Beats, "66d04001a1b2c3d4e5f60001");
+            var sim2 = new SceneSimulatorManager(story, story.Beats, "Kael - Campfire Greeting");
             sim2.Blackboard.SetValue("66d03001a1b2c3d4e5f60005", StoryValue.FromNumber(2.0));
 
             var l1 = sim2.GetNextLineAndApplyResults();
@@ -167,12 +167,12 @@ namespace Poetix.Tests
             var story = LoadSampleStory();
 
             // Initial: Name is "Vagrant"
-            var simDefault = new SceneSimulatorManager(story, story.Beats, "66d04001a1b2c3d4e5f60007");
+            var simDefault = new SceneSimulatorManager(story, story.Beats, "Guardian - The Catacombs Gate");
             var lineVagrant = simDefault.GetNextLineAndApplyResults();
             Assert.Equal("Mortal wanderer... Vagrant... what business brings you to the Gate of Shadows?", lineVagrant.Text);
 
             // Renamed: Player Name != "Vagrant" (Dawnseeker)
-            var simNamed = new SceneSimulatorManager(story, story.Beats, "66d04001a1b2c3d4e5f60007");
+            var simNamed = new SceneSimulatorManager(story, story.Beats, "Guardian - The Catacombs Gate");
             simNamed.Blackboard.SetValue("66d03001a1b2c3d4e5f60001", StoryValue.FromString("Dawnseeker"));
             var lineNamed = simNamed.GetNextLineAndApplyResults();
             Assert.Equal("The whispering winds foretold a dawnbearer... Welcome, Dawnseeker.", lineNamed.Text);
@@ -183,13 +183,13 @@ namespace Poetix.Tests
         {
             var story = LoadSampleStory();
 
-            var simKael = new SceneSimulatorManager(story, story.Beats, "66d04001a1b2c3d4e5f60001");
+            var simKael = new SceneSimulatorManager(story, story.Beats, "Kael - Campfire Greeting");
             simKael.GetNextLineAndApplyResults();
             var lastLineKael = simKael.GetNextLineAndApplyResults();
 
             Assert.Contains(lastLineKael.Choices, c => c.Text == "Take 10 gold for your hospitality, old man.");
 
-            var simVarek = new SceneSimulatorManager(story, story.Beats, "66d04001a1b2c3d4e5f60004");
+            var simVarek = new SceneSimulatorManager(story, story.Beats, "Varek - Forge Greeting");
             simVarek.GetNextLineAndApplyResults();
             var lastLineVarek = simVarek.GetNextLineAndApplyResults();
 
@@ -200,7 +200,7 @@ namespace Poetix.Tests
         public void SilentLine_FastForwardsAutomatically_InVarekReforged()
         {
             var story = LoadSampleStory();
-            var simulator = new SceneSimulatorManager(story, story.Beats, "66d04001a1b2c3d4e5f60005");
+            var simulator = new SceneSimulatorManager(story, story.Beats, "Varek - Blade Reforged");
 
             // Line 1 is silent ("") - should fast-forward directly to line 2
             var line = simulator.GetNextLineAndApplyResults();
@@ -212,7 +212,7 @@ namespace Poetix.Tests
         {
             var story = LoadSampleStory();
             var traces = new List<SimulatorTraceEvent>();
-            var simulator = new SceneSimulatorManager(story, story.Beats, "66d04001a1b2c3d4e5f60001");
+            var simulator = new SceneSimulatorManager(story, story.Beats, "Kael - Campfire Greeting");
             simulator.OnTrace += traces.Add;
 
             simulator.GetNextLineAndApplyResults();
@@ -239,7 +239,7 @@ namespace Poetix.Tests
         {
             var story = LoadSampleStory();
             var traces = new List<SimulatorTraceEvent>();
-            var simulator = new SceneSimulatorManager(story, story.Beats, "66d04001a1b2c3d4e5f60001");
+            var simulator = new SceneSimulatorManager(story, story.Beats, "Kael - Campfire Greeting");
             simulator.OnTrace += traces.Add;
 
             simulator.Blackboard.SetValue("66d03001a1b2c3d4e5f60005", StoryValue.FromNumber(5.0));
@@ -264,9 +264,9 @@ namespace Poetix.Tests
             var simVarek = new SceneSimulatorManager(story, story.Beats, "varek - forge greeting");
             Assert.Equal("Varek - Forge Greeting", simVarek.CurrentBeat.Name);
 
-            // Resolve with null/empty defaults to root beat
-            var simDefault = new SceneSimulatorManager(story, story.Beats, "");
-            Assert.Equal("Kael - Campfire Greeting", simDefault.CurrentBeat.Name);
+            // Passing null or empty starting beat name throws ArgumentException
+            Assert.Throws<ArgumentException>(() => new SceneSimulatorManager(story, story.Beats, ""));
+            Assert.Throws<ArgumentException>(() => new SceneSimulatorManager(story, story.Beats, null!));
         }
 
         [Fact]

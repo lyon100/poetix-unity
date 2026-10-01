@@ -85,7 +85,7 @@ namespace Poetix.Tests
                 }
             };
 
-            var simulator = new SceneSimulatorManager(story, beats, "b_start");
+            var simulator = new SceneSimulatorManager(story, beats, "Start Beat");
 
             // Line 1
             var line1 = simulator.GetNextLineAndApplyResults();
@@ -127,7 +127,7 @@ namespace Poetix.Tests
                 new() { Id = "child_1", Name = "Child 1", Choices = new List<Choice>() }
             };
 
-            var simulator = new SceneSimulatorManager(new Story(), beats, "root_1");
+            var simulator = new SceneSimulatorManager(new Story(), beats, "Root 1");
             var roots = simulator.FindRootBeats();
 
             Assert.Equal(2, roots.Count);
@@ -145,12 +145,13 @@ namespace Poetix.Tests
                 new()
                 {
                     Id = "b1",
+                    Name = "Beat 1",
                     Lines = new List<Line> { new() { Id = "l1", Txt = "One" } },
                     Choices = new List<Choice>()
                 }
             };
 
-            var sim = new SceneSimulatorManager(story, beats, "b1");
+            var sim = new SceneSimulatorManager(story, beats, "Beat 1");
             sim.GetNextLineAndApplyResults();
 
             Assert.Throws<InvalidOperationException>(() => sim.GetNextLineAndApplyResults());
@@ -179,6 +180,7 @@ namespace Poetix.Tests
                 new()
                 {
                     Id = "b1",
+                    Name = "Beat 1",
                     Lines = new List<Line>
                     {
                         new()
@@ -191,7 +193,7 @@ namespace Poetix.Tests
                 }
             };
 
-            var sim = new SceneSimulatorManager(story, beats, "b1", options: options);
+            var sim = new SceneSimulatorManager(story, beats, "Beat 1", options: options);
             var line = sim.GetNextLineAndApplyResults(); // Does not throw in lenient mode
 
             Assert.NotNull(line);
@@ -219,7 +221,7 @@ namespace Poetix.Tests
             int varChangedCallCount = 0;
             int traceMutationCallCount = 0;
 
-            var sim = new SceneSimulatorManager(story, beats, "b1", onVarChanged: _ => varChangedCallCount++);
+            var sim = new SceneSimulatorManager(story, beats, "Intro", onVarChanged: _ => varChangedCallCount++);
             sim.OnVarChanged += _ => varChangedCallCount++;
             sim.OnTrace += t =>
             {
@@ -264,7 +266,7 @@ namespace Poetix.Tests
             int varChangedCallCount = 0;
             int traceMutationCallCount = 0;
 
-            var sim = new SceneSimulatorManager(story, beats, "b1", onVarChanged: _ => varChangedCallCount++);
+            var sim = new SceneSimulatorManager(story, beats, "Intro", onVarChanged: _ => varChangedCallCount++);
             sim.OnVarChanged += _ => varChangedCallCount++;
             sim.OnTrace += t =>
             {
@@ -327,7 +329,7 @@ namespace Poetix.Tests
                 DiagnosticLogger = d => diagnostics.Add(d)
             };
 
-            var sim = new SceneSimulatorManager(story, beats, "b1", options: options);
+            var sim = new SceneSimulatorManager(story, beats, "Intro", options: options);
             var line = sim.GetNextLineAndApplyResults();
 
             Assert.NotNull(line);
@@ -371,8 +373,397 @@ namespace Poetix.Tests
                 StrictMode = true
             };
 
-            var sim = new SceneSimulatorManager(story, beats, "b1", options: options);
+            var sim = new SceneSimulatorManager(story, beats, "Intro", options: options);
             Assert.Throws<InvalidOperationException>(() => sim.GetNextLineAndApplyResults());
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData(" ")]
+        [InlineData("   ")]
+        [InlineData("\t")]
+        [InlineData("\r\n")]
+        public void Constructor_StartingBeatNameNullOrWhitespace_ThrowsArgumentExceptionAndLogsDiagnostic(string? invalidName)
+        {
+            var story = new Story { Blackboard = new List<StoryVar>() };
+            var beats = new List<Beat> { new() { Id = "b1", Name = "Intro" } };
+            var diagnostics = new List<SimulatorDiagnostic>();
+            var options = new SimulatorOptions { DiagnosticLogger = d => diagnostics.Add(d) };
+
+            var ex = Assert.Throws<ArgumentException>(() => new SceneSimulatorManager(story, beats, invalidName!, options: options));
+
+            Assert.Equal("startingBeatName", ex.ParamName);
+            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("Starting beat name cannot be null, empty, or whitespace"));
+        }
+
+        [Fact]
+        public void Constructor_NullStory_LogsDiagnosticBeforeThrowing()
+        {
+            var beats = new List<Beat> { new() { Id = "b1", Name = "Intro" } };
+            var diagnostics = new List<SimulatorDiagnostic>();
+            var options = new SimulatorOptions { DiagnosticLogger = d => diagnostics.Add(d) };
+
+            var ex = Assert.Throws<ArgumentNullException>(() => new SceneSimulatorManager(null!, beats, "Intro", options: options));
+
+            Assert.Equal("story", ex.ParamName);
+            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("Story cannot be null"));
+        }
+
+        [Fact]
+        public void Constructor_NullBeats_LogsDiagnosticBeforeThrowing()
+        {
+            var story = new Story { Blackboard = new List<StoryVar>() };
+            var diagnostics = new List<SimulatorDiagnostic>();
+            var options = new SimulatorOptions { DiagnosticLogger = d => diagnostics.Add(d) };
+
+            var ex = Assert.Throws<ArgumentNullException>(() => new SceneSimulatorManager(story, null!, "Intro", options: options));
+
+            Assert.Equal("beats", ex.ParamName);
+            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("Beats collection cannot be null"));
+        }
+
+        [Fact]
+        public void Constructor_StartingBeatNotFound_ThrowsKeyNotFoundExceptionAndLogsDiagnostic()
+        {
+            var story = new Story { Blackboard = new List<StoryVar>() };
+            var beats = new List<Beat> { new() { Id = "b1", Name = "Intro" } };
+            var diagnostics = new List<SimulatorDiagnostic>();
+            var options = new SimulatorOptions { DiagnosticLogger = d => diagnostics.Add(d) };
+
+            var ex = Assert.Throws<KeyNotFoundException>(() => new SceneSimulatorManager(story, beats, "NonExistentBeat", options: options));
+
+            Assert.Contains("NonExistentBeat", ex.Message);
+            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("NonExistentBeat"));
+        }
+
+        [Fact]
+        public void Constructor_EmptyBeatsList_ThrowsKeyNotFoundException()
+        {
+            var story = new Story { Blackboard = new List<StoryVar>() };
+            var beats = new List<Beat>();
+
+            Assert.Throws<KeyNotFoundException>(() => new SceneSimulatorManager(story, beats, "Intro"));
+        }
+
+        [Theory]
+        [InlineData("Intro")]
+        [InlineData("intro")]
+        [InlineData("INTRO")]
+        [InlineData("InTrO")]
+        public void Constructor_StartingBeatName_CaseInsensitiveMatch(string queryName)
+        {
+            var story = new Story { Blackboard = new List<StoryVar>() };
+            var beats = new List<Beat>
+            {
+                new() { Id = "b1", Name = "Intro" }
+            };
+
+            var sim = new SceneSimulatorManager(story, beats, queryName);
+
+            Assert.NotNull(sim.CurrentBeat);
+            Assert.Equal("b1", sim.CurrentBeat.Id);
+            Assert.Equal("Intro", sim.CurrentBeat.Name);
+        }
+
+        [Fact]
+        public void Constructor_StartingBeatName_SelectsCorrectBeatAmongMultiple()
+        {
+            var story = new Story { Blackboard = new List<StoryVar>() };
+            var beats = new List<Beat>
+            {
+                new() { Id = "b1", Name = "First Beat" },
+                new() { Id = "b2", Name = "Second Beat" },
+                new() { Id = "b3", Name = "Third Beat" }
+            };
+
+            var sim = new SceneSimulatorManager(story, beats, "Second Beat");
+
+            Assert.Equal("b2", sim.CurrentBeat.Id);
+            Assert.Equal("Second Beat", sim.CurrentBeat.Name);
+        }
+
+        [Fact]
+        public void Constructor_BeatsContainNullOrEmptyNames_ResolvesTargetWithoutThrowingNullReference()
+        {
+            var story = new Story { Blackboard = new List<StoryVar>() };
+            var beats = new List<Beat>
+            {
+                new() { Id = "b1", Name = null! },
+                new() { Id = "b2", Name = "" },
+                new() { Id = "b3", Name = "Target Beat" }
+            };
+
+            var sim = new SceneSimulatorManager(story, beats, "Target Beat");
+
+            Assert.Equal("b3", sim.CurrentBeat.Id);
+            Assert.Equal("Target Beat", sim.CurrentBeat.Name);
+        }
+
+        [Fact]
+        public void Constructor_UntrimmedStartingBeatName_ThrowsKeyNotFoundExceptionWhenNoExactMatch()
+        {
+            var story = new Story { Blackboard = new List<StoryVar>() };
+            var beats = new List<Beat>
+            {
+                new() { Id = "b1", Name = "Intro" }
+            };
+
+            Assert.Throws<KeyNotFoundException>(() => new SceneSimulatorManager(story, beats, "  Intro  "));
+        }
+
+        [Fact]
+        public void ImportState_NullState_LogsDiagnosticBeforeThrowing()
+        {
+            var story = new Story { Blackboard = new List<StoryVar>() };
+            var beats = new List<Beat> { new() { Id = "b1", Name = "Intro" } };
+            var diagnostics = new List<SimulatorDiagnostic>();
+            var options = new SimulatorOptions { DiagnosticLogger = d => diagnostics.Add(d) };
+            var sim = new SceneSimulatorManager(story, beats, "Intro", options: options);
+
+            var ex = Assert.Throws<ArgumentNullException>(() => sim.ImportState(null!));
+
+            Assert.Equal("state", ex.ParamName);
+            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("State cannot be null"));
+        }
+
+        [Fact]
+        public void ConsumeRestoredLine_FormatsTemplateText()
+        {
+            var story = new Story
+            {
+                Blackboard = new List<StoryVar>
+                {
+                    new() { Id = "name", Name = "Player Name", Value = new DynamicValue { Type = "string" } }
+                }
+            };
+            var beat = new Beat
+            {
+                Id = "b1",
+                Name = "Intro",
+                Lines = new List<Line>
+                {
+                    new() { Id = "l1", Txt = "Hello {{Player Name}}, welcome!" }
+                }
+            };
+
+            var sim = new SceneSimulatorManager(story, new List<Beat> { beat }, "Intro");
+            sim.Blackboard.SetValue("name", new StoryValue("Arthur"));
+            sim.GetNextLineAndApplyResults();
+            var state = sim.ExportState();
+
+            var sim2 = new SceneSimulatorManager(story, new List<Beat> { beat }, "Intro");
+            sim2.ImportState(state);
+            var restored = sim2.ConsumeRestoredLine();
+
+            Assert.Equal("Hello Arthur, welcome!", restored.Text);
+        }
+
+        [Fact]
+        public void EvaluateBooleanCondition_UnparseableValue_StrictMode_ThrowsInvalidOperationException()
+        {
+            var story = new Story
+            {
+                Blackboard = new List<StoryVar>
+                {
+                    new() { Id = "flag", Name = "Flag", Value = new DynamicValue { Type = "boolean" } }
+                }
+            };
+            var beat = new Beat
+            {
+                Id = "b1",
+                Name = "Intro",
+                Lines = new List<Line>
+                {
+                    new()
+                    {
+                        Id = "l1",
+                        Txt = "Hi",
+                        Conditions = new List<Condition>
+                        {
+                            new() { StoryVarId = "flag", Operator = "==", Value = "not_a_bool" }
+                        }
+                    }
+                }
+            };
+
+            var sim = new SceneSimulatorManager(story, new List<Beat> { beat }, "Intro", options: new SimulatorOptions { StrictMode = true });
+            sim.Blackboard.SetValue("flag", new StoryValue(true));
+            Assert.Throws<InvalidOperationException>(() => sim.GetNextLineAndApplyResults());
+        }
+
+        [Fact]
+        public void EvaluateBooleanCondition_UnparseableValue_NonStrict_LogsErrorAndFallsBack()
+        {
+            var story = new Story
+            {
+                Blackboard = new List<StoryVar>
+                {
+                    new() { Id = "flag", Name = "Flag", Value = new DynamicValue { Type = "boolean" } }
+                }
+            };
+            var beat = new Beat
+            {
+                Id = "b1",
+                Name = "Intro",
+                Lines = new List<Line>
+                {
+                    new()
+                    {
+                        Id = "l1",
+                        Txt = "Hi",
+                        Conditions = new List<Condition>
+                        {
+                            new() { StoryVarId = "flag", Operator = "==", Value = "invalid_bool" }
+                        }
+                    }
+                }
+            };
+            var diagnostics = new List<SimulatorDiagnostic>();
+            var options = new SimulatorOptions { StrictMode = false, DiagnosticLogger = d => diagnostics.Add(d) };
+
+            var sim = new SceneSimulatorManager(story, new List<Beat> { beat }, "Intro", options: options);
+            sim.Blackboard.SetValue("flag", new StoryValue(true));
+            var line = sim.GetNextLineAndApplyResults();
+
+            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("cannot be parsed as a boolean"));
+        }
+
+        [Fact]
+        public void Simulation_HasEnded_GuardsAgainstAdvancing()
+        {
+            var story = new Story { Blackboard = new List<StoryVar>() };
+            var beat = new Beat
+            {
+                Id = "b_end",
+                Name = "Ending",
+                Lines = new List<Line> { new() { Id = "l1", Txt = "The End." } },
+                Choices = new List<Choice>
+                {
+                    new() { Id = "c_finish", Txt = "Finish", NextBeatId = "" } // NextBeatId empty = ends story
+                }
+            };
+
+            var sim = new SceneSimulatorManager(story, new List<Beat> { beat }, "Ending");
+            sim.GetNextLineAndApplyResults();
+            sim.GoToNextBeatAndApplyResults("c_finish");
+
+            Assert.True(sim.HasEnded);
+            Assert.Throws<InvalidOperationException>(() => sim.GoToNextBeatAndApplyResults("c_finish"));
+            Assert.Throws<InvalidOperationException>(() => sim.GetNextLineAndApplyResults());
+        }
+
+        [Theory]
+        [InlineData(-1)]
+        [InlineData(5)]
+        public void ImportState_InvalidNextLineIndex_ThrowsArgumentOutOfRangeException(int invalidIndex)
+        {
+            var story = new Story { Blackboard = new List<StoryVar>() };
+            var beat = new Beat
+            {
+                Id = "b1",
+                Name = "Intro",
+                Lines = new List<Line> { new() { Id = "l1", Txt = "Line 1" } }
+            };
+
+            var sim = new SceneSimulatorManager(story, new List<Beat> { beat }, "Intro");
+            var state = new SimulatorStateDTO
+            {
+                CurrentBeatId = "b1",
+                NextLineIndex = invalidIndex,
+                BlackboardState = new List<StoryVarSnapshot>()
+            };
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => sim.ImportState(state));
+        }
+
+        [Fact]
+        public void IndexBeats_DuplicateBeatIds_LogsWarningDiagnostic()
+        {
+            var story = new Story { Blackboard = new List<StoryVar>() };
+            var beats = new List<Beat>
+            {
+                new() { Id = "b_dup", Name = "First Definition" },
+                new() { Id = "b_dup", Name = "Second Definition" }
+            };
+            var diagnostics = new List<SimulatorDiagnostic>();
+            var options = new SimulatorOptions { DiagnosticLogger = d => diagnostics.Add(d) };
+
+            var sim = new SceneSimulatorManager(story, beats, "First Definition", options: options);
+
+            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Warning && d.Message.Contains("Duplicate beat ID 'b_dup'"));
+        }
+
+        [Fact]
+        public void StringifyResult_CaseInsensitiveSet_UsesToConjunction()
+        {
+            var story = new Story
+            {
+                Blackboard = new List<StoryVar>
+                {
+                    new() { Id = "gold", Name = "Gold", Value = new DynamicValue { Type = "number" } }
+                }
+            };
+            var beat = new Beat
+            {
+                Id = "b1",
+                Name = "Intro",
+                Lines = new List<Line>
+                {
+                    new()
+                    {
+                        Id = "l1",
+                        Txt = "L1",
+                        Results = new List<Result> { new() { StoryVarId = "gold", Action = "Set", Value = "50" } }
+                    }
+                }
+            };
+
+            var sim = new SceneSimulatorManager(story, new List<Beat> { beat }, "Intro");
+            var line = sim.GetNextLineAndApplyResults();
+
+            Assert.Single(line.ResultsExpressions);
+            Assert.Equal("Set Gold to 50", line.ResultsExpressions[0]);
+        }
+
+        [Fact]
+        public void SyntheticEmptyLine_ConditionEvalIsNull()
+        {
+            var story = new Story
+            {
+                Blackboard = new List<StoryVar>
+                {
+                    new() { Id = "gold", Name = "Gold", Value = new DynamicValue { Type = "number" } }
+                }
+            };
+            var beat = new Beat
+            {
+                Id = "b1",
+                Name = "Intro",
+                Lines = new List<Line>
+                {
+                    new()
+                    {
+                        Id = "l1",
+                        Txt = "Only for rich",
+                        Conditions = new List<Condition>
+                        {
+                            new() { StoryVarId = "gold", Operator = ">", Value = "100" }
+                        }
+                    }
+                },
+                Choices = new List<Choice>
+                {
+                    new() { Id = "c1", Txt = "Leave", NextBeatId = "" }
+                }
+            };
+
+            var sim = new SceneSimulatorManager(story, new List<Beat> { beat }, "Intro");
+            var line = sim.GetNextLineAndApplyResults();
+
+            Assert.Equal(string.Empty, line.Text);
+            Assert.True(line.IsLastLine);
+            Assert.Null(line.ConditionEval);
         }
     }
 }

@@ -16,6 +16,7 @@ namespace Poetix.Tests
             var beat = new Beat
             {
                 Id = "beat1",
+                Name = "Beat 1",
                 Lines = new List<Line>
                 {
                     new Line { Id = "l1", Txt = "Line 1", Results = new List<Result> { new Result { StoryVarId = "var1", Action = "add", Value = "1.0" } } },
@@ -23,13 +24,13 @@ namespace Poetix.Tests
                 }
             };
 
-            var simulator = new SceneSimulatorManager(story, new List<Beat> { beat }, "beat1");
+            var simulator = new SceneSimulatorManager(story, new List<Beat> { beat }, "Beat 1");
             simulator.GetNextLineAndApplyResults(); // Applies +1
 
             var state = simulator.ExportState();
 
             // Re-instantiate to simulate loading
-            var simulator2 = new SceneSimulatorManager(story, new List<Beat> { beat }, "beat1");
+            var simulator2 = new SceneSimulatorManager(story, new List<Beat> { beat }, "Beat 1");
             simulator2.ImportState(state);
 
             // Act

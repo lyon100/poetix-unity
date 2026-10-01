@@ -60,18 +60,16 @@ namespace Poetix.Core
         /// </summary>
         /// <param name="story">The story definition containing blackboard definitions and metadata.</param>
         /// <param name="beats">The collection of beats comprising the dialogue tree.</param>
-        /// <param name="startingBeatId">The name or ID of the initial beat to begin playback from.</param>
+        /// <param name="startingBeatName">The name of the initial beat to begin playback from.</param>
         /// <param name="onVarChanged">Optional initial callback for variable change events.</param>
         /// <param name="options">Optional simulator configuration settings.</param>
         public SceneSimulatorManager(
             Story story,
             List<Beat> beats,
-            string startingBeatId,
+            string startingBeatName,
             Action<OnVarChangedDetails>? onVarChanged = null,
             SimulatorOptions? options = null)
         {
-            _story = story ?? throw new ArgumentNullException(nameof(story));
-            _beats = beats ?? throw new ArgumentNullException(nameof(beats));
             _options = options ?? new SimulatorOptions();
 
             if (_options.DiagnosticLogger != null)
@@ -79,30 +77,17 @@ namespace Poetix.Core
                 OnDiagnostic += _options.DiagnosticLogger;
             }
 
+            _story = EnsureNotNull(story, nameof(story), "Story cannot be null.");
+            _beats = new List<Beat>(EnsureNotNull(beats, nameof(beats), "Beats collection cannot be null."));
+            EnsureNotNullOrWhiteSpace(startingBeatName, nameof(startingBeatName), "Starting beat name cannot be null, empty, or whitespace.");
+
             _beatsById = IndexBeats(_beats);
 
-            Beat? startingBeat = null;
-            if (string.IsNullOrEmpty(startingBeatId))
-            {
-                var roots = FindRootBeats();
-                startingBeat = roots.Count > 0 ? roots[0] : _beats.FirstOrDefault();
-            }
-            else
-            {
-                // 1. Primary: Search by human-readable Beat Name (case-insensitive)
-                startingBeat = _beats.FirstOrDefault(b => string.Equals(b.Name, startingBeatId, StringComparison.OrdinalIgnoreCase));
-
-                // 2. Fallback: Search by Beat ID (internal / test backward compatibility)
-                if (startingBeat == null)
-                {
-                    _beatsById.TryGetValue(startingBeatId, out startingBeat);
-                }
-            }
-
+            var startingBeat = _beats.FirstOrDefault(b => string.Equals(b.Name, startingBeatName, StringComparison.OrdinalIgnoreCase));
             if (startingBeat == null)
             {
-                LogDiagnostic(DiagnosticLevel.Error, $"Couldn't find starting beat with name or id '{startingBeatId}'.", beatId: startingBeatId);
-                throw new KeyNotFoundException($"Couldn't find a beat with name or id '{startingBeatId}'");
+                LogDiagnostic(DiagnosticLevel.Error, $"Couldn't find starting beat with name '{startingBeatName}'.");
+                throw new KeyNotFoundException($"Couldn't find a beat with name '{startingBeatName}'");
             }
 
             _currentBeat = startingBeat;
@@ -160,27 +145,25 @@ namespace Poetix.Core
         /// <exception cref="KeyNotFoundException">Thrown when the beat in <paramref name="state"/> is not found.</exception>
         public void ImportState(SimulatorStateDTO state)
         {
-            if (state == null) throw new ArgumentNullException(nameof(state));
+            EnsureNotNull(state, nameof(state), "State cannot be null.");
 
             if (!_beatsById.TryGetValue(state.CurrentBeatId, out var beat))
             {
                 throw new KeyNotFoundException($"Cannot import state: Beat '{state.CurrentBeatId}' does not exist.");
             }
 
+            if (state.NextLineIndex < 0 || state.NextLineIndex > beat.Lines.Count)
+            {
+                throw new ArgumentOutOfRangeException(nameof(state), $"Cannot import state: NextLineIndex {state.NextLineIndex} is out of bounds for beat '{beat.Name}' (line count: {beat.Lines.Count}).");
+            }
+
             _currentBeat = beat;
             _nextLine = state.NextLineIndex;
+            HasEnded = false;
 
-            _isRestoringState = true;
-            try
+            if (state.BlackboardState != null)
             {
-                foreach (var snapshot in state.BlackboardState)
-                {
-                    _blackboard.SetValue(snapshot.Id, snapshot.Value, notify: false);
-                }
-            }
-            finally
-            {
-                _isRestoringState = false;
+                RestoreBlackboard(state.BlackboardState);
             }
         }
 
@@ -226,7 +209,7 @@ namespace Poetix.Core
             return new SimLine
             {
                 CharId = line.CharacterId,
-                Text = line.Txt,
+                Text = _blackboard.FormatTemplateText(line.Txt),
                 IsLastLine = IsAtLastLine(),
                 Choices = choices,
                 ConditionEval = null, // Already evaluated previously
@@ -242,6 +225,12 @@ namespace Poetix.Core
         /// <exception cref="InvalidOperationException">Thrown when no further lines exist in the current beat.</exception>
         public SimLine GetNextLineAndApplyResults()
         {
+            if (HasEnded)
+            {
+                LogDiagnostic(DiagnosticLevel.Error, "Cannot get next line: The dialogue simulation has already ended.", beatId: _currentBeat.Id);
+                throw new InvalidOperationException("The dialogue simulation has already ended.");
+            }
+
             if (_nextLine >= _currentBeat.Lines.Count)
             {
                 LogDiagnostic(DiagnosticLevel.Warning, "Attempted to get next line but no more lines exist.", beatId: _currentBeat.Id);
@@ -308,6 +297,7 @@ namespace Poetix.Core
             {
                 // All remaining lines in the beat were skipped due to unmet conditions
                 nextLine = new Line { Id = nextLine?.Id ?? string.Empty, Txt = string.Empty, CharacterId = nextLine?.CharacterId ?? string.Empty };
+                conditionEval = null;
             }
 
             var choices = (IsAtLastLine() && !_currentBeat.AutoChoice) ? CollectSimChoices() : new List<SimChoice>();
@@ -334,7 +324,7 @@ namespace Poetix.Core
 
         /// <summary>Determines whether the current beat has no outgoing choices and terminates the story.</summary>
         /// <returns>True if the beat is terminal; otherwise false.</returns>
-        public bool IsLastBeat() => _currentBeat == null || _currentBeat.Choices.Count == 0;
+        public bool IsLastBeat() => _currentBeat.Choices.Count == 0;
 
         /// <summary>Gets a value indicating whether the dialogue simulation has finished.</summary>
         public bool HasEnded { get; private set; }
@@ -409,6 +399,12 @@ namespace Poetix.Core
                     LogDiagnostic(DiagnosticLevel.Warning, "Found a beat with a missing or empty ID.");
                     continue;
                 }
+
+                if (map.ContainsKey(beat.Id))
+                {
+                    LogDiagnostic(DiagnosticLevel.Warning, $"Duplicate beat ID '{beat.Id}' detected. Beat '{beat.Name}' will overwrite the previous beat definition.", beatId: beat.Id);
+                }
+
                 map[beat.Id] = beat;
             }
             return map;
@@ -432,6 +428,12 @@ namespace Poetix.Core
 
         private void ValidateCanAdvanceBeat(string? choiceId)
         {
+            if (HasEnded)
+            {
+                LogDiagnostic(DiagnosticLevel.Error, "Cannot advance beat: The dialogue simulation has already ended.", beatId: _currentBeat.Id);
+                throw new InvalidOperationException("The dialogue simulation has already ended.");
+            }
+
             if (choiceId != null && _currentBeat.AutoChoice)
             {
                 LogDiagnostic(DiagnosticLevel.Warning, $"Choice ID '{choiceId}' should not be passed to auto-choice beat '{_currentBeat.Name}'.", beatId: _currentBeat.Id, choiceId: choiceId);
@@ -591,7 +593,7 @@ namespace Poetix.Core
 
             return op switch
             {
-                ConditionOperator.NotEquals => Math.Abs(actual - targetNum) >= 1e-9,
+                ConditionOperator.NotEquals => Math.Abs(actual - targetNum) >= NumberTolerance,
                 ConditionOperator.GreaterThan => actual > targetNum,
                 ConditionOperator.GreaterThanOrEquals => actual >= targetNum,
                 ConditionOperator.LessThan => actual < targetNum,
@@ -613,7 +615,19 @@ namespace Poetix.Core
                     storyVarId: varId);
             }
 
-            bool targetBool = bool.TryParse(targetStr, out bool b) && b;
+            if (!bool.TryParse(targetStr, out bool targetBool))
+            {
+                targetBool = FailWithFallback(
+                    DiagnosticLevel.Error,
+                    $"Condition value '{targetStr}' cannot be parsed as a boolean for variable '{varName}'.",
+                    false,
+                    () => new InvalidOperationException($"Condition value '{targetStr}' cannot be parsed as a boolean for variable '{varName}'."),
+                    beatId: _currentBeat.Id,
+                    lineId: lineId,
+                    choiceId: choiceId,
+                    storyVarId: varId);
+            }
+
             return op == ConditionOperator.Equals ? (actual == targetBool) : (actual != targetBool);
         }
 
@@ -762,13 +776,14 @@ namespace Poetix.Core
         private string StringifyResult(Result result)
         {
             string varName = _blackboard.GetVarName(result.StoryVarId);
-            string conjunction = result.Action == "set" ? "to" : "by";
+            string conjunction = string.Equals(result.Action, "set", StringComparison.OrdinalIgnoreCase) ? "to" : "by";
             return $"{result.Action} {varName} {conjunction} {result.Value}";
         }
 
         private string GetBeatName(string? beatId)
         {
             if (string.IsNullOrEmpty(beatId)) return "(End of Story)";
+            if (_beatsById == null) return string.Empty;
             return _beatsById.TryGetValue(beatId, out var b) && !string.IsNullOrEmpty(b.Name) ? b.Name : string.Empty;
         }
 
@@ -792,6 +807,26 @@ namespace Poetix.Core
             }
 
             OnDiagnostic?.Invoke(new SimulatorDiagnostic(level, message, beatName: beatName, lineId: lineId, choiceId: choiceId, storyVarId: storyVarId, beatId: beatId ?? _currentBeat?.Id));
+        }
+
+        private T EnsureNotNull<T>(T? value, string paramName, string errorMessage, string? beatId = null) where T : class
+        {
+            if (value == null)
+            {
+                LogDiagnostic(DiagnosticLevel.Error, errorMessage, beatId: beatId);
+                throw new ArgumentNullException(paramName, errorMessage);
+            }
+            return value;
+        }
+
+        private string EnsureNotNullOrWhiteSpace(string? value, string paramName, string errorMessage, string? beatId = null)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                LogDiagnostic(DiagnosticLevel.Error, errorMessage, beatId: beatId);
+                throw new ArgumentException(errorMessage, paramName);
+            }
+            return value;
         }
 
         private T FailWithFallback<T>(

@@ -16,6 +16,7 @@ namespace Poetix.Tests
             var beat = new Beat
             {
                 Id = "beat1",
+                Name = "Beat 1",
                 Lines = new List<Line>
                 {
                     new Line { Id = "l1", Txt = "", Results = new List<Result> { new Result { StoryVarId = "var1", Action = "add", Value = "1.0" } } },
@@ -24,7 +25,7 @@ namespace Poetix.Tests
                 }
             };
 
-            var simulator = new SceneSimulatorManager(story, new List<Beat> { beat }, "beat1");
+            var simulator = new SceneSimulatorManager(story, new List<Beat> { beat }, "Beat 1");
 
             // Act
             var simLine = simulator.GetNextLineAndApplyResults();
