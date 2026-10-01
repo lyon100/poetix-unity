@@ -56,6 +56,51 @@ namespace Poetix.Core
         private string CurrentBeatName => !string.IsNullOrEmpty(_currentBeat?.Name) ? _currentBeat.Name : string.Empty;
 
         /// <summary>
+        /// Initializes a new instance of the <see cref="SceneSimulatorManager"/> class using a starting beat provider.
+        /// </summary>
+        /// <param name="story">The story definition containing blackboard definitions and metadata.</param>
+        /// <param name="startingBeatProvider">The provider resolving the initial beat name.</param>
+        /// <param name="onVarChanged">Optional initial callback for variable change events.</param>
+        /// <param name="options">Optional simulator configuration settings.</param>
+        /// <param name="context">Optional context passed to the starting beat provider.</param>
+        public SceneSimulatorManager(
+            Story story,
+            IStartingBeatProvider startingBeatProvider,
+            Action<OnVarChangedDetails>? onVarChanged = null,
+            SimulatorOptions? options = null,
+            object? context = null)
+            : this(
+                story ?? throw new ArgumentNullException(nameof(story)),
+                story.Beats ?? new List<Beat>(),
+                (startingBeatProvider ?? throw new ArgumentNullException(nameof(startingBeatProvider)))
+                    .GetStartingBeatName(context) ?? (story.Beats != null && story.Beats.Count > 0 ? story.Beats[0].Name : string.Empty),
+                onVarChanged,
+                options)
+        {
+        }
+
+        /// <summary>
+        /// Initializes a new instance of the <see cref="SceneSimulatorManager"/> class from a story and starting beat name.
+        /// </summary>
+        /// <param name="story">The story definition containing blackboard definitions and metadata.</param>
+        /// <param name="startingBeatName">The name of the initial beat to begin playback from.</param>
+        /// <param name="onVarChanged">Optional initial callback for variable change events.</param>
+        /// <param name="options">Optional simulator configuration settings.</param>
+        public SceneSimulatorManager(
+            Story story,
+            string startingBeatName,
+            Action<OnVarChangedDetails>? onVarChanged = null,
+            SimulatorOptions? options = null)
+            : this(
+                story ?? throw new ArgumentNullException(nameof(story)),
+                story.Beats ?? new List<Beat>(),
+                startingBeatName,
+                onVarChanged,
+                options)
+        {
+        }
+
+        /// <summary>
         /// Initializes a new instance of the <see cref="SceneSimulatorManager"/> class.
         /// </summary>
         /// <param name="story">The story definition containing blackboard definitions and metadata.</param>
