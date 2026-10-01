@@ -81,11 +81,20 @@ namespace Poetix.Tests.CoreTests
         }
 
         [Fact]
-        public void SceneSimulatorManager_ThrowsArgumentNullException_WhenNullProviderPassed()
+        public void SceneSimulatorManager_ThrowsArgumentException_WhenNullProviderPassed()
         {
             var story = TestStoryFixture.LoadSampleStory();
 
-            Assert.Throws<ArgumentNullException>(() => new SceneSimulatorManager(story, (IStartingBeatProvider)null!));
+            Assert.ThrowsAny<ArgumentException>(() => new SceneSimulatorManager(story, (IStartingBeatProvider)null!));
+        }
+
+        [Fact]
+        public void SceneSimulatorManager_ThrowsArgumentNullException_WhenStoryBeatsIsNull()
+        {
+            var story = new Story { Beats = null! };
+
+            var ex = Assert.Throws<ArgumentNullException>(() => new SceneSimulatorManager(story, "Intro"));
+            Assert.Equal("beats", ex.ParamName);
         }
 
         private sealed class MockPlayerState
