@@ -68,10 +68,8 @@ namespace Poetix.Core
             Action<OnVarChangedDetails>? onVarChanged = null,
             SimulatorOptions? options = null)
             : this(
-                story ?? throw new ArgumentNullException(nameof(story)),
-                story.Beats ?? new List<Beat>(),
-                (startingBeatProvider ?? throw new ArgumentNullException(nameof(startingBeatProvider)))
-                    .GetStartingBeatName() ?? (story.Beats != null && story.Beats.Count > 0 ? story.Beats[0].Name : string.Empty),
+                story,
+                (startingBeatProvider ?? throw new ArgumentNullException(nameof(startingBeatProvider))).GetStartingBeatName()!,
                 onVarChanged,
                 options)
         {
