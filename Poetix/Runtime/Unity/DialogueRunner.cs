@@ -143,7 +143,16 @@ namespace Poetix
             if (string.IsNullOrEmpty(beatName))
             {
                 var roots = FindRootBeats(story.Beats);
-                if (roots.Count > 0) beatName = roots[0].Name;
+                if (roots.Count > 0 && !string.IsNullOrWhiteSpace(roots[0].Name))
+                {
+                    beatName = roots[0].Name;
+                }
+            }
+
+            if (string.IsNullOrWhiteSpace(beatName))
+            {
+                string assetName = storyAsset != null ? storyAsset.name : "unassigned";
+                throw new InvalidOperationException($"Cannot start dialogue: No starting beat name was specified, and no root beat with a valid name could be found in story asset '{assetName}'. Please specify 'startingBeatName' in the DialogueRunner inspector or ensure the story has a root beat with a name.");
             }
 
             var options = new SimulatorOptions
@@ -448,9 +457,26 @@ namespace Poetix
 
             if (persistBlackboardState && _persistedBlackboard != null)
             {
+                string beatId = "";
+                var story = GetOrParseStory();
+                if (story?.Beats != null)
+                {
+                    var match = story.Beats.Find(b => string.Equals(b.Name, startingBeatName, StringComparison.OrdinalIgnoreCase) ||
+                                                      string.Equals(b.Id, startingBeatName, StringComparison.Ordinal));
+                    if (match != null)
+                    {
+                        beatId = match.Id;
+                    }
+                    else if (string.IsNullOrEmpty(startingBeatName))
+                    {
+                        var roots = FindRootBeats(story.Beats);
+                        if (roots.Count > 0) beatId = roots[0].Id;
+                    }
+                }
+
                 var dto = new SimulatorStateDTO
                 {
-                    CurrentBeatId = startingBeatName,
+                    CurrentBeatId = beatId,
                     NextLineIndex = 0,
                     BlackboardState = new List<StoryVarSnapshot>(_persistedBlackboard)
                 };

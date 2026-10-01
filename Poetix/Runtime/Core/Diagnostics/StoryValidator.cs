@@ -37,6 +37,7 @@ namespace Poetix.Core
             }
 
             var beatIds = new HashSet<string>(StringComparer.Ordinal);
+            var beatNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (story.Beats != null)
             {
                 foreach (var beat in story.Beats)
@@ -48,11 +49,20 @@ namespace Poetix.Core
                         {
                             report.AddError($"Duplicate beat ID found: '{beat.Id}'", beatName: beatName, beatId: beat.Id);
                         }
+
+                        if (!string.IsNullOrWhiteSpace(beat.Name))
+                        {
+                            if (!beatNames.Add(beat.Name))
+                            {
+                                report.AddWarning($"Duplicate beat name '{beat.Name}' found.", beatName: beat.Name, beatId: beat.Id);
+                            }
+                        }
                     }
                 }
             }
 
             var varIds = new HashSet<string>(StringComparer.Ordinal);
+            var varNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (story.Blackboard != null)
             {
                 foreach (var v in story.Blackboard)
@@ -62,6 +72,14 @@ namespace Poetix.Core
                         if (!varIds.Add(v.Id))
                         {
                             report.AddWarning($"Duplicate blackboard variable ID declared: '{v.Id}'", storyVarId: v.Id);
+                        }
+
+                        if (!string.IsNullOrWhiteSpace(v.Name))
+                        {
+                            if (!varNames.Add(v.Name))
+                            {
+                                report.AddWarning($"Duplicate blackboard variable name '{v.Name}' declared.", storyVarId: v.Id);
+                            }
                         }
                     }
                 }

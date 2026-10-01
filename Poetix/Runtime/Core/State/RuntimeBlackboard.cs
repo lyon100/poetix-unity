@@ -71,6 +71,10 @@ namespace Poetix.Core
 
                 if (!string.IsNullOrWhiteSpace(v.Name))
                 {
+                    if (_varIdByName.TryGetValue(v.Name, out var existingId))
+                    {
+                        LogDiagnostic(DiagnosticLevel.Warning, $"Duplicate blackboard variable name '{v.Name}' detected for IDs '{existingId}' and '{v.Id}'. The former will be shadowed.", v.Id);
+                    }
                     _varIdByName[v.Name] = v.Id;
                 }
 
@@ -187,13 +191,18 @@ namespace Poetix.Core
 
             return TemplateRegex.Replace(template, match =>
             {
-                string varName = match.Groups[1].Value.Trim();
-                if (TryGetValueByName(varName, out var val))
+                string idOrName = match.Groups[1].Value.Trim();
+                if (TryGetValueByName(idOrName, out var val))
                 {
                     return val.ToString();
                 }
 
-                string message = $"Could not find variable named '{varName}' for text formatting template.";
+                if (_values.TryGetValue(idOrName, out val))
+                {
+                    return val.ToString();
+                }
+
+                string message = $"Could not find variable named '{idOrName}' for text formatting template.";
                 return FailWithFallback(
                     DiagnosticLevel.Warning,
                     message,

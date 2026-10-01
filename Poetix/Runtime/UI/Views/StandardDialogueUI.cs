@@ -207,6 +207,11 @@ namespace Poetix.UI
                 return;
             }
 
+            if (story != null)
+            {
+                dialogueRunner.storyAsset = story;
+            }
+
             _characterNames.Clear();
             var parsedStory = dialogueRunner.GetOrParseStory();
             if (parsedStory?.Characters != null)
@@ -237,7 +242,6 @@ namespace Poetix.UI
             OnDialogueOpened?.Invoke();
             OnAnyDialogueOpened?.Invoke();
 
-            dialogueRunner.storyAsset = story;
             dialogueRunner.StartDialogue(string.IsNullOrEmpty(startingBeatName) ? null : startingBeatName);
         }
 

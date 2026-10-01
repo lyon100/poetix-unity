@@ -210,5 +210,44 @@ namespace Poetix.Tests
             Assert.Empty(report.Errors);
             Assert.Empty(report.Warnings);
         }
+
+        [Fact]
+        public void Validate_DuplicateBeatNames_ReportsWarning()
+        {
+            var story = new Story
+            {
+                Beats = new List<Beat>
+                {
+                    new() { Id = "b1", Name = "Intro" },
+                    new() { Id = "b2", Name = "Intro" }
+                }
+            };
+
+            var report = StoryValidator.Validate(story);
+            Assert.True(report.IsValid); // Still valid (not an error)
+            Assert.Single(report.Warnings);
+            Assert.Contains("Duplicate beat name", report.Warnings[0].Message);
+            Assert.Equal("Intro", report.Warnings[0].BeatName);
+            Assert.Equal("b2", report.Warnings[0].BeatId);
+        }
+
+        [Fact]
+        public void Validate_DuplicateVariableNames_ReportsWarning()
+        {
+            var story = new Story
+            {
+                Blackboard = new List<StoryVar>
+                {
+                    new() { Id = "v1", Name = "Gold", Value = new DynamicValue { Type = "number" } },
+                    new() { Id = "v2", Name = "Gold", Value = new DynamicValue { Type = "number" } }
+                }
+            };
+
+            var report = StoryValidator.Validate(story);
+            Assert.True(report.IsValid);
+            Assert.Single(report.Warnings);
+            Assert.Contains("Duplicate blackboard variable name", report.Warnings[0].Message);
+            Assert.Equal("v2", report.Warnings[0].StoryVarId);
+        }
     }
 }

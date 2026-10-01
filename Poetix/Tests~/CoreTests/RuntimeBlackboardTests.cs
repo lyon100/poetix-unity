@@ -151,5 +151,44 @@ namespace Poetix.Tests
             Assert.Contains("Failed converting raw value", diagnostics[0].Message);
             Assert.Equal(50.0, bb.GetValue("gold").NumberValue);
         }
+
+        [Fact]
+        public void DuplicateVariableName_LogsWarningDiagnostic()
+        {
+            var initialVars = new List<StoryVar>
+            {
+                new() { Id = "v1", Name = "Gold", Value = new DynamicValue { Type = "number" } },
+                new() { Id = "v2", Name = "Gold", Value = new DynamicValue { Type = "number" } }
+            };
+
+            var diagnostics = new List<SimulatorDiagnostic>();
+            var options = new SimulatorOptions
+            {
+                DiagnosticLogger = d => diagnostics.Add(d)
+            };
+
+            var bb = new RuntimeBlackboard(initialVars, options);
+
+            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Warning && d.Message.Contains("Duplicate blackboard variable name"));
+            Assert.Equal("v2", bb.ResolveVarId("Gold"));
+        }
+
+        [Fact]
+        public void FormatTemplateText_WithVariableId_ResolvesCorrectly()
+        {
+            var initialVars = new List<StoryVar>
+            {
+                new() { Id = "var_gold_123", Name = "Player Gold", Value = new DynamicValue { Type = "number" } }
+            };
+
+            var bb = new RuntimeBlackboard(initialVars);
+            bb.SetValue("var_gold_123", StoryValue.FromNumber(77));
+
+            // Format using human name:
+            Assert.Equal("Coins: 77", bb.FormatTemplateText("Coins: {{Player Gold}}"));
+
+            // Format using variable ID:
+            Assert.Equal("Coins: 77", bb.FormatTemplateText("Coins: {{var_gold_123}}"));
+        }
     }
 }
