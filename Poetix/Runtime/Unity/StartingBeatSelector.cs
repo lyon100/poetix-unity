@@ -27,7 +27,7 @@ namespace Poetix
         /// Resolves the starting beat name.
         /// Override this method in custom NPC subclasses to provide dynamic routing based on game state.
         /// </summary>
-        /// <returns>The resolved beat name, or null/empty to auto-detect the root beat.</returns>
+        /// <returns>The resolved beat name.</returns>
         public virtual string GetStartingBeatName()
         {
             return startingBeatName;

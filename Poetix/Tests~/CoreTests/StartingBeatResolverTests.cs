@@ -13,19 +13,19 @@ namespace Poetix.Tests.CoreTests
         {
             var resolver = new StartingBeatResolver("Merchant_Greeting");
 
-            string? resolved = resolver.GetStartingBeatName();
+            string resolved = resolver.GetStartingBeatName();
 
             Assert.Equal("Merchant_Greeting", resolved);
         }
 
         [Fact]
-        public void GetStartingBeatName_ReturnsNull_WhenStartingBeatNameIsNull()
+        public void GetStartingBeatName_ReturnsEmptyString_WhenDefaultConstructorUsed()
         {
             var resolver = new StartingBeatResolver();
 
-            string? resolved = resolver.GetStartingBeatName();
+            string resolved = resolver.GetStartingBeatName();
 
-            Assert.Null(resolved);
+            Assert.Equal(string.Empty, resolved);
         }
 
         [Fact]
@@ -70,8 +70,8 @@ namespace Poetix.Tests.CoreTests
             var resolver = new StartingBeatResolver(targetBeatName);
 
             // 1. Direct string constructor
-            string? startingBeat = resolver.GetStartingBeatName();
-            Assert.NotNull(startingBeat);
+            string startingBeat = resolver.GetStartingBeatName();
+            Assert.False(string.IsNullOrEmpty(startingBeat));
             var simulator = new SceneSimulatorManager(story, startingBeat);
             Assert.Equal(targetBeatName, simulator.CurrentBeat.Name);
 
@@ -112,7 +112,7 @@ namespace Poetix.Tests.CoreTests
                 _isQuestComplete = isQuestComplete;
             }
 
-            public override string? GetStartingBeatName()
+            public override string GetStartingBeatName()
             {
                 if (_isQuestComplete)
                 {
@@ -132,7 +132,7 @@ namespace Poetix.Tests.CoreTests
                 _player = player;
             }
 
-            public override string? GetStartingBeatName()
+            public override string GetStartingBeatName()
             {
                 if (_player.IsCriminal)
                 {
@@ -151,7 +151,7 @@ namespace Poetix.Tests.CoreTests
                 _entryBeat = entryBeat;
             }
 
-            public string? GetStartingBeatName()
+            public string GetStartingBeatName()
             {
                 return _entryBeat;
             }

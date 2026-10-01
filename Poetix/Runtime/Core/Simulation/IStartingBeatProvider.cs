@@ -10,7 +10,7 @@ namespace Poetix.Core
         /// <summary>
         /// Resolves and returns the beat name to begin the conversation with.
         /// </summary>
-        /// <returns>The resolved beat name, or null/empty to auto-detect the root beat.</returns>
-        string? GetStartingBeatName();
+        /// <returns>The resolved beat name.</returns>
+        string GetStartingBeatName();
     }
 }

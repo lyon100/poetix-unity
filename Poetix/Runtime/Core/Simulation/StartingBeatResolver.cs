@@ -10,7 +10,7 @@ namespace Poetix.Core
         /// <summary>
         /// Gets or sets the default starting beat name.
         /// </summary>
-        public string? StartingBeatName { get; set; }
+        public string StartingBeatName { get; set; } = string.Empty;
 
         /// <summary>
         /// Initializes a new instance of <see cref="StartingBeatResolver"/>.
@@ -18,15 +18,15 @@ namespace Poetix.Core
         /// <param name="startingBeatName">The default starting beat name.</param>
         public StartingBeatResolver(string? startingBeatName = null)
         {
-            StartingBeatName = startingBeatName;
+            StartingBeatName = startingBeatName ?? string.Empty;
         }
 
         /// <summary>
         /// Resolves and returns the starting beat name.
         /// Override this method in subclasses to provide custom dynamic routing.
         /// </summary>
-        /// <returns>The resolved beat name, or null/empty if no beat is specified.</returns>
-        public virtual string? GetStartingBeatName()
+        /// <returns>The resolved beat name.</returns>
+        public virtual string GetStartingBeatName()
         {
             return StartingBeatName;
         }
