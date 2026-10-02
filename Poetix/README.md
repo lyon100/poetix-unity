@@ -123,15 +123,18 @@ public class PlayerMovement : MonoBehaviour
 
     private void OnEnable()
     {
-        StandardDialogueUI.OnAnyDialogueOpened += () => _canMove = false;
-        StandardDialogueUI.OnAnyDialogueClosed += () => _canMove = true;
+        StandardDialogueUI.OnAnyDialogueOpened += HandleDialogueOpened;
+        StandardDialogueUI.OnAnyDialogueClosed += HandleDialogueClosed;
     }
 
     private void OnDisable()
     {
-        StandardDialogueUI.OnAnyDialogueOpened -= () => _canMove = false;
-        StandardDialogueUI.OnAnyDialogueClosed -= () => _canMove = true;
+        StandardDialogueUI.OnAnyDialogueOpened -= HandleDialogueOpened;
+        StandardDialogueUI.OnAnyDialogueClosed -= HandleDialogueClosed;
     }
+
+    private void HandleDialogueOpened() => _canMove = false;
+    private void HandleDialogueClosed() => _canMove = true;
 }
 ```
 

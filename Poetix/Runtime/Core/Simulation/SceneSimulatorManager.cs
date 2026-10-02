@@ -97,7 +97,7 @@ namespace Poetix.Core
 
             _beatsById = IndexBeats(_beats);
 
-            var startingBeat = _beats.FirstOrDefault(b => string.Equals(b.Name, startingBeatName, StringComparison.OrdinalIgnoreCase));
+            var startingBeat = _beats.FirstOrDefault(b => b != null && b.DeletedAt == null && string.Equals(b.Name, startingBeatName, StringComparison.OrdinalIgnoreCase));
             if (startingBeat == null)
             {
                 LogDiagnostic(DiagnosticLevel.Error, $"Couldn't find starting beat with name '{startingBeatName}'.");
@@ -166,9 +166,11 @@ namespace Poetix.Core
                 throw new KeyNotFoundException($"Cannot import state: Beat '{state.CurrentBeatId}' does not exist.");
             }
 
-            if (state.NextLineIndex < 0 || state.NextLineIndex > beat.Lines.Count)
+            int maxAllowedIndex = (beat.Lines == null || beat.Lines.Count == 0) ? 1 : beat.Lines.Count;
+            if (state.NextLineIndex < 0 || state.NextLineIndex > maxAllowedIndex)
             {
-                throw new ArgumentOutOfRangeException(nameof(state), $"Cannot import state: NextLineIndex {state.NextLineIndex} is out of bounds for beat '{beat.Name}' (line count: {beat.Lines.Count}).");
+                int count = beat.Lines?.Count ?? 0;
+                throw new ArgumentOutOfRangeException(nameof(state), $"Cannot import state: NextLineIndex {state.NextLineIndex} is out of bounds for beat '{beat.Name}' (line count: {count}).");
             }
 
             _currentBeat = beat;
@@ -211,6 +213,20 @@ namespace Poetix.Core
         {
             if (_nextLine == 0) throw new InvalidOperationException("Cannot consume restored line when NextLineIndex is 0.");
 
+            if (_currentBeat.Lines == null || _currentBeat.Lines.Count == 0)
+            {
+                var routerChoices = CollectSimChoices();
+                return new SimLine
+                {
+                    CharId = string.Empty,
+                    Text = string.Empty,
+                    IsLastLine = true,
+                    Choices = routerChoices,
+                    ConditionEval = null,
+                    ResultsExpressions = new List<string>()
+                };
+            }
+
             int restoredIndex = _nextLine - 1;
             Line line = _currentBeat.Lines[restoredIndex];
 
@@ -240,6 +256,37 @@ namespace Poetix.Core
             {
                 LogDiagnostic(DiagnosticLevel.Error, "Cannot get next line: The dialogue simulation has already ended.", beatId: _currentBeat.Id);
                 throw new InvalidOperationException("The dialogue simulation has already ended.");
+            }
+
+            if (_currentBeat.Lines == null || _currentBeat.Lines.Count == 0)
+            {
+                if (_nextLine > 0)
+                {
+                    LogDiagnostic(DiagnosticLevel.Warning, "Attempted to get next line but no more lines exist.", beatId: _currentBeat.Id);
+                    throw new InvalidOperationException("No more lines in the current beat.");
+                }
+
+                _nextLine++;
+                var routerChoices = CollectSimChoices();
+
+                OnTrace?.Invoke(new SimulatorTraceEvent
+                {
+                    Type = SimulatorTraceType.LineExecuted,
+                    BeatName = CurrentBeatName,
+                    BeatId = _currentBeat.Id,
+                    LineId = string.Empty,
+                    Message = $"0-line router beat presented in '{CurrentBeatName}'"
+                });
+
+                return new SimLine
+                {
+                    CharId = string.Empty,
+                    Text = string.Empty,
+                    IsLastLine = true,
+                    Choices = routerChoices,
+                    ConditionEval = null,
+                    ResultsExpressions = new List<string>()
+                };
             }
 
             if (_nextLine >= _currentBeat.Lines.Count)
@@ -335,7 +382,7 @@ namespace Poetix.Core
 
         /// <summary>Determines whether the current beat has no outgoing choices and terminates the story.</summary>
         /// <returns>True if the beat is terminal; otherwise false.</returns>
-        public bool IsLastBeat() => _currentBeat.Choices.Count == 0;
+        public bool IsLastBeat() => _currentBeat.Choices == null || _currentBeat.Choices.Count == 0;
 
         /// <summary>Gets a value indicating whether the dialogue simulation has finished.</summary>
         public bool HasEnded { get; private set; }
@@ -377,18 +424,20 @@ namespace Poetix.Core
         public List<Beat> FindRootBeats()
         {
             var nonRootBeatIds = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var beat in _beats)
+            var activeBeats = _beats.Where(beat => beat != null && beat.DeletedAt == null).ToList();
+            foreach (var beat in activeBeats)
             {
+                if (beat.Choices == null) continue;
                 foreach (var choice in beat.Choices)
                 {
-                    if (!string.IsNullOrEmpty(choice.NextBeatId))
+                    if (choice != null && !string.IsNullOrEmpty(choice.NextBeatId))
                     {
                         nonRootBeatIds.Add(choice.NextBeatId);
                     }
                 }
             }
 
-            return _beats.Where(beat => !nonRootBeatIds.Contains(beat.Id)).ToList();
+            return activeBeats.Where(beat => !nonRootBeatIds.Contains(beat.Id)).ToList();
         }
 
         /// <summary>
@@ -405,6 +454,11 @@ namespace Poetix.Core
             var map = new Dictionary<string, Beat>(beats.Count, StringComparer.Ordinal);
             foreach (var beat in beats)
             {
+                if (beat == null || beat.DeletedAt != null)
+                {
+                    continue;
+                }
+
                 if (string.IsNullOrWhiteSpace(beat.Id))
                 {
                     LogDiagnostic(DiagnosticLevel.Warning, "Found a beat with a missing or empty ID.");
@@ -423,9 +477,11 @@ namespace Poetix.Core
 
         private List<SimChoice> CollectSimChoices()
         {
+            if (_currentBeat.Choices == null) return new List<SimChoice>();
             var choices = new List<SimChoice>(_currentBeat.Choices.Count);
             foreach (var choice in _currentBeat.Choices)
             {
+                if (choice == null) continue;
                 choices.Add(new SimChoice
                 {
                     Id = choice.Id,
@@ -777,7 +833,7 @@ namespace Poetix.Core
             }
         }
 
-        private bool IsAtLastLine() => _nextLine >= _currentBeat.Lines.Count;
+        private bool IsAtLastLine() => _nextLine >= (_currentBeat.Lines?.Count ?? 0);
 
         private string StringifyResult(Result result)
         {

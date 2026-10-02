@@ -48,6 +48,11 @@ namespace Poetix.UI
         [Tooltip("When true, unmet/locked choices are displayed in a disabled greyed-out state with failure reasons.")]
         public bool showLockedChoicesInDebug = true;
 
+        [Header("Controls & Input")]
+        /// <summary>When true, digit keys (1-9) can be pressed to select dialogue choices directly.</summary>
+        [Tooltip("When true, digit keys (1-9) can be pressed to select dialogue choices directly.")]
+        public bool enableKeyboardShortcuts = true;
+
         private Coroutine? _typingCoroutine;
         private string _targetText = string.Empty;
         private bool _isTyping;
@@ -106,24 +111,23 @@ namespace Poetix.UI
             if (eventSystem != null)
             {
 #if ENABLE_INPUT_SYSTEM
-                var standalone = eventSystem.GetComponent<UnityEngine.EventSystems.StandaloneInputModule>();
-                if (standalone != null)
-                {
-                    if (Application.isPlaying)
-                    {
-                        Destroy(standalone);
-                    }
-                    else
-                    {
-                        DestroyImmediate(standalone);
-                    }
-                }
-                if (eventSystem.GetComponent<InputSystemUIInputModule>() == null)
+                if (eventSystem.GetComponent<InputSystemUIInputModule>() == null &&
+                    eventSystem.GetComponent<UnityEngine.EventSystems.StandaloneInputModule>() == null)
                 {
                     eventSystem.gameObject.AddComponent<InputSystemUIInputModule>();
                 }
 #endif
             }
+        }
+
+        protected virtual void OnDisable()
+        {
+            if (_typingCoroutine != null)
+            {
+                StopCoroutine(_typingCoroutine);
+                _typingCoroutine = null;
+            }
+            _isTyping = false;
         }
 
         protected virtual void Start()
@@ -159,7 +163,7 @@ namespace Poetix.UI
             if (!_isDialogueActive) return;
 
             // 1. Check for number keys to pick choices directly
-            if (_activeChoiceIds.Count > 0 && !_isTyping)
+            if (enableKeyboardShortcuts && _activeChoiceIds.Count > 0 && !_isTyping)
             {
 #if ENABLE_INPUT_SYSTEM
                 var kb = Keyboard.current;
@@ -169,12 +173,22 @@ namespace Poetix.UI
                     if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) { SelectChoiceByIndex(1); return; }
                     if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) { SelectChoiceByIndex(2); return; }
                     if (kb.digit4Key.wasPressedThisFrame || kb.numpad4Key.wasPressedThisFrame) { SelectChoiceByIndex(3); return; }
+                    if (kb.digit5Key.wasPressedThisFrame || kb.numpad5Key.wasPressedThisFrame) { SelectChoiceByIndex(4); return; }
+                    if (kb.digit6Key.wasPressedThisFrame || kb.numpad6Key.wasPressedThisFrame) { SelectChoiceByIndex(5); return; }
+                    if (kb.digit7Key.wasPressedThisFrame || kb.numpad7Key.wasPressedThisFrame) { SelectChoiceByIndex(6); return; }
+                    if (kb.digit8Key.wasPressedThisFrame || kb.numpad8Key.wasPressedThisFrame) { SelectChoiceByIndex(7); return; }
+                    if (kb.digit9Key.wasPressedThisFrame || kb.numpad9Key.wasPressedThisFrame) { SelectChoiceByIndex(8); return; }
                 }
 #else
                 if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1)) { SelectChoiceByIndex(0); return; }
                 if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2)) { SelectChoiceByIndex(1); return; }
                 if (Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Keypad3)) { SelectChoiceByIndex(2); return; }
                 if (Input.GetKeyDown(KeyCode.Alpha4) || Input.GetKeyDown(KeyCode.Keypad4)) { SelectChoiceByIndex(3); return; }
+                if (Input.GetKeyDown(KeyCode.Alpha5) || Input.GetKeyDown(KeyCode.Keypad5)) { SelectChoiceByIndex(4); return; }
+                if (Input.GetKeyDown(KeyCode.Alpha6) || Input.GetKeyDown(KeyCode.Keypad6)) { SelectChoiceByIndex(5); return; }
+                if (Input.GetKeyDown(KeyCode.Alpha7) || Input.GetKeyDown(KeyCode.Keypad7)) { SelectChoiceByIndex(6); return; }
+                if (Input.GetKeyDown(KeyCode.Alpha8) || Input.GetKeyDown(KeyCode.Keypad8)) { SelectChoiceByIndex(7); return; }
+                if (Input.GetKeyDown(KeyCode.Alpha9) || Input.GetKeyDown(KeyCode.Keypad9)) { SelectChoiceByIndex(8); return; }
 #endif
             }
 
@@ -418,7 +432,7 @@ namespace Poetix.UI
             if (choicesContainer == null || choiceButtonPrefab == null) return;
             if (continueIndicator != null) continueIndicator.SetActive(false);
 
-            int displayedIndex = 0;
+            int selectableIndex = 0;
 
             for (int i = 0; i < choices.Count; i++)
             {
@@ -431,11 +445,21 @@ namespace Poetix.UI
                     continue;
                 }
 
-                displayedIndex++;
-                string hotkeyPrefix = $"<color=#FFD700>[{displayedIndex}]</color> ";
-                string labelText = hotkeyPrefix + choice.Text;
+                string labelText;
+                if (isConditionMet)
+                {
+                    selectableIndex++;
+                    string hotkeyPrefix = (enableKeyboardShortcuts && selectableIndex <= 9) ? $"<color=#FFD700>[{selectableIndex}]</color> " : string.Empty;
+                    labelText = hotkeyPrefix + choice.Text;
+                    _activeChoiceIds.Add(choice.Id);
+                }
+                else
+                {
+                    labelText = choice.Text;
+                }
 
                 var btnObj = Instantiate(choiceButtonPrefab, choicesContainer);
+                btnObj.SetActive(true);
                 var btnScript = btnObj.GetComponent<DialogueChoiceButton>();
 
                 if (btnScript != null)
@@ -451,10 +475,6 @@ namespace Poetix.UI
                 }
 
                 _activeChoiceButtons.Add(btnObj);
-                if (isConditionMet)
-                {
-                    _activeChoiceIds.Add(choice.Id);
-                }
             }
         }
 

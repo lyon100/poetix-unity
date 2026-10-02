@@ -96,6 +96,31 @@ namespace Poetix
         /// <summary>Gets the rolling history of simulation trace events for developer diagnostics.</summary>
         public List<SimulatorTraceEvent> TraceHistory { get; } = new List<SimulatorTraceEvent>();
 
+        private void Awake()
+        {
+            InitializeBlackboardIfNeeded();
+        }
+
+        private void InitializeBlackboardIfNeeded()
+        {
+            if (_persistedBlackboard == null && storyAsset != null)
+            {
+                var story = GetOrParseStory();
+                if (story?.Blackboard != null)
+                {
+                    try
+                    {
+                        var bb = new RuntimeBlackboard(story.Blackboard, new SimulatorOptions { StrictMode = strictMode });
+                        _persistedBlackboard = bb.GetSnapshots();
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.LogWarning($"[DialogueRunner] Failed to initialize blackboard from story asset: {ex.Message}");
+                    }
+                }
+            }
+        }
+
         private void Start()
         {
             if (playOnStart && storyAsset != null)
@@ -195,7 +220,26 @@ namespace Poetix
             _pendingAutoChoiceTransition = false;
             _isDialogueActive = true;
 
-            Advance();
+            try
+            {
+                Advance();
+            }
+            catch (InvalidOperationException ex) when (ex.Message.Contains("CHOICE_STARVATION"))
+            {
+                var diag = new SimulatorDiagnostic(
+                    DiagnosticLevel.Error,
+                    $"CHOICE_STARVATION encountered in beat '{_simulator?.CurrentBeat?.Name}'.",
+                    beatName: _simulator?.CurrentBeat?.Name,
+                    beatId: _simulator?.CurrentBeat?.Id);
+                HandleDiagnostic(diag);
+                if (persistBlackboardState && _simulator != null)
+                {
+                    _persistedBlackboard = _simulator.GetCopyOfStateVars();
+                }
+                _isDialogueActive = false;
+                _currentLine = null;
+                OnDialogueEnded?.Invoke();
+            }
         }
 
         /// <summary>
@@ -205,10 +249,33 @@ namespace Poetix
         {
             if (!_isDialogueActive || _pendingAutoChoiceTransition || _pendingDialogueEnd) return;
 
-            _simulator.GoToNextBeatAndApplyResults(choiceId);
-
-            if (_simulator.HasEnded)
+            try
             {
+                _simulator.GoToNextBeatAndApplyResults(choiceId);
+
+                if (_simulator.HasEnded)
+                {
+                    if (persistBlackboardState && _simulator != null)
+                    {
+                        _persistedBlackboard = _simulator.GetCopyOfStateVars();
+                    }
+                    _isDialogueActive = false;
+                    _currentLine = null;
+                    OnDialogueEnded?.Invoke();
+                    return;
+                }
+
+                Advance();
+            }
+            catch (InvalidOperationException ex) when (ex.Message.Contains("CHOICE_STARVATION"))
+            {
+                var diag = new SimulatorDiagnostic(
+                    DiagnosticLevel.Error,
+                    $"CHOICE_STARVATION: Beat '{_simulator?.CurrentBeat?.Name}' encountered choice starvation on choice '{choiceId}'.",
+                    beatName: _simulator?.CurrentBeat?.Name,
+                    choiceId: choiceId,
+                    beatId: _simulator?.CurrentBeat?.Id);
+                HandleDiagnostic(diag);
                 if (persistBlackboardState && _simulator != null)
                 {
                     _persistedBlackboard = _simulator.GetCopyOfStateVars();
@@ -216,10 +283,7 @@ namespace Poetix
                 _isDialogueActive = false;
                 _currentLine = null;
                 OnDialogueEnded?.Invoke();
-                return;
             }
-
-            Advance();
         }
 
         /// <summary>
@@ -242,15 +306,43 @@ namespace Poetix
                 return;
             }
 
-            if (_pendingAutoChoiceTransition)
+            try
             {
-                _pendingAutoChoiceTransition = false;
-                _simulator.GoToNextBeatAndApplyResults(null);
-                Advance();
-                return;
-            }
+                if (_pendingAutoChoiceTransition)
+                {
+                    _pendingAutoChoiceTransition = false;
+                    _simulator.GoToNextBeatAndApplyResults(null);
+                    if (_simulator.HasEnded)
+                    {
+                        if (persistBlackboardState && _simulator != null)
+                        {
+                            _persistedBlackboard = _simulator.GetCopyOfStateVars();
+                        }
+                        _isDialogueActive = false;
+                        _currentLine = null;
+                        OnDialogueEnded?.Invoke();
+                        return;
+                    }
+                }
 
-            Advance();
+                Advance();
+            }
+            catch (InvalidOperationException ex) when (ex.Message.Contains("CHOICE_STARVATION"))
+            {
+                var diag = new SimulatorDiagnostic(
+                    DiagnosticLevel.Error,
+                    $"CHOICE_STARVATION encountered in beat '{_simulator?.CurrentBeat?.Name}'.",
+                    beatName: _simulator?.CurrentBeat?.Name,
+                    beatId: _simulator?.CurrentBeat?.Id);
+                HandleDiagnostic(diag);
+                if (persistBlackboardState && _simulator != null)
+                {
+                    _persistedBlackboard = _simulator.GetCopyOfStateVars();
+                }
+                _isDialogueActive = false;
+                _currentLine = null;
+                OnDialogueEnded?.Invoke();
+            }
         }
 
 
@@ -301,6 +393,11 @@ namespace Poetix
                 return ConvertStoryValue<T>(sv, defaultValue);
             }
 
+            if (_persistedBlackboard == null)
+            {
+                InitializeBlackboardIfNeeded();
+            }
+
             if (_persistedBlackboard != null)
             {
                 var match = _persistedBlackboard.Find(s => string.Equals(s.Name, varName, StringComparison.OrdinalIgnoreCase));
@@ -332,6 +429,11 @@ namespace Poetix
                     if (persistBlackboardState) _persistedBlackboard = _simulator.GetCopyOfStateVars();
                     return;
                 }
+            }
+
+            if (_persistedBlackboard == null)
+            {
+                InitializeBlackboardIfNeeded();
             }
 
             if (_persistedBlackboard != null)
@@ -554,24 +656,93 @@ namespace Poetix
 
         private void Advance()
         {
-            _currentLine = _simulator.GetNextLineAndApplyResults();
-            if (_currentLine != null && !string.IsNullOrWhiteSpace(_currentLine.Text))
-            {
-                RecordHistoryEntry(_currentLine);
-            }
+            int autoChoiceHops = 0;
+            const int maxAutoChoiceHops = 50;
 
-            OnLineReady?.Invoke(_currentLine);
-
-            if (_currentLine != null && _currentLine.IsLastLine)
+            while (_isDialogueActive)
             {
-                if (_currentLine.Choices.Count == 0 && !_simulator.CurrentBeatHasAutoChoice)
+                _currentLine = _simulator.GetNextLineAndApplyResults();
+
+                if (_simulator.CurrentBeatHasAutoChoice && (_currentLine == null || string.IsNullOrWhiteSpace(_currentLine.Text)))
                 {
-                    _pendingDialogueEnd = true;
+                    autoChoiceHops++;
+                    if (autoChoiceHops > maxAutoChoiceHops)
+                    {
+                        var diag = new SimulatorDiagnostic(
+                            DiagnosticLevel.Error,
+                            "AUTO_CHOICE_CYCLE_DETECTED: Exceeded 50 automatic transitions in a single step.",
+                            beatName: _simulator.CurrentBeat?.Name,
+                            beatId: _simulator.CurrentBeat?.Id);
+                        HandleDiagnostic(diag);
+                        if (strictMode)
+                        {
+                            throw new InvalidOperationException("AUTO_CHOICE_CYCLE_DETECTED");
+                        }
+                        if (persistBlackboardState && _simulator != null)
+                        {
+                            _persistedBlackboard = _simulator.GetCopyOfStateVars();
+                        }
+                        _isDialogueActive = false;
+                        _currentLine = null;
+                        OnDialogueEnded?.Invoke();
+                        return;
+                    }
+
+                    try
+                    {
+                        _simulator.GoToNextBeatAndApplyResults(null);
+                    }
+                    catch (InvalidOperationException ex) when (ex.Message.Contains("CHOICE_STARVATION"))
+                    {
+                        var diag = new SimulatorDiagnostic(
+                            DiagnosticLevel.Error,
+                            $"CHOICE_STARVATION encountered in auto-choice beat '{_simulator?.CurrentBeat?.Name}'.",
+                            beatName: _simulator?.CurrentBeat?.Name,
+                            beatId: _simulator?.CurrentBeat?.Id);
+                        HandleDiagnostic(diag);
+                        if (persistBlackboardState && _simulator != null)
+                        {
+                            _persistedBlackboard = _simulator.GetCopyOfStateVars();
+                        }
+                        _isDialogueActive = false;
+                        _currentLine = null;
+                        OnDialogueEnded?.Invoke();
+                        return;
+                    }
+
+                    if (_simulator.HasEnded)
+                    {
+                        if (persistBlackboardState && _simulator != null)
+                        {
+                            _persistedBlackboard = _simulator.GetCopyOfStateVars();
+                        }
+                        _isDialogueActive = false;
+                        _currentLine = null;
+                        OnDialogueEnded?.Invoke();
+                        return;
+                    }
+                    continue;
                 }
-                else if (_simulator.CurrentBeatHasAutoChoice)
+
+                if (_currentLine != null && !string.IsNullOrWhiteSpace(_currentLine.Text))
                 {
-                    _pendingAutoChoiceTransition = true;
+                    RecordHistoryEntry(_currentLine);
                 }
+
+                OnLineReady?.Invoke(_currentLine);
+
+                if (_currentLine != null && _currentLine.IsLastLine)
+                {
+                    if (_currentLine.Choices.Count == 0 && !_simulator.CurrentBeatHasAutoChoice)
+                    {
+                        _pendingDialogueEnd = true;
+                    }
+                    else if (_simulator.CurrentBeatHasAutoChoice)
+                    {
+                        _pendingAutoChoiceTransition = true;
+                    }
+                }
+                break;
             }
         }
 
@@ -639,16 +810,19 @@ namespace Poetix
 
         private List<Beat> FindRootBeats(List<Beat> beats)
         {
+            if (beats == null) return new List<Beat>();
             var nonRootBeatIds = new HashSet<string>();
-            foreach (var beat in beats)
+            var activeBeats = beats.FindAll(b => b != null && b.DeletedAt == null);
+            foreach (var beat in activeBeats)
             {
+                if (beat.Choices == null) continue;
                 foreach (var choice in beat.Choices)
                 {
-                    if (!string.IsNullOrEmpty(choice.NextBeatId)) nonRootBeatIds.Add(choice.NextBeatId);
+                    if (choice != null && !string.IsNullOrEmpty(choice.NextBeatId)) nonRootBeatIds.Add(choice.NextBeatId);
                 }
             }
             var rootBeats = new List<Beat>();
-            foreach (var beat in beats)
+            foreach (var beat in activeBeats)
             {
                 if (!nonRootBeatIds.Contains(beat.Id)) rootBeats.Add(beat);
             }

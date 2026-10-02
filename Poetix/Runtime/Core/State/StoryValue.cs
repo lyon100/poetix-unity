@@ -377,7 +377,15 @@ namespace Poetix.Core
         public override bool Equals(object? obj) => obj is StoryValue other && Equals(other);
 
         /// <inheritdoc/>
-        public override int GetHashCode() => HashCode.Combine(Type, NumberValue, StringValue, BoolValue);
+        public override int GetHashCode()
+        {
+            return Type switch
+            {
+                StoryVarType.Number => HashCode.Combine(Type, Math.Round(NumberValue, 9)),
+                StoryVarType.Boolean => HashCode.Combine(Type, BoolValue),
+                _ => HashCode.Combine(Type, StringValue)
+            };
+        }
 
         /// <summary>Equality operator.</summary>
         public static bool operator ==(StoryValue left, StoryValue right) => left.Equals(right);

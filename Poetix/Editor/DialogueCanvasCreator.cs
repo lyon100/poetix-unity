@@ -161,6 +161,58 @@ namespace Poetix.Editor
             var choicesFitter = choicesObj.AddComponent<ContentSizeFitter>();
             choicesFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
+            // 9b. Default Choice Button Template / Prefab
+            GameObject choiceButtonPrefab = null;
+            string[] guids = AssetDatabase.FindAssets("t:Prefab ChoiceButton");
+            if (guids != null && guids.Length > 0)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guids[0]);
+                choiceButtonPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            }
+
+            if (choiceButtonPrefab == null)
+            {
+                var templateObj = new GameObject("ChoiceButtonTemplate");
+                templateObj.transform.SetParent(choicesObj.transform, false);
+                var btnRect = templateObj.AddComponent<RectTransform>();
+                btnRect.sizeDelta = new Vector2(700f, 44f);
+
+                var btnImg = templateObj.AddComponent<Image>();
+                btnImg.color = new Color(0.12f, 0.16f, 0.24f, 0.95f);
+
+                var btnComp = templateObj.AddComponent<Button>();
+                var colors = btnComp.colors;
+                colors.normalColor = new Color(0.12f, 0.16f, 0.24f, 0.95f);
+                colors.highlightedColor = new Color(0.22f, 0.32f, 0.48f, 1f);
+                colors.pressedColor = new Color(0.10f, 0.20f, 0.35f, 1f);
+                colors.selectedColor = new Color(0.22f, 0.32f, 0.48f, 1f);
+                colors.disabledColor = new Color(0.15f, 0.15f, 0.18f, 0.6f);
+                btnComp.colors = colors;
+
+                var btnTextObj = new GameObject("Text");
+                btnTextObj.transform.SetParent(templateObj.transform, false);
+                var btnTextRect = btnTextObj.AddComponent<RectTransform>();
+                btnTextRect.anchorMin = Vector2.zero;
+                btnTextRect.anchorMax = Vector2.one;
+                btnTextRect.offsetMin = new Vector2(15f, 5f);
+                btnTextRect.offsetMax = new Vector2(-15f, -5f);
+
+                var btnText = btnTextObj.AddComponent<TextMeshProUGUI>();
+                btnText.text = "Choice Text";
+                btnText.fontSize = 18f;
+                btnText.alignment = TextAlignmentOptions.MidlineLeft;
+                btnText.color = new Color(0.92f, 0.94f, 0.96f);
+
+                var choiceBtnScript = templateObj.AddComponent<DialogueChoiceButton>();
+                SerializedObject btnSo = new SerializedObject(choiceBtnScript);
+                btnSo.FindProperty("button").objectReferenceValue = btnComp;
+                btnSo.FindProperty("choiceText").objectReferenceValue = btnText;
+                btnSo.ApplyModifiedProperties();
+
+                templateObj.SetActive(false);
+                choiceButtonPrefab = templateObj;
+            }
+
             // 10. Wire StandardDialogueUI
             var dialogueUI = canvasObj.AddComponent<StandardDialogueUI>();
             SerializedObject uiSo = new SerializedObject(dialogueUI);
@@ -171,6 +223,7 @@ namespace Poetix.Editor
             uiSo.FindProperty("portraitImage").objectReferenceValue = portImg;
             uiSo.FindProperty("continueIndicator").objectReferenceValue = continueObj;
             uiSo.FindProperty("choicesContainer").objectReferenceValue = choicesObj.transform;
+            uiSo.FindProperty("choiceButtonPrefab").objectReferenceValue = choiceButtonPrefab;
             uiSo.ApplyModifiedProperties();
 
             panelObj.SetActive(false);

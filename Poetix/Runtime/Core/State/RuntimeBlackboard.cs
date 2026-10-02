@@ -98,7 +98,11 @@ namespace Poetix.Core
         }
 
         /// <summary>Returns <see langword="true"/> when a variable with the given <paramref name="idOrName"/> is registered.</summary>
-        public bool Contains(string idOrName) => _metadata.ContainsKey(idOrName) || _varIdByName.ContainsKey(idOrName);
+        public bool Contains(string idOrName)
+        {
+            if (string.IsNullOrEmpty(idOrName)) return false;
+            return _metadata.ContainsKey(idOrName) || _varIdByName.ContainsKey(idOrName);
+        }
 
         /// <summary>
         /// Resolves an input identifier that may be either a variable ID or a human-readable variable Name.
