@@ -1,0 +1,587 @@
+#if UNITY_EDITOR
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using Poetix.Core;
+using Poetix.Core.Diagnostics;
+
+namespace Poetix.Editor
+{
+    /// <summary>
+    /// Visual Story Inspector Editor Window for Poetix dialogue stories.
+    /// Provides deep narrative inspection: story beat exploration with visual jump shortcuts,
+    /// character directory, blackboard variable tables, and graph health validation diagnostics.
+    /// </summary>
+    public class StoryInspectorWindow : EditorWindow
+    {
+        private struct DiscoveredStory
+        {
+            public string DisplayName;
+            public string FilePath;
+            public DialogueAsset? Asset;
+            public string JsonPayload;
+        }
+
+        private readonly List<DiscoveredStory> _discoveredStories = new();
+        private string[] _storyNames = Array.Empty<string>();
+        private int _selectedStoryIndex = 0;
+
+        private Story? _activeStory;
+        private string _activeStoryPayload = string.Empty;
+        private ValidationReport? _validationReport;
+
+        private int _selectedTab = 0; // 0: Beats, 1: Characters, 2: Blackboard, 3: Health
+        private readonly string[] _tabTitles = new[] { "Beats Explorer", "Characters", "Blackboard Variables", "Graph Health" };
+
+        private string _searchFilter = string.Empty;
+        private string? _selectedBeatId;
+        private Vector2 _beatListScroll;
+        private Vector2 _beatDetailScroll;
+        private Vector2 _charScroll;
+        private Vector2 _blackboardScroll;
+        private Vector2 _healthScroll;
+
+        /// <summary>Opens the Story Inspector window from the Unity Tools menu.</summary>
+        [MenuItem("Tools/Poetix/Story Inspector", false, 1)]
+        public static void OpenWindow()
+        {
+            var window = GetWindow<StoryInspectorWindow>("Story Inspector");
+            window.minSize = new Vector2(820, 520);
+            window.RefreshStoryList();
+            window.Show();
+        }
+
+        /// <summary>Double-click hook opening the Story Inspector for .story or DialogueAsset assets.</summary>
+        [UnityEditor.Callbacks.OnOpenAsset(1)]
+        public static bool OnOpenAsset(int instanceID, int line)
+        {
+            var obj = EditorUtility.InstanceIDToObject(instanceID);
+            if (obj is DialogueAsset da)
+            {
+                OpenWithAsset(da);
+                return true;
+            }
+
+            string path = AssetDatabase.GetAssetPath(instanceID);
+            if (!string.IsNullOrEmpty(path) && path.EndsWith(".story", StringComparison.OrdinalIgnoreCase))
+            {
+                OpenWithPath(path);
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Opens the Story Inspector and immediately displays the given DialogueAsset.</summary>
+        public static void OpenWithAsset(DialogueAsset asset)
+        {
+            var window = GetWindow<StoryInspectorWindow>("Story Inspector");
+            window.minSize = new Vector2(820, 520);
+            window.RefreshStoryList();
+            int idx = window._discoveredStories.FindIndex(s => s.Asset == asset);
+            if (idx >= 0)
+            {
+                window._selectedStoryIndex = idx;
+                window.LoadActiveStory();
+            }
+            window.Show();
+        }
+
+        /// <summary>Opens the Story Inspector and loads the specified file path.</summary>
+        public static void OpenWithPath(string filePath)
+        {
+            var window = GetWindow<StoryInspectorWindow>("Story Inspector");
+            window.minSize = new Vector2(820, 520);
+            window.RefreshStoryList();
+            string normalized = filePath.Replace('\\', '/');
+            int idx = window._discoveredStories.FindIndex(s => string.Equals(s.FilePath.Replace('\\', '/'), normalized, StringComparison.OrdinalIgnoreCase));
+            if (idx >= 0)
+            {
+                window._selectedStoryIndex = idx;
+                window.LoadActiveStory();
+            }
+            window.Show();
+        }
+
+        private void OnEnable()
+        {
+            RefreshStoryList();
+        }
+
+        public void RefreshStoryList()
+        {
+            _discoveredStories.Clear();
+
+            // 1. Search for DialogueAsset assets
+            string[] daGuids = AssetDatabase.FindAssets("t:DialogueAsset");
+            foreach (string guid in daGuids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var asset = AssetDatabase.LoadAssetAtPath<DialogueAsset>(path);
+                if (asset != null && !string.IsNullOrEmpty(asset.JsonPayload))
+                {
+                    _discoveredStories.Add(new DiscoveredStory
+                    {
+                        DisplayName = $"{asset.name} (DialogueAsset)",
+                        FilePath = path,
+                        Asset = asset,
+                        JsonPayload = asset.JsonPayload
+                    });
+                }
+            }
+
+            // 2. Search for loose .story files on disk
+            if (Directory.Exists(Application.dataPath))
+            {
+                string[] files = Directory.GetFiles(Application.dataPath, "*.story", SearchOption.AllDirectories);
+                foreach (string f in files)
+                {
+                    string relPath = "Assets" + f.Substring(Application.dataPath.Length).Replace('\\', '/');
+                    if (_discoveredStories.Any(s => string.Equals(s.FilePath, relPath, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        continue;
+                    }
+
+                    try
+                    {
+                        string content = File.ReadAllText(f);
+                        string fileName = Path.GetFileNameWithoutExtension(f);
+                        _discoveredStories.Add(new DiscoveredStory
+                        {
+                            DisplayName = $"{fileName} (.story)",
+                            FilePath = relPath,
+                            Asset = null,
+                            JsonPayload = content
+                        });
+                    }
+                    catch
+                    {
+                        // Ignore unreadable files
+                    }
+                }
+            }
+
+            _storyNames = _discoveredStories.Select(s => s.DisplayName).ToArray();
+            if (_selectedStoryIndex >= _discoveredStories.Count)
+            {
+                _selectedStoryIndex = Math.Max(0, _discoveredStories.Count - 1);
+            }
+
+            LoadActiveStory();
+        }
+
+        private void LoadActiveStory()
+        {
+            if (_discoveredStories.Count == 0 || _selectedStoryIndex >= _discoveredStories.Count)
+            {
+                _activeStory = null;
+                _activeStoryPayload = string.Empty;
+                _validationReport = null;
+                return;
+            }
+
+            var storyInfo = _discoveredStories[_selectedStoryIndex];
+            if (string.Equals(_activeStoryPayload, storyInfo.JsonPayload, StringComparison.Ordinal) && _activeStory != null)
+            {
+                return;
+            }
+
+            try
+            {
+                _activeStory = JsonParser.ParseStory(storyInfo.JsonPayload);
+                _activeStoryPayload = storyInfo.JsonPayload;
+                _validationReport = StoryValidator.Validate(_activeStory);
+
+                if (_activeStory?.Beats != null && _activeStory.Beats.Count > 0)
+                {
+                    if (string.IsNullOrEmpty(_selectedBeatId) || !_activeStory.Beats.Any(b => b.Id == _selectedBeatId))
+                    {
+                        _selectedBeatId = _activeStory.Beats[0].Id;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _activeStory = null;
+                _validationReport = null;
+                Debug.LogError($"[StoryInspector] Failed to parse story JSON: {ex.Message}");
+            }
+        }
+
+        private void OnGUI()
+        {
+            DrawTopToolbar();
+
+            if (_activeStory == null)
+            {
+                EditorGUILayout.HelpBox("No valid story selected or loaded. Create or import a .story file to begin.", MessageType.Info);
+                return;
+            }
+
+            DrawTabNavigation();
+            EditorGUILayout.Space(4);
+
+            switch (_selectedTab)
+            {
+                case 0: DrawBeatsExplorerTab(); break;
+                case 1: DrawCharactersTab(); break;
+                case 2: DrawBlackboardTab(); break;
+                case 3: DrawGraphHealthTab(); break;
+            }
+        }
+
+        private void DrawTopToolbar()
+        {
+            EditorGUILayout.BeginHorizontal(EditorStyles.toolbar);
+
+            GUILayout.Label("Story:", GUILayout.Width(45));
+            if (_storyNames.Length > 0)
+            {
+                int newIndex = EditorGUILayout.Popup(_selectedStoryIndex, _storyNames, EditorStyles.toolbarPopup, GUILayout.Width(240));
+                if (newIndex != _selectedStoryIndex)
+                {
+                    _selectedStoryIndex = newIndex;
+                    LoadActiveStory();
+                }
+            }
+            else
+            {
+                GUILayout.Label("(No stories found)", EditorStyles.miniLabel, GUILayout.Width(240));
+            }
+
+            if (GUILayout.Button("↻ Refresh", EditorStyles.toolbarButton, GUILayout.Width(70)))
+            {
+                RefreshStoryList();
+            }
+
+            GUILayout.FlexibleSpace();
+
+            GUILayout.Label("Search:", GUILayout.Width(50));
+            _searchFilter = EditorGUILayout.TextField(_searchFilter, EditorStyles.toolbarSearchField, GUILayout.Width(180));
+            if (GUILayout.Button("✕", EditorStyles.toolbarButton, GUILayout.Width(22)))
+            {
+                _searchFilter = string.Empty;
+                GUI.FocusControl(null);
+            }
+
+            EditorGUILayout.EndHorizontal();
+        }
+
+        private void DrawTabNavigation()
+        {
+            EditorGUILayout.Space(2);
+            int beatsCount = _activeStory?.Beats?.Count ?? 0;
+            int charsCount = _activeStory?.Characters?.Count ?? 0;
+            int varsCount = _activeStory?.Blackboard?.Count ?? 0;
+            int issueCount = (_validationReport?.Errors.Count ?? 0) + (_validationReport?.Warnings.Count ?? 0);
+
+            string healthTitle = issueCount > 0 ? $"Graph Health ({issueCount} ⚠)" : "Graph Health (✔)";
+
+            string[] dynamicTitles = new[]
+            {
+                $"Beats Explorer ({beatsCount})",
+                $"Characters ({charsCount})",
+                $"Blackboard ({varsCount})",
+                healthTitle
+            };
+
+            _selectedTab = GUILayout.Toolbar(_selectedTab, dynamicTitles, GUILayout.Height(26));
+        }
+
+        private void DrawBeatsExplorerTab()
+        {
+            if (_activeStory?.Beats == null || _activeStory.Beats.Count == 0)
+            {
+                EditorGUILayout.HelpBox("This story contains no beats.", MessageType.Info);
+                return;
+            }
+
+            var allBeats = _activeStory.Beats;
+            string rootId = allBeats[0].Id;
+
+            // Filter beats based on search term
+            var filteredBeats = allBeats.Where(b =>
+                string.IsNullOrEmpty(_searchFilter) ||
+                (b.Name != null && b.Name.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0) ||
+                (b.Id != null && b.Id.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0) ||
+                (b.Lines != null && b.Lines.Any(l => l.Txt != null && l.Txt.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0))
+            ).ToList();
+
+            EditorGUILayout.BeginHorizontal();
+
+            // Left Pane: Beat List
+            EditorGUILayout.BeginVertical(GUILayout.Width(310));
+            GUILayout.Label("<b>Beats</b>", EditorStyles.boldLabel);
+
+            _beatListScroll = EditorGUILayout.BeginScrollView(_beatListScroll, EditorStyles.helpBox);
+            foreach (var beat in filteredBeats)
+            {
+                bool isSelected = string.Equals(_selectedBeatId, beat.Id, StringComparison.Ordinal);
+                bool isRoot = string.Equals(beat.Id, rootId, StringComparison.Ordinal);
+
+                string badge = isRoot ? "★ Root" : (beat.AutoChoice ? "⚡ Auto" : "");
+                string title = string.IsNullOrEmpty(beat.Name) ? beat.Id : beat.Name;
+                int lineCount = beat.Lines?.Count ?? 0;
+                int choiceCount = beat.Choices?.Count ?? 0;
+
+                var btnStyle = new GUIStyle(isSelected ? "selectionRect" : "button")
+                {
+                    alignment = TextAnchor.MiddleLeft,
+                    richText = true,
+                    margin = new RectOffset(2, 2, 1, 1),
+                    padding = new RectOffset(6, 6, 4, 4)
+                };
+
+                string label = $"<b>{title}</b>  <color=#888888>[{lineCount}L/{choiceCount}C]</color>  <color=#FFD700>{badge}</color>";
+                if (GUILayout.Button(label, btnStyle))
+                {
+                    _selectedBeatId = beat.Id;
+                }
+            }
+            EditorGUILayout.EndScrollView();
+            EditorGUILayout.EndVertical();
+
+            // Right Pane: Detail View for Selected Beat
+            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            var selectedBeat = allBeats.FirstOrDefault(b => string.Equals(b.Id, _selectedBeatId, StringComparison.Ordinal));
+            if (selectedBeat != null)
+            {
+                DrawBeatDetail(selectedBeat);
+            }
+            else
+            {
+                GUILayout.Label("Select a beat from the explorer on the left to inspect details.", EditorStyles.centeredGreyMiniLabel);
+            }
+            EditorGUILayout.EndVertical();
+
+            EditorGUILayout.EndHorizontal();
+        }
+
+        private void DrawBeatDetail(Beat beat)
+        {
+            _beatDetailScroll = EditorGUILayout.BeginScrollView(_beatDetailScroll);
+
+            string title = string.IsNullOrEmpty(beat.Name) ? beat.Id : beat.Name;
+            EditorGUILayout.LabelField($"Beat: <b>{title}</b>", new GUIStyle(EditorStyles.boldLabel) { fontSize = 15, richText = true });
+            EditorGUILayout.LabelField($"ID: <color=#888888>{beat.Id}</color> | AutoChoice: {beat.AutoChoice}", new GUIStyle(EditorStyles.miniLabel) { richText = true });
+            EditorGUILayout.Space(6);
+
+            // Spoken Lines
+            GUILayout.Label("<b>Spoken Lines:</b>", EditorStyles.boldLabel);
+            if (beat.Lines == null || beat.Lines.Count == 0)
+            {
+                GUILayout.Label("<color=#888888>(No lines in this beat)</color>", EditorStyles.miniLabel);
+            }
+            else
+            {
+                for (int i = 0; i < beat.Lines.Count; i++)
+                {
+                    var line = beat.Lines[i];
+                    EditorGUILayout.BeginVertical("box");
+                    string speaker = string.IsNullOrEmpty(line.CharacterId) ? "Narrator" : ResolveCharacterName(line.CharacterId);
+                    GUILayout.Label($"<b><color=#FFD700>{speaker}</color></b> <color=#888888>(#{i + 1})</color>:", EditorStyles.label);
+                    GUILayout.Label($"\"{line.Txt}\"", EditorStyles.wordWrappedLabel);
+                    EditorGUILayout.EndVertical();
+                    EditorGUILayout.Space(2);
+                }
+            }
+
+            EditorGUILayout.Space(8);
+
+            // Outgoing Choices
+            GUILayout.Label("<b>Outgoing Choices & Transitions:</b>", EditorStyles.boldLabel);
+            if (beat.Choices == null || beat.Choices.Count == 0)
+            {
+                GUILayout.Label("<color=#888888>(Terminal beat — no outgoing choices)</color>", EditorStyles.miniLabel);
+            }
+            else
+            {
+                for (int i = 0; i < beat.Choices.Count; i++)
+                {
+                    var choice = beat.Choices[i];
+                    EditorGUILayout.BeginVertical("box");
+                    EditorGUILayout.BeginHorizontal();
+
+                    string choiceText = string.IsNullOrEmpty(choice.Txt) ? "(Untitled Choice)" : choice.Txt;
+                    GUILayout.Label($"<b>[{i + 1}]</b> \"{choiceText}\"", GUILayout.ExpandWidth(true));
+
+                    if (!string.IsNullOrEmpty(choice.NextBeatId))
+                    {
+                        var targetBeat = _activeStory?.Beats?.FirstOrDefault(b => string.Equals(b.Id, choice.NextBeatId, StringComparison.OrdinalIgnoreCase) || string.Equals(b.Name, choice.NextBeatId, StringComparison.OrdinalIgnoreCase));
+                        string targetName = targetBeat != null ? (!string.IsNullOrEmpty(targetBeat.Name) ? targetBeat.Name : targetBeat.Id) : choice.NextBeatId;
+
+                        if (GUILayout.Button($"↳ Jump to: {targetName}", GUILayout.Width(180)))
+                        {
+                            _selectedBeatId = targetBeat != null ? targetBeat.Id : choice.NextBeatId;
+                        }
+                    }
+                    else
+                    {
+                        GUILayout.Label("<color=#FF8888>(No Target)</color>", EditorStyles.miniLabel, GUILayout.Width(80));
+                    }
+
+                    EditorGUILayout.EndHorizontal();
+                    EditorGUILayout.EndVertical();
+                    EditorGUILayout.Space(2);
+                }
+            }
+
+            EditorGUILayout.EndScrollView();
+        }
+
+        private void DrawCharactersTab()
+        {
+            if (_activeStory?.Characters == null || _activeStory.Characters.Count == 0)
+            {
+                EditorGUILayout.HelpBox("No characters are declared in this story blackboard.", MessageType.Info);
+                return;
+            }
+
+            _charScroll = EditorGUILayout.BeginScrollView(_charScroll);
+
+            var filtered = _activeStory.Characters.Where(c =>
+                string.IsNullOrEmpty(_searchFilter) ||
+                (c.Name != null && c.Name.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0) ||
+                (c.Id != null && c.Id.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0)
+            ).ToList();
+
+            foreach (var c in filtered)
+            {
+                EditorGUILayout.BeginVertical("box");
+                EditorGUILayout.BeginHorizontal();
+
+                // Portrait preview box
+                GUILayout.Box("Portrait", GUILayout.Width(64), GUILayout.Height(64));
+
+                EditorGUILayout.BeginVertical();
+                string name = string.IsNullOrEmpty(c.Name) ? c.Id : c.Name;
+                GUILayout.Label($"<b><size=14>{name}</size></b>", new GUIStyle(EditorStyles.boldLabel) { richText = true });
+                GUILayout.Label($"ID: <color=#888888>{c.Id}</color>", new GUIStyle(EditorStyles.miniLabel) { richText = true });
+                if (!string.IsNullOrEmpty(c.Description))
+                {
+                    GUILayout.Label($"Description: {c.Description}", EditorStyles.miniLabel);
+                }
+                EditorGUILayout.EndVertical();
+
+                EditorGUILayout.EndHorizontal();
+                EditorGUILayout.EndVertical();
+                EditorGUILayout.Space(2);
+            }
+
+            EditorGUILayout.EndScrollView();
+        }
+
+        private void DrawBlackboardTab()
+        {
+            if (_activeStory?.Blackboard == null || _activeStory.Blackboard.Count == 0)
+            {
+                EditorGUILayout.HelpBox("No blackboard state variables are declared in this story.", MessageType.Info);
+                return;
+            }
+
+            _blackboardScroll = EditorGUILayout.BeginScrollView(_blackboardScroll);
+
+            var filtered = _activeStory.Blackboard.Where(v =>
+                string.IsNullOrEmpty(_searchFilter) ||
+                (v.Name != null && v.Name.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0) ||
+                (v.Id != null && v.Id.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0) ||
+                (v.Value?.Type != null && v.Value.Type.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0)
+            ).ToList();
+
+            EditorGUILayout.BeginHorizontal("box");
+            GUILayout.Label("<b>Variable Name</b>", EditorStyles.boldLabel, GUILayout.Width(220));
+            GUILayout.Label("<b>Type</b>", EditorStyles.boldLabel, GUILayout.Width(100));
+            GUILayout.Label("<b>Default Value</b>", EditorStyles.boldLabel, GUILayout.ExpandWidth(true));
+            EditorGUILayout.EndHorizontal();
+
+            foreach (var v in filtered)
+            {
+                EditorGUILayout.BeginHorizontal(EditorStyles.helpBox);
+                string vName = string.IsNullOrEmpty(v.Name) ? v.Id : v.Name;
+                GUILayout.Label($"<b>{vName}</b>", GUILayout.Width(220));
+                string vType = v.Value?.Type ?? "unknown";
+                GUILayout.Label(vType, GUILayout.Width(100));
+
+                string valStr = v.Value?.Value.ToString() ?? "(null)";
+                GUILayout.Label(valStr, new GUIStyle(EditorStyles.label) { richText = true }, GUILayout.ExpandWidth(true));
+
+                EditorGUILayout.EndHorizontal();
+            }
+
+            EditorGUILayout.EndScrollView();
+        }
+
+        private void DrawGraphHealthTab()
+        {
+            _healthScroll = EditorGUILayout.BeginScrollView(_healthScroll);
+
+            if (_validationReport == null)
+            {
+                GUILayout.Label("Validation not performed yet.");
+                EditorGUILayout.EndScrollView();
+                return;
+            }
+
+            if (_validationReport.IsValid && _validationReport.Warnings.Count == 0)
+            {
+                EditorGUILayout.HelpBox("✔ Story Graph is 100% Healthy! 0 errors, 0 warnings found.", MessageType.Info);
+            }
+            else
+            {
+                if (!_validationReport.IsValid)
+                {
+                    EditorGUILayout.HelpBox($"{_validationReport.Errors.Count} Validation Error(s) Detected:", MessageType.Error);
+                    foreach (var err in _validationReport.Errors)
+                    {
+                        DrawDiagnosticEntry(err);
+                    }
+                }
+
+                if (_validationReport.Warnings.Count > 0)
+                {
+                    EditorGUILayout.HelpBox($"{_validationReport.Warnings.Count} Validation Warning(s) Detected:", MessageType.Warning);
+                    foreach (var warn in _validationReport.Warnings)
+                    {
+                        DrawDiagnosticEntry(warn);
+                    }
+                }
+            }
+
+            EditorGUILayout.EndScrollView();
+        }
+
+        private void DrawDiagnosticEntry(SimulatorDiagnostic diag)
+        {
+            EditorGUILayout.BeginVertical("box");
+            EditorGUILayout.BeginHorizontal();
+
+            GUILayout.Label($"• [{diag.Level}] {diag.Message}", EditorStyles.wordWrappedLabel);
+
+            // If the diagnostic references a beat, offer a 1-click jump button
+            if (!string.IsNullOrEmpty(diag.BeatId))
+            {
+                if (GUILayout.Button($"↳ Jump to Beat ({diag.BeatId})", GUILayout.Width(180)))
+                {
+                    _selectedTab = 0;
+                    _selectedBeatId = diag.BeatId;
+                }
+            }
+
+            EditorGUILayout.EndHorizontal();
+            EditorGUILayout.EndVertical();
+            EditorGUILayout.Space(2);
+        }
+
+        private string ResolveCharacterName(string charId)
+        {
+            if (_activeStory?.Characters == null) return charId;
+            var match = _activeStory.Characters.FirstOrDefault(c => string.Equals(c.Id, charId, StringComparison.OrdinalIgnoreCase));
+            return match != null && !string.IsNullOrEmpty(match.Name) ? match.Name : charId;
+        }
+    }
+}
+#endif
