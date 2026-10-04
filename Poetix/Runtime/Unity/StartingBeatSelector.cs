@@ -42,10 +42,12 @@ namespace Poetix
             if (runner == null) throw new ArgumentNullException(nameof(runner));
             if (this.storyAsset != null)
             {
-                runner.storyAsset = this.storyAsset;
-                runner.InvalidateStoryCache();
+                runner.StartDialogue(this.storyAsset, GetStartingBeatName());
             }
-            runner.StartDialogue(GetStartingBeatName());
+            else
+            {
+                runner.StartDialogue(GetStartingBeatName());
+            }
         }
     }
 }

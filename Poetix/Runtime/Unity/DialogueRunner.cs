@@ -62,6 +62,9 @@ namespace Poetix
         private string _cachedStoryPayload;
 
         // Core Dialogue Events
+        /// <summary>Fired when dialogue conversation begins.</summary>
+        public event Action? OnDialogueStarted;
+
         /// <summary>Fired when a new dialogue line has been prepared and evaluated for presentation.</summary>
         public event Action<SimLine> OnLineReady;
 
@@ -181,10 +184,14 @@ namespace Poetix
                     DontDestroyOnLoad(gameObject);
                 }
             }
-            else if (Instance != this && dontDestroyOnLoad)
+            else if (Instance != this)
             {
-                Destroy(gameObject);
-                return;
+                if (dontDestroyOnLoad || Instance.dontDestroyOnLoad)
+                {
+                    Destroy(gameObject);
+                    return;
+                }
+                Instance = this;
             }
 
             if (_persistedBlackboard == null && s_globalBlackboardCache != null)
@@ -219,6 +226,11 @@ namespace Poetix
 
         private void InitializeBlackboardIfNeeded()
         {
+            if (_persistedBlackboard == null && s_globalBlackboardCache != null)
+            {
+                _persistedBlackboard = new List<StoryVarSnapshot>(s_globalBlackboardCache);
+            }
+
             if (_persistedBlackboard == null && storyAsset != null)
             {
                 var story = GetOrParseStory();
@@ -253,10 +265,16 @@ namespace Poetix
                 Instance = null;
             }
 
-            if (persistBlackboardState && _simulator != null)
+            if (persistBlackboardState)
             {
-                _persistedBlackboard = _simulator.GetCopyOfStateVars();
-                s_globalBlackboardCache = _persistedBlackboard;
+                if (_simulator != null)
+                {
+                    _persistedBlackboard = _simulator.GetCopyOfStateVars();
+                }
+                if (_persistedBlackboard != null)
+                {
+                    s_globalBlackboardCache = _persistedBlackboard;
+                }
             }
 
             if (_simulator != null)
@@ -377,6 +395,7 @@ namespace Poetix
             }
 
             onDialogueStarted?.Invoke();
+            OnDialogueStarted?.Invoke();
 
             try
             {
@@ -764,7 +783,8 @@ namespace Poetix
                 return JsonParser.SerializeState(dto);
             }
 
-            if (persistBlackboardState && _persistedBlackboard != null)
+            var bbToExport = _persistedBlackboard ?? s_globalBlackboardCache;
+            if (persistBlackboardState && bbToExport != null)
             {
                 string beatId = "";
                 var story = GetOrParseStory();
@@ -787,7 +807,7 @@ namespace Poetix
                 {
                     CurrentBeatId = beatId,
                     NextLineIndex = 0,
-                    BlackboardState = new List<StoryVarSnapshot>(_persistedBlackboard)
+                    BlackboardState = new List<StoryVarSnapshot>(bbToExport)
                 };
                 return JsonParser.SerializeState(dto);
             }
@@ -859,6 +879,7 @@ namespace Poetix
                             if (dialogueViews[i] != null) dialogueViews[i].OnDialogueStarted();
                         }
                         onDialogueStarted?.Invoke();
+                        OnDialogueStarted?.Invoke();
 
                         if (restoredLine != null && !string.IsNullOrWhiteSpace(restoredLine.Text))
                         {
@@ -883,7 +904,7 @@ namespace Poetix
 
                         if (restoredLine.IsLastLine)
                         {
-                            if (restoredLine.Choices.Count == 0 && !_simulator.CurrentBeatHasAutoChoice)
+                            if ((restoredLine.Choices == null || restoredLine.Choices.Count == 0) && !_simulator.CurrentBeatHasAutoChoice)
                             {
                                 _pendingDialogueEnd = true;
                             }
@@ -903,6 +924,7 @@ namespace Poetix
                             if (dialogueViews[i] != null) dialogueViews[i].OnDialogueStarted();
                         }
                         onDialogueStarted?.Invoke();
+                        OnDialogueStarted?.Invoke();
                         Advance();
                     }
                 }
