@@ -9,6 +9,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 #endif
 using Poetix.Core;
+using Poetix.Core.Typewriter;
 using Poetix.UI.Audio;
 
 namespace Poetix.UI
@@ -39,6 +40,14 @@ namespace Poetix.UI
         [SerializeField] private bool useTypewriter = true;
         [SerializeField] private bool playTypewriterAudio = true;
         [SerializeField] private int blipCharacterFrequency = 2;
+
+        [Header("Natural Punctuation Cadence")]
+        [Tooltip("When enabled, typewriter adds natural breathing pauses after punctuation marks.")]
+        [SerializeField] private bool usePunctuationPauses = true;
+        [Tooltip("Typing speed multiplier applied when pausing after commas, semicolons, and colons (e.g. 4x).")]
+        [SerializeField] private float commaPauseMultiplier = 4f;
+        [Tooltip("Typing speed multiplier applied when pausing after sentence terminals . ! ? (e.g. 8x).")]
+        [SerializeField] private float sentencePauseMultiplier = 8f;
 
         [Header("Audio SFX Configuration")]
         [SerializeField] private DialogueAudioConfig audioConfig = new();
@@ -87,6 +96,15 @@ namespace Poetix.UI
 
         /// <summary>Gets the audio effects configuration for dialogue transitions and typewriter sounds.</summary>
         public DialogueAudioConfig AudioConfig => audioConfig;
+
+        /// <summary>Gets or sets whether natural breathing pauses are applied to punctuation marks during typewriter playback.</summary>
+        public bool UsePunctuationPauses { get => usePunctuationPauses; set => usePunctuationPauses = value; }
+
+        /// <summary>Gets or sets the multiplier applied to typing speed after commas, semicolons, and colons.</summary>
+        public float CommaPauseMultiplier { get => commaPauseMultiplier; set => commaPauseMultiplier = value; }
+
+        /// <summary>Gets or sets the multiplier applied to typing speed after sentence terminal punctuation (.!?).</summary>
+        public float SentencePauseMultiplier { get => sentencePauseMultiplier; set => sentencePauseMultiplier = value; }
 
         /// <summary>
         /// Registers a custom delegate to resolve character portrait sprites by character ID or name.
@@ -356,16 +374,28 @@ namespace Poetix.UI
                 {
                     dialogueBodyText.maxVisibleCharacters = i;
 
-                    if (playTypewriterAudio && i > 0 && (i % blipCharacterFrequency == 0))
+                    char currentChar = '\0';
+                    char? nextChar = null;
+
+                    if (i > 0 && i - 1 < dialogueBodyText.textInfo.characterInfo.Length)
                     {
-                        int charIdx = i - 1;
-                        if (charIdx < text.Length && !char.IsWhiteSpace(text[charIdx]))
+                        currentChar = dialogueBodyText.textInfo.characterInfo[i - 1].character;
+                        if (i < dialogueBodyText.textInfo.characterInfo.Length)
+                        {
+                            nextChar = dialogueBodyText.textInfo.characterInfo[i].character;
+                        }
+
+                        if (playTypewriterAudio && (i % blipCharacterFrequency == 0) && !char.IsWhiteSpace(currentChar))
                         {
                             audioConfig.PlayTypewriterBlip();
                         }
                     }
 
-                    yield return new WaitForSeconds(typingSpeed);
+                    float mult = (i > 0 && usePunctuationPauses)
+                        ? TypewriterCadenceCalculator.GetPunctuationMultiplier(currentChar, nextChar, commaPauseMultiplier, sentencePauseMultiplier, usePunctuationPauses)
+                        : 1f;
+
+                    yield return new WaitForSeconds(typingSpeed * mult);
                 }
             }
 
