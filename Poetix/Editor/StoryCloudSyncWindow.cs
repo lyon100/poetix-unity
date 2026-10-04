@@ -30,6 +30,7 @@ namespace Poetix.Editor
         private bool _autoGenerateConstants = true;
         private bool _validateStory = true;
         private bool _overwrite = true;
+        private bool _isSyncing = false;
 
         private StoryCloudSyncResult? _lastResult;
         private Vector2 _scrollPos;
@@ -164,11 +165,11 @@ namespace Poetix.Editor
             EditorGUILayout.Space(10);
 
             // --- Action Button ---
-            EditorGUI.BeginDisabledGroup(string.IsNullOrWhiteSpace(_syncUrl));
+            EditorGUI.BeginDisabledGroup(string.IsNullOrWhiteSpace(_syncUrl) || _isSyncing);
             Color prevColor = GUI.backgroundColor;
             GUI.backgroundColor = new Color(0.25f, 0.75f, 1f, 1f);
 
-            if (GUILayout.Button("☁ Sync Latest Story", GUILayout.Height(36)))
+            if (GUILayout.Button(_isSyncing ? "⏳ Syncing..." : "☁ Sync Latest Story", GUILayout.Height(36)))
             {
                 PerformSync();
             }
@@ -186,8 +187,9 @@ namespace Poetix.Editor
             EditorGUILayout.EndScrollView();
         }
 
-        private void PerformSync()
+        private async void PerformSync()
         {
+            if (_isSyncing) return;
             GUI.FocusControl(null);
             SavePreferences();
 
@@ -208,19 +210,30 @@ namespace Poetix.Editor
                 OverwriteExisting = _overwrite
             };
 
-            _lastResult = StoryCloudSyncUtility.SyncFromUrl(url, options);
+            _isSyncing = true;
+            Repaint();
 
-            if (_lastResult.Success)
+            try
             {
-                EditorUtility.DisplayDialog("Poetix Cloud Sync",
-                    $"Successfully synced story '{_lastResult.ParsedStory?.Title ?? "Story"}'!\n" +
-                    $"Saved to: {_lastResult.SavedFilePath}\n" +
-                    $"Beats: {_lastResult.BeatCount} | Characters: {_lastResult.CharacterCount} | Variables: {_lastResult.VariableCount}",
-                    "OK");
+                _lastResult = await StoryCloudSyncUtility.SyncFromUrlAsync(url, options);
+
+                if (_lastResult.Success)
+                {
+                    EditorUtility.DisplayDialog("Poetix Cloud Sync",
+                        $"Successfully synced story '{_lastResult.ParsedStory?.Title ?? "Story"}'!\n" +
+                        $"Saved to: {_lastResult.SavedFilePath}\n" +
+                        $"Beats: {_lastResult.BeatCount} | Characters: {_lastResult.CharacterCount} | Variables: {_lastResult.VariableCount}",
+                        "OK");
+                }
+                else
+                {
+                    EditorUtility.DisplayDialog("Poetix Cloud Sync Failed", _lastResult.ErrorMessage ?? "Unknown error", "OK");
+                }
             }
-            else
+            finally
             {
-                EditorUtility.DisplayDialog("Poetix Cloud Sync Failed", _lastResult.ErrorMessage ?? "Unknown error", "OK");
+                _isSyncing = false;
+                Repaint();
             }
         }
 

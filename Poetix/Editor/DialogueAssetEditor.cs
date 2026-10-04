@@ -18,6 +18,7 @@ namespace Poetix.Editor
         private ValidationReport _lastValidationReport;
         private bool _showRawJson = false;
         private bool _showCloudSync = false;
+        private bool _isSyncing = false;
 
         public override void OnInspectorGUI()
         {
@@ -141,32 +142,10 @@ namespace Poetix.Editor
                 }
 
                 EditorGUILayout.BeginHorizontal();
-                EditorGUI.BeginDisabledGroup(string.IsNullOrWhiteSpace(url));
-                if (GUILayout.Button("☁ Sync Latest Story", GUILayout.Height(26)))
+                EditorGUI.BeginDisabledGroup(string.IsNullOrWhiteSpace(url) || _isSyncing);
+                if (GUILayout.Button(_isSyncing ? "⏳ Syncing..." : "☁ Sync Latest Story", GUILayout.Height(26)))
                 {
-                    var res = StoryCloudSyncUtility.SyncToAsset(url, asset, autoGenerateConstants: false);
-                    if (res.Success)
-                    {
-                        _cachedPayload = null; // force reload story
-                        _cachedStory = null;
-
-                        bool refreshConstants = EditorUtility.DisplayDialog(
-                            "Poetix Cloud Sync",
-                            $"Successfully synced '{asset.name}' from cloud!\nBeats: {res.BeatCount}, Characters: {res.CharacterCount}, Blackboard: {res.VariableCount}\n\nWould you like to refresh and regenerate type-safe Story Constants now?",
-                            "Refresh Constants",
-                            "Skip"
-                        );
-
-                        if (refreshConstants && res.ParsedStory != null)
-                        {
-                            StoryCloudSyncUtility.GenerateConstantsForStory(res.ParsedStory, asset.name);
-                            EditorUtility.DisplayDialog("Poetix SDK", $"Story Constants refreshed for '{asset.name}'.", "OK");
-                        }
-                    }
-                    else
-                    {
-                        EditorUtility.DisplayDialog("Poetix Cloud Sync Failed", res.ErrorMessage ?? "Unknown error", "OK");
-                    }
+                    _ = PerformAssetSyncAsync(url, asset);
                 }
                 EditorGUI.EndDisabledGroup();
 
@@ -208,6 +187,45 @@ namespace Poetix.Editor
             catch (Exception ex)
             {
                 EditorUtility.DisplayDialog("Poetix SDK", $"Failed to generate story constants: {ex.Message}", "OK");
+            }
+        }
+
+        private async System.Threading.Tasks.Task PerformAssetSyncAsync(string url, DialogueAsset asset)
+        {
+            if (_isSyncing) return;
+            _isSyncing = true;
+            Repaint();
+
+            try
+            {
+                var res = await StoryCloudSyncUtility.SyncToAssetAsync(url, asset, autoGenerateConstants: false);
+                if (res.Success)
+                {
+                    _cachedPayload = null; // force reload story
+                    _cachedStory = null;
+
+                    bool refreshConstants = EditorUtility.DisplayDialog(
+                        "Poetix Cloud Sync",
+                        $"Successfully synced '{asset.name}' from cloud!\nBeats: {res.BeatCount}, Characters: {res.CharacterCount}, Blackboard: {res.VariableCount}\n\nWould you like to refresh and regenerate type-safe Story Constants now?",
+                        "Refresh Constants",
+                        "Skip"
+                    );
+
+                    if (refreshConstants && res.ParsedStory != null)
+                    {
+                        StoryCloudSyncUtility.GenerateConstantsForStory(res.ParsedStory, asset.name);
+                        EditorUtility.DisplayDialog("Poetix SDK", $"Story Constants refreshed for '{asset.name}'.", "OK");
+                    }
+                }
+                else
+                {
+                    EditorUtility.DisplayDialog("Poetix Cloud Sync Failed", res.ErrorMessage ?? "Failed to sync remote story.", "OK");
+                }
+            }
+            finally
+            {
+                _isSyncing = false;
+                Repaint();
             }
         }
     }

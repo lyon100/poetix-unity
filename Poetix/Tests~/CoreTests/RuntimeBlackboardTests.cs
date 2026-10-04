@@ -190,5 +190,27 @@ namespace Poetix.Tests
             // Format using variable ID:
             Assert.Equal("Coins: 77", bb.FormatTemplateText("Coins: {{var_gold_123}}"));
         }
+
+        [Fact]
+        public void TryGetValue_ByIdAndByName_ReturnsTrueAndCorrectValue()
+        {
+            var initialVars = new List<StoryVar>
+            {
+                new() { Id = "var_gold_123", Name = "Player Gold", Value = new DynamicValue { Type = "number" } }
+            };
+
+            var bb = new RuntimeBlackboard(initialVars);
+            bb.SetValue("var_gold_123", StoryValue.FromNumber(42));
+
+            Assert.True(bb.TryGetValue("var_gold_123", out var valById));
+            Assert.Equal(42.0, valById.NumberValue);
+
+            Assert.True(bb.TryGetValue("Player Gold", out var valByName));
+            Assert.Equal(42.0, valByName.NumberValue);
+
+            Assert.False(bb.TryGetValue("NonExistent", out _));
+            Assert.False(bb.TryGetValue("", out _));
+            Assert.False(bb.TryGetValue(null!, out _));
+        }
     }
 }

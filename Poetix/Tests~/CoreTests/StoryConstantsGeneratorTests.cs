@@ -73,5 +73,23 @@ namespace Poetix.Tests.CoreTests
                 File.WriteAllText(Path.Combine(targetDir, "StoryConstants.cs"), generated);
             }
         }
+
+        [Fact]
+        public void GenerateSource_GeneratesStoryScenes_WhenScenesDeclared()
+        {
+            var story = new Story
+            {
+                Scenes = new System.Collections.Generic.List<Scene>
+                {
+                    new Scene { Id = "scene_001", Name = "The Whispering Campfire" },
+                    new Scene { Id = "scene_002", Name = "Catacombs Entrance" }
+                }
+            };
+
+            string code = StoryConstantsGenerator.GenerateSource(story);
+            Assert.Contains("public static class StoryScenes", code);
+            Assert.Contains("public const string TheWhisperingCampfire = \"scene_001\";", code);
+            Assert.Contains("public const string CatacombsEntrance = \"scene_002\";", code);
+        }
     }
 }

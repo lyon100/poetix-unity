@@ -59,10 +59,10 @@ namespace Poetix.Editor
         private const int RequestTimeoutSeconds = 20;
 
         /// <summary>
-        /// Downloads a story JSON payload from a cloud URL or raw export endpoint,
+        /// Asynchronously downloads a story JSON payload from a cloud URL or raw export endpoint,
         /// parses and validates it, writes it to disk as a .story asset, and triggers Unity re-import.
         /// </summary>
-        public static StoryCloudSyncResult SyncFromUrl(string url, StoryCloudSyncOptions? options = null)
+        public static async System.Threading.Tasks.Task<StoryCloudSyncResult> SyncFromUrlAsync(string url, StoryCloudSyncOptions? options = null)
         {
             options ??= new StoryCloudSyncOptions();
 
@@ -97,7 +97,7 @@ namespace Poetix.Editor
                     client.Timeout = TimeSpan.FromSeconds(RequestTimeoutSeconds);
                     client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "Poetix-StorySync-Unity");
 
-                    var response = client.GetAsync(url).GetAwaiter().GetResult();
+                    var response = await client.GetAsync(url);
                     if (!response.IsSuccessStatusCode)
                     {
                         return new StoryCloudSyncResult
@@ -106,7 +106,7 @@ namespace Poetix.Editor
                             ErrorMessage = $"HTTP request failed with status {(int)response.StatusCode} ({response.ReasonPhrase})"
                         };
                     }
-                    json = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+                    json = await response.Content.ReadAsStringAsync();
                 }
 
                 if (string.IsNullOrWhiteSpace(json))
@@ -257,9 +257,17 @@ namespace Poetix.Editor
         }
 
         /// <summary>
-        /// Syncs directly into an existing DialogueAsset (.story file) located in the project.
+        /// Synchronously downloads a story JSON payload from a cloud URL or raw export endpoint.
         /// </summary>
-        public static StoryCloudSyncResult SyncToAsset(string url, DialogueAsset existingAsset, bool autoGenerateConstants = true)
+        public static StoryCloudSyncResult SyncFromUrl(string url, StoryCloudSyncOptions? options = null)
+        {
+            return SyncFromUrlAsync(url, options).GetAwaiter().GetResult();
+        }
+
+        /// <summary>
+        /// Asynchronously syncs directly into an existing DialogueAsset (.story file) located in the project.
+        /// </summary>
+        public static async System.Threading.Tasks.Task<StoryCloudSyncResult> SyncToAssetAsync(string url, DialogueAsset existingAsset, bool autoGenerateConstants = true)
         {
             if (existingAsset == null)
             {
@@ -284,7 +292,15 @@ namespace Poetix.Editor
                 OverwriteExisting = true
             };
 
-            return SyncFromUrl(url, options);
+            return await SyncFromUrlAsync(url, options);
+        }
+
+        /// <summary>
+        /// Syncs directly into an existing DialogueAsset (.story file) located in the project.
+        /// </summary>
+        public static StoryCloudSyncResult SyncToAsset(string url, DialogueAsset existingAsset, bool autoGenerateConstants = true)
+        {
+            return SyncToAssetAsync(url, existingAsset, autoGenerateConstants).GetAwaiter().GetResult();
         }
 
         /// <summary>

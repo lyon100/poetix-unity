@@ -48,4 +48,14 @@ namespace Poetix.Generated
         public const string BlacksmithVarek = "66d02001a1b2c3d4e5f60002";
         public const string GuardianSpirit = "66d02001a1b2c3d4e5f60003";
     }
+
+    /// <summary>
+    /// Strongly-typed constant IDs for story scenes.
+    /// </summary>
+    public static class StoryScenes
+    {
+        public const string CampfireOutpost = "66d01001a1b2c3d4e5f60001";
+        public const string TheSunkenForge = "66d01001a1b2c3d4e5f60002";
+        public const string TheCatacombsGate = "66d01001a1b2c3d4e5f60003";
+    }
 }

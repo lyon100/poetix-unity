@@ -249,5 +249,65 @@ namespace Poetix.Tests
             Assert.Contains("Duplicate blackboard variable name", report.Warnings[0].Message);
             Assert.Equal("v2", report.Warnings[0].StoryVarId);
         }
+
+        [Fact]
+        public void Validate_BeatWithValidSceneId_ReturnsValid()
+        {
+            var story = new Story
+            {
+                Scenes = new List<Scene>
+                {
+                    new() { Id = "scene_prologue", Name = "Prologue" }
+                },
+                Beats = new List<Beat>
+                {
+                    new() { Id = "b1", Name = "Start", SceneId = "scene_prologue" }
+                }
+            };
+
+            var report = StoryValidator.Validate(story);
+            Assert.True(report.IsValid);
+            Assert.Empty(report.Errors);
+        }
+
+        [Fact]
+        public void Validate_BeatWithUndefinedSceneId_ReturnsError()
+        {
+            var story = new Story
+            {
+                Scenes = new List<Scene>
+                {
+                    new() { Id = "scene_prologue", Name = "Prologue" }
+                },
+                Beats = new List<Beat>
+                {
+                    new() { Id = "b1", Name = "Start", SceneId = "scene_nonexistent" }
+                }
+            };
+
+            var report = StoryValidator.Validate(story);
+            Assert.False(report.IsValid);
+            Assert.Single(report.Errors);
+            Assert.Contains("references undefined Scene 'scene_nonexistent'", report.Errors[0].Message);
+            Assert.Equal("b1", report.Errors[0].BeatId);
+        }
+
+        [Fact]
+        public void Validate_DuplicateSceneId_ReportsWarning()
+        {
+            var story = new Story
+            {
+                Scenes = new List<Scene>
+                {
+                    new() { Id = "s1", Name = "Act 1" },
+                    new() { Id = "s1", Name = "Act 1 Duplicate" }
+                }
+            };
+
+            var report = StoryValidator.Validate(story);
+            Assert.True(report.IsValid);
+            Assert.Single(report.Warnings);
+            Assert.Contains("Duplicate scene ID declared: 's1'", report.Warnings[0].Message);
+        }
     }
 }

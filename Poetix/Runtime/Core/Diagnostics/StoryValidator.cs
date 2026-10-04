@@ -36,6 +36,21 @@ namespace Poetix.Core
                 }
             }
 
+            var sceneIds = new HashSet<string>(StringComparer.Ordinal);
+            if (story.Scenes != null)
+            {
+                foreach (var sc in story.Scenes)
+                {
+                    if (sc != null && !string.IsNullOrEmpty(sc.Id))
+                    {
+                        if (!sceneIds.Add(sc.Id))
+                        {
+                            report.AddWarning($"Duplicate scene ID declared: '{sc.Id}'");
+                        }
+                    }
+                }
+            }
+
             var beatIds = new HashSet<string>(StringComparer.Ordinal);
             var beatNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (story.Beats != null)
@@ -91,6 +106,14 @@ namespace Poetix.Core
                 {
                     if (beat == null) continue;
                     string beatName = !string.IsNullOrEmpty(beat.Name) ? beat.Name : beat.Id;
+
+                    if (story.Scenes != null && story.Scenes.Count > 0 && !string.IsNullOrEmpty(beat.SceneId))
+                    {
+                        if (!sceneIds.Contains(beat.SceneId))
+                        {
+                            report.AddError($"Beat '{beatName}' references undefined Scene '{beat.SceneId}'", beatName: beatName, beatId: beat.Id);
+                        }
+                    }
 
                     if (beat.Lines != null)
                     {

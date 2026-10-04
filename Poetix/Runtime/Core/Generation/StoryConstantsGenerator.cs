@@ -108,6 +108,29 @@ namespace Poetix.Core
                 sb.AppendLine("    }");
             }
 
+            // 4. StoryScenes
+            if (story.Scenes != null && story.Scenes.Count > 0)
+            {
+                sb.AppendLine();
+                sb.AppendLine("    /// <summary>");
+                sb.AppendLine("    /// Strongly-typed constant IDs for story scenes.");
+                sb.AppendLine("    /// </summary>");
+                sb.AppendLine($"    public static class {options.ClassPrefix}Scenes");
+                sb.AppendLine("    {");
+
+                var sceneNamesUsed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var s in story.Scenes)
+                {
+                    if (string.IsNullOrWhiteSpace(s.Id)) continue;
+                    string rawName = !string.IsNullOrWhiteSpace(s.Name) ? s.Name : s.Id;
+                    string identifier = MakeUnique(SanitizeIdentifier(rawName), sceneNamesUsed);
+                    string escapedId = EscapeStringLiteral(s.Id);
+                    sb.AppendLine($"        public const string {identifier} = \"{escapedId}\";");
+                }
+
+                sb.AppendLine("    }");
+            }
+
             sb.AppendLine("}");
             return sb.ToString();
         }

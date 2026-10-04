@@ -34,13 +34,14 @@ namespace Poetix.Editor
         private string _activeStoryPayload = string.Empty;
         private ValidationReport? _validationReport;
 
-        private int _selectedTab = 0; // 0: Beats, 1: Characters, 2: Blackboard, 3: Health
-        private readonly string[] _tabTitles = new[] { "Beats Explorer", "Characters", "Blackboard Variables", "Graph Health" };
+        private int _selectedTab = 0; // 0: Beats, 1: Scenes, 2: Characters, 3: Blackboard, 4: Health
+        private readonly string[] _tabTitles = new[] { "Beats Explorer", "Scenes", "Characters", "Blackboard Variables", "Graph Health" };
 
         private string _searchFilter = string.Empty;
         private string? _selectedBeatId;
         private Vector2 _beatListScroll;
         private Vector2 _beatDetailScroll;
+        private Vector2 _scenesScroll;
         private Vector2 _charScroll;
         private Vector2 _blackboardScroll;
         private Vector2 _healthScroll;
@@ -255,9 +256,10 @@ namespace Poetix.Editor
             switch (_selectedTab)
             {
                 case 0: DrawBeatsExplorerTab(); break;
-                case 1: DrawCharactersTab(); break;
-                case 2: DrawBlackboardTab(); break;
-                case 3: DrawGraphHealthTab(); break;
+                case 1: DrawScenesTab(); break;
+                case 2: DrawCharactersTab(); break;
+                case 3: DrawBlackboardTab(); break;
+                case 4: DrawGraphHealthTab(); break;
             }
         }
 
@@ -302,6 +304,7 @@ namespace Poetix.Editor
         {
             EditorGUILayout.Space(2);
             int beatsCount = _activeStory?.Beats?.Count ?? 0;
+            int scenesCount = _activeStory?.Scenes?.Count ?? 0;
             int charsCount = _activeStory?.Characters?.Count ?? 0;
             int varsCount = _activeStory?.Blackboard?.Count ?? 0;
             int issueCount = (_validationReport?.Errors.Count ?? 0) + (_validationReport?.Warnings.Count ?? 0);
@@ -310,7 +313,8 @@ namespace Poetix.Editor
 
             string[] dynamicTitles = new[]
             {
-                $"Beats Explorer ({beatsCount})",
+                $"Beats ({beatsCount})",
+                $"Scenes ({scenesCount})",
                 $"Characters ({charsCount})",
                 $"Blackboard ({varsCount})",
                 healthTitle
@@ -480,6 +484,107 @@ namespace Poetix.Editor
             }
 
             EditorGUILayout.EndScrollView();
+        }
+
+        private void DrawScenesTab()
+        {
+            _scenesScroll = EditorGUILayout.BeginScrollView(_scenesScroll);
+
+            var scenes = _activeStory?.Scenes;
+            var beats = _activeStory?.Beats ?? new List<Beat>();
+
+            if (scenes == null || scenes.Count == 0)
+            {
+                EditorGUILayout.HelpBox("No scenes are declared in this story. Beats are currently organized in the root story graph.", MessageType.Info);
+
+                if (beats.Count > 0)
+                {
+                    EditorGUILayout.Space(6);
+                    EditorGUILayout.LabelField($"<b>All Beats ({beats.Count}):</b>", new GUIStyle(EditorStyles.boldLabel) { richText = true });
+                    foreach (var beat in beats)
+                    {
+                        DrawSceneBeatItem(beat);
+                    }
+                }
+                EditorGUILayout.EndScrollView();
+                return;
+            }
+
+            var filteredScenes = scenes.Where(s =>
+                string.IsNullOrEmpty(_searchFilter) ||
+                (s.Name != null && s.Name.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0) ||
+                (s.Id != null && s.Id.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0) ||
+                beats.Any(b => b.SceneId == s.Id && (
+                    (b.Name != null && b.Name.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0) ||
+                    (b.Id != null && b.Id.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0)
+                ))
+            ).ToList();
+
+            var assignedSceneIds = new HashSet<string>(scenes.Select(s => s.Id));
+            var unassignedBeats = beats.Where(b => string.IsNullOrEmpty(b.SceneId) || !assignedSceneIds.Contains(b.SceneId)).ToList();
+
+            foreach (var scene in filteredScenes)
+            {
+                EditorGUILayout.BeginVertical("box");
+
+                string sceneName = string.IsNullOrEmpty(scene.Name) ? scene.Id : scene.Name;
+                var sceneBeats = beats.Where(b => string.Equals(b.SceneId, scene.Id, StringComparison.Ordinal)).ToList();
+
+                EditorGUILayout.BeginHorizontal();
+                GUILayout.Label($"<b><size=13>🎬 {sceneName}</size></b>", new GUIStyle(EditorStyles.boldLabel) { richText = true });
+                GUILayout.FlexibleSpace();
+                GUILayout.Label($"ID: <color=#888888>{scene.Id}</color>  ({sceneBeats.Count} beats)", new GUIStyle(EditorStyles.miniLabel) { richText = true });
+                EditorGUILayout.EndHorizontal();
+
+                EditorGUILayout.Space(2);
+
+                if (sceneBeats.Count == 0)
+                {
+                    GUILayout.Label("<i>(No beats assigned to this scene)</i>", new GUIStyle(EditorStyles.miniLabel) { richText = true });
+                }
+                else
+                {
+                    foreach (var beat in sceneBeats)
+                    {
+                        DrawSceneBeatItem(beat);
+                    }
+                }
+
+                EditorGUILayout.EndVertical();
+                EditorGUILayout.Space(4);
+            }
+
+            if (unassignedBeats.Count > 0 && (string.IsNullOrEmpty(_searchFilter) || unassignedBeats.Any(b => (b.Name != null && b.Name.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0) || (b.Id != null && b.Id.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0))))
+            {
+                EditorGUILayout.BeginVertical("box");
+                EditorGUILayout.LabelField("<b><size=13>General / Unassigned Beats</size></b>", new GUIStyle(EditorStyles.boldLabel) { richText = true });
+                EditorGUILayout.LabelField($"{unassignedBeats.Count} beat(s) not bound to a declared scene.", EditorStyles.miniLabel);
+                EditorGUILayout.Space(2);
+
+                foreach (var beat in unassignedBeats)
+                {
+                    DrawSceneBeatItem(beat);
+                }
+
+                EditorGUILayout.EndVertical();
+            }
+
+            EditorGUILayout.EndScrollView();
+        }
+
+        private void DrawSceneBeatItem(Beat beat)
+        {
+            EditorGUILayout.BeginHorizontal(EditorStyles.helpBox);
+            string bName = string.IsNullOrEmpty(beat.Name) ? beat.Id : beat.Name;
+            GUILayout.Label($"• <b>{bName}</b> <color=#888888>({beat.Id})</color> - {beat.Lines?.Count ?? 0} line(s), {beat.Choices?.Count ?? 0} choice(s)", new GUIStyle(EditorStyles.label) { richText = true });
+            GUILayout.FlexibleSpace();
+
+            if (GUILayout.Button("↳ View in Explorer", EditorStyles.miniButton, GUILayout.Width(120)))
+            {
+                _selectedBeatId = beat.Id;
+                _selectedTab = 0;
+            }
+            EditorGUILayout.EndHorizontal();
         }
 
         private void DrawCharactersTab()

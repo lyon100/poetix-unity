@@ -186,6 +186,20 @@ namespace Poetix.Core
         }
 
         /// <summary>
+        /// Tries to get the current <see cref="StoryValue"/> of a variable matching by ID or name.
+        /// </summary>
+        public bool TryGetValue(string idOrName, out StoryValue value)
+        {
+            if (string.IsNullOrEmpty(idOrName))
+            {
+                value = default;
+                return false;
+            }
+            string id = ResolveVarId(idOrName);
+            return _values.TryGetValue(id, out value);
+        }
+
+        /// <summary>
         /// Replaces all occurrences of {{var_name}} in the template with the variable's current runtime value.
         /// </summary>
         public string FormatTemplateText(string? template)

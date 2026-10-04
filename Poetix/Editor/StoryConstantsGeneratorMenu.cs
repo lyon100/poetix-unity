@@ -9,8 +9,7 @@ namespace Poetix.Editor
 {
     public static class StoryConstantsGeneratorMenu
     {
-        [MenuItem("Tools/Poetix/Code Generation/Generate Story Constants", false, 40)]
-        [MenuItem("Tools/Poetix/Generate Story Constants", false, 41)]
+        [MenuItem("Tools/Poetix/Generate Story Constants", false, 40)]
         public static void GenerateAllStoryConstants()
         {
             string[] storyGuids = AssetDatabase.FindAssets("t:DialogueAsset");

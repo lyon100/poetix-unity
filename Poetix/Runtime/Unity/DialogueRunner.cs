@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using Poetix.Core;
+using Poetix.UI;
 
 namespace Poetix
 {
@@ -96,9 +97,56 @@ namespace Poetix
         /// <summary>Gets the rolling history of simulation trace events for developer diagnostics.</summary>
         public List<SimulatorTraceEvent> TraceHistory { get; } = new List<SimulatorTraceEvent>();
 
+        [Header("Dialogue Presentation Views")]
+        [Tooltip("Registered dialogue presentation views (e.g. StandardDialogueUI, speech bubbles, VN overlay).")]
+        [SerializeField] private List<DialogueViewBase> dialogueViews = new();
+
+        /// <summary>Gets the list of registered dialogue views.</summary>
+        public List<DialogueViewBase> DialogueViews => dialogueViews;
+
+        /// <summary>Registers a dialogue view for receiving line, choice, and lifecycle presentation events.</summary>
+        public void AddDialogueView(DialogueViewBase view)
+        {
+            if (view != null && !dialogueViews.Contains(view))
+            {
+                dialogueViews.Add(view);
+            }
+        }
+
+        /// <summary>Unregisters a dialogue view from receiving presentation events.</summary>
+        public void RemoveDialogueView(DialogueViewBase view)
+        {
+            if (view != null)
+            {
+                dialogueViews.Remove(view);
+            }
+        }
+
         private void Awake()
         {
             InitializeBlackboardIfNeeded();
+            DiscoverDialogueViewsIfNeeded();
+        }
+
+        private void DiscoverDialogueViewsIfNeeded()
+        {
+            if (dialogueViews == null) dialogueViews = new List<DialogueViewBase>();
+            if (dialogueViews.Count == 0)
+            {
+                dialogueViews.AddRange(GetComponentsInChildren<DialogueViewBase>(true));
+                if (dialogueViews.Count == 0)
+                {
+#if UNITY_2023_1_OR_NEWER
+                    var foundInScene = FindObjectsByType<DialogueViewBase>(FindObjectsSortMode.None);
+#else
+                    var foundInScene = FindObjectsOfType<DialogueViewBase>();
+#endif
+                    if (foundInScene != null && foundInScene.Length > 0)
+                    {
+                        dialogueViews.AddRange(foundInScene);
+                    }
+                }
+            }
         }
 
         private void InitializeBlackboardIfNeeded()
@@ -123,6 +171,7 @@ namespace Poetix
 
         private void Start()
         {
+            DiscoverDialogueViewsIfNeeded();
             if (playOnStart && storyAsset != null)
             {
                 StartDialogue(string.IsNullOrEmpty(startingBeatName) ? null : startingBeatName);
@@ -220,6 +269,14 @@ namespace Poetix
             _pendingAutoChoiceTransition = false;
             _isDialogueActive = true;
 
+            for (int i = 0; i < dialogueViews.Count; i++)
+            {
+                if (dialogueViews[i] != null)
+                {
+                    dialogueViews[i].OnDialogueStarted();
+                }
+            }
+
             try
             {
                 Advance();
@@ -232,13 +289,7 @@ namespace Poetix
                     beatName: _simulator?.CurrentBeat?.Name,
                     beatId: _simulator?.CurrentBeat?.Id);
                 HandleDiagnostic(diag);
-                if (persistBlackboardState && _simulator != null)
-                {
-                    _persistedBlackboard = _simulator.GetCopyOfStateVars();
-                }
-                _isDialogueActive = false;
-                _currentLine = null;
-                OnDialogueEnded?.Invoke();
+                NotifyDialogueEnded();
             }
         }
 
@@ -255,13 +306,7 @@ namespace Poetix
 
                 if (_simulator.HasEnded)
                 {
-                    if (persistBlackboardState && _simulator != null)
-                    {
-                        _persistedBlackboard = _simulator.GetCopyOfStateVars();
-                    }
-                    _isDialogueActive = false;
-                    _currentLine = null;
-                    OnDialogueEnded?.Invoke();
+                    NotifyDialogueEnded();
                     return;
                 }
 
@@ -276,13 +321,7 @@ namespace Poetix
                     choiceId: choiceId,
                     beatId: _simulator?.CurrentBeat?.Id);
                 HandleDiagnostic(diag);
-                if (persistBlackboardState && _simulator != null)
-                {
-                    _persistedBlackboard = _simulator.GetCopyOfStateVars();
-                }
-                _isDialogueActive = false;
-                _currentLine = null;
-                OnDialogueEnded?.Invoke();
+                NotifyDialogueEnded();
             }
         }
 
@@ -295,14 +334,7 @@ namespace Poetix
 
             if (_pendingDialogueEnd || (_simulator != null && _simulator.HasEnded))
             {
-                if (persistBlackboardState && _simulator != null)
-                {
-                    _persistedBlackboard = _simulator.GetCopyOfStateVars();
-                }
-                _pendingDialogueEnd = false;
-                _isDialogueActive = false;
-                _currentLine = null;
-                OnDialogueEnded?.Invoke();
+                NotifyDialogueEnded();
                 return;
             }
 
@@ -314,13 +346,7 @@ namespace Poetix
                     _simulator.GoToNextBeatAndApplyResults(null);
                     if (_simulator.HasEnded)
                     {
-                        if (persistBlackboardState && _simulator != null)
-                        {
-                            _persistedBlackboard = _simulator.GetCopyOfStateVars();
-                        }
-                        _isDialogueActive = false;
-                        _currentLine = null;
-                        OnDialogueEnded?.Invoke();
+                        NotifyDialogueEnded();
                         return;
                     }
                 }
@@ -335,14 +361,53 @@ namespace Poetix
                     beatName: _simulator?.CurrentBeat?.Name,
                     beatId: _simulator?.CurrentBeat?.Id);
                 HandleDiagnostic(diag);
-                if (persistBlackboardState && _simulator != null)
-                {
-                    _persistedBlackboard = _simulator.GetCopyOfStateVars();
-                }
-                _isDialogueActive = false;
-                _currentLine = null;
-                OnDialogueEnded?.Invoke();
+                NotifyDialogueEnded();
             }
+        }
+
+        /// <summary>
+        /// Immediately halts active dialogue simulation, closes presentation views, and fires OnDialogueEnded.
+        /// </summary>
+        public void StopDialogue()
+        {
+            if (!_isDialogueActive && _currentLine == null) return;
+            NotifyDialogueEnded();
+        }
+
+        /// <summary>
+        /// Dispatches branching choices to all registered dialogue presentation views.
+        /// </summary>
+        public void PresentChoices(IReadOnlyList<SimChoice> choices)
+        {
+            for (int i = 0; i < dialogueViews.Count; i++)
+            {
+                if (dialogueViews[i] != null)
+                {
+                    dialogueViews[i].PresentChoices(choices, SelectChoice);
+                }
+            }
+        }
+
+        private void NotifyDialogueEnded()
+        {
+            if (persistBlackboardState && _simulator != null)
+            {
+                _persistedBlackboard = _simulator.GetCopyOfStateVars();
+            }
+            _pendingDialogueEnd = false;
+            _pendingAutoChoiceTransition = false;
+            _isDialogueActive = false;
+            _currentLine = null;
+
+            for (int i = 0; i < dialogueViews.Count; i++)
+            {
+                if (dialogueViews[i] != null)
+                {
+                    dialogueViews[i].OnDialogueEnded();
+                }
+            }
+
+            OnDialogueEnded?.Invoke();
         }
 
 
@@ -384,13 +449,17 @@ namespace Poetix
         // =========================================================================
 
         /// <summary>
-        /// Gets the current typed value of a blackboard variable by name (e.g. "Gold", "Karma", "Sword Upgraded").
+        /// Gets the current typed value of a blackboard variable by name or ID (e.g. "Gold", "Karma", "Sword Upgraded").
         /// </summary>
         public T GetVar<T>(string varName, T defaultValue = default)
         {
-            if (_simulator != null && _simulator.Blackboard.TryGetValueByName(varName, out var sv))
+            if (_simulator != null)
             {
-                return ConvertStoryValue<T>(sv, defaultValue);
+                string resolvedId = _simulator.Blackboard.ResolveVarId(varName);
+                if (_simulator.Blackboard.TryGetValue(resolvedId, out var sv))
+                {
+                    return ConvertStoryValue<T>(sv, defaultValue);
+                }
             }
 
             if (_persistedBlackboard == null)
@@ -400,14 +469,16 @@ namespace Poetix
 
             if (_persistedBlackboard != null)
             {
-                var match = _persistedBlackboard.Find(s => string.Equals(s.Name, varName, StringComparison.OrdinalIgnoreCase));
+                var match = _persistedBlackboard.Find(s => string.Equals(s.Name, varName, StringComparison.OrdinalIgnoreCase) ||
+                                                           string.Equals(s.Id, varName, StringComparison.OrdinalIgnoreCase));
                 if (match != null) return ConvertStoryValue<T>(match.Value, defaultValue);
             }
 
             if (storyAsset != null && !string.IsNullOrEmpty(storyAsset.JsonPayload))
             {
                 var snapshots = GetAllVariables();
-                var match = snapshots.Find(s => string.Equals(s.Name, varName, StringComparison.OrdinalIgnoreCase));
+                var match = snapshots.Find(s => string.Equals(s.Name, varName, StringComparison.OrdinalIgnoreCase) ||
+                                                string.Equals(s.Id, varName, StringComparison.OrdinalIgnoreCase));
                 if (match != null) return ConvertStoryValue<T>(match.Value, defaultValue);
             }
 
@@ -415,17 +486,16 @@ namespace Poetix
         }
 
         /// <summary>
-        /// Sets a blackboard variable by name from gameplay code. Coerces the value to the variable's declared type.
+        /// Sets a blackboard variable by name or ID from gameplay code. Coerces the value to the variable's declared type.
         /// </summary>
         public void SetVar(string varName, object value)
         {
             if (_simulator != null)
             {
-                var snapshots = _simulator.Blackboard.GetSnapshots();
-                var match = snapshots.Find(s => string.Equals(s.Name, varName, StringComparison.OrdinalIgnoreCase));
-                if (match != null)
+                string resolvedId = _simulator.Blackboard.ResolveVarId(varName);
+                if (_simulator.Blackboard.TryGetValue(resolvedId, out _))
                 {
-                    _simulator.Blackboard.SetValueRaw(match.Id, value);
+                    _simulator.Blackboard.SetValueRaw(resolvedId, value);
                     if (persistBlackboardState) _persistedBlackboard = _simulator.GetCopyOfStateVars();
                     return;
                 }
@@ -438,7 +508,8 @@ namespace Poetix
 
             if (_persistedBlackboard != null)
             {
-                var match = _persistedBlackboard.Find(s => string.Equals(s.Name, varName, StringComparison.OrdinalIgnoreCase));
+                var match = _persistedBlackboard.Find(s => string.Equals(s.Name, varName, StringComparison.OrdinalIgnoreCase) ||
+                                                           string.Equals(s.Id, varName, StringComparison.OrdinalIgnoreCase));
                 if (match != null)
                 {
                     var prev = match.Value;
@@ -678,13 +749,7 @@ namespace Poetix
                         {
                             throw new InvalidOperationException("AUTO_CHOICE_CYCLE_DETECTED");
                         }
-                        if (persistBlackboardState && _simulator != null)
-                        {
-                            _persistedBlackboard = _simulator.GetCopyOfStateVars();
-                        }
-                        _isDialogueActive = false;
-                        _currentLine = null;
-                        OnDialogueEnded?.Invoke();
+                        NotifyDialogueEnded();
                         return;
                     }
 
@@ -700,25 +765,13 @@ namespace Poetix
                             beatName: _simulator?.CurrentBeat?.Name,
                             beatId: _simulator?.CurrentBeat?.Id);
                         HandleDiagnostic(diag);
-                        if (persistBlackboardState && _simulator != null)
-                        {
-                            _persistedBlackboard = _simulator.GetCopyOfStateVars();
-                        }
-                        _isDialogueActive = false;
-                        _currentLine = null;
-                        OnDialogueEnded?.Invoke();
+                        NotifyDialogueEnded();
                         return;
                     }
 
                     if (_simulator.HasEnded)
                     {
-                        if (persistBlackboardState && _simulator != null)
-                        {
-                            _persistedBlackboard = _simulator.GetCopyOfStateVars();
-                        }
-                        _isDialogueActive = false;
-                        _currentLine = null;
-                        OnDialogueEnded?.Invoke();
+                        NotifyDialogueEnded();
                         return;
                     }
                     continue;
@@ -730,6 +783,19 @@ namespace Poetix
                 }
 
                 OnLineReady?.Invoke(_currentLine);
+
+                for (int i = 0; i < dialogueViews.Count; i++)
+                {
+                    if (dialogueViews[i] != null)
+                    {
+                        dialogueViews[i].PresentLine(_currentLine, Continue);
+                    }
+                }
+
+                if (_currentLine != null && _currentLine.IsLastLine && string.IsNullOrWhiteSpace(_currentLine.Text) && _currentLine.Choices != null && _currentLine.Choices.Count > 0)
+                {
+                    PresentChoices(_currentLine.Choices);
+                }
 
                 if (_currentLine != null && _currentLine.IsLastLine)
                 {
