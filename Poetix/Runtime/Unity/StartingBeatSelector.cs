@@ -40,6 +40,11 @@ namespace Poetix
         public void StartDialogue(DialogueRunner runner)
         {
             if (runner == null) throw new ArgumentNullException(nameof(runner));
+            if (this.storyAsset != null)
+            {
+                runner.storyAsset = this.storyAsset;
+                runner.InvalidateStoryCache();
+            }
             runner.StartDialogue(GetStartingBeatName());
         }
     }

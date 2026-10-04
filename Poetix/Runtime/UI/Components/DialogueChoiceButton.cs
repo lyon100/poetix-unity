@@ -9,6 +9,8 @@ namespace Poetix.UI
     /// <summary>
     /// Interactive button spawned for each available branching choice with hover events and locked condition display.
     /// </summary>
+    [AddComponentMenu("Poetix/UI/Dialogue Choice Button")]
+    [RequireComponent(typeof(Button))]
     public class DialogueChoiceButton : MonoBehaviour, IPointerEnterHandler, ISelectHandler
     {
         [SerializeField] private TMP_Text choiceText;

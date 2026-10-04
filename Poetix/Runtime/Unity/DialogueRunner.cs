@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Events;
 using Poetix.Core;
 using Poetix.UI;
 
@@ -10,6 +11,8 @@ namespace Poetix
     /// Unity MonoBehaviour wrapper orchestrating dialogue simulation, event routing,
     /// type-safe blackboard variable access, and 1-line save/load persistence.
     /// </summary>
+    [AddComponentMenu("Poetix/Dialogue Runner")]
+    [DisallowMultipleComponent]
     public class DialogueRunner : MonoBehaviour
     {
         [Header("Story Configuration")]
@@ -31,6 +34,24 @@ namespace Poetix
         [Tooltip("If true, preserves blackboard variable state across multiple conversations.")]
         public bool persistBlackboardState = true;
 
+        [Header("Cross-Scene Persistence")]
+        [Tooltip("If true, this DialogueRunner persists across scene loads using DontDestroyOnLoad.")]
+        [SerializeField] private bool dontDestroyOnLoad = false;
+
+        private static List<StoryVarSnapshot>? s_globalBlackboardCache;
+
+        /// <summary>Singleton instance of the active DialogueRunner in the scene.</summary>
+        public static DialogueRunner? Instance { get; private set; }
+
+        /// <summary>Gets the static global blackboard variable snapshot cache preserved across scene changes.</summary>
+        public static IReadOnlyList<StoryVarSnapshot>? GlobalBlackboardCache => s_globalBlackboardCache;
+
+        /// <summary>Clears the static cross-scene blackboard variable cache.</summary>
+        public static void ClearGlobalBlackboardCache() => s_globalBlackboardCache = null;
+
+        /// <summary>Gets or sets whether this GameObject persists across scene loads.</summary>
+        public bool DontDestroyOnLoadEnabled { get => dontDestroyOnLoad; set => dontDestroyOnLoad = value; }
+
         private SceneSimulatorManager _simulator;
         private List<StoryVarSnapshot> _persistedBlackboard;
         private bool _pendingDialogueEnd;
@@ -43,6 +64,9 @@ namespace Poetix
         // Core Dialogue Events
         /// <summary>Fired when a new dialogue line has been prepared and evaluated for presentation.</summary>
         public event Action<SimLine> OnLineReady;
+
+        /// <summary>Fired when a dialogue choice is selected by its choice ID.</summary>
+        public event Action<string> OnChoiceSelected;
 
         /// <summary>Fired when any story variable changes value on the blackboard.</summary>
         public event Action<OnVarChangedDetails> OnVarChanged;
@@ -64,6 +88,31 @@ namespace Poetix
 
         /// <summary>Raised after dialogue state or blackboard variables are restored or reset from a save state.</summary>
         public event Action OnStateRestored;
+
+        [Header("Inspector Events")]
+        [Tooltip("Invoked when a dialogue conversation begins.")]
+        [SerializeField] private UnityEvent onDialogueStarted = new();
+
+        [Tooltip("Invoked when a dialogue conversation concludes.")]
+        [SerializeField] private UnityEvent onDialogueEnded = new();
+
+        [Tooltip("Invoked when a new dialogue line is prepared for presentation.")]
+        [SerializeField] private UnityEvent<SimLine> onLineReady = new();
+
+        [Tooltip("Invoked when a dialogue choice is selected by ID.")]
+        [SerializeField] private UnityEvent<string> onChoiceSelected = new();
+
+        /// <summary>Inspector UnityEvent fired when dialogue starts.</summary>
+        public UnityEvent OnDialogueStartedEvent => onDialogueStarted;
+
+        /// <summary>Inspector UnityEvent fired when dialogue ends.</summary>
+        public UnityEvent OnDialogueEndedEvent => onDialogueEnded;
+
+        /// <summary>Inspector UnityEvent fired when a line is ready.</summary>
+        public UnityEvent<SimLine> OnLineReadyEvent => onLineReady;
+
+        /// <summary>Inspector UnityEvent fired when a choice is selected.</summary>
+        public UnityEvent<string> OnChoiceSelectedEvent => onChoiceSelected;
 
         [Header("Diagnostics & Quality Gates")]
         /// <summary>When true, narrative errors throw exceptions immediately. When false, errors log and use safe fallbacks.</summary>
@@ -124,6 +173,25 @@ namespace Poetix
 
         private void Awake()
         {
+            if (Instance == null)
+            {
+                Instance = this;
+                if (dontDestroyOnLoad)
+                {
+                    DontDestroyOnLoad(gameObject);
+                }
+            }
+            else if (Instance != this && dontDestroyOnLoad)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            if (_persistedBlackboard == null && s_globalBlackboardCache != null)
+            {
+                _persistedBlackboard = new List<StoryVarSnapshot>(s_globalBlackboardCache);
+            }
+
             InitializeBlackboardIfNeeded();
             DiscoverDialogueViewsIfNeeded();
         }
@@ -180,11 +248,35 @@ namespace Poetix
 
         private void OnDestroy()
         {
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+
+            if (persistBlackboardState && _simulator != null)
+            {
+                _persistedBlackboard = _simulator.GetCopyOfStateVars();
+                s_globalBlackboardCache = _persistedBlackboard;
+            }
+
             if (_simulator != null)
             {
                 _simulator.OnConditionEvaluated -= HandleConditionEvaluated;
                 _simulator.OnTrace -= HandleTrace;
             }
+        }
+
+        /// <summary>
+        /// Sets the active story asset and starts or restarts dialogue cleanly.
+        /// </summary>
+        /// <param name="story">The compiled story asset containing dialogue graphs.</param>
+        /// <param name="startingBeatName">Optional starting beat name. If null or empty, uses the story's root beat.</param>
+        public void StartDialogue(DialogueAsset story, string? startingBeatName = null)
+        {
+            if (story == null) throw new ArgumentNullException(nameof(story));
+            storyAsset = story;
+            InvalidateStoryCache();
+            StartDialogue(startingBeatName);
         }
 
         /// <summary>
@@ -212,6 +304,7 @@ namespace Poetix
                 if (persistBlackboardState)
                 {
                     _persistedBlackboard = _simulator.GetCopyOfStateVars();
+                    s_globalBlackboardCache = _persistedBlackboard;
                 }
                 _simulator.OnConditionEvaluated -= HandleConditionEvaluated;
                 _simulator.OnTrace -= HandleTrace;
@@ -260,9 +353,15 @@ namespace Poetix
             _simulator.OnTrace += HandleTrace;
 
             // Restore persisted blackboard state so variables stay persistent across conversations!
-            if (persistBlackboardState && _persistedBlackboard != null)
+            if (persistBlackboardState)
             {
-                _simulator.RestoreBlackboard(_persistedBlackboard);
+                var bbToRestore = _persistedBlackboard ?? s_globalBlackboardCache;
+                if (bbToRestore != null)
+                {
+                    _simulator.RestoreBlackboard(bbToRestore);
+                    _persistedBlackboard = bbToRestore;
+                    s_globalBlackboardCache = bbToRestore;
+                }
             }
 
             _pendingDialogueEnd = false;
@@ -276,6 +375,8 @@ namespace Poetix
                     dialogueViews[i].OnDialogueStarted();
                 }
             }
+
+            onDialogueStarted?.Invoke();
 
             try
             {
@@ -299,6 +400,9 @@ namespace Poetix
         public void SelectChoice(string choiceId)
         {
             if (!_isDialogueActive || _pendingAutoChoiceTransition || _pendingDialogueEnd) return;
+
+            OnChoiceSelected?.Invoke(choiceId);
+            onChoiceSelected?.Invoke(choiceId);
 
             try
             {
@@ -393,6 +497,7 @@ namespace Poetix
             if (persistBlackboardState && _simulator != null)
             {
                 _persistedBlackboard = _simulator.GetCopyOfStateVars();
+                s_globalBlackboardCache = _persistedBlackboard;
             }
             _pendingDialogueEnd = false;
             _pendingAutoChoiceTransition = false;
@@ -407,6 +512,7 @@ namespace Poetix
                 }
             }
 
+            onDialogueEnded?.Invoke();
             OnDialogueEnded?.Invoke();
         }
 
@@ -496,7 +602,11 @@ namespace Poetix
                 if (_simulator.Blackboard.TryGetValue(resolvedId, out _))
                 {
                     _simulator.Blackboard.SetValueRaw(resolvedId, value);
-                    if (persistBlackboardState) _persistedBlackboard = _simulator.GetCopyOfStateVars();
+                    if (persistBlackboardState)
+                    {
+                        _persistedBlackboard = _simulator.GetCopyOfStateVars();
+                        s_globalBlackboardCache = _persistedBlackboard;
+                    }
                     return;
                 }
             }
@@ -514,6 +624,10 @@ namespace Poetix
                 {
                     var prev = match.Value;
                     match.Value = StoryValue.FromRaw(value, match.Type);
+                    if (persistBlackboardState)
+                    {
+                        s_globalBlackboardCache = _persistedBlackboard;
+                    }
                     OnVarChanged?.Invoke(new OnVarChangedDetails
                     {
                         Id = match.Id,
@@ -683,21 +797,122 @@ namespace Poetix
 
         /// <summary>
         /// Imports and restores a previously exported save state JSON string.
+        /// Restores blackboard variables, active beat position, and dispatches the restored line to dialogue views.
         /// </summary>
         public void ImportStateJson(string json)
         {
             if (string.IsNullOrWhiteSpace(json)) return;
 
             var dto = JsonParser.DeserializeState(json);
-            if (dto != null && dto.BlackboardState != null)
+            if (dto == null) return;
+
+            if (dto.BlackboardState != null)
             {
                 _persistedBlackboard = dto.BlackboardState;
-                if (_simulator != null)
+                s_globalBlackboardCache = _persistedBlackboard;
+            }
+
+            if (_simulator == null && storyAsset != null)
+            {
+                var story = GetOrParseStory();
+                if (story != null)
+                {
+                    string beatName = startingBeatName;
+                    if (!string.IsNullOrEmpty(dto.CurrentBeatId) && story.Beats != null)
+                    {
+                        var b = story.Beats.Find(x => x.Id == dto.CurrentBeatId);
+                        if (b != null) beatName = b.Name;
+                    }
+                    if (string.IsNullOrEmpty(beatName))
+                    {
+                        var roots = FindRootBeats(story.Beats);
+                        if (roots.Count > 0) beatName = roots[0].Name;
+                    }
+
+                    var options = new SimulatorOptions
+                    {
+                        StrictMode = strictMode,
+                        DiagnosticLogger = HandleDiagnostic
+                    };
+                    _simulator = new SceneSimulatorManager(story, beatName, HandleVarChanged, options);
+                    _simulator.OnConditionEvaluated += HandleConditionEvaluated;
+                    _simulator.OnTrace += HandleTrace;
+                }
+            }
+
+            if (_simulator != null)
+            {
+                if (!string.IsNullOrEmpty(dto.CurrentBeatId))
+                {
+                    _simulator.ImportState(dto);
+
+                    if (dto.NextLineIndex > 0)
+                    {
+                        var restoredLine = _simulator.ConsumeRestoredLine();
+                        _currentLine = restoredLine;
+                        _isDialogueActive = true;
+                        _pendingDialogueEnd = false;
+                        _pendingAutoChoiceTransition = false;
+
+                        for (int i = 0; i < dialogueViews.Count; i++)
+                        {
+                            if (dialogueViews[i] != null) dialogueViews[i].OnDialogueStarted();
+                        }
+                        onDialogueStarted?.Invoke();
+
+                        if (restoredLine != null && !string.IsNullOrWhiteSpace(restoredLine.Text))
+                        {
+                            RecordHistoryEntry(restoredLine);
+                        }
+
+                        OnLineReady?.Invoke(restoredLine);
+                        onLineReady?.Invoke(restoredLine);
+
+                        for (int i = 0; i < dialogueViews.Count; i++)
+                        {
+                            if (dialogueViews[i] != null)
+                            {
+                                dialogueViews[i].PresentLine(restoredLine, Continue);
+                            }
+                        }
+
+                        if (restoredLine.IsLastLine && restoredLine.Choices != null && restoredLine.Choices.Count > 0)
+                        {
+                            PresentChoices(restoredLine.Choices);
+                        }
+
+                        if (restoredLine.IsLastLine)
+                        {
+                            if (restoredLine.Choices.Count == 0 && !_simulator.CurrentBeatHasAutoChoice)
+                            {
+                                _pendingDialogueEnd = true;
+                            }
+                            else if (_simulator.CurrentBeatHasAutoChoice)
+                            {
+                                _pendingAutoChoiceTransition = true;
+                            }
+                        }
+                    }
+                    else
+                    {
+                        _isDialogueActive = true;
+                        _pendingDialogueEnd = false;
+                        _pendingAutoChoiceTransition = false;
+                        for (int i = 0; i < dialogueViews.Count; i++)
+                        {
+                            if (dialogueViews[i] != null) dialogueViews[i].OnDialogueStarted();
+                        }
+                        onDialogueStarted?.Invoke();
+                        Advance();
+                    }
+                }
+                else if (dto.BlackboardState != null)
                 {
                     _simulator.RestoreBlackboard(dto.BlackboardState);
                 }
-                OnStateRestored?.Invoke();
             }
+
+            OnStateRestored?.Invoke();
         }
 
         /// <summary>
@@ -706,6 +921,7 @@ namespace Poetix
         public void ResetState()
         {
             _persistedBlackboard = null;
+            s_globalBlackboardCache = null;
             if (storyAsset != null)
             {
                 StartDialogue(string.IsNullOrEmpty(startingBeatName) ? null : startingBeatName);
@@ -719,6 +935,7 @@ namespace Poetix
         public void ResetBlackboard()
         {
             _persistedBlackboard = null;
+            s_globalBlackboardCache = null;
         }
 
         // =========================================================================
@@ -783,6 +1000,7 @@ namespace Poetix
                 }
 
                 OnLineReady?.Invoke(_currentLine);
+                onLineReady?.Invoke(_currentLine);
 
                 for (int i = 0; i < dialogueViews.Count; i++)
                 {
@@ -817,6 +1035,7 @@ namespace Poetix
             if (persistBlackboardState && _simulator != null)
             {
                 _persistedBlackboard = _simulator.GetCopyOfStateVars();
+                s_globalBlackboardCache = _persistedBlackboard;
             }
             OnVarChanged?.Invoke(details);
         }
