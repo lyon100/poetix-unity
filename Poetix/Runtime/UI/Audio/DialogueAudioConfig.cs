@@ -148,8 +148,8 @@ namespace Poetix.UI.Audio
             Play(clip, 0.75f);
         }
 
-        /// <summary>Plays a pitch-jittered typewriter character blip SFX.</summary>
-        public void PlayTypewriterBlip()
+        /// <summary>Plays a pitch-jittered typewriter character blip SFX, optionally overriding clip and pitch.</summary>
+        public void PlayTypewriterBlip(AudioClip? overrideClip = null, float basePitch = 1.0f)
         {
             if (CustomPlayTypewriterBlip != null)
             {
@@ -157,14 +157,20 @@ namespace Poetix.UI.Audio
                 return;
             }
 
-            if (audioSource == null || typewriterBlipClip == null) return;
+            var clipToPlay = overrideClip != null ? overrideClip : typewriterBlipClip;
+            if (audioSource == null || clipToPlay == null) return;
 
             float originalPitch = audioSource.pitch;
+            float targetPitch = basePitch > 0f ? basePitch : 1.0f;
             if (typewriterPitchJitter > 0f)
             {
-                audioSource.pitch = UnityEngine.Random.Range(1f - typewriterPitchJitter, 1f + typewriterPitchJitter);
+                audioSource.pitch = UnityEngine.Random.Range(targetPitch - typewriterPitchJitter, targetPitch + typewriterPitchJitter);
             }
-            audioSource.PlayOneShot(typewriterBlipClip, masterVolume * 0.35f);
+            else
+            {
+                audioSource.pitch = targetPitch;
+            }
+            audioSource.PlayOneShot(clipToPlay, masterVolume * 0.35f);
             audioSource.pitch = originalPitch;
         }
 

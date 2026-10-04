@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 using TMPro;
 #if ENABLE_INPUT_SYSTEM
@@ -12,6 +13,7 @@ using Poetix.Core;
 using Poetix.Core.Diagnostics;
 using Poetix.Core.Typewriter;
 using Poetix.UI.Audio;
+using Poetix.UI.Characters;
 using Poetix.UI.Themes;
 
 namespace Poetix.UI
@@ -21,6 +23,8 @@ namespace Poetix.UI
     /// character portrait display, branching choices, keyboard/mouse controls, and audio playback.
     /// Inherits from <see cref="DialogueViewBase"/>.
     /// </summary>
+    [AddComponentMenu("Poetix/UI/Standard Dialogue UI")]
+    [DisallowMultipleComponent]
     public class StandardDialogueUI : DialogueViewBase
     {
         [Header("Dialogue Runner Reference")]
@@ -44,6 +48,20 @@ namespace Poetix.UI
         [SerializeField] protected bool useTypewriter = true;
         [SerializeField] protected bool playTypewriterAudio = true;
         [SerializeField] protected int blipCharacterFrequency = 2;
+        [Tooltip("When true, typewriter uses unscaled time so pausing the game (Time.timeScale = 0) does not freeze dialogue.")]
+        [SerializeField] protected bool useUnscaledTime = true;
+
+        [Header("Character Profiles & Voicing")]
+        [Tooltip("Inspector-configured character profiles mapping character IDs to names, portraits, and audio blips.")]
+        [SerializeField] protected List<CharacterProfile> characterProfiles = new();
+        [Tooltip("Optional ScriptableObject character database for centralized character management.")]
+        [SerializeField] protected CharacterDatabase? characterDatabase;
+
+        [Header("Inspector Events")]
+        [Tooltip("Invoked when this dialogue UI opens.")]
+        [SerializeField] private UnityEvent onDialogueOpened = new();
+        [Tooltip("Invoked when this dialogue UI closes.")]
+        [SerializeField] private UnityEvent onDialogueClosed = new();
 
         [Header("Natural Punctuation Cadence")]
         [Tooltip("When enabled, typewriter adds natural breathing pauses after punctuation marks.")]
@@ -92,6 +110,7 @@ namespace Poetix.UI
 
         protected readonly Dictionary<string, string> _characterNames = new(StringComparer.OrdinalIgnoreCase);
         protected Func<string, Sprite?>? _portraitResolver;
+        protected CharacterProfile? _currentLineProfile;
 
         /// <summary>Singleton instance of the active StandardDialogueUI in the scene.</summary>
         public static StandardDialogueUI? Instance { get; private set; }
@@ -112,6 +131,39 @@ namespace Poetix.UI
 
         /// <summary>Global static event fired when any dialogue window closes across the game.</summary>
         public static event Action? OnAnyDialogueClosed;
+
+        /// <summary>Inspector UnityEvent fired when this dialogue UI instance opens.</summary>
+        public UnityEvent OnDialogueOpenedEvent => onDialogueOpened;
+
+        /// <summary>Inspector UnityEvent fired when this dialogue UI instance closes.</summary>
+        public UnityEvent OnDialogueClosedEvent => onDialogueClosed;
+
+        /// <summary>Gets or sets whether the typewriter uses unscaled time to remain responsive during game pauses.</summary>
+        public bool UseUnscaledTime { get => useUnscaledTime; set => useUnscaledTime = value; }
+
+        /// <summary>Gets the list of inspector-configured character profiles.</summary>
+        public List<CharacterProfile> CharacterProfiles => characterProfiles;
+
+        /// <summary>Gets or sets the optional central character database.</summary>
+        public CharacterDatabase? CharacterDatabase { get => characterDatabase; set => characterDatabase = value; }
+
+        /// <summary>
+        /// Finds a CharacterProfile matching the character ID, checking the local inspector list first, then characterDatabase.
+        /// </summary>
+        public virtual CharacterProfile? FindCharacterProfile(string characterId)
+        {
+            if (string.IsNullOrEmpty(characterId)) return null;
+            if (characterProfiles != null)
+            {
+                var match = characterProfiles.Find(p => string.Equals(p.characterId, characterId, StringComparison.OrdinalIgnoreCase));
+                if (match != null) return match;
+            }
+            if (characterDatabase != null)
+            {
+                return characterDatabase.GetProfile(characterId);
+            }
+            return null;
+        }
 
         /// <summary>Gets the audio effects configuration for dialogue transitions and typewriter sounds.</summary>
         public DialogueAudioConfig AudioConfig => audioConfig;
@@ -586,6 +638,7 @@ namespace Poetix.UI
             audioConfig.PlayOpen();
             OnDialogueOpened?.Invoke();
             OnAnyDialogueOpened?.Invoke();
+            onDialogueOpened?.Invoke();
         }
 
         public override void PresentLine(SimLine line, Action onContinue)
@@ -643,6 +696,8 @@ namespace Poetix.UI
             ClearChoices();
 
             bool isNarrator = string.IsNullOrEmpty(line.CharId) || string.Equals(line.CharId, "narrator", StringComparison.OrdinalIgnoreCase);
+            CharacterProfile? profile = isNarrator ? null : FindCharacterProfile(line.CharId);
+            _currentLineProfile = profile;
 
             if (portraitImage != null)
             {
@@ -650,6 +705,11 @@ namespace Poetix.UI
                 {
                     portraitImage.gameObject.SetActive(false);
                     portraitImage.sprite = null;
+                }
+                else if (profile != null && profile.portrait != null)
+                {
+                    portraitImage.sprite = profile.portrait;
+                    portraitImage.gameObject.SetActive(true);
                 }
                 else if (_portraitResolver != null)
                 {
@@ -674,6 +734,11 @@ namespace Poetix.UI
                         portraitImage.sprite = null;
                     }
                 }
+                else
+                {
+                    portraitImage.gameObject.SetActive(false);
+                    portraitImage.sprite = null;
+                }
             }
 
             if (speakerNameText != null)
@@ -681,6 +746,10 @@ namespace Poetix.UI
                 if (isNarrator)
                 {
                     speakerNameText.text = "Narrator";
+                }
+                else if (profile != null && !string.IsNullOrEmpty(profile.displayName))
+                {
+                    speakerNameText.text = profile.displayName;
                 }
                 else if (_characterNames.TryGetValue(line.CharId, out string? charName))
                 {
@@ -740,7 +809,14 @@ namespace Poetix.UI
 
                         if (playTypewriterAudio && (i % blipCharacterFrequency == 0) && !char.IsWhiteSpace(currentChar))
                         {
-                            audioConfig.PlayTypewriterBlip();
+                            if (_currentLineProfile != null)
+                            {
+                                audioConfig.PlayTypewriterBlip(_currentLineProfile.voiceBlipClip, _currentLineProfile.voicePitch);
+                            }
+                            else
+                            {
+                                audioConfig.PlayTypewriterBlip();
+                            }
                         }
                     }
 
@@ -748,7 +824,16 @@ namespace Poetix.UI
                         ? TypewriterCadenceCalculator.GetPunctuationMultiplier(currentChar, nextChar, commaPauseMultiplier, sentencePauseMultiplier, usePunctuationPauses)
                         : 1f;
 
-                    yield return new WaitForSeconds(typingSpeed * mult);
+                    float delay = typingSpeed * mult;
+                    if (delay > 0f)
+                    {
+                        float elapsed = 0f;
+                        while (elapsed < delay)
+                        {
+                            elapsed += useUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime;
+                            yield return null;
+                        }
+                    }
                 }
             }
 
@@ -964,6 +1049,7 @@ namespace Poetix.UI
             audioConfig.PlayClose();
             OnDialogueClosed?.Invoke();
             OnAnyDialogueClosed?.Invoke();
+            onDialogueClosed?.Invoke();
         }
     }
 }
