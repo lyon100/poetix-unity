@@ -68,6 +68,19 @@ namespace Poetix
 
         private bool _isPlayerInRange;
         private DialogueRunner? _activeSubscribedRunner;
+        private DialogueRunner? _cachedRunner;
+
+        /// <summary>Fired when an eligible collider enters the trigger volume.</summary>
+        public event Action? OnTriggerEntered;
+
+        /// <summary>Fired when an eligible collider exits the trigger volume.</summary>
+        public event Action? OnTriggerExited;
+
+        /// <summary>Fired when dialogue conversation begins.</summary>
+        public event Action? OnDialogueStarted;
+
+        /// <summary>Fired when dialogue conversation concludes.</summary>
+        public event Action? OnDialogueEnded;
 
         /// <summary>Gets or sets the story asset assigned to this trigger.</summary>
         public DialogueAsset? StoryAsset { get => storyAsset; set => storyAsset = value; }
@@ -76,7 +89,7 @@ namespace Poetix
         public string StartingBeatName { get => startingBeatName; set => startingBeatName = value; }
 
         /// <summary>Gets or sets the explicit target DialogueRunner.</summary>
-        public DialogueRunner? TargetRunner { get => targetRunner; set => targetRunner = value; }
+        public DialogueRunner? TargetRunner { get => targetRunner; set { targetRunner = value; _cachedRunner = value; } }
 
         /// <summary>Gets or sets whether entering the trigger volume immediately starts dialogue.</summary>
         public bool TriggerOnEnter { get => triggerOnEnter; set => triggerOnEnter = value; }
@@ -128,6 +141,8 @@ namespace Poetix
         /// </summary>
         public void OnUse()
         {
+            var runner = ResolveRunner();
+            if (runner != null && runner.IsDialogueActive) return;
             TriggerDialogue();
         }
 
@@ -136,16 +151,17 @@ namespace Poetix
         /// </summary>
         public void TriggerDialogue()
         {
-            if (storyAsset == null)
-            {
-                Debug.LogWarning($"[DialogueTrigger] Cannot start dialogue on '{gameObject.name}': No storyAsset assigned.", this);
-                return;
-            }
-
             var runner = ResolveRunner();
             if (runner == null)
             {
                 Debug.LogWarning($"[DialogueTrigger] No DialogueRunner found in scene for trigger '{gameObject.name}'.", this);
+                return;
+            }
+
+            var assetToUse = storyAsset != null ? storyAsset : runner.storyAsset;
+            if (assetToUse == null)
+            {
+                Debug.LogWarning($"[DialogueTrigger] Cannot start dialogue on '{gameObject.name}': No storyAsset assigned on trigger or runner.", this);
                 return;
             }
 
@@ -163,7 +179,16 @@ namespace Poetix
             runner.OnDialogueEnded += HandleDialogueEnded;
 
             onDialogueStart?.Invoke();
-            runner.StartDialogue(storyAsset, string.IsNullOrEmpty(startingBeatName) ? null : startingBeatName);
+            OnDialogueStarted?.Invoke();
+
+            if (storyAsset != null)
+            {
+                runner.StartDialogue(storyAsset, string.IsNullOrEmpty(startingBeatName) ? null : startingBeatName);
+            }
+            else
+            {
+                runner.StartDialogue(string.IsNullOrEmpty(startingBeatName) ? null : startingBeatName);
+            }
         }
 
         private void HandleDialogueEnded()
@@ -180,18 +205,25 @@ namespace Poetix
             }
 
             onDialogueEnd?.Invoke();
+            OnDialogueEnded?.Invoke();
         }
 
         private DialogueRunner? ResolveRunner()
         {
             if (targetRunner != null) return targetRunner;
-            if (DialogueRunner.Instance != null) return DialogueRunner.Instance;
+            if (_cachedRunner != null) return _cachedRunner;
+            if (DialogueRunner.Instance != null)
+            {
+                _cachedRunner = DialogueRunner.Instance;
+                return _cachedRunner;
+            }
 
 #if UNITY_2023_1_OR_NEWER
-            return FindFirstObjectByType<DialogueRunner>();
+            _cachedRunner = FindFirstObjectByType<DialogueRunner>();
 #else
-            return FindObjectOfType<DialogueRunner>();
+            _cachedRunner = FindObjectOfType<DialogueRunner>();
 #endif
+            return _cachedRunner;
         }
 
         private bool IsEligibleCollider(GameObject go)
@@ -210,13 +242,10 @@ namespace Poetix
 
             if (Keyboard.current != null)
             {
-                if (interactKey == KeyCode.E && Keyboard.current.eKey.wasPressedThisFrame) return true;
-                if (interactKey == KeyCode.Return && Keyboard.current.enterKey.wasPressedThisFrame) return true;
-                if (interactKey == KeyCode.Space && Keyboard.current.spaceKey.wasPressedThisFrame) return true;
-
-                if (secondaryInteractKey == KeyCode.Return && Keyboard.current.enterKey.wasPressedThisFrame) return true;
-                if (secondaryInteractKey == KeyCode.E && Keyboard.current.eKey.wasPressedThisFrame) return true;
-                if (secondaryInteractKey == KeyCode.Space && Keyboard.current.spaceKey.wasPressedThisFrame) return true;
+                if (IsKeyPressed(interactKey) || IsKeyPressed(secondaryInteractKey))
+                {
+                    return true;
+                }
             }
 #endif
             try
@@ -234,13 +263,58 @@ namespace Poetix
             return false;
         }
 
+#if ENABLE_INPUT_SYSTEM
+        private static bool IsKeyPressed(KeyCode keyCode)
+        {
+            if (Keyboard.current == null) return false;
+            return keyCode switch
+            {
+                KeyCode.E => Keyboard.current.eKey.wasPressedThisFrame,
+                KeyCode.Return => Keyboard.current.enterKey.wasPressedThisFrame || Keyboard.current.numpadEnterKey.wasPressedThisFrame,
+                KeyCode.Space => Keyboard.current.spaceKey.wasPressedThisFrame,
+                KeyCode.F => Keyboard.current.fKey.wasPressedThisFrame,
+                KeyCode.C => Keyboard.current.cKey.wasPressedThisFrame,
+                KeyCode.X => Keyboard.current.xKey.wasPressedThisFrame,
+                KeyCode.Z => Keyboard.current.zKey.wasPressedThisFrame,
+                KeyCode.Q => Keyboard.current.qKey.wasPressedThisFrame,
+                KeyCode.Tab => Keyboard.current.tabKey.wasPressedThisFrame,
+                _ => TryCheckKeyByName(keyCode)
+            };
+        }
+
+        private static bool TryCheckKeyByName(KeyCode keyCode)
+        {
+            if (Keyboard.current == null) return false;
+            try
+            {
+                if (Enum.TryParse<Key>(keyCode.ToString(), true, out var key))
+                {
+                    return Keyboard.current[key].wasPressedThisFrame;
+                }
+            }
+            catch
+            {
+                // Key name does not directly map to InputSystem.Key
+            }
+            return false;
+        }
+#endif
+
         private void OnTriggerEnter2D(Collider2D other)
         {
             if (other == null || !IsEligibleCollider(other.gameObject)) return;
             _isPlayerInRange = true;
             if (interactionPrompt != null && !triggerOnEnter) interactionPrompt.SetActive(true);
             onTriggerEnter?.Invoke();
-            if (triggerOnEnter) TriggerDialogue();
+            OnTriggerEntered?.Invoke();
+            if (triggerOnEnter)
+            {
+                var runner = ResolveRunner();
+                if (runner == null || !runner.IsDialogueActive)
+                {
+                    TriggerDialogue();
+                }
+            }
         }
 
         private void OnTriggerExit2D(Collider2D other)
@@ -249,6 +323,7 @@ namespace Poetix
             _isPlayerInRange = false;
             if (interactionPrompt != null) interactionPrompt.SetActive(false);
             onTriggerExit?.Invoke();
+            OnTriggerExited?.Invoke();
         }
 
         private void OnTriggerEnter(Collider other)
@@ -257,7 +332,15 @@ namespace Poetix
             _isPlayerInRange = true;
             if (interactionPrompt != null && !triggerOnEnter) interactionPrompt.SetActive(true);
             onTriggerEnter?.Invoke();
-            if (triggerOnEnter) TriggerDialogue();
+            OnTriggerEntered?.Invoke();
+            if (triggerOnEnter)
+            {
+                var runner = ResolveRunner();
+                if (runner == null || !runner.IsDialogueActive)
+                {
+                    TriggerDialogue();
+                }
+            }
         }
 
         private void OnTriggerExit(Collider other)
@@ -266,6 +349,7 @@ namespace Poetix
             _isPlayerInRange = false;
             if (interactionPrompt != null) interactionPrompt.SetActive(false);
             onTriggerExit?.Invoke();
+            OnTriggerExited?.Invoke();
         }
 
         private void OnDisable()
