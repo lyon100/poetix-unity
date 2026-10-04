@@ -1,5 +1,7 @@
 using System;
+
 using Poetix.Core.Typewriter;
+
 using Xunit;
 
 namespace Poetix.Tests.CoreTests

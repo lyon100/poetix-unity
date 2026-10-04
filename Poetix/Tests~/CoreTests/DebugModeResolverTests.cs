@@ -1,4 +1,5 @@
 using Poetix.Core.Diagnostics;
+
 using Xunit;
 
 namespace Poetix.Tests.CoreTests

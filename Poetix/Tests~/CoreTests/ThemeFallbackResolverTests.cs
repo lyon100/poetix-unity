@@ -1,4 +1,5 @@
 using Poetix.Core.Themes;
+
 using Xunit;
 
 namespace Poetix.Tests.CoreTests
