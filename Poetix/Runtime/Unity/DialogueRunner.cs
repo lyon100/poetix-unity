@@ -792,7 +792,7 @@ namespace Poetix
                     }
                 }
 
-                if (_currentLine != null && _currentLine.IsLastLine && string.IsNullOrWhiteSpace(_currentLine.Text) && _currentLine.Choices != null && _currentLine.Choices.Count > 0)
+                if (_currentLine != null && _currentLine.IsLastLine && _currentLine.Choices != null && _currentLine.Choices.Count > 0)
                 {
                     PresentChoices(_currentLine.Choices);
                 }
