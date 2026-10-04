@@ -55,6 +55,33 @@ namespace Poetix.Editor
             window.Show();
         }
 
+        [MenuItem("Assets/Poetix/Inspect in Story Inspector", false, 19)]
+        public static void InspectSelectedAsset()
+        {
+            var selected = Selection.activeObject;
+            if (selected is DialogueAsset da)
+            {
+                OpenWithAsset(da);
+                return;
+            }
+
+            string path = AssetDatabase.GetAssetPath(selected);
+            if (!string.IsNullOrEmpty(path) && path.EndsWith(".story", StringComparison.OrdinalIgnoreCase))
+            {
+                OpenWithPath(path);
+            }
+        }
+
+        [MenuItem("Assets/Poetix/Inspect in Story Inspector", true)]
+        public static bool ValidateInspectSelectedAsset()
+        {
+            var selected = Selection.activeObject;
+            if (selected == null) return false;
+            if (selected is DialogueAsset) return true;
+            string path = AssetDatabase.GetAssetPath(selected);
+            return !string.IsNullOrEmpty(path) && path.EndsWith(".story", StringComparison.OrdinalIgnoreCase);
+        }
+
         /// <summary>Double-click hook opening the Story Inspector for .story or DialogueAsset assets.</summary>
         [UnityEditor.Callbacks.OnOpenAsset(1)]
         public static bool OnOpenAsset(int instanceID, int line)

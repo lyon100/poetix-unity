@@ -19,7 +19,7 @@ namespace Poetix.Editor
         /// <summary>
         /// Prompts the user with a save file dialog and exports the complete Poetix package.
         /// </summary>
-        [MenuItem("Tools/Poetix/Package/Export Release Package (.unitypackage)", false, 200)]
+        [MenuItem("Tools/Poetix/Package/Export Release Package (.unitypackage)", false, 100)]
         public static void ExportReleasePackage()
         {
             string defaultPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), DefaultPackageFileName);
