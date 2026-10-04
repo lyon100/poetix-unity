@@ -53,8 +53,14 @@ namespace Poetix.UI
             {
                 if (isLocked)
                 {
-                    string reasonStr = string.IsNullOrEmpty(lockReason) ? "Condition Unmet" : lockReason;
-                    choiceText.text = $"<b><color=#888888>[LOCKED]</color></b> <color=#777777>{text}</color>  <color=#FF7777><size=16>[Unmet: {reasonStr}]</size></color>";
+                    if (!string.IsNullOrEmpty(lockReason))
+                    {
+                        choiceText.text = $"<b><color=#888888>[LOCKED]</color></b> <color=#777777>{text}</color>  <color=#FF7777><size=16>[Unmet: {lockReason}]</size></color>";
+                    }
+                    else
+                    {
+                        choiceText.text = $"<b><color=#888888>[LOCKED]</color></b> <color=#777777>{text}</color>";
+                    }
                 }
                 else
                 {

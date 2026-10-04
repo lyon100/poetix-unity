@@ -6,6 +6,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 #endif
 using Poetix.Core;
+using Poetix.Core.Diagnostics;
 
 namespace Poetix.UI
 {
@@ -21,8 +22,19 @@ namespace Poetix.UI
         [SerializeField] private DialogueRunner? dialogueRunner;
         [SerializeField] private StandardDialogueUI? dialogueUI;
 
+        [Header("Production Safety & Debug Mode")]
+        [Tooltip("Governs whether the developer debug HUD and cheat hotkeys are active or suppressed.")]
+        [SerializeField] private DialogueDebugMode debugMode = DialogueDebugMode.AutoDetect;
+
         [Header("Settings")]
         [SerializeField] private bool isOpen = false;
+
+        /// <summary>Gets or sets the debug mode governing HUD activation and hotkey access.</summary>
+        public DialogueDebugMode DebugMode
+        {
+            get => debugMode;
+            set => debugMode = value;
+        }
 
         private readonly List<SimulatorTraceEvent> _liveTraces = new();
         private string _saveNotification = "";
@@ -73,6 +85,13 @@ namespace Poetix.UI
 
         private void Update()
         {
+            bool isDebugActive = DebugModeResolver.ShouldEnableDebugHUD(debugMode, Application.isEditor || UnityEngine.Debug.isDebugBuild);
+            if (!isDebugActive)
+            {
+                if (isOpen) isOpen = false;
+                return;
+            }
+
             bool togglePressed = false;
             bool savePressed = false;
             bool loadPressed = false;
@@ -189,6 +208,11 @@ namespace Poetix.UI
 
         private void OnGUI()
         {
+            if (!DebugModeResolver.ShouldEnableDebugHUD(debugMode, Application.isEditor || UnityEngine.Debug.isDebugBuild))
+            {
+                return;
+            }
+
             // Notification Box
             if (_saveNotificationTimer > 0)
             {

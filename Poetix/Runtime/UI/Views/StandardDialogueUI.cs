@@ -9,6 +9,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 #endif
 using Poetix.Core;
+using Poetix.Core.Diagnostics;
 using Poetix.Core.Typewriter;
 using Poetix.UI.Audio;
 
@@ -53,6 +54,8 @@ namespace Poetix.UI
         [SerializeField] private DialogueAudioConfig audioConfig = new();
 
         [Header("Developer & Diagnostics")]
+        [Tooltip("Governs whether developer diagnostics, hotkeys, and internal condition expressions are active or suppressed.")]
+        [SerializeField] private DialogueDebugMode debugMode = DialogueDebugMode.AutoDetect;
         /// <summary>When true, unmet/locked choices are displayed in a disabled greyed-out state with failure reasons.</summary>
         [Tooltip("When true, unmet/locked choices are displayed in a disabled greyed-out state with failure reasons.")]
         public bool showLockedChoicesInDebug = true;
@@ -105,6 +108,9 @@ namespace Poetix.UI
 
         /// <summary>Gets or sets the multiplier applied to typing speed after sentence terminal punctuation (.!?).</summary>
         public float SentencePauseMultiplier { get => sentencePauseMultiplier; set => sentencePauseMultiplier = value; }
+
+        /// <summary>Gets or sets the production safety and diagnostic debug mode.</summary>
+        public DialogueDebugMode DebugMode { get => debugMode; set => debugMode = value; }
 
         /// <summary>
         /// Registers a custom delegate to resolve character portrait sprites by character ID or name.
@@ -468,12 +474,16 @@ namespace Poetix.UI
             {
                 var choice = choices[i];
                 bool isConditionMet = choice.ConditionEval?.Result ?? true;
-                string? unmetReason = choice.ConditionEval != null && !choice.ConditionEval.Result ? choice.ConditionEval.Expression : null;
+                bool isEditorOrDebug = Application.isEditor || UnityEngine.Debug.isDebugBuild;
+                bool showReasons = DebugModeResolver.ShouldShowLockedChoiceReasons(debugMode, isEditorOrDebug);
+                bool shouldShowLocked = DebugModeResolver.ShouldShowLockedChoices(debugMode, isEditorOrDebug, showLockedChoicesInDebug);
 
-                if (!isConditionMet && !showLockedChoicesInDebug)
+                if (!isConditionMet && !shouldShowLocked)
                 {
                     continue;
                 }
+
+                string? unmetReason = (isConditionMet || !showReasons) ? null : choice.ConditionEval?.Expression;
 
                 string labelText;
                 if (isConditionMet)
