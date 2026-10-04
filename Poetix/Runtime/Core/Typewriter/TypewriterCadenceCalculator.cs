@@ -60,7 +60,7 @@ namespace Poetix.Core.Typewriter
     /// </summary>
     public static class TypewriterCadenceCalculator
     {
-        private static readonly Regex RichTextRegex = new Regex("<[^>]*>", RegexOptions.Compiled);
+        private static readonly Regex RichTextRegex = new Regex(@"</?[a-zA-Z#][^>]*>", RegexOptions.Compiled);
 
         /// <summary>Default base typing delay per character (seconds).</summary>
         public const float DefaultBaseTypingSpeed = 0.025f;
@@ -88,7 +88,8 @@ namespace Poetix.Core.Typewriter
         /// <summary>
         /// Determines the typing pause multiplier for a character in context.
         /// Pauses naturally on commas/semicolons and sentence terminals (.!?),
-        /// while intelligently deferring ellipsis and repeated punctuation clusters to their final character.
+        /// while intelligently deferring ellipsis and repeated punctuation clusters to their final character,
+        /// and ignoring decimal points and digit separator commas in numbers.
         /// </summary>
         /// <param name="current">The current visible character.</param>
         /// <param name="nextChar">The subsequent visible character, or null if end of line.</param>
@@ -111,6 +112,12 @@ namespace Poetix.Core.Typewriter
             if (commaMultiplier < 1f) commaMultiplier = 1f;
             if (sentenceMultiplier < 1f) sentenceMultiplier = 1f;
 
+            // Ignore decimal points in numbers (e.g. 3.14, 0.5)
+            if (current == '.' && nextChar.HasValue && char.IsDigit(nextChar.Value))
+            {
+                return 1f;
+            }
+
             // Sentence terminals: . ! ?
             if (current == '.' || current == '!' || current == '?')
             {
@@ -122,6 +129,12 @@ namespace Poetix.Core.Typewriter
                 }
 
                 return sentenceMultiplier;
+            }
+
+            // Ignore digit separator commas in numbers (e.g. 10,000, 1,000,000)
+            if (current == ',' && nextChar.HasValue && char.IsDigit(nextChar.Value))
+            {
+                return 1f;
             }
 
             // Mid-sentence punctuation: , ; : — –

@@ -131,5 +131,56 @@ namespace Poetix.Tests.CoreTests
 
             Assert.Equal(0.15f, total, precision: 3);
         }
+
+        [Theory]
+        [InlineData('.', '0')]
+        [InlineData('.', '5')]
+        [InlineData('.', '9')]
+        public void GetPunctuationMultiplier_DecimalNumbers_DoNotTriggerSentencePause(char mark, char nextDigit)
+        {
+            float mult = TypewriterCadenceCalculator.GetPunctuationMultiplier(mark, nextDigit);
+            Assert.Equal(1f, mult);
+        }
+
+        [Theory]
+        [InlineData(',', '0')]
+        [InlineData(',', '5')]
+        public void GetPunctuationMultiplier_DigitSeparatorCommas_DoNotTriggerCommaPause(char mark, char nextDigit)
+        {
+            float mult = TypewriterCadenceCalculator.GetPunctuationMultiplier(mark, nextDigit);
+            Assert.Equal(1f, mult);
+        }
+
+        [Fact]
+        public void StripRichText_PreservesMathematicalInequalities()
+        {
+            string mathText = "Condition: x < 5 and y > 2";
+            string result = TypewriterCadenceCalculator.StripRichText(mathText);
+            Assert.Equal("Condition: x < 5 and y > 2", result);
+        }
+
+        [Fact]
+        public void CalculateTimings_NumbersWithDecimalsAndCommas_DoNotPauseOnSeparators()
+        {
+            string line = "Cost: $1,250.50!";
+            var timings = TypewriterCadenceCalculator.CalculateTimings(line, baseSpeed: 0.01f, commaMultiplier: 4f, sentenceMultiplier: 8f);
+
+            // Find ',' at index 8 and '.' at index 12
+            var commaTiming = timings[8];
+            var dotTiming = timings[12];
+            var exTiming = timings[15];
+
+            Assert.Equal(',', commaTiming.Character);
+            Assert.Equal(1f, commaTiming.Multiplier);
+            Assert.False(commaTiming.IsPunctuationPause);
+
+            Assert.Equal('.', dotTiming.Character);
+            Assert.Equal(1f, dotTiming.Multiplier);
+            Assert.False(dotTiming.IsPunctuationPause);
+
+            Assert.Equal('!', exTiming.Character);
+            Assert.Equal(8f, exTiming.Multiplier);
+            Assert.True(exTiming.IsPunctuationPause);
+        }
     }
 }
