@@ -91,5 +91,25 @@ namespace Poetix.Tests.CoreTests
             Assert.Contains("public const string TheWhisperingCampfire = \"scene_001\";", code);
             Assert.Contains("public const string CatacombsEntrance = \"scene_002\";", code);
         }
+
+        [Fact]
+        public void GenerateSource_HandlesSpecialCharactersAndDuplicateSceneNames()
+        {
+            var story = new Story
+            {
+                Scenes = new System.Collections.Generic.List<Scene>
+                {
+                    new Scene { Id = "scene_01", Name = "Forest & Ruins!" },
+                    new Scene { Id = "scene_02", Name = "Forest & Ruins!" },
+                    new Scene { Id = "scene_03", Name = "" }
+                }
+            };
+
+            string code = StoryConstantsGenerator.GenerateSource(story);
+            Assert.Contains("public static class StoryScenes", code);
+            Assert.Contains("public const string ForestRuins = \"scene_01\";", code);
+            Assert.Contains("public const string ForestRuins_2 = \"scene_02\";", code);
+            Assert.Contains("public const string Scene03 = \"scene_03\";", code);
+        }
     }
 }

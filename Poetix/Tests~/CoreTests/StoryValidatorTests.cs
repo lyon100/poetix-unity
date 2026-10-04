@@ -309,5 +309,48 @@ namespace Poetix.Tests
             Assert.Single(report.Warnings);
             Assert.Contains("Duplicate scene ID declared: 's1'", report.Warnings[0].Message);
         }
+
+        [Fact]
+        public void Validate_BeatWithEmptySceneId_WhenScenesDeclared_IsValid()
+        {
+            var story = new Story
+            {
+                Scenes = new List<Scene>
+                {
+                    new() { Id = "s1", Name = "Act 1" }
+                },
+                Beats = new List<Beat>
+                {
+                    new() { Id = "b1", Name = "Start", SceneId = "" },
+                    new() { Id = "b2", Name = "Next", SceneId = null! }
+                }
+            };
+
+            var report = StoryValidator.Validate(story);
+            Assert.True(report.IsValid);
+            Assert.Empty(report.Errors);
+        }
+
+        [Fact]
+        public void Validate_ScenesWithNullEntries_HandledGracefully()
+        {
+            var story = new Story
+            {
+                Scenes = new List<Scene>
+                {
+                    null!,
+                    new() { Id = "", Name = "Empty ID Scene" },
+                    new() { Id = "s1", Name = "Valid Scene" }
+                },
+                Beats = new List<Beat>
+                {
+                    new() { Id = "b1", Name = "Start", SceneId = "s1" }
+                }
+            };
+
+            var report = StoryValidator.Validate(story);
+            Assert.True(report.IsValid);
+            Assert.Empty(report.Errors);
+        }
     }
 }
