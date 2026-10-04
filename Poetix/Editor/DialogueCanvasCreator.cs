@@ -188,7 +188,7 @@ namespace Poetix.Editor
             choicesFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
             // 9b. Default Choice Button Template / Prefab
-            GameObject choiceButtonPrefab = null;
+            GameObject? choiceButtonPrefab = null;
             string[] guids = AssetDatabase.FindAssets("t:Prefab ChoiceButton");
             if (guids != null && guids.Length > 0)
             {

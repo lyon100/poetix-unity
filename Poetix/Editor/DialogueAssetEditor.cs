@@ -17,6 +17,7 @@ namespace Poetix.Editor
         private string _cachedPayload;
         private ValidationReport _lastValidationReport;
         private bool _showRawJson = false;
+        private bool _showCloudSync = false;
 
         public override void OnInspectorGUI()
         {
@@ -120,6 +121,50 @@ namespace Poetix.Editor
             if (_showRawJson)
             {
                 EditorGUILayout.TextArea(asset.JsonPayload, GUILayout.MaxHeight(250));
+            }
+
+            // --- Cloud Sync Foldout ---
+            EditorGUILayout.Space(10);
+            _showCloudSync = EditorGUILayout.Foldout(_showCloudSync, "☁ Cloud Sync (Remote Export / CMS)");
+            if (_showCloudSync)
+            {
+                EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+                EditorGUILayout.LabelField("Synchronize this asset directly with a remote URL:", EditorStyles.wordWrappedMiniLabel);
+
+                string prefKey = $"Poetix_CloudSyncUrl_{asset.GetInstanceID()}";
+                string url = EditorPrefs.GetString(prefKey, "");
+                EditorGUI.BeginChangeCheck();
+                url = EditorGUILayout.TextField("Remote URL", url);
+                if (EditorGUI.EndChangeCheck())
+                {
+                    EditorPrefs.SetString(prefKey, url);
+                }
+
+                EditorGUILayout.BeginHorizontal();
+                EditorGUI.BeginDisabledGroup(string.IsNullOrWhiteSpace(url));
+                if (GUILayout.Button("☁ Sync Latest from Cloud", GUILayout.Height(26)))
+                {
+                    var res = StoryCloudSyncUtility.SyncToAsset(url, asset, true);
+                    if (res.Success)
+                    {
+                        _cachedPayload = null; // force reload story
+                        _cachedStory = null;
+                        EditorUtility.DisplayDialog("Poetix Cloud Sync",
+                            $"Successfully synced '{asset.name}' from cloud!\nBeats: {res.BeatCount}, Characters: {res.CharacterCount}", "OK");
+                    }
+                    else
+                    {
+                        EditorUtility.DisplayDialog("Poetix Cloud Sync Failed", res.ErrorMessage ?? "Unknown error", "OK");
+                    }
+                }
+                EditorGUI.EndDisabledGroup();
+
+                if (GUILayout.Button("Open Cloud Sync Tool...", GUILayout.Height(26)))
+                {
+                    StoryCloudSyncWindow.OpenWindow();
+                }
+                EditorGUILayout.EndHorizontal();
+                EditorGUILayout.EndVertical();
             }
         }
 
