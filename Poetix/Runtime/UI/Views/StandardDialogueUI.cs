@@ -84,6 +84,9 @@ namespace Poetix.UI
         private Action<string>? _onChoiceSelectedCallback;
         private readonly List<GameObject> _activeChoiceButtons = new();
         private readonly List<string> _activeChoiceIds = new();
+        private float _defaultSpeakerFontSize = -1f;
+        private float _defaultBodyFontSize = -1f;
+        private int _lastAdvanceFrame = -1;
 
         private readonly Dictionary<string, string> _characterNames = new(StringComparer.OrdinalIgnoreCase);
         private Func<string, Sprite?>? _portraitResolver;
@@ -143,14 +146,24 @@ namespace Poetix.UI
 
             if (speakerNameText != null)
             {
+                if (_defaultSpeakerFontSize <= 0f) _defaultSpeakerFontSize = speakerNameText.fontSize;
                 if (theme.fontAsset != null) speakerNameText.font = theme.fontAsset;
                 speakerNameText.color = theme.speakerNameColor;
+                if (_defaultSpeakerFontSize > 0f && theme.speakerNameSizeMultiplier > 0f)
+                {
+                    speakerNameText.fontSize = _defaultSpeakerFontSize * theme.speakerNameSizeMultiplier;
+                }
             }
 
             if (dialogueBodyText != null)
             {
+                if (_defaultBodyFontSize <= 0f) _defaultBodyFontSize = dialogueBodyText.fontSize;
                 if (theme.fontAsset != null) dialogueBodyText.font = theme.fontAsset;
                 dialogueBodyText.color = theme.bodyTextColor;
+                if (_defaultBodyFontSize > 0f && theme.bodyTextSizeMultiplier > 0f)
+                {
+                    dialogueBodyText.fontSize = _defaultBodyFontSize * theme.bodyTextSizeMultiplier;
+                }
             }
 
             if (dialoguePanel != null)
@@ -252,6 +265,15 @@ namespace Poetix.UI
         {
             Instance = this;
             if (dialoguePanel != null) dialoguePanel.SetActive(false);
+
+            if (speakerNameText != null && _defaultSpeakerFontSize <= 0f)
+            {
+                _defaultSpeakerFontSize = speakerNameText.fontSize;
+            }
+            if (dialogueBodyText != null && _defaultBodyFontSize <= 0f)
+            {
+                _defaultBodyFontSize = dialogueBodyText.fontSize;
+            }
 
             if (continueButton != null)
             {
@@ -366,6 +388,12 @@ namespace Poetix.UI
             }
 
             // 2. Advance dialogue input checks (Keyboard, Gamepad, Mouse & Touch)
+            // If choices are displayed, clicks and keys do not advance or skip choices.
+            if (_activeChoiceButtons.Count > 0)
+            {
+                return;
+            }
+
             bool advancePressed = false;
 #if ENABLE_INPUT_SYSTEM
             var keyboard = Keyboard.current;
@@ -380,7 +408,7 @@ namespace Poetix.UI
                 advancePressed = true;
             }
 
-            if (enableClickToAdvance && _activeChoiceIds.Count == 0)
+            if (enableClickToAdvance)
             {
                 var mouse = Mouse.current;
                 if (mouse != null && mouse.leftButton.wasPressedThisFrame)
@@ -395,7 +423,7 @@ namespace Poetix.UI
             }
 #else
             advancePressed = Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.JoystickButton0);
-            if (enableClickToAdvance && _activeChoiceIds.Count == 0)
+            if (enableClickToAdvance)
             {
                 if (Input.GetMouseButtonDown(0) || (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began))
                 {
@@ -450,6 +478,7 @@ namespace Poetix.UI
             }
 
             _isDialogueActive = true;
+            _lastAdvanceFrame = Time.frameCount;
             if (dialoguePanel != null) dialoguePanel.SetActive(true);
 
             audioConfig.PlayOpen();
@@ -559,10 +588,10 @@ namespace Poetix.UI
                     char currentChar = '\0';
                     char? nextChar = null;
 
-                    if (i > 0 && i - 1 < dialogueBodyText.textInfo.characterInfo.Length)
+                    if (i > 0 && i - 1 < totalVisibleCharacters)
                     {
                         currentChar = dialogueBodyText.textInfo.characterInfo[i - 1].character;
-                        if (i < dialogueBodyText.textInfo.characterInfo.Length)
+                        if (i < totalVisibleCharacters)
                         {
                             nextChar = dialogueBodyText.textInfo.characterInfo[i].character;
                         }
@@ -587,13 +616,19 @@ namespace Poetix.UI
 
         public void AdvanceOrCompleteTyping()
         {
+            if (Time.frameCount == _lastAdvanceFrame)
+            {
+                return;
+            }
+            _lastAdvanceFrame = Time.frameCount;
+
             if (_isTyping)
             {
                 CompleteTypingImmediately();
                 return;
             }
 
-            if (_activeChoiceIds.Count > 0)
+            if (_activeChoiceButtons.Count > 0)
             {
                 return;
             }
@@ -691,6 +726,11 @@ namespace Poetix.UI
                 }
 
                 _activeChoiceButtons.Add(btnObj);
+            }
+
+            if (_activeChoiceButtons.Count == 0 && continueIndicator != null)
+            {
+                continueIndicator.SetActive(true);
             }
         }
 

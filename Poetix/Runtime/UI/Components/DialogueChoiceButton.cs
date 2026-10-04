@@ -71,12 +71,12 @@ namespace Poetix.UI
             if (button != null)
             {
                 button.interactable = !isLocked;
-                var colors = button.colors;
-                if (isLocked)
+                if (isLocked && button.colors.disabledColor.a <= 0.01f)
                 {
+                    var colors = button.colors;
                     colors.disabledColor = new Color(0.25f, 0.25f, 0.28f, 0.6f);
+                    button.colors = colors;
                 }
-                button.colors = colors;
             }
         }
 
