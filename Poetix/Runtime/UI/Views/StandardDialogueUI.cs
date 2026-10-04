@@ -12,6 +12,7 @@ using Poetix.Core;
 using Poetix.Core.Diagnostics;
 using Poetix.Core.Typewriter;
 using Poetix.UI.Audio;
+using Poetix.UI.Themes;
 
 namespace Poetix.UI
 {
@@ -31,6 +32,8 @@ namespace Poetix.UI
         [SerializeField] private TMP_Text? dialogueBodyText;
         [SerializeField] private Image? portraitImage;
         [SerializeField] private GameObject? continueIndicator;
+        [Tooltip("Optional continue button or panel click target to advance text.")]
+        [SerializeField] private Button? continueButton;
 
         [Header("Choice Container")]
         [SerializeField] private Transform? choicesContainer;
@@ -53,6 +56,10 @@ namespace Poetix.UI
         [Header("Audio SFX Configuration")]
         [SerializeField] private DialogueAudioConfig audioConfig = new();
 
+        [Header("Theme Preset")]
+        [Tooltip("Active visual styling preset. Supports live editor preview on change.")]
+        [SerializeField] private DialogueTheme? activeTheme;
+
         [Header("Developer & Diagnostics")]
         [Tooltip("Governs whether developer diagnostics, hotkeys, and internal condition expressions are active or suppressed.")]
         [SerializeField] private DialogueDebugMode debugMode = DialogueDebugMode.AutoDetect;
@@ -64,6 +71,10 @@ namespace Poetix.UI
         /// <summary>When true, digit keys (1-9) can be pressed to select dialogue choices directly.</summary>
         [Tooltip("When true, digit keys (1-9) can be pressed to select dialogue choices directly.")]
         public bool enableKeyboardShortcuts = true;
+
+        /// <summary>When true, mouse clicks, screen taps, and gamepad button presses advance dialogue or skip typing.</summary>
+        [Tooltip("When true, mouse clicks, screen taps, and gamepad button presses advance dialogue or skip typing.")]
+        public bool enableClickToAdvance = true;
 
         private Coroutine? _typingCoroutine;
         private string _targetText = string.Empty;
@@ -112,6 +123,123 @@ namespace Poetix.UI
         /// <summary>Gets or sets the production safety and diagnostic debug mode.</summary>
         public DialogueDebugMode DebugMode { get => debugMode; set => debugMode = value; }
 
+        /// <summary>Gets or sets the active theme preset, immediately applying it to all UI components.</summary>
+        public DialogueTheme? ActiveTheme
+        {
+            get => activeTheme;
+            set
+            {
+                activeTheme = value;
+                if (value != null) ApplyTheme(value);
+            }
+        }
+
+        /// <summary>
+        /// Applies the specified DialogueTheme to the dialogue window, choice buttons, fonts, and continue indicator.
+        /// </summary>
+        public void ApplyTheme(DialogueTheme theme)
+        {
+            if (theme == null) return;
+
+            if (speakerNameText != null)
+            {
+                if (theme.fontAsset != null) speakerNameText.font = theme.fontAsset;
+                speakerNameText.color = theme.speakerNameColor;
+            }
+
+            if (dialogueBodyText != null)
+            {
+                if (theme.fontAsset != null) dialogueBodyText.font = theme.fontAsset;
+                dialogueBodyText.color = theme.bodyTextColor;
+            }
+
+            if (dialoguePanel != null)
+            {
+                var panelImage = dialoguePanel.GetComponent<Image>();
+                if (panelImage != null)
+                {
+                    if (theme.panelBackgroundSprite != null)
+                    {
+                        panelImage.sprite = theme.panelBackgroundSprite;
+                        panelImage.type = theme.panelImageType;
+                    }
+                    panelImage.color = theme.panelTintColor;
+                }
+            }
+
+            if (portraitImage != null && portraitImage.transform.parent != null)
+            {
+                var frameImg = portraitImage.transform.parent.GetComponent<Image>();
+                if (frameImg != null)
+                {
+                    if (theme.portraitFrameSprite != null) frameImg.sprite = theme.portraitFrameSprite;
+                    frameImg.color = theme.portraitFrameColor;
+                }
+            }
+
+            if (continueIndicator != null)
+            {
+                var contText = continueIndicator.GetComponent<TMP_Text>();
+                if (contText != null)
+                {
+                    if (!string.IsNullOrEmpty(theme.continueIndicatorText)) contText.text = theme.continueIndicatorText;
+                    contText.color = theme.continueIndicatorColor;
+                    if (theme.fontAsset != null) contText.font = theme.fontAsset;
+                }
+                var contImg = continueIndicator.GetComponent<Image>();
+                if (contImg != null && theme.continueIndicatorSprite != null)
+                {
+                    contImg.sprite = theme.continueIndicatorSprite;
+                    contImg.color = theme.continueIndicatorColor;
+                }
+            }
+
+            if (theme.dialogueOpenClip != null) audioConfig.DialogueOpenClip = theme.dialogueOpenClip;
+            if (theme.dialogueCloseClip != null) audioConfig.DialogueCloseClip = theme.dialogueCloseClip;
+            if (theme.dialogueNextClip != null) audioConfig.DialogueNextClip = theme.dialogueNextClip;
+            if (theme.choiceHoverClip != null) audioConfig.ChoiceHoverClip = theme.choiceHoverClip;
+            if (theme.choiceSelectClip != null) audioConfig.ChoiceSelectClip = theme.choiceSelectClip;
+            if (theme.typewriterBlipClip != null) audioConfig.TypewriterBlipClip = theme.typewriterBlipClip;
+
+            if (choiceButtonPrefab != null)
+            {
+                var btn = choiceButtonPrefab.GetComponentInChildren<Button>();
+                if (btn != null)
+                {
+                    var colors = btn.colors;
+                    colors.normalColor = theme.choiceNormalColor;
+                    colors.highlightedColor = theme.choiceHighlightedColor;
+                    colors.pressedColor = theme.choicePressedColor;
+                    colors.disabledColor = theme.choiceDisabledColor;
+                    btn.colors = colors;
+
+                    var img = btn.GetComponent<Image>();
+                    if (img != null && theme.choiceButtonSprite != null) img.sprite = theme.choiceButtonSprite;
+                }
+
+                var btnText = choiceButtonPrefab.GetComponentInChildren<TMP_Text>();
+                if (btnText != null)
+                {
+                    btnText.color = theme.choiceTextColor;
+                    if (theme.fontAsset != null) btnText.font = theme.fontAsset;
+                }
+            }
+        }
+
+#if UNITY_EDITOR
+        private void OnValidate()
+        {
+            if (activeTheme != null)
+            {
+                ApplyTheme(activeTheme);
+            }
+        }
+#endif
+
+        /// <summary>
+        /// <summary>Gets or sets the continue button component.</summary>
+        public Button? ContinueButton { get => continueButton; set => continueButton = value; }
+
         /// <summary>
         /// Registers a custom delegate to resolve character portrait sprites by character ID or name.
         /// </summary>
@@ -124,6 +252,27 @@ namespace Poetix.UI
         {
             Instance = this;
             if (dialoguePanel != null) dialoguePanel.SetActive(false);
+
+            if (continueButton != null)
+            {
+                continueButton.onClick.AddListener(AdvanceOrCompleteTyping);
+            }
+            if (continueIndicator != null)
+            {
+                var indicatorBtn = continueIndicator.GetComponent<Button>();
+                if (indicatorBtn != null && indicatorBtn != continueButton)
+                {
+                    indicatorBtn.onClick.AddListener(AdvanceOrCompleteTyping);
+                }
+            }
+            if (dialoguePanel != null)
+            {
+                var panelBtn = dialoguePanel.GetComponent<Button>();
+                if (panelBtn != null && panelBtn != continueButton)
+                {
+                    panelBtn.onClick.AddListener(AdvanceOrCompleteTyping);
+                }
+            }
 
             audioConfig.Initialize(gameObject);
             EnsureValidEventSystem();
@@ -216,7 +365,7 @@ namespace Poetix.UI
 #endif
             }
 
-            // 2. Advance dialogue key check
+            // 2. Advance dialogue input checks (Keyboard, Gamepad, Mouse & Touch)
             bool advancePressed = false;
 #if ENABLE_INPUT_SYSTEM
             var keyboard = Keyboard.current;
@@ -224,8 +373,35 @@ namespace Poetix.UI
             {
                 advancePressed = true;
             }
+
+            var gamepad = Gamepad.current;
+            if (gamepad != null && gamepad.buttonSouth.wasPressedThisFrame)
+            {
+                advancePressed = true;
+            }
+
+            if (enableClickToAdvance && _activeChoiceIds.Count == 0)
+            {
+                var mouse = Mouse.current;
+                if (mouse != null && mouse.leftButton.wasPressedThisFrame)
+                {
+                    advancePressed = true;
+                }
+                var touchscreen = Touchscreen.current;
+                if (touchscreen != null && touchscreen.primaryTouch.press.wasPressedThisFrame)
+                {
+                    advancePressed = true;
+                }
+            }
 #else
-            advancePressed = Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Return);
+            advancePressed = Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.JoystickButton0);
+            if (enableClickToAdvance && _activeChoiceIds.Count == 0)
+            {
+                if (Input.GetMouseButtonDown(0) || (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began))
+                {
+                    advancePressed = true;
+                }
+            }
 #endif
 
             if (advancePressed)

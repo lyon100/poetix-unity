@@ -9,6 +9,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 #endif
 using Poetix.UI;
+using Poetix.UI.Themes;
 
 namespace Poetix.Editor
 {
@@ -19,8 +20,26 @@ namespace Poetix.Editor
     public static class DialogueCanvasCreator
     {
         [MenuItem("GameObject/UI/Poetix/Standard Dialogue Canvas", false, 10)]
-        [MenuItem("Tools/Poetix/UI/Create Standard Dialogue Canvas", false, 100)]
+        [MenuItem("Tools/Poetix/UI/Create Standard Dialogue Canvas", false, 20)]
         public static void CreateStandardDialogueCanvas()
+        {
+            CreateStandardDialogueCanvas(null);
+        }
+
+        [MenuItem("Tools/Poetix/UI/Presets/Create Canvas (Modern Minimal)", false, 21)]
+        public static void CreateModernMinimalCanvas() => CreateStandardDialogueCanvas(DialogueTheme.CreateModernMinimal());
+
+        [MenuItem("Tools/Poetix/UI/Presets/Create Canvas (Fantasy Parchment)", false, 22)]
+        public static void CreateFantasyParchmentCanvas() => CreateStandardDialogueCanvas(DialogueTheme.CreateFantasyParchment());
+
+        [MenuItem("Tools/Poetix/UI/Presets/Create Canvas (Cyber Gold)", false, 23)]
+        public static void CreateCyberGoldCanvas() => CreateStandardDialogueCanvas(DialogueTheme.CreateCyberGold());
+
+        [MenuItem("Tools/Poetix/UI/Presets/Create Canvas (Retro 8-Bit)", false, 24)]
+        public static void CreateRetro8BitCanvas() => CreateStandardDialogueCanvas(DialogueTheme.CreateRetro8Bit());
+
+        /// <summary>Creates a fully wired Standard Dialogue Canvas with an optional visual theme preset applied.</summary>
+        public static GameObject CreateStandardDialogueCanvas(DialogueTheme? theme)
         {
             // 1. Ensure EventSystem exists in the scene
             EnsureEventSystem();
@@ -62,6 +81,9 @@ namespace Poetix.Editor
 
             var panelImg = panelObj.AddComponent<Image>();
             panelImg.color = new Color(0.08f, 0.10f, 0.15f, 0.94f);
+
+            var panelBtn = panelObj.AddComponent<Button>();
+            panelBtn.transition = Selectable.Transition.None;
 
             // 5. Portrait Container & Image
             var portContainer = new GameObject("PortraitContainer");
@@ -139,6 +161,9 @@ namespace Poetix.Editor
             contText.fontSize = 18f;
             contText.alignment = TextAlignmentOptions.Center;
             contText.color = new Color(1f, 0.88f, 0.45f, 0.8f);
+
+            var contBtn = continueObj.AddComponent<Button>();
+            contBtn.transition = Selectable.Transition.ColorTint;
 
             // 9. Choices Container
             var choicesObj = new GameObject("ChoicesContainer");
@@ -222,14 +247,57 @@ namespace Poetix.Editor
             uiSo.FindProperty("dialogueBodyText").objectReferenceValue = bodyText;
             uiSo.FindProperty("portraitImage").objectReferenceValue = portImg;
             uiSo.FindProperty("continueIndicator").objectReferenceValue = continueObj;
+            uiSo.FindProperty("continueButton").objectReferenceValue = panelBtn;
             uiSo.FindProperty("choicesContainer").objectReferenceValue = choicesObj.transform;
             uiSo.FindProperty("choiceButtonPrefab").objectReferenceValue = choiceButtonPrefab;
+            if (theme != null)
+            {
+                uiSo.FindProperty("activeTheme").objectReferenceValue = theme;
+            }
             uiSo.ApplyModifiedProperties();
+
+            if (theme != null)
+            {
+                dialogueUI.ApplyTheme(theme);
+            }
 
             panelObj.SetActive(false);
 
             Selection.activeGameObject = canvasObj;
-            Debug.Log("[Poetix] Standard Dialogue Canvas created successfully in scene.", canvasObj);
+            Debug.Log($"[Poetix] Standard Dialogue Canvas {(theme != null ? $"({theme.themeName})" : "")} created successfully in scene.", canvasObj);
+            return canvasObj;
+        }
+
+        /// <summary>Generates pre-configured theme asset files for all four built-in presets in Assets/Poetix/Themes.</summary>
+        [MenuItem("Tools/Poetix/UI/Create Theme Preset Assets", false, 30)]
+        public static void CreateThemePresetAssets()
+        {
+            string folder = "Assets/Poetix/Themes";
+            if (!AssetDatabase.IsValidFolder("Assets/Poetix"))
+            {
+                AssetDatabase.CreateFolder("Assets", "Poetix");
+            }
+            if (!AssetDatabase.IsValidFolder(folder))
+            {
+                AssetDatabase.CreateFolder("Assets/Poetix", "Themes");
+            }
+
+            CreateOrUpdateThemeAsset(folder + "/ModernMinimal.asset", DialogueTheme.CreateModernMinimal());
+            CreateOrUpdateThemeAsset(folder + "/FantasyParchment.asset", DialogueTheme.CreateFantasyParchment());
+            CreateOrUpdateThemeAsset(folder + "/Retro8Bit.asset", DialogueTheme.CreateRetro8Bit());
+            CreateOrUpdateThemeAsset(folder + "/CyberGold.asset", DialogueTheme.CreateCyberGold());
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            EditorUtility.DisplayDialog("Poetix SDK", "Theme Presets created successfully in Assets/Poetix/Themes/", "OK");
+        }
+
+        private static void CreateOrUpdateThemeAsset(string path, DialogueTheme theme)
+        {
+            if (AssetDatabase.LoadAssetAtPath<DialogueTheme>(path) == null)
+            {
+                AssetDatabase.CreateAsset(theme, path);
+            }
         }
 
         private static void EnsureEventSystem()
