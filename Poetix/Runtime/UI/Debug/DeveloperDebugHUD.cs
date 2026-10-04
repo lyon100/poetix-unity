@@ -29,11 +29,50 @@ namespace Poetix.UI
         [Header("Settings")]
         [SerializeField] private bool isOpen = false;
 
+        /// <summary>Returns true if any DeveloperDebugHUD instance is currently open.</summary>
+        public static bool IsAnyDebugHUDOpen { get; private set; }
+
+        /// <summary>Gets or sets whether this developer debug HUD is currently open and visible.</summary>
+        public bool IsOpen
+        {
+            get => isOpen;
+            set
+            {
+                isOpen = value;
+                IsAnyDebugHUDOpen = value;
+            }
+        }
+
         /// <summary>Gets or sets the debug mode governing HUD activation and hotkey access.</summary>
         public DialogueDebugMode DebugMode
         {
             get => debugMode;
             set => debugMode = value;
+        }
+
+        /// <summary>
+        /// Returns true if the pointer is currently positioned over any part of the active Developer Debug HUD.
+        /// </summary>
+        public static bool IsPointerOverDebugHUD()
+        {
+            if (!IsAnyDebugHUDOpen) return false;
+            Vector2 mousePos = Input.mousePosition;
+            float guiY = Screen.height - mousePos.y;
+            Vector2 guiPos = new Vector2(mousePos.x, guiY);
+
+            int toggleBtnW = 210;
+            int toggleBtnH = 34;
+            int toggleBtnX = Screen.width - toggleBtnW - 16;
+            int toggleBtnY = 14;
+            var toggleRect = new Rect(toggleBtnX, toggleBtnY, toggleBtnW, toggleBtnH);
+            if (toggleRect.Contains(guiPos)) return true;
+
+            int panelW = 480;
+            int panelH = Mathf.Min(Screen.height - 70, 740);
+            int panelX = Screen.width - panelW - 16;
+            int panelY = 56;
+            var panelRect = new Rect(panelX, panelY, panelW, panelH);
+            return panelRect.Contains(guiPos);
         }
 
         private readonly List<SimulatorTraceEvent> _liveTraces = new();
@@ -77,6 +116,7 @@ namespace Poetix.UI
 
         private void OnDestroy()
         {
+            if (isOpen) IsAnyDebugHUDOpen = false;
             if (dialogueRunner != null)
             {
                 dialogueRunner.OnTrace -= HandleTraceReceived;
@@ -88,9 +128,15 @@ namespace Poetix.UI
             bool isDebugActive = DebugModeResolver.ShouldEnableDebugHUD(debugMode, Application.isEditor || UnityEngine.Debug.isDebugBuild);
             if (!isDebugActive)
             {
-                if (isOpen) isOpen = false;
+                if (isOpen)
+                {
+                    isOpen = false;
+                    IsAnyDebugHUDOpen = false;
+                }
                 return;
             }
+
+            IsAnyDebugHUDOpen = isOpen;
 
             bool togglePressed = false;
             bool savePressed = false;
