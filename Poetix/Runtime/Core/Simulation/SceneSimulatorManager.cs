@@ -218,6 +218,7 @@ namespace Poetix.Core
                 var routerChoices = CollectSimChoices();
                 return new SimLine
                 {
+                    LineId = string.Empty,
                     CharId = string.Empty,
                     Text = string.Empty,
                     IsLastLine = true,
@@ -235,6 +236,7 @@ namespace Poetix.Core
 
             return new SimLine
             {
+                LineId = line.Id,
                 CharId = line.CharacterId,
                 Text = _blackboard.FormatTemplateText(line.Txt),
                 IsLastLine = IsAtLastLine(),
@@ -280,6 +282,7 @@ namespace Poetix.Core
 
                 return new SimLine
                 {
+                    LineId = string.Empty,
                     CharId = string.Empty,
                     Text = string.Empty,
                     IsLastLine = true,
@@ -371,6 +374,7 @@ namespace Poetix.Core
 
             return new SimLine
             {
+                LineId = nextLine.Id,
                 CharId = nextLine.CharacterId,
                 Text = _blackboard.FormatTemplateText(nextLine.Txt),
                 IsLastLine = IsAtLastLine(),

@@ -884,5 +884,61 @@ namespace Poetix.Tests
             Assert.Equal("CHOICE_STARVATION", ex.Message);
             Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("no valid choice matching ID"));
         }
+
+        [Fact]
+        public void SimLine_ExposesLineId_AcrossSimulationAndRestoredStates()
+        {
+            var beat = new Beat
+            {
+                Id = "b1",
+                Name = "Intro",
+                Lines = new List<Line>
+                {
+                    new() { Id = "line_greeting_001", CharacterId = "npc_bob", Txt = "Hello adventurer!" },
+                    new() { Id = "line_greeting_002", CharacterId = "npc_bob", Txt = "Take this sword." }
+                },
+                Choices = new List<Choice>
+                {
+                    new() { Id = "c1", Txt = "Thanks", NextBeatId = "b_router" }
+                }
+            };
+            var routerBeat = new Beat
+            {
+                Id = "b_router",
+                Name = "Router",
+                Lines = new List<Line>(),
+                Choices = new List<Choice>()
+            };
+            var story = new Story
+            {
+                Beats = new List<Beat> { beat, routerBeat }
+            };
+
+            var sim = new SceneSimulatorManager(story, "Intro");
+
+            // Line 1
+            var line1 = sim.GetNextLineAndApplyResults();
+            Assert.Equal("line_greeting_001", line1.LineId);
+            Assert.Equal("npc_bob", line1.CharId);
+            Assert.Equal("Hello adventurer!", line1.Text);
+
+            // Export and restore to test ConsumeRestoredLine
+            var state = sim.ExportState();
+            var simRestored = new SceneSimulatorManager(story, "Intro");
+            simRestored.ImportState(state);
+            var restoredLine1 = simRestored.ConsumeRestoredLine();
+            Assert.Equal("line_greeting_001", restoredLine1.LineId);
+            Assert.Equal("npc_bob", restoredLine1.CharId);
+            Assert.Equal("Hello adventurer!", restoredLine1.Text);
+
+            // Line 2
+            var line2 = sim.GetNextLineAndApplyResults();
+            Assert.Equal("line_greeting_002", line2.LineId);
+
+            // Router beat (0 lines)
+            sim.GoToNextBeatAndApplyResults("c1");
+            var routerLine = sim.GetNextLineAndApplyResults();
+            Assert.Equal(string.Empty, routerLine.LineId);
+        }
     }
 }

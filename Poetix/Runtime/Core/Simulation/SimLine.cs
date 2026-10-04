@@ -9,6 +9,9 @@ namespace Poetix.Core
     /// </summary>
     public class SimLine
     {
+        /// <summary>Gets or sets the unique ID of the line in the story graph.</summary>
+        public string LineId { get; set; } = string.Empty;
+
         /// <summary>Gets or sets the ID of the character speaking this line.</summary>
         public string CharId { get; set; } = string.Empty;
 
