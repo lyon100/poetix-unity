@@ -84,6 +84,7 @@ namespace Poetix.UI
         protected Action<string>? _onChoiceSelectedCallback;
         protected readonly List<GameObject> _activeChoiceButtons = new();
         protected readonly List<string> _activeChoiceIds = new();
+        protected IReadOnlyList<SimChoice>? _pendingChoices;
 
         [SerializeField, HideInInspector] protected float _baseSpeakerFontSize = -1f;
         [SerializeField, HideInInspector] protected float _baseBodyFontSize = -1f;
@@ -308,7 +309,8 @@ namespace Poetix.UI
             {
                 var esObj = new GameObject("EventSystem", typeof(UnityEngine.EventSystems.EventSystem));
 #if ENABLE_INPUT_SYSTEM
-                esObj.AddComponent<InputSystemUIInputModule>();
+                var uiModule = esObj.AddComponent<InputSystemUIInputModule>();
+                uiModule.AssignDefaultActions();
 #else
                 esObj.AddComponent<UnityEngine.EventSystems.StandaloneInputModule>();
 #endif
@@ -319,7 +321,8 @@ namespace Poetix.UI
                 if (eventSystem.GetComponent<InputSystemUIInputModule>() == null &&
                     eventSystem.GetComponent<UnityEngine.EventSystems.StandaloneInputModule>() == null)
                 {
-                    eventSystem.gameObject.AddComponent<InputSystemUIInputModule>();
+                    var uiModule = eventSystem.gameObject.AddComponent<InputSystemUIInputModule>();
+                    uiModule.AssignDefaultActions();
                 }
 #endif
             }
@@ -399,11 +402,41 @@ namespace Poetix.UI
             if (_activeChoiceButtons.Count > 0)
             {
                 var eventSys = UnityEngine.EventSystems.EventSystem.current;
+
+                bool submitPressed = false;
+#if ENABLE_INPUT_SYSTEM
+                var kb = Keyboard.current;
+                var gp = Gamepad.current;
+                if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) submitPressed = true;
+                if (gp != null && gp.buttonSouth.wasPressedThisFrame) submitPressed = true;
+#else
+                if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.JoystickButton0)) submitPressed = true;
+#endif
+
+                if (submitPressed)
+                {
+                    Button? targetBtn = null;
+                    if (eventSys != null && eventSys.currentSelectedGameObject != null)
+                    {
+                        targetBtn = eventSys.currentSelectedGameObject.GetComponent<Button>() ??
+                                    eventSys.currentSelectedGameObject.GetComponentInChildren<Button>();
+                    }
+                    if (targetBtn == null)
+                    {
+                        var firstObj = _activeChoiceButtons.Find(b => b != null && b.activeInHierarchy && b.GetComponentInChildren<Button>() != null && b.GetComponentInChildren<Button>().interactable);
+                        if (firstObj != null) targetBtn = firstObj.GetComponentInChildren<Button>();
+                    }
+
+                    if (targetBtn != null && targetBtn.interactable)
+                    {
+                        targetBtn.onClick.Invoke();
+                        return;
+                    }
+                }
+
                 if (eventSys != null && eventSys.currentSelectedGameObject == null)
                 {
 #if ENABLE_INPUT_SYSTEM
-                    var kb = Keyboard.current;
-                    var gp = Gamepad.current;
                     bool navTrigger = (kb != null && (kb.upArrowKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)) ||
                                       (gp != null && (gp.dpad.up.wasPressedThisFrame || gp.dpad.down.wasPressedThisFrame || gp.buttonSouth.wasPressedThisFrame || Mathf.Abs(gp.leftStick.y.ReadValue()) > 0.5f));
 #else
@@ -418,7 +451,8 @@ namespace Poetix.UI
                         var first = _activeChoiceButtons.Find(b => b != null && b.activeInHierarchy && b.GetComponentInChildren<Button>() != null && b.GetComponentInChildren<Button>().interactable);
                         if (first != null)
                         {
-                            eventSys.SetSelectedGameObject(first);
+                            var btnComp = first.GetComponentInChildren<Button>();
+                            eventSys.SetSelectedGameObject(btnComp != null ? btnComp.gameObject : first);
                         }
                     }
                 }
@@ -444,7 +478,9 @@ namespace Poetix.UI
             {
                 bool pointerOverUI = UnityEngine.EventSystems.EventSystem.current != null &&
                                      UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject();
-                if (!pointerOverUI && GUIUtility.hotControl == 0)
+                bool overDebugHUD = DeveloperDebugHUD.IsPointerOverDebugHUD();
+
+                if (!pointerOverUI && !overDebugHUD && GUIUtility.hotControl == 0)
                 {
                     var mouse = Mouse.current;
                     if (mouse != null && mouse.leftButton.wasPressedThisFrame)
@@ -463,8 +499,11 @@ namespace Poetix.UI
             if (enableClickToAdvance)
             {
                 bool pointerOverUI = UnityEngine.EventSystems.EventSystem.current != null &&
-                                     UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject();
-                if (!pointerOverUI && GUIUtility.hotControl == 0)
+                                     (UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject() ||
+                                      (Input.touchCount > 0 && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject(Input.GetTouch(0).fingerId)));
+                bool overDebugHUD = DeveloperDebugHUD.IsPointerOverDebugHUD();
+
+                if (!pointerOverUI && !overDebugHUD && GUIUtility.hotControl == 0)
                 {
                     if (Input.GetMouseButtonDown(0) || (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began))
                     {
@@ -552,13 +591,22 @@ namespace Poetix.UI
         public override void PresentLine(SimLine line, Action onContinue)
         {
             _onContinueCallback = onContinue;
+            _pendingChoices = null;
             HandleLineReady(line);
         }
 
         public override void PresentChoices(IReadOnlyList<SimChoice> choices, Action<string> onChoiceSelected)
         {
             _onChoiceSelectedCallback = onChoiceSelected;
-            DisplayChoices(choices);
+            if (_isTyping)
+            {
+                _pendingChoices = choices;
+            }
+            else
+            {
+                _pendingChoices = null;
+                DisplayChoices(choices);
+            }
         }
 
         public override void OnDialogueEnded()
@@ -594,16 +642,27 @@ namespace Poetix.UI
             _currentLine = line;
             ClearChoices();
 
+            bool isNarrator = string.IsNullOrEmpty(line.CharId) || string.Equals(line.CharId, "narrator", StringComparison.OrdinalIgnoreCase);
+
             if (portraitImage != null)
             {
-                if (string.IsNullOrEmpty(line.CharId))
+                if (isNarrator)
                 {
                     portraitImage.gameObject.SetActive(false);
                     portraitImage.sprite = null;
                 }
                 else if (_portraitResolver != null)
                 {
-                    var p = _portraitResolver.Invoke(line.CharId);
+                    Sprite? p = null;
+                    try
+                    {
+                        p = _portraitResolver.Invoke(line.CharId);
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.LogWarning($"[StandardDialogueUI] Portrait resolver threw exception for CharId '{line.CharId}': {ex.Message}");
+                    }
+
                     if (p != null)
                     {
                         portraitImage.sprite = p;
@@ -619,7 +678,7 @@ namespace Poetix.UI
 
             if (speakerNameText != null)
             {
-                if (string.IsNullOrEmpty(line.CharId))
+                if (isNarrator)
                 {
                     speakerNameText.text = "Narrator";
                 }
@@ -746,9 +805,12 @@ namespace Poetix.UI
 
         protected virtual void DisplayChoicesIfReady()
         {
-            if (_currentLine != null && _currentLine.IsLastLine && _currentLine.Choices != null && _currentLine.Choices.Count > 0)
+            var choicesToDisplay = _pendingChoices ?? (_currentLine != null && _currentLine.IsLastLine ? _currentLine.Choices : null);
+            _pendingChoices = null;
+
+            if (choicesToDisplay != null && choicesToDisplay.Count > 0)
             {
-                PresentChoices(_currentLine.Choices, HandleChoiceSelected);
+                DisplayChoices(choicesToDisplay);
             }
             else
             {
@@ -818,7 +880,7 @@ namespace Poetix.UI
                 _activeChoiceButtons.Add(btnObj);
             }
 
-            // Configure explicit vertical navigation across interactable buttons
+            // Configure explicit vertical and horizontal navigation across interactable buttons
             if (interactableButtons.Count > 0)
             {
                 for (int b = 0; b < interactableButtons.Count; b++)
@@ -828,6 +890,8 @@ namespace Poetix.UI
                     nav.mode = Navigation.Mode.Explicit;
                     nav.selectOnUp = (b > 0) ? interactableButtons[b - 1] : interactableButtons[interactableButtons.Count - 1];
                     nav.selectOnDown = (b < interactableButtons.Count - 1) ? interactableButtons[b + 1] : interactableButtons[0];
+                    nav.selectOnLeft = nav.selectOnUp;
+                    nav.selectOnRight = nav.selectOnDown;
                     btn.navigation = nav;
                 }
 
@@ -855,12 +919,17 @@ namespace Poetix.UI
 
         protected virtual void HandleChoiceSelected(string choiceId)
         {
+            if (_activeChoiceButtons.Count == 0) return;
             audioConfig.PlayChoiceSelect();
             ClearChoices();
 
-            if (_onChoiceSelectedCallback != null)
+            var callback = _onChoiceSelectedCallback;
+            _onChoiceSelectedCallback = null;
+            _pendingChoices = null;
+
+            if (callback != null && callback != HandleChoiceSelected)
             {
-                _onChoiceSelectedCallback.Invoke(choiceId);
+                callback.Invoke(choiceId);
             }
             else if (dialogueRunner != null)
             {
@@ -880,6 +949,13 @@ namespace Poetix.UI
 
         protected virtual void HandleDialogueEnded()
         {
+            if (_typingCoroutine != null)
+            {
+                StopCoroutine(_typingCoroutine);
+                _typingCoroutine = null;
+            }
+            _isTyping = false;
+            _pendingChoices = null;
             _isDialogueActive = false;
             _currentLine = null;
             ClearChoices();
