@@ -99,6 +99,7 @@ namespace Poetix.UI
         {
             if (!_isLocked)
             {
+                _isLocked = true;
                 _onSelectedCallback?.Invoke(_choiceId);
             }
         }
