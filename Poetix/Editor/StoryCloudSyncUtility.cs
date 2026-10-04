@@ -81,27 +81,34 @@ namespace Poetix.Editor
             string json;
             try
             {
-                EditorUtility.DisplayProgressBar("Poetix Cloud Sync", $"Connecting to {url}...", 0.2f);
-                using var request = UnityWebRequest.Get(url);
-                request.timeout = RequestTimeoutSeconds;
-                var asyncOp = request.SendWebRequest();
+                EditorUtility.DisplayProgressBar("Poetix Cloud Sync", $"Fetching {url}...", 0.3f);
 
-                while (!asyncOp.isDone)
+                string localPath = url.StartsWith("file://", StringComparison.OrdinalIgnoreCase)
+                    ? new Uri(url).LocalPath
+                    : url;
+
+                if (File.Exists(localPath))
                 {
-                    EditorUtility.DisplayProgressBar("Poetix Cloud Sync", $"Downloading story ({asyncOp.progress:P0})...", 0.2f + (asyncOp.progress * 0.6f));
-                    System.Threading.Thread.Sleep(20);
+                    json = File.ReadAllText(localPath);
                 }
-
-                if (request.result != UnityWebRequest.Result.Success)
+                else
                 {
-                    return new StoryCloudSyncResult
+                    using var client = new System.Net.Http.HttpClient();
+                    client.Timeout = TimeSpan.FromSeconds(RequestTimeoutSeconds);
+                    client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "Poetix-StorySync-Unity");
+
+                    var response = client.GetAsync(url).GetAwaiter().GetResult();
+                    if (!response.IsSuccessStatusCode)
                     {
-                        Success = false,
-                        ErrorMessage = $"HTTP request failed (code {request.responseCode}): {request.error}"
-                    };
+                        return new StoryCloudSyncResult
+                        {
+                            Success = false,
+                            ErrorMessage = $"HTTP request failed with status {(int)response.StatusCode} ({response.ReasonPhrase})"
+                        };
+                    }
+                    json = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
                 }
 
-                json = request.downloadHandler.text;
                 if (string.IsNullOrWhiteSpace(json))
                 {
                     return new StoryCloudSyncResult
@@ -165,7 +172,7 @@ namespace Poetix.Editor
                 Directory.CreateDirectory(targetFolder);
             }
 
-            string? fileName = options.StoryFileName;
+            string fileName = options.StoryFileName ?? string.Empty;
             if (string.IsNullOrWhiteSpace(fileName))
             {
                 if (!string.IsNullOrWhiteSpace(story.Title))

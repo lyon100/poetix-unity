@@ -330,12 +330,17 @@ namespace Poetix.Editor
             var allBeats = _activeStory.Beats;
             string rootId = allBeats[0].Id;
 
-            // Filter beats based on search term
+            // Filter beats based on search term across beat id, name, line text, character, and choices
             var filteredBeats = allBeats.Where(b =>
                 string.IsNullOrEmpty(_searchFilter) ||
                 (b.Name != null && b.Name.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0) ||
                 (b.Id != null && b.Id.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0) ||
-                (b.Lines != null && b.Lines.Any(l => l.Txt != null && l.Txt.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0))
+                (b.Lines != null && b.Lines.Any(l =>
+                    (l.Txt != null && l.Txt.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0) ||
+                    (l.CharacterId != null && l.CharacterId.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0))) ||
+                (b.Choices != null && b.Choices.Any(c =>
+                    (c.Txt != null && c.Txt.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0) ||
+                    (c.NextBeatId != null && c.NextBeatId.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0)))
             ).ToList();
 
             EditorGUILayout.BeginHorizontal();
@@ -412,6 +417,12 @@ namespace Poetix.Editor
                     string speaker = string.IsNullOrEmpty(line.CharacterId) ? "Narrator" : ResolveCharacterName(line.CharacterId);
                     GUILayout.Label($"<b><color=#FFD700>{speaker}</color></b> <color=#888888>(#{i + 1})</color>:", EditorStyles.label);
                     GUILayout.Label($"\"{line.Txt}\"", EditorStyles.wordWrappedLabel);
+
+                    if (line.Conditions != null && line.Conditions.Count > 0)
+                    {
+                        GUILayout.Label($"<color=#77AAFF>↳ Condition ({line.Logic}): {FormatConditions(line.Conditions, line.Logic)}</color>", new GUIStyle(EditorStyles.miniLabel) { richText = true });
+                    }
+
                     EditorGUILayout.EndVertical();
                     EditorGUILayout.Space(2);
                 }
@@ -452,6 +463,17 @@ namespace Poetix.Editor
                     }
 
                     EditorGUILayout.EndHorizontal();
+
+                    if (choice.Conditions != null && choice.Conditions.Count > 0)
+                    {
+                        GUILayout.Label($"<color=#FFAA55>↳ Requires ({choice.Logic}): {FormatConditions(choice.Conditions, choice.Logic)}</color>", new GUIStyle(EditorStyles.miniLabel) { richText = true });
+                    }
+
+                    if (choice.Results != null && choice.Results.Count > 0)
+                    {
+                        GUILayout.Label($"<color=#88DD88>↳ Mutates: {FormatResults(choice.Results)}</color>", new GUIStyle(EditorStyles.miniLabel) { richText = true });
+                    }
+
                     EditorGUILayout.EndVertical();
                     EditorGUILayout.Space(2);
                 }
@@ -481,11 +503,26 @@ namespace Poetix.Editor
                 EditorGUILayout.BeginVertical("box");
                 EditorGUILayout.BeginHorizontal();
 
-                // Portrait preview box
-                GUILayout.Box("Portrait", GUILayout.Width(64), GUILayout.Height(64));
+                // Dynamic portrait preview or monogram avatar
+                string name = string.IsNullOrEmpty(c.Name) ? c.Id : c.Name;
+                Texture2D? portraitTex = FindPortraitTexture(c.Id);
+                if (portraitTex != null)
+                {
+                    GUI.DrawTexture(GUILayoutUtility.GetRect(64, 64, GUILayout.Width(64), GUILayout.Height(64)), portraitTex, ScaleMode.ScaleToFit);
+                }
+                else
+                {
+                    var boxStyle = new GUIStyle(GUI.skin.box)
+                    {
+                        alignment = TextAnchor.MiddleCenter,
+                        fontSize = 22,
+                        fontStyle = FontStyle.Bold
+                    };
+                    string initial = !string.IsNullOrEmpty(name) ? name.Substring(0, 1).ToUpperInvariant() : "?";
+                    GUILayout.Box(initial, boxStyle, GUILayout.Width(64), GUILayout.Height(64));
+                }
 
                 EditorGUILayout.BeginVertical();
-                string name = string.IsNullOrEmpty(c.Name) ? c.Id : c.Name;
                 GUILayout.Label($"<b><size=14>{name}</size></b>", new GUIStyle(EditorStyles.boldLabel) { richText = true });
                 GUILayout.Label($"ID: <color=#888888>{c.Id}</color>", new GUIStyle(EditorStyles.miniLabel) { richText = true });
                 if (!string.IsNullOrEmpty(c.Description))
@@ -601,6 +638,51 @@ namespace Poetix.Editor
             EditorGUILayout.EndHorizontal();
             EditorGUILayout.EndVertical();
             EditorGUILayout.Space(2);
+        }
+
+        private static string FormatConditions(IReadOnlyList<Condition>? conditions, string logic)
+        {
+            if (conditions == null || conditions.Count == 0) return string.Empty;
+            var list = new List<string>(conditions.Count);
+            foreach (var c in conditions)
+            {
+                string opStr = c.Operator ?? "==";
+                string valStr = c.Value ?? "null";
+                list.Add($"{c.StoryVarId} {opStr} {valStr}");
+            }
+            string sep = logic == "||" ? " || " : " && ";
+            return string.Join(sep, list);
+        }
+
+        private static string FormatResults(IReadOnlyList<Result>? results)
+        {
+            if (results == null || results.Count == 0) return string.Empty;
+            var list = new List<string>(results.Count);
+            foreach (var r in results)
+            {
+                string act = r.Action == "set" ? "=" : r.Action;
+                list.Add($"{r.StoryVarId} {act} {r.Value}");
+            }
+            return string.Join(", ", list);
+        }
+
+        private static Texture2D? FindPortraitTexture(string characterId)
+        {
+            if (string.IsNullOrEmpty(characterId)) return null;
+            string[] guids = AssetDatabase.FindAssets($"{characterId} t:Texture2D");
+            if (guids != null && guids.Length > 0)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guids[0]);
+                return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            }
+            guids = AssetDatabase.FindAssets($"{characterId} t:Sprite");
+            if (guids != null && guids.Length > 0)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guids[0]);
+                var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+                return sprite != null ? sprite.texture : null;
+            }
+            return null;
         }
 
         private string ResolveCharacterName(string charId)

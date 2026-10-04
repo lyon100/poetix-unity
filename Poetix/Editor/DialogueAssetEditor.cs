@@ -134,7 +134,7 @@ namespace Poetix.Editor
                 string prefKey = $"Poetix_CloudSyncUrl_{asset.GetInstanceID()}";
                 string url = EditorPrefs.GetString(prefKey, "");
                 EditorGUI.BeginChangeCheck();
-                url = EditorGUILayout.TextField("Remote URL", url);
+                url = EditorGUILayout.TextField("URL / Story ID", url);
                 if (EditorGUI.EndChangeCheck())
                 {
                     EditorPrefs.SetString(prefKey, url);
@@ -142,15 +142,26 @@ namespace Poetix.Editor
 
                 EditorGUILayout.BeginHorizontal();
                 EditorGUI.BeginDisabledGroup(string.IsNullOrWhiteSpace(url));
-                if (GUILayout.Button("☁ Sync Latest from Cloud", GUILayout.Height(26)))
+                if (GUILayout.Button("☁ Sync Latest Story", GUILayout.Height(26)))
                 {
-                    var res = StoryCloudSyncUtility.SyncToAsset(url, asset, true);
+                    var res = StoryCloudSyncUtility.SyncToAsset(url, asset, autoGenerateConstants: false);
                     if (res.Success)
                     {
                         _cachedPayload = null; // force reload story
                         _cachedStory = null;
-                        EditorUtility.DisplayDialog("Poetix Cloud Sync",
-                            $"Successfully synced '{asset.name}' from cloud!\nBeats: {res.BeatCount}, Characters: {res.CharacterCount}", "OK");
+
+                        bool refreshConstants = EditorUtility.DisplayDialog(
+                            "Poetix Cloud Sync",
+                            $"Successfully synced '{asset.name}' from cloud!\nBeats: {res.BeatCount}, Characters: {res.CharacterCount}, Blackboard: {res.VariableCount}\n\nWould you like to refresh and regenerate type-safe Story Constants now?",
+                            "Refresh Constants",
+                            "Skip"
+                        );
+
+                        if (refreshConstants && res.ParsedStory != null)
+                        {
+                            StoryCloudSyncUtility.GenerateConstantsForStory(res.ParsedStory, asset.name);
+                            EditorUtility.DisplayDialog("Poetix SDK", $"Story Constants refreshed for '{asset.name}'.", "OK");
+                        }
                     }
                     else
                     {

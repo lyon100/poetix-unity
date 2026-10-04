@@ -49,5 +49,49 @@ namespace Poetix.Editor
             ctx.AddObjectToAsset(assetName, asset);
             ctx.SetMainObject(asset);
         }
+
+        /// <summary>Creates a new template .story asset in the currently selected Assets directory.</summary>
+        [MenuItem("Assets/Create/Poetix/New Story Template (.story)", false, 11)]
+        public static void CreateNewStoryTemplate()
+        {
+            string folder = "Assets";
+            var activeObj = Selection.activeObject;
+            if (activeObj != null)
+            {
+                string path = AssetDatabase.GetAssetPath(activeObj);
+                if (!string.IsNullOrEmpty(path))
+                {
+                    folder = Directory.Exists(path) ? path : (Path.GetDirectoryName(path) ?? "Assets");
+                }
+            }
+
+            string templatePath = AssetDatabase.GenerateUniqueAssetPath(Path.Combine(folder, "NewStory.story").Replace('\\', '/'));
+            string defaultJson = @"{
+  ""title"": ""New Story"",
+  ""logline"": ""A fresh dialogue adventure."",
+  ""characters"": [
+    { ""id"": ""hero"", ""name"": ""Hero"", ""description"": ""The main protagonist."" }
+  ],
+  ""blackboard"": [],
+  ""beats"": [
+    {
+      ""id"": ""root"",
+      ""name"": ""Opening"",
+      ""lines"": [
+        { ""charId"": ""hero"", ""txt"": ""Hello, world! Welcome to Poetix."" }
+      ],
+      ""choices"": []
+    }
+  ]
+}";
+            File.WriteAllText(templatePath, defaultJson);
+            AssetDatabase.ImportAsset(templatePath);
+            var asset = AssetDatabase.LoadAssetAtPath<DialogueAsset>(templatePath);
+            if (asset != null)
+            {
+                Selection.activeObject = asset;
+                EditorGUIUtility.PingObject(asset);
+            }
+        }
     }
 }
