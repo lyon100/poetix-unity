@@ -696,7 +696,7 @@ namespace Poetix.UI
             ClearChoices();
 
             bool isNarrator = string.IsNullOrEmpty(line.CharId) || string.Equals(line.CharId, "narrator", StringComparison.OrdinalIgnoreCase);
-            CharacterProfile? profile = isNarrator ? null : FindCharacterProfile(line.CharId);
+            CharacterProfile? profile = FindCharacterProfile(line.CharId);
             _currentLineProfile = profile;
 
             if (portraitImage != null)
@@ -743,13 +743,17 @@ namespace Poetix.UI
 
             if (speakerNameText != null)
             {
-                if (isNarrator)
+                if (profile != null && !string.IsNullOrEmpty(profile.displayName))
+                {
+                    speakerNameText.text = profile.displayName;
+                }
+                else if (string.Equals(line.CharId, "narrator", StringComparison.OrdinalIgnoreCase))
                 {
                     speakerNameText.text = "Narrator";
                 }
-                else if (profile != null && !string.IsNullOrEmpty(profile.displayName))
+                else if (string.IsNullOrEmpty(line.CharId))
                 {
-                    speakerNameText.text = profile.displayName;
+                    speakerNameText.text = string.Empty;
                 }
                 else if (_characterNames.TryGetValue(line.CharId, out string? charName))
                 {
