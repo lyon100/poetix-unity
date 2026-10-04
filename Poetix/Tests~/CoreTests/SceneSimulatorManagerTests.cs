@@ -939,6 +939,74 @@ namespace Poetix.Tests
             sim.GoToNextBeatAndApplyResults("c1");
             var routerLine = sim.GetNextLineAndApplyResults();
             Assert.Equal(string.Empty, routerLine.LineId);
+            Assert.True(routerLine.IsLastLine);
+
+            // Export and restore on 0-line router beat
+            var routerState = sim.ExportState();
+            var simRestoredRouter = new SceneSimulatorManager(story, "Intro");
+            simRestoredRouter.ImportState(routerState);
+            var restoredRouterLine = simRestoredRouter.ConsumeRestoredLine();
+            Assert.Equal(string.Empty, restoredRouterLine.LineId);
+            Assert.True(restoredRouterLine.IsLastLine);
+        }
+
+        [Fact]
+        public void SimLine_ExposesLineId_WithConditionalSkippingAndEmptyLineFastForward()
+        {
+            var story = new Story
+            {
+                Blackboard = new List<StoryVar>
+                {
+                    new() { Id = "has_key", Value = new DynamicValue { Type = "boolean", Value = System.Text.Json.JsonSerializer.SerializeToElement(false) } }
+                },
+                Beats = new List<Beat>
+                {
+                    new()
+                    {
+                        Id = "b1",
+                        Name = "BranchTest",
+                        Lines = new List<Line>
+                        {
+                            // Skipped line (condition false)
+                            new()
+                            {
+                                Id = "line_skipped_001",
+                                CharacterId = "hero",
+                                Txt = "I have the key!",
+                                Conditions = new List<Condition>
+                                {
+                                    new() { StoryVarId = "has_key", Operator = "==", Value = "true" }
+                                }
+                            },
+                            // Fast-forwarded empty line with mutation
+                            new()
+                            {
+                                Id = "line_mutation_002",
+                                CharacterId = "hero",
+                                Txt = "",
+                                Results = new List<Result>
+                                {
+                                    new() { StoryVarId = "has_key", Action = "set", Value = "true" }
+                                }
+                            },
+                            // Displayed line
+                            new()
+                            {
+                                Id = "line_final_003",
+                                CharacterId = "hero",
+                                Txt = "Key is now acquired!"
+                            }
+                        }
+                    }
+                }
+            };
+
+            var sim = new SceneSimulatorManager(story, "BranchTest");
+            var presentedLine = sim.GetNextLineAndApplyResults();
+
+            Assert.Equal("line_final_003", presentedLine.LineId);
+            Assert.Equal("Key is now acquired!", presentedLine.Text);
+            Assert.True(sim.GetCopyOfStateVars().Find(v => v.Id == "has_key")!.Value.BoolValue);
         }
     }
 }
