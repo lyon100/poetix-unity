@@ -273,7 +273,7 @@ namespace Poetix.Editor
             return canvasObj;
         }
 
-        /// <summary>Generates pre-configured theme asset files for all four built-in presets in Assets/Poetix/Themes.</summary>
+        /// <summary>Generates pre-configured theme asset files for all built-in presets in Assets/Poetix/Themes.</summary>
         [MenuItem("Tools/Poetix/UI/Create Theme Preset Assets", false, 30)]
         public static void CreateThemePresetAssets()
         {
@@ -291,6 +291,7 @@ namespace Poetix.Editor
             CreateOrUpdateThemeAsset(folder + "/FantasyParchment.asset", DialogueTheme.CreateFantasyParchment());
             CreateOrUpdateThemeAsset(folder + "/Retro8Bit.asset", DialogueTheme.CreateRetro8Bit());
             CreateOrUpdateThemeAsset(folder + "/CyberGold.asset", DialogueTheme.CreateCyberGold());
+            CreateOrUpdateThemeAsset(folder + "/CleanMinimalWhite.asset", DialogueTheme.CreateMinimalWhite());
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();

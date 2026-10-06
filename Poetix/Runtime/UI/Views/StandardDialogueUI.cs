@@ -123,6 +123,7 @@ namespace Poetix.UI
         [SerializeField, HideInInspector] protected float _baseSpeakerFontSize = -1f;
         [SerializeField, HideInInspector] protected float _baseBodyFontSize = -1f;
         protected int _lastAdvanceFrame = -1;
+        private static bool _legacyInputAvailable = true;
 
         protected readonly Dictionary<string, string> _characterNames = new(StringComparer.OrdinalIgnoreCase);
         protected Func<string, Sprite?>? _portraitResolver;
@@ -474,7 +475,7 @@ namespace Poetix.UI
             }
 
             // 2. Choice display active: prevent clicks/keys from advancing text, and restore lost gamepad/keyboard focus
-            if (_activeChoiceButtons.Count > 0)
+            if (_activeChoiceButtons.Count > 0 || _pendingChoices != null)
             {
                 IsFastForwarding = false;
                 _fastForwardTimer = 0f;
@@ -547,7 +548,7 @@ namespace Poetix.UI
                     CompleteTypingImmediately();
                 }
 
-                if (_activeChoiceButtons.Count > 0)
+                if (_activeChoiceButtons.Count > 0 || _pendingChoices != null)
                 {
                     IsFastForwarding = false;
                     _fastForwardTimer = 0f;
@@ -658,16 +659,23 @@ namespace Poetix.UI
                 }
             }
 #endif
-            try
+            if (_legacyInputAvailable)
             {
-                if (Input.GetKey(fastForwardKey) || Input.GetKey(KeyCode.RightControl) || Input.GetKey(KeyCode.Tab))
+                try
                 {
-                    return true;
+                    if (Input.GetKey(fastForwardKey) || Input.GetKey(KeyCode.RightControl) || Input.GetKey(KeyCode.Tab) || Input.GetKey(KeyCode.JoystickButton5))
+                    {
+                        return true;
+                    }
                 }
-            }
-            catch
-            {
-                // Legacy InputManager not enabled or throwing
+                catch (InvalidOperationException)
+                {
+                    _legacyInputAvailable = false;
+                }
+                catch
+                {
+                    // Legacy InputManager not enabled or throwing
+                }
             }
 
             return false;
@@ -676,7 +684,7 @@ namespace Poetix.UI
 #if ENABLE_INPUT_SYSTEM
         private static bool IsFastForwardKeyHeld(KeyCode keyCode)
         {
-            if (Keyboard.current == null) return false;
+            if (Keyboard.current == null || keyCode == KeyCode.None) return false;
             return keyCode switch
             {
                 KeyCode.LeftControl => Keyboard.current.leftCtrlKey.isPressed,
@@ -693,12 +701,13 @@ namespace Poetix.UI
 
         private static bool TryCheckKeyHeldByName(KeyCode keyCode)
         {
-            if (Keyboard.current == null) return false;
+            if (Keyboard.current == null || keyCode == KeyCode.None) return false;
             try
             {
-                if (Enum.TryParse<Key>(keyCode.ToString(), true, out var key))
+                if (Enum.TryParse<Key>(keyCode.ToString(), true, out var key) && key != Key.None)
                 {
-                    return Keyboard.current[key].isPressed;
+                    var control = Keyboard.current[key];
+                    return control != null && control.isPressed;
                 }
             }
             catch

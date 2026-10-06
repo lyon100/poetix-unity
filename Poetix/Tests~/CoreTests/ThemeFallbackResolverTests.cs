@@ -154,5 +154,24 @@ namespace Poetix.Tests.CoreTests
             Assert.Equal(0.45f, white.ContinueIndicatorColor.G, 2);
             Assert.Equal(0.85f, white.ContinueIndicatorColor.B, 2);
         }
+
+        [Fact]
+        public void Resolve_MinimalWhiteTheme_PreservesAllPropertiesWithoutFallback()
+        {
+            var white = ThemeFallbackResolver.CreateMinimalWhite();
+            var resolved = ThemeFallbackResolver.Resolve(white);
+
+            Assert.Equal("Clean Minimal White", resolved.ThemeName);
+            Assert.Equal(white.PanelTintColor, resolved.PanelTintColor);
+            Assert.Equal(white.SpeakerNameColor, resolved.SpeakerNameColor);
+            Assert.Equal(white.BodyTextColor, resolved.BodyTextColor);
+            Assert.Equal(white.ChoiceNormalColor, resolved.ChoiceNormalColor);
+            Assert.Equal(white.ChoiceHighlightedColor, resolved.ChoiceHighlightedColor);
+            Assert.Equal(white.ChoicePressedColor, resolved.ChoicePressedColor);
+            Assert.Equal(white.ChoiceDisabledColor, resolved.ChoiceDisabledColor);
+            Assert.Equal(white.ChoiceTextColor, resolved.ChoiceTextColor);
+            Assert.Equal(white.ContinueIndicatorColor, resolved.ContinueIndicatorColor);
+            Assert.Equal(white.ContinueIndicatorText, resolved.ContinueIndicatorText);
+        }
     }
 }
