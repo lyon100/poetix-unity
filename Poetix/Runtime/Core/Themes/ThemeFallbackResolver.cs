@@ -97,7 +97,7 @@ namespace Poetix.Core.Themes
 
     /// <summary>
     /// Pure C# theme engine providing fallback resolution and built-in theme presets
-    /// (Fantasy Parchment, Modern Minimal Dark/Silver, Retro 8-Bit Pixel, Cyber Gold).
+    /// (Fantasy Parchment, Modern Minimal Dark/Silver, Retro 8-Bit Pixel, Cyber Gold, Clean Minimal White).
     /// </summary>
     public static class ThemeFallbackResolver
     {
@@ -232,5 +232,30 @@ namespace Poetix.Core.Themes
                 ContinueIndicatorColor = new ThemeColor(1f, 0.84f, 0f, 1f)
             };
         }
+
+        /// <summary>Creates the built-in Clean Minimal White theme preset.</summary>
+        public static ThemeStyleData CreateMinimalWhite()
+        {
+            return new ThemeStyleData
+            {
+                ThemeName = "Clean Minimal White",
+                SpeakerNameColor = new ThemeColor(0.10f, 0.12f, 0.18f, 1f),
+                SpeakerNameSizeMultiplier = 1f,
+                BodyTextColor = new ThemeColor(0.14f, 0.14f, 0.18f, 1f),
+                BodyTextSizeMultiplier = 1f,
+                PanelTintColor = new ThemeColor(0.98f, 0.98f, 0.98f, 0.96f),
+                PortraitFrameColor = new ThemeColor(0.90f, 0.92f, 0.95f, 0.9f),
+                ChoiceNormalColor = new ThemeColor(0.92f, 0.93f, 0.96f, 1f),
+                ChoiceHighlightedColor = new ThemeColor(0.82f, 0.88f, 0.98f, 1f),
+                ChoicePressedColor = new ThemeColor(0.75f, 0.80f, 0.92f, 1f),
+                ChoiceDisabledColor = new ThemeColor(0.85f, 0.85f, 0.88f, 0.6f),
+                ChoiceTextColor = new ThemeColor(0.10f, 0.12f, 0.18f, 1f),
+                ContinueIndicatorText = "▼",
+                ContinueIndicatorColor = new ThemeColor(0.20f, 0.45f, 0.85f, 1f)
+            };
+        }
+
+        /// <summary>Alias for <see cref="CreateMinimalWhite"/>.</summary>
+        public static ThemeStyleData CreateCleanMinimalWhite() => CreateMinimalWhite();
     }
 }

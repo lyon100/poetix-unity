@@ -155,5 +155,16 @@ namespace Poetix.UI.Themes
             theme.ApplyStyleData(ThemeFallbackResolver.CreateCyberGold());
             return theme;
         }
+
+        /// <summary>Creates a transient DialogueTheme instance configured with Clean Minimal White preset.</summary>
+        public static DialogueTheme CreateMinimalWhite()
+        {
+            var theme = CreateInstance<DialogueTheme>();
+            theme.ApplyStyleData(ThemeFallbackResolver.CreateMinimalWhite());
+            return theme;
+        }
+
+        /// <summary>Alias for <see cref="CreateMinimalWhite"/>.</summary>
+        public static DialogueTheme CreateCleanMinimalWhite() => CreateMinimalWhite();
     }
 }

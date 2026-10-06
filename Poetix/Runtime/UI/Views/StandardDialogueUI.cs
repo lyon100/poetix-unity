@@ -94,6 +94,22 @@ namespace Poetix.UI
         [Tooltip("When true, mouse clicks, screen taps, and gamepad button presses advance dialogue or skip typing.")]
         public bool enableClickToAdvance = true;
 
+        [Header("Fast-Forward / Skip Controls")]
+        [Tooltip("When true, holding the fast-forward key rapidly skips through dialogue until a choice appears.")]
+        public bool enableFastForward = true;
+
+        [Tooltip("Delay in seconds to display each line before automatically advancing while fast-forwarding.")]
+        [Range(0.02f, 0.5f)]
+        public float fastForwardLineDelay = 0.12f;
+
+        [Tooltip("Primary keyboard key for fast-forwarding.")]
+        public KeyCode fastForwardKey = KeyCode.LeftControl;
+
+        /// <summary>Returns true if dialogue is actively fast-forwarding through text lines.</summary>
+        public bool IsFastForwarding { get; private set; }
+
+        protected float _fastForwardTimer;
+
         protected Coroutine? _typingCoroutine;
         protected string _targetText = string.Empty;
         protected bool _isTyping;
@@ -388,6 +404,8 @@ namespace Poetix.UI
                 _typingCoroutine = null;
             }
             _isTyping = false;
+            IsFastForwarding = false;
+            _fastForwardTimer = 0f;
         }
 
         protected virtual void Start()
@@ -418,7 +436,12 @@ namespace Poetix.UI
 
         protected virtual void Update()
         {
-            if (!_isDialogueActive) return;
+            if (!_isDialogueActive)
+            {
+                IsFastForwarding = false;
+                _fastForwardTimer = 0f;
+                return;
+            }
 
             // 1. Check for number keys to pick choices directly
             if (enableKeyboardShortcuts && _activeChoiceIds.Count > 0 && !_isTyping)
@@ -453,6 +476,9 @@ namespace Poetix.UI
             // 2. Choice display active: prevent clicks/keys from advancing text, and restore lost gamepad/keyboard focus
             if (_activeChoiceButtons.Count > 0)
             {
+                IsFastForwarding = false;
+                _fastForwardTimer = 0f;
+
                 var eventSys = UnityEngine.EventSystems.EventSystem.current;
 
                 bool submitPressed = false;
@@ -511,7 +537,40 @@ namespace Poetix.UI
                 return;
             }
 
-            // 3. Advance dialogue input checks (Keyboard, Gamepad, Mouse & Touch)
+            // 3. Fast-Forward / Skip Mode
+            bool isFastForwardHeld = enableFastForward && IsFastForwardHeld();
+            if (isFastForwardHeld)
+            {
+                IsFastForwarding = true;
+                if (_isTyping)
+                {
+                    CompleteTypingImmediately();
+                }
+
+                if (_activeChoiceButtons.Count > 0)
+                {
+                    IsFastForwarding = false;
+                    _fastForwardTimer = 0f;
+                    return;
+                }
+
+                float dt = useUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime;
+                _fastForwardTimer += dt;
+                if (_fastForwardTimer >= fastForwardLineDelay)
+                {
+                    _fastForwardTimer = 0f;
+                    AdvanceOrCompleteTyping();
+                }
+
+                return;
+            }
+            else
+            {
+                IsFastForwarding = false;
+                _fastForwardTimer = 0f;
+            }
+
+            // 4. Advance dialogue input checks (Keyboard, Gamepad, Mouse & Touch)
             bool advancePressed = false;
 #if ENABLE_INPUT_SYSTEM
             var keyboard = Keyboard.current;
@@ -570,6 +629,85 @@ namespace Poetix.UI
                 AdvanceOrCompleteTyping();
             }
         }
+
+        /// <summary>
+        /// Checks whether the primary fast-forward key, secondary keys (Right Control, Tab),
+        /// or gamepad Right Shoulder are currently held down.
+        /// </summary>
+        protected virtual bool IsFastForwardHeld()
+        {
+            if (!enableFastForward) return false;
+
+#if ENABLE_INPUT_SYSTEM
+            var gamepad = Gamepad.current;
+            if (gamepad != null && gamepad.rightShoulder.isPressed)
+            {
+                return true;
+            }
+
+            var keyboard = Keyboard.current;
+            if (keyboard != null)
+            {
+                if (keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed || keyboard.tabKey.isPressed)
+                {
+                    return true;
+                }
+                if (IsFastForwardKeyHeld(fastForwardKey))
+                {
+                    return true;
+                }
+            }
+#endif
+            try
+            {
+                if (Input.GetKey(fastForwardKey) || Input.GetKey(KeyCode.RightControl) || Input.GetKey(KeyCode.Tab))
+                {
+                    return true;
+                }
+            }
+            catch
+            {
+                // Legacy InputManager not enabled or throwing
+            }
+
+            return false;
+        }
+
+#if ENABLE_INPUT_SYSTEM
+        private static bool IsFastForwardKeyHeld(KeyCode keyCode)
+        {
+            if (Keyboard.current == null) return false;
+            return keyCode switch
+            {
+                KeyCode.LeftControl => Keyboard.current.leftCtrlKey.isPressed,
+                KeyCode.RightControl => Keyboard.current.rightCtrlKey.isPressed,
+                KeyCode.Tab => Keyboard.current.tabKey.isPressed,
+                KeyCode.Space => Keyboard.current.spaceKey.isPressed,
+                KeyCode.LeftShift => Keyboard.current.leftShiftKey.isPressed,
+                KeyCode.RightShift => Keyboard.current.rightShiftKey.isPressed,
+                KeyCode.LeftAlt => Keyboard.current.leftAltKey.isPressed,
+                KeyCode.RightAlt => Keyboard.current.rightAltKey.isPressed,
+                _ => TryCheckKeyHeldByName(keyCode)
+            };
+        }
+
+        private static bool TryCheckKeyHeldByName(KeyCode keyCode)
+        {
+            if (Keyboard.current == null) return false;
+            try
+            {
+                if (Enum.TryParse<Key>(keyCode.ToString(), true, out var key))
+                {
+                    return Keyboard.current[key].isPressed;
+                }
+            }
+            catch
+            {
+                // Key name does not directly map to InputSystem.Key
+            }
+            return false;
+        }
+#endif
 
         /// <summary>
         /// Starts or resumes conversation using the specified DialogueAsset and optional starting beat name.
@@ -633,6 +771,8 @@ namespace Poetix.UI
             if (_isDialogueActive) return;
             _isDialogueActive = true;
             _lastAdvanceFrame = Time.frameCount;
+            IsFastForwarding = false;
+            _fastForwardTimer = 0f;
             if (dialoguePanel != null) dialoguePanel.SetActive(true);
 
             audioConfig.PlayOpen();
@@ -1047,6 +1187,8 @@ namespace Poetix.UI
             _pendingChoices = null;
             _isDialogueActive = false;
             _currentLine = null;
+            IsFastForwarding = false;
+            _fastForwardTimer = 0f;
             ClearChoices();
             if (dialoguePanel != null) dialoguePanel.SetActive(false);
 

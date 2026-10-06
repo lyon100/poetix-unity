@@ -76,23 +76,83 @@ namespace Poetix.Tests.CoreTests
             var fantasy = ThemeFallbackResolver.CreateFantasyParchment();
             var retro = ThemeFallbackResolver.CreateRetro8Bit();
             var cyber = ThemeFallbackResolver.CreateCyberGold();
+            var minimalWhite = ThemeFallbackResolver.CreateMinimalWhite();
 
             Assert.Equal("Modern Minimal Dark/Silver", minimal.ThemeName);
             Assert.Equal("Fantasy Parchment", fantasy.ThemeName);
             Assert.Equal("Retro 8-Bit Pixel", retro.ThemeName);
             Assert.Equal("Cyber Gold", cyber.ThemeName);
+            Assert.Equal("Clean Minimal White", minimalWhite.ThemeName);
 
             // Indicators
             Assert.Equal("▼", minimal.ContinueIndicatorText);
             Assert.Equal("▼", fantasy.ContinueIndicatorText);
             Assert.Equal("▶", retro.ContinueIndicatorText);
             Assert.Equal("◆", cyber.ContinueIndicatorText);
+            Assert.Equal("▼", minimalWhite.ContinueIndicatorText);
 
             // Alphas are solid
             Assert.True(minimal.PanelTintColor.A > 0.8f);
             Assert.True(fantasy.PanelTintColor.A > 0.8f);
             Assert.True(retro.PanelTintColor.A > 0.8f);
             Assert.True(cyber.PanelTintColor.A > 0.8f);
+            Assert.True(minimalWhite.PanelTintColor.A > 0.8f);
+        }
+
+        [Fact]
+        public void CreateMinimalWhite_ProducesExpectedColorsAndStyling()
+        {
+            var white = ThemeFallbackResolver.CreateMinimalWhite();
+            var whiteAlias = ThemeFallbackResolver.CreateCleanMinimalWhite();
+
+            Assert.Equal("Clean Minimal White", white.ThemeName);
+            Assert.Equal(white.ThemeName, whiteAlias.ThemeName);
+
+            // Panel
+            Assert.Equal(0.98f, white.PanelTintColor.R, 2);
+            Assert.Equal(0.98f, white.PanelTintColor.G, 2);
+            Assert.Equal(0.98f, white.PanelTintColor.B, 2);
+            Assert.Equal(0.96f, white.PanelTintColor.A, 2);
+
+            // Speaker Name
+            Assert.Equal(0.10f, white.SpeakerNameColor.R, 2);
+            Assert.Equal(0.12f, white.SpeakerNameColor.G, 2);
+            Assert.Equal(0.18f, white.SpeakerNameColor.B, 2);
+            Assert.Equal(1f, white.SpeakerNameColor.A, 2);
+
+            // Body Text
+            Assert.Equal(0.14f, white.BodyTextColor.R, 2);
+            Assert.Equal(0.14f, white.BodyTextColor.G, 2);
+            Assert.Equal(0.18f, white.BodyTextColor.B, 2);
+            Assert.Equal(1f, white.BodyTextColor.A, 2);
+
+            // Choice Buttons
+            Assert.Equal(0.92f, white.ChoiceNormalColor.R, 2);
+            Assert.Equal(0.93f, white.ChoiceNormalColor.G, 2);
+            Assert.Equal(0.96f, white.ChoiceNormalColor.B, 2);
+
+            Assert.Equal(0.82f, white.ChoiceHighlightedColor.R, 2);
+            Assert.Equal(0.88f, white.ChoiceHighlightedColor.G, 2);
+            Assert.Equal(0.98f, white.ChoiceHighlightedColor.B, 2);
+
+            Assert.Equal(0.75f, white.ChoicePressedColor.R, 2);
+            Assert.Equal(0.80f, white.ChoicePressedColor.G, 2);
+            Assert.Equal(0.92f, white.ChoicePressedColor.B, 2);
+
+            Assert.Equal(0.85f, white.ChoiceDisabledColor.R, 2);
+            Assert.Equal(0.85f, white.ChoiceDisabledColor.G, 2);
+            Assert.Equal(0.88f, white.ChoiceDisabledColor.B, 2);
+            Assert.Equal(0.6f, white.ChoiceDisabledColor.A, 2);
+
+            Assert.Equal(0.10f, white.ChoiceTextColor.R, 2);
+            Assert.Equal(0.12f, white.ChoiceTextColor.G, 2);
+            Assert.Equal(0.18f, white.ChoiceTextColor.B, 2);
+
+            // Continue Indicator
+            Assert.Equal("▼", white.ContinueIndicatorText);
+            Assert.Equal(0.20f, white.ContinueIndicatorColor.R, 2);
+            Assert.Equal(0.45f, white.ContinueIndicatorColor.G, 2);
+            Assert.Equal(0.85f, white.ContinueIndicatorColor.B, 2);
         }
     }
 }
