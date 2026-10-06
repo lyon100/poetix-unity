@@ -7,6 +7,70 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.0] - 2026-10-06
+
+### Added
+* **Universal Drop-In Interaction (`DialogueTrigger`)**:
+  * Drop-in component for 2D and 3D NPCs, trigger volumes, and interactive objects.
+  * Supports 2D triggers (`OnTriggerEnter2D`/`OnTriggerExit2D`), 3D triggers (`OnTriggerEnter`/`OnTriggerExit`), and Interact / "OnUse" Key (`E`, `Enter`, Gamepad South, or any custom `KeyCode`).
+  * Automatic fallback to `DialogueRunner.storyAsset` when the trigger has no local story asset assigned.
+  * Serialized Inspector `UnityEvent` hooks: `onTriggerEnter`, `onTriggerExit`, `onDialogueStart`, and `onDialogueEnd`.
+* **ScriptableObject Theme Engine & 5 Built-in Presets (`DialogueTheme`)**:
+  * Customizable `DialogueTheme` ScriptableObject defining panel backgrounds, typography (TMP font assets, colors, and dynamic font size multipliers for speaker name & body), choice button styling (normal, hover, pressed, selected, and preserved disabled colors), continue indicators, and audio SFX configs.
+  * 5 production-ready presets:
+    * **Modern Minimal Dark / Silver**: Sleek slate & silver typography.
+    * **Fantasy Parchment (Tree Brown)**: Warm parchment background with aged gold and tree-brown styling.
+    * **Retro 8-Bit Pixel**: High-contrast CRT pixel-art aesthetic.
+    * **Cyber Gold**: Deep obsidian with radiant gold accents.
+    * **Clean Minimal White ("Clean Day")**: Crisp soft-white panel (`#FAFAFA`) with high-contrast dark charcoal and slate typography for clean daytime readability.
+  * 1-click canvas spawner menus for all 5 presets under `Tools > Poetix > UI > Presets > ...`.
+  * Batch theme preset generator: `Tools > Poetix > UI > Create Theme Preset Assets`.
+  * Live scene preview: Dragging a theme into `StandardDialogueUI.activeTheme` in the Inspector automatically updates the dialogue visuals in the Scene view via `OnValidate()`.
+* **Fast-Forward / Skip Mode**:
+  * Rapidly skips through read dialogue by holding `LeftControl`, `RightControl`, `Tab`, or Gamepad Right Shoulder (`RB` / `R1` / `JoystickButton5`).
+  * Inspector controls: `enableFastForward`, `fastForwardLineDelay` (0.02s - 0.5s), and `fastForwardKey`.
+  * Strict choice decision barrier: automatically halts whenever choices appear so players never skip past narrative decision points.
+  * Zero-GC input polling: cached input availability eliminates per-frame exception allocations in pure New Input System projects.
+* **Visual Story Inspector Editor Window**:
+  * In-engine visual narrative browser accessible via `Tools > Poetix > Story Inspector` or double-clicking any `.story` file.
+  * Search bar across beat names, beat IDs, dialogue text, character names, and choices.
+  * **Beats Explorer**: Split-pane hierarchy with root badges (`★ Root`), auto-choice badges (`⚡ Auto`), line/choice counts, and interactive jump links (`↳ Jump to: {Beat}`) to navigate the story tree interactively.
+  * **Scenes Tab**: Lists all declared scenes with scene IDs, descriptions, and grouped beats.
+  * **Characters Tab**: Lists all characters with IDs, display names, and dynamic portrait previews from project textures (with monogram avatar fallbacks).
+  * **Blackboard Variables Tab**: Real-time table of state variables, data types, and default values.
+  * **Graph Health & Validation Tab**: Real-time `StoryValidator` diagnostics with 1-click jump buttons to fix errors.
+* **Studio-Grade Typewriter with Natural Punctuation Cadence**:
+  * Simulates natural human speech rhythm with breathing pauses at commas/semicolons (4x base delay) and sentence terminals `.!?` (8x base delay) via `TypewriterCadenceCalculator`.
+  * Preserves decimal numbers (`3.14`), digit separators (`1,000,000`), and inequality operators (`<`, `>`) without incorrect pauses or rich-text tag corruption.
+  * `useUnscaledTime` toggle: uses unscaled delta time accumulation so pausing gameplay (`Time.timeScale = 0`) never freezes the dialogue typewriter and eliminates per-character `WaitForSeconds` GC allocations.
+* **Inspector Character Profiles & Per-Character Audio Voices**:
+  * `CharacterProfile` (serializable) and `CharacterDatabase` ScriptableObject for zero-code Inspector mapping of Character ID -> Display Name, Portrait Sprite, Voice Blip AudioClip, and Voice Pitch offset.
+  * Per-character audio playback: characters can speak with custom voice blips (e.g. deep grumble for a dwarf, high-pitched chirp for a fairy).
+  * Robust portrait switching: portraits update reliably on every line change, cleanly deactivate on narrator lines, and support custom narrator voice profiles.
+* **Serialized `UnityEvent` Suite**:
+  * `DialogueRunner`: `onDialogueStarted`, `onDialogueEnded`, `onLineReady (UnityEvent<SimLine>)`, `onChoiceSelected (UnityEvent<string>)`.
+  * `StandardDialogueUI`: `onDialogueOpened`, `onDialogueClosed`.
+  * Allows designers to trigger Cinemachine cameras, character animations (`isTalking = true`), or audio cues directly in the Inspector without writing code.
+* **In-Engine 1-Click Cloud Sync**:
+  * Asynchronously downloads stories from web export URLs (`https://.../export/{hash}`) into local `.story` files via `HttpClient`.
+  * Accessible via the `DialogueAsset` Inspector (`☁ Sync Latest Story`) and dedicated `Tools > Poetix > Cloud Sync...` window.
+  * Automatically prompts to regenerate type-safe `StoryConstants.cs`.
+* **Line-Level Voiceover & Localization (`SimLine.LineId`)**:
+  * Preserves and propagates unique `LineId`s across all simulation output, router beats, and fast-forwarding, unblocking voiceover clip matching and localization.
+* **Cross-Scene State Persistence & Singleton**:
+  * `DialogueRunner.Instance` singleton with hardened duplicate destruction.
+  * `dontDestroyOnLoad` support and static `s_globalBlackboardCache` to seamlessly preserve quest flags across `SceneManager.LoadScene()`.
+  * `StartDialogue(DialogueAsset, string)` overload for dynamic story loading.
+* **Dialogue Abort API**:
+  * `DialogueRunner.StopDialogue()` and `StandardDialogueUI.CloseDialogue()` cleanly cancel active conversations, halt typewriter streaming, and notify all views.
+* **First-Class View Abstraction (`DialogueViewBase`)**:
+  * Connected `DialogueRunner` to maintain a `List<DialogueViewBase>` with polymorphic dispatch (`PresentLine`, `PresentChoices`, `OnDialogueStarted`, `OnDialogueEnded`).
+  * Opened `StandardDialogueUI` state and lifecycle methods to `protected virtual` for clean subclassing.
+* **Production Safety (`DialogueDebugMode`)**:
+  * `AutoDetect`, `AlwaysOn`, `AlwaysOff` automatically silences unmet condition reasons and dev HUD cheat keys in release builds.
+* **Expanded Automated Test Suite**:
+  * Test count expanded to **325 tests (100% passing)** with zero compiler warnings under `-warnaserror`.
+
 ## [1.0.0] - 2026-09-04
 
 ### Added

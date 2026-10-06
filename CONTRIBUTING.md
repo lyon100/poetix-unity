@@ -46,7 +46,7 @@ dotnet restore Poetix.sln
 # Build with zero warnings
 dotnet build Poetix.sln -c Release /p:TreatWarningsAsErrors=true
 
-# Run all 214 automated tests (~90ms execution)
+# Run all 325 automated tests (~100ms execution)
 dotnet test Poetix.sln -c Release
 ```
 

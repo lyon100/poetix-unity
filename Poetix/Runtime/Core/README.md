@@ -24,6 +24,9 @@ The pure C# narrative simulation engine powering the Poetix SDK. Built with **ze
 | **`SceneSimulatorManager`** | The core simulation driver. Evaluates active beats, advances lines, tests conditions, executes auto-choices, and emits trace events. |
 | **`RuntimeBlackboard`** | High-performance state storage for story variables. Manages type coercion, `OnVarChanged` events, and `{{var}}` template formatting. |
 | **`StoryValue`** | An immutable discriminated union representing typed runtime values (`Number`, `Boolean`, `String`) with zero garbage generation. |
+| **`TypewriterCadenceCalculator`** | High-performance calculation engine for natural punctuation pauses (commas, sentence terminals) while ignoring rich text tags. |
+| **`SimLine`** | Immutable spoken turn containing dialogue text, character ID, `LineId` (for voiceover matching and localization), and choices. |
+| **`SimChoice`** | Branching choice option containing target beat name, text, and condition evaluation metadata. |
 | **`StoryValidator`** | Static diagnostics tool checking story graphs for dangling IDs, missing root beats, circular dead ends, or invalid variable references. |
 | **`JsonParser`** | High-speed JSON serializer/deserializer built on `System.Text.Json`. |
 
@@ -57,7 +60,7 @@ class Program
 
         // 4. Simulate Dialogue Progression
         SimLine line1 = simulator.GetNextLineAndApplyResults();
-        Console.WriteLine($"Spoken Text: {line1.Text}");
+        Console.WriteLine($"Spoken Text: {line1.Text} (LineId: {line1.LineId})");
 
         // 5. Select a Choice & Mutate Blackboard
         if (line1.Choices.Count > 0)
@@ -71,6 +74,29 @@ class Program
             Console.WriteLine($"Current Gold: {gold.NumberValue}");
         }
     }
+}
+```
+
+---
+
+## 🎙️ Natural Typewriter Cadence Calculation
+
+`Poetix.Core.Typewriter.TypewriterCadenceCalculator` computes character-by-character breathing timing without any Unity dependencies:
+
+```csharp
+using Poetix.Core.Typewriter;
+
+string dialogue = "Wait, traveler! Are you certain about this?";
+var timings = TypewriterCadenceCalculator.CalculateTiming(
+    dialogue,
+    baseCharacterDelay: 0.03f,
+    commaPauseMultiplier: 4f,
+    sentencePauseMultiplier: 8f
+);
+
+foreach (var timing in timings)
+{
+    Console.WriteLine($"Char '{timing.Character}' delay: {timing.Delay:F3}s (Punctuation pause: {timing.IsPunctuationPause})");
 }
 ```
 
@@ -117,3 +143,4 @@ Run the test suite directly from your terminal:
 ```bash
 dotnet test Poetix.sln
 ```
+All **325 automated unit tests** execute in ~100ms with zero compiler warnings.

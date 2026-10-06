@@ -2,7 +2,7 @@
 
 [![Unity Version](https://img.shields.io/badge/Unity-2021.3%20%7C%202022.3%20%7C%20Unity%206-blue.svg)](https://unity.com/)
 [![Target Framework](https://img.shields.io/badge/.NET%20Standard-2.1-purple.svg)](https://dotnet.microsoft.com/)
-[![Tests](https://img.shields.io/badge/Tests-214%2F214%20Passed-brightgreen.svg)](Tests~)
+[![Tests](https://img.shields.io/badge/Tests-325%2F325%20Passed-brightgreen.svg)](Tests~)
 [![Coverage](https://img.shields.io/badge/Coverage-100.0%25%20Line%20(34%2F34%20Classes)%20%7C%2091.9%25%20Branch-success.svg)](Tests~)
 [![Code Style](https://img.shields.io/badge/Code%20Style-dotnet%20format%20verified-informational.svg)](../.editorconfig)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE.md)
@@ -14,25 +14,35 @@
 ## ✨ Features
 
 * **Pure C# Core Simulation**: Zero engine bloat. All dialogue progression, conditions, and state mutations run in headless CLI unit tests, cloud functions, or game servers.
+* **Universal Drop-In Interaction (`DialogueTrigger`)**: Zero-code drop-in component for 2D/3D trigger volumes, NPCs, and interactive objects with customizable interact keys (`E`, `Enter`, Gamepad South) and floating prompt support.
 * **1-Click Dialogue Canvas Spawner**: Create a complete, pre-configured dialogue system in any scene instantly via `GameObject > UI > Poetix > Standard Dialogue Canvas` or `Tools > Poetix > UI > Create Standard Dialogue Canvas`.
+* **ScriptableObject Theme Engine & 5 Built-in Presets**: Swap aesthetics instantly with `DialogueTheme` presets: *Modern Minimal Dark/Silver*, *Fantasy Parchment (Tree Brown)*, *Retro 8-Bit Pixel*, *Cyber Gold*, and *Clean Minimal White ("Clean Day")*.
+* **Fast-Forward / Skip Mode**: Hold `Ctrl`, `Tab`, or Gamepad Right Shoulder (`RB`/`R1`) to rapidly fast-forward through read dialogue with strict choice decision barrier safety.
+* **Visual Story Inspector Editor Window**: Full-featured in-engine visual browser (`Tools > Poetix > Story Inspector`) with search, beat explorer with interactive jump links, scenes, character portrait directory, blackboard variables, and real-time graph validation.
+* **Studio-Grade Typewriter with Natural Cadence**: Automatic breathing pauses on commas/semicolons and sentence terminals (`.!?`), math/decimal preservation, and `useUnscaledTime` support so pausing gameplay never freezes dialogue.
+* **Inspector Character Profiles & Audio Voices**: Map Character IDs directly to display names, portraits, voice blip audio clips, and pitch offsets right inside the Inspector with zero code.
+* **Serialized `UnityEvent` Suite**: Rich Inspector event hooks (`onDialogueStarted`, `onDialogueEnded`, `onLineReady`, `onChoiceSelected`) for triggering Cinemachine cameras, character animations (`isTalking`), and audio stings without writing glue code.
+* **In-Engine 1-Click Cloud Sync**: Asynchronously sync and download stories from web export URLs (`https://.../export/{hash}`) directly into local `.story` assets.
+* **Cross-Scene State Persistence & Singleton**: `DialogueRunner.Instance` with `dontDestroyOnLoad` and static blackboard caching across scene transitions.
+* **Dialogue Abort API**: Cancel or interrupt conversations cleanly with `StopDialogue()` and `CloseDialogue()`.
 * **Rich DialogueAsset Inspector**: Custom Inspector with story title banner, logline, stats breakdown (beats, variables, characters), 1-click Story Graph validation, and 1-click Story Constants generation.
-* **Strongly-Typed Code Generation (`StoryConstantsGenerator`)**: Generate compile-time C# constants for all story beats, blackboard variables, and characters via `Tools > Poetix > Generate Story Constants` or directly from the asset Inspector. Eliminates magic strings completely.
+* **Strongly-Typed Code Generation (`StoryConstantsGenerator`)**: Generate compile-time C# constants for story beats, blackboard variables, characters, and scenes (`StoryScenes`). Eliminates magic strings completely.
 * **Human-Readable Semantic Identifiers**: Target dialogue beats and blackboard variables by semantic names (`"Kael - Campfire Greeting"`, `"Gold"`) instead of fragile hex GUIDs.
 * **Rich Condition & Result Evaluation**:
   * Relational Operators: `==`, `!=`, `<`, `>`, `<=`, `>=`.
   * Boolean Conjunctions: `"logic": "&&"` (all conditions met) and `"logic": "||"` (any condition met).
   * Arithmetic Mutations: `=`, `+=`, `-=`, `*=`, `/=`.
   * Typed variables: `Number`, `Boolean`, and `String` comparisons with automatic type coercion.
-* **Auto-Choices (`autoChoice: true`)**: Beats that evaluate conditions and automatically branch without prompting the player with choice buttons (e.g. gates that open only if you hold a sacred relic or blade).
-* **Line-Level Conditions**: Individual dialogue lines that dynamically skip when conditions are unmet.
+* **Auto-Choices (`autoChoice: true`)**: Beats that evaluate conditions and automatically branch without prompting the player with choice buttons.
+* **Line-Level Conditions & Line IDs**: Individual dialogue lines that dynamically skip when conditions are unmet, preserving `SimLine.LineId` for voiceover matching and localization.
 * **Dynamic Text Templating**: Interpolate any blackboard variable in lines or choices (`"You carry {{Gold}} coins with you."`).
 * **Silent Lines & Fast-Forwarding**: Empty-text lines (`txt: ""`) execute results silently and fast-forward to subsequent lines or choices without interrupting gameplay.
 * **Dialogue History & Backlog**: Query conversation history or hook into `OnHistoryEntryAdded` to build visual novel log screens.
 * **1-Line Save & Load Persistence**: Export and restore all blackboard variables and the active story beat with `ExportStateJson()` and `ImportStateJson()`.
-* **Out-of-the-Box Presentation UI**: Complete uGUI window (`StandardDialogueUI`) with typewriter streaming, portrait display, choice hotkeys (`1-4`), and pitch-jittered audio blips.
-* **View Abstraction (`DialogueViewBase`)**: Write custom 3D floating speech bubbles, visual novels, or UI Toolkit views by inheriting from one base class.
+* **Out-of-the-Box Presentation UI**: Complete uGUI window (`StandardDialogueUI`) with typewriter streaming, portrait display, click-anywhere advance, choice hotkeys (`1-9`), and gamepad navigation.
+* **View Abstraction (`DialogueViewBase`)**: Connected to `DialogueRunner` with polymorphic dispatch for custom 3D floating speech bubbles or visual novel panels.
 * **`[BeatPicker]` Inspector Attribute**: Select story beats from a searchable Inspector dropdown populated directly from the `.story` asset.
-* **Automatic Design-Time Asset Validation**: Unity importer automatically runs `StoryValidator` on `.story` files to catch missing variables, unreachable beats, and broken links at design time.
+* **Production Safety (`DialogueDebugMode`)**: `AutoDetect`, `AlwaysOn`, `AlwaysOff` automatically silences unmet condition reasons and dev HUD cheat keys in release builds.
 * **In-Game Developer Debug Suite (`DeveloperDebugHUD`)**: Toggle live variable editing, beat jumping, and trace diagnostics with `[F1]` or `[Tab]`.
 
 ---

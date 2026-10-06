@@ -10,19 +10,20 @@ A lightweight, high-performance, graph-based narrative simulation engine for Uni
 sequenceDiagram
     autonumber
     actor Player
+    participant Trigger as DialogueTrigger
     participant UI as StandardDialogueUI
     participant Runner as DialogueRunner
     participant Sim as SceneSimulatorManager
     participant BB as RuntimeBlackboard
 
-    Player->>UI: Press [Interact / E] on NPC
-    UI->>Runner: StartDialogue(startingBeatName)
+    Player->>Trigger: Enters Volume & Presses [E / Gamepad South]
+    Trigger->>Runner: StartDialogue(startingBeatName)
     Runner->>Sim: Initialize Simulator with Story & Starting Beat Name
     Sim->>BB: Read Initial Blackboard Snapshot (by Name)
     Sim->>Sim: Evaluate Line Conditions & Results
     Sim-->>Runner: Return SimLine (Text, Choices, Evals)
     Runner-->>UI: OnLineReady(SimLine)
-    UI->>Player: Stream Typewriter Text + Audio Blips
+    UI->>Player: Stream Typewriter Text + Audio Blips (Natural Cadence)
     
     alt Spoken Line has Choices
         UI->>Player: Display Choice Buttons [1], [2], [3]
@@ -34,7 +35,7 @@ sequenceDiagram
         Sim-->>Runner: SimulatorTraceEvent (VariableMutated)
         Sim-->>Runner: Advance to Target Beat
     else Spoken Line without Choices
-        Player->>UI: Press [Space / Enter] to Continue
+        Player->>UI: Click Anywhere or Press [Space / Enter] to Continue
         UI->>Runner: Continue()
         Runner->>Sim: GetNextLineAndApplyResults()
     end
@@ -47,7 +48,7 @@ sequenceDiagram
 > [!IMPORTANT]
 > **Never hardcode hex IDs into your game code!**
 > In narrative authoring tools, internal hex IDs (like `66d02001a1b2c3d4e5f60001`) are unstable: they change across exports, refactors, and graph migrations.
-> **Poetix SDK uses Human-Readable Beat Names and Variable Names everywhere.**
+> **Poetix SDK uses Human-Readable Beat Names, Variable Names, and Scene Names everywhere.**
 
 ### 1. Compile-Time Story Constants Code Generator
 Generate strongly-typed C# constants with 1 click:
@@ -76,6 +77,12 @@ namespace Poetix.Generated
         public const string GuardianTheCatacombsGate = "Guardian - The Catacombs Gate";
     }
 
+    public static class StoryScenes
+    {
+        public const string CampfireIntro = "Campfire Intro";
+        public const string CatacombsEntrance = "Catacombs Entrance";
+    }
+
     public static class StoryCharacters
     {
         public const string OldHunterKael = "66d02001a1b2c3d4e5f60001";
@@ -90,80 +97,310 @@ Now your scripts have **100% compile-time autocomplete and safety**—typos in b
 
 ## 🚀 3-Minute Quickstart
 
-### 1. Scene Setup
+### Step 1: 1-Click Dialogue Canvas Setup
+In the Unity Editor menu bar, select:
+> **`GameObject > UI > Poetix > Standard Dialogue Canvas`**  
+> *(or `Tools > Poetix > UI > Create Standard Dialogue Canvas`)*
 
-> [!TIP]
-> **Fastest Setup (1-Click)**: In Unity, select **`GameObject > UI > Poetix > Standard Dialogue Canvas`** (or **`Tools > Poetix > UI > Create Standard Dialogue Canvas`**). This instantly creates a pre-configured Canvas, `StandardDialogueUI`, TextMesh Pro text components, portrait box, choice container, and `DialogueRunner` in your scene!
+This instantly instantiates an optimized, fully wired dialogue canvas with:
+- `StandardDialogueUI` window controller.
+- TextMesh Pro speaker nameplate & dialogue body stream.
+- Speaker portrait preview box.
+- Dynamic choice button container and button template.
+- Continue indicator arrow.
+- Pre-wired `DialogueRunner` singleton.
 
-Alternatively, attach `DialogueRunner` manually to any GameObject in your scene and assign your `.story` asset:
+### Step 2: Zero-Code NPC Interaction (`DialogueTrigger`)
+To make any 2D or 3D NPC interactive with zero code:
+1. Select your NPC GameObject.
+2. Ensure it has a 2D or 3D collider with **`Is Trigger = true`** (e.g. `CircleCollider2D` or `SphereCollider`).
+3. Click **Add Component > Poetix > Dialogue Trigger**.
+4. Assign your compiled `.story` asset in the `Story Asset` field.
+5. Use the searchable `[BeatPicker]` dropdown to select the starting beat (e.g. `Kael - Campfire Greeting`).
+6. (Optional) Assign a floating child GameObject (e.g. `[E] Talk` prompt) to the `Interaction Prompt` slot.
+
+Press **Play** in Unity, walk up to your NPC, and press **[E]** (or **[Enter]** / **Gamepad South**). Your dialogue starts immediately!
+
+---
+
+## 🎯 4. NPC Interaction Patterns: Zero-Code vs Custom Scripting
+
+Poetix supports both zero-code level design and high-level C# scripting.
+
+### Pattern A: Drop-In `DialogueTrigger` (Zero-Code)
+The `DialogueTrigger` component handles 2D triggers (`OnTriggerEnter2D`), 3D triggers (`OnTriggerEnter`), proximity gizmos, input polling, floating prompts, and UnityEvents automatically:
+
+```csharp
+// All properties are also configurable via C# if desired:
+var trigger = npcObject.GetComponent<DialogueTrigger>();
+trigger.StoryAsset = myStoryAsset;
+trigger.StartingBeatName = StoryBeats.KaelCampfireGreeting;
+trigger.TriggerOnEnter = false; // Player must press E / Gamepad South
+```
+
+#### Inspector Features on `DialogueTrigger`:
+- **Trigger Modes**: Proximity interact key (`E`, `Enter`, Gamepad South) or automatic launch on volume entry (`triggerOnEnter = true`).
+- **Tag Filtering**: Restrict trigger activation to objects tagged `"Player"`.
+- **Interaction Prompt**: Automatically turns on/off a floating billboard or world-space indicator when entering/exiting range.
+- **Inspector UnityEvents**:
+  - `onTriggerEnter` / `onTriggerExit`: Trigger highlight effects or sound effects.
+  - `onDialogueStart` / `onDialogueEnd`: Hook up Cinemachine virtual cameras, pause player controllers, or trigger NPC talking animations.
+
+---
+
+### Pattern B: Custom C# Interaction & Dynamic Routing
+When you need programmatic control or complex quest-driven branching before launching dialogue:
 
 ```csharp
 using UnityEngine;
 using Poetix;
-using Poetix.Core;
+using Poetix.UI;
 using Poetix.Generated;
 
-public class MyGameDialogue : MonoBehaviour
+public class QuestNPC : MonoBehaviour
 {
-    [SerializeField] private DialogueRunner dialogueRunner;
     [SerializeField] private DialogueAsset storyAsset;
+    [SerializeField, BeatPicker("storyAsset")]
+    private string defaultBeatName = StoryBeats.KaelCampfireGreeting;
+    [SerializeField] private Sprite npcPortrait;
 
-    private void Start()
+    public void Talk()
     {
-        dialogueRunner.storyAsset = storyAsset;
-        
-        // Subscribe to dialogue lifecycle events
-        dialogueRunner.OnLineReady += HandleLineReady;
-        dialogueRunner.OnDialogueEnded += HandleDialogueEnded;
-        dialogueRunner.OnVarChanged += HandleVariableChanged;
+        var runner = DialogueRunner.Instance;
+        string targetBeat = defaultBeatName;
 
-        // Start dialogue from root beat (or pass a specific beat name)
-        dialogueRunner.StartDialogue(StoryBeats.KaelCampfireGreeting);
-    }
-
-    private void HandleLineReady(SimLine line)
-    {
-        Debug.Log($"[{line.CharId}]: {line.Text}");
-
-        // If line contains choices, present them to the player
-        if (line.IsLastLine && line.Choices.Count > 0)
+        // Dynamic quest stage routing:
+        if (runner.GetVar<bool>(StoryVariables.HasAncientRelic, false))
         {
-            foreach (var choice in line.Choices)
-            {
-                Debug.Log($"Choice [{choice.Id}]: {choice.Text}");
-            }
+            targetBeat = StoryBeats.GuardianTheCatacombsGate;
         }
+        else if (runner.GetVar<bool>(StoryVariables.SwordUpgraded, false))
+        {
+            targetBeat = StoryBeats.KaelExplainingTheSeal;
+        }
+
+        // Launch conversation with chosen starting beat and portrait
+        StandardDialogueUI.Instance.StartConversation(storyAsset, targetBeat, npcPortrait);
+    }
+}
+```
+
+### Pattern C: Freezing Player Movement During Dialogue
+Listen to global static lifecycle events anywhere in your game without referencing UI GameObjects:
+
+```csharp
+using UnityEngine;
+using Poetix.UI;
+
+public class PlayerController : MonoBehaviour
+{
+    public bool CanMove { get; set; } = true;
+
+    private void OnEnable()
+    {
+        StandardDialogueUI.OnAnyDialogueOpened += HandleDialogueOpened;
+        StandardDialogueUI.OnAnyDialogueClosed += HandleDialogueClosed;
     }
 
-    private void HandleDialogueEnded()
+    private void OnDisable()
     {
-        Debug.Log("Dialogue sequence completed!");
+        StandardDialogueUI.OnAnyDialogueOpened -= HandleDialogueOpened;
+        StandardDialogueUI.OnAnyDialogueClosed -= HandleDialogueClosed;
     }
 
-    private void HandleVariableChanged(OnVarChangedDetails details)
-    {
-        Debug.Log($"Variable '{details.Name}' changed from '{details.PrevValue}' to '{details.NewValue}'");
-    }
+    private void HandleDialogueOpened() => CanMove = false;
+    private void HandleDialogueClosed() => CanMove = true;
 }
 ```
 
 ---
 
-## ⚡ 2. Advancing & Selecting Choices
+## ⚡ 5. Advancing, Choices, Fast-Forward & Cancellation
 
+### Advancing & Selecting Choices
 ```csharp
-// Advance to the next line in the current beat
+// Advance to the next line in the active beat
 dialogueRunner.Continue();
 
 // Select a branching choice by ID
 dialogueRunner.SelectChoice(choiceId);
 ```
 
+### Fast-Forward / Skip Mode
+Players can rapidly fast-forward through previously read dialogue while preserving branching choice points:
+- **Default Shortcuts**: Hold **`LeftControl`**, **`Tab`**, or **Gamepad Right Shoulder (`RB` / `R1`)**.
+- **Choice Decision Barrier Safety**: Fast-forwarding streams text at accelerated speeds (`fastForwardLineDelay`, default 0.12s) but **always halts immediately when reaching a choice beat or terminal node**, preventing accidental choice selection!
+- **Zero-GC Polling**: Uses caching to eliminate per-frame garbage generation.
+
+Configure on `StandardDialogueUI`:
+```csharp
+ui.enableFastForward = true;
+ui.fastForwardLineDelay = 0.08f; // Rapid line progression delay
+ui.fastForwardKey = KeyCode.LeftControl;
+```
+
+### Dialogue Cancellation & Abort API
+Interrupt or terminate dialogue at any time (e.g. when an NPC is attacked or the player walks away):
+```csharp
+// Halts dialogue simulation, closes presentation views, and fires OnDialogueEnded
+DialogueRunner.Instance.StopDialogue();
+
+// Or close the UI window directly:
+StandardDialogueUI.Instance.CloseDialogue();
+```
+
 ---
 
-## 📊 3. Deep Dive: Simulator & Blackboard Capabilities
+## 🎨 6. ScriptableObject Theming Engine (`DialogueTheme`)
 
-The `SceneSimulatorManager` and `RuntimeBlackboard` form the reactive core of the dialogue engine.
+Poetix features a dedicated, artist-friendly theming engine. Swap the complete visual identity of your dialogue windows instantly without writing code!
+
+### 5 Built-in Theme Presets
+1. **Modern Minimal Dark/Silver**: Slate obsidian panels (`#141926`), gold speaker nameplate (`#FFDF73`), silver body text, and icy blue highlights.
+2. **Fantasy Parchment (Tree Brown)**: Warm aged parchment aesthetic (`#3B2212` border, `#F4E8D1` parchment body, `#241408` dark ink typography).
+3. **Retro 8-Bit Pixel**: Sharp high-contrast arcade styling (`#050814` deep navy background, `#4DEEEA` cyan highlights, `#FFE600` arcade gold text).
+4. **Cyber Gold**: Sleek sci-fi aesthetic (`#0A0D14` carbon panel, `#F5C518` solar gold accents, `#1A2338` neon outlines).
+5. **Clean Minimal White ("Clean Day")**: Crisp modern daylight aesthetic (`#F8FAFC` clean white background, `#0F172A` midnight slate typography).
+
+### Applying a Theme
+1. In the Unity Inspector on your `StandardDialogueUI`, drag any `DialogueTheme` asset into the **`Active Theme`** slot.
+2. The UI updates **instantly in the Scene view** thanks to editor preview!
+
+### Applying Themes Dynamically at Runtime
+```csharp
+[SerializeField] private DialogueTheme fantasyTheme;
+[SerializeField] private DialogueTheme modernTheme;
+
+public void SwitchToFantasyTheme()
+{
+    StandardDialogueUI.Instance.ApplyTheme(fantasyTheme);
+}
+```
+
+### Creating Custom Themes
+1. Right-click in the Project window and select **`Create > Poetix > Dialogue Theme`**.
+2. Configure typography (TMP Font Asset, font colors, size multipliers), 9-slice panel background sprites, border tints, button states (normal/highlighted/pressed/disabled), and continue indicator arrow styling.
+3. For deep customization details, see [THEMING.md](THEMING.md).
+
+---
+
+## 🎙️ 7. Studio-Grade Typewriter & Natural Cadence
+
+Poetix includes a specialized typewriter cadence engine (`TypewriterCadenceCalculator`) that breathes life into dialogue text:
+
+### Natural Punctuation Breathing Pauses
+- **Short Pauses (`commaPauseMultiplier`, default 4x)**: Automatically pauses on commas (`,`), semicolons (`;`), and colons (`:`).
+- **Long Pauses (`sentencePauseMultiplier`, default 8x)**: Automatically pauses on sentence terminals (`.`, `!`, `?`) and ellipses (`...`).
+- **Mathematical & Decimal Protection**: Does **not** pause inside numbers like `3.14` or `$10.50`.
+- **Rich Text Tag Stripping**: Ignores formatting tags (e.g. `<color=#FF0000>`, `<b>`, `<i>`, `<size=20>`), calculating timing strictly based on visible characters.
+
+### Unscaled Time Support (`useUnscaledTime`)
+When `useUnscaledTime = true` (default), the typewriter remains completely responsive even if gameplay is paused (`Time.timeScale = 0f`), allowing pause-menu conversations or cinematic freeze-frames to play naturally.
+
+---
+
+## 👤 8. Character Profiles & Voice Audio System
+
+Map character IDs to display names, visual portraits, and distinct voice audio clips with zero code!
+
+### Option 1: Inspector List on `StandardDialogueUI`
+On the `StandardDialogueUI` component, add entries to the **Character Profiles** list:
+- **Character ID**: Matches the story's character ID (e.g. `kael`, `merchant`, `varek`).
+- **Display Name**: Pretty name shown on the nameplate (e.g. `Old Hunter Kael`).
+- **Portrait**: Sprite displayed in the portrait frame.
+- **Voice Blip Clip**: Audio clip played while this character's text is streaming.
+- **Voice Pitch**: Custom pitch multiplier (e.g. `0.85` for deep voices, `1.2` for cheerful companions).
+
+### Option 2: Central `CharacterDatabase` ScriptableObject
+For multi-scene games, create a centralized database asset:
+1. Right-click in the Project view: **`Create > Poetix > Character Database`**.
+2. Add all your game's characters and audio presets into the database.
+3. Assign the database asset to `StandardDialogueUI.characterDatabase`.
+
+---
+
+## 🎬 9. Serialized `UnityEvent` Suite (Visual Scripting)
+
+Connect dialogue progression directly to Cinemachine virtual cameras, Animator states, and audio stings without writing glue code!
+
+### Available Inspector Events on `DialogueRunner`:
+- `onDialogueStarted`: Raised when dialogue starts. Connect to camera switching or HUD fade-outs.
+- `onDialogueEnded`: Raised when dialogue concludes. Connect to quest progress triggers or resuming player input.
+- `onLineReady(SimLine)`: Raised when a new line is prepared.
+- `onChoiceSelected(string)`: Raised when a player selects a choice.
+
+### Available Inspector Events on `StandardDialogueUI`:
+- `onDialogueOpened`: Raised when the dialogue window opens.
+- `onDialogueClosed`: Raised when the dialogue window closes.
+
+---
+
+## 🔍 10. Visual Story Inspector (`Tools > Poetix > Story Inspector`)
+
+Poetix provides an in-engine visual browser for inspecting your entire narrative graph without leaving Unity:
+
+### How to Open:
+- In the Unity menu, select **`Tools > Poetix > Story Inspector`**
+- Or double-click any `.story` asset in your Project view!
+
+### Inspector Features & Tabs:
+1. **Story Selector & Global Search**: Dropdown of all `.story` files in the project and real-time search across beats, characters, variables, and line text.
+2. **Beats Explorer**:
+   - Lists all beats with root badges (`★ Root`) and auto-choice badges (`[Auto]`).
+   - Detail view showing speaker names, spoken lines, conditions, and results.
+   - **Interactive Jump Links**: Click any outgoing choice's target beat button to instantly navigate directly to that beat in the graph!
+3. **Scenes Tab**: Lists scene groupings, total beat counts, and root beats.
+4. **Characters Tab**: Lists all characters, IDs, display names, and spoken line counts.
+5. **Blackboard Variables Tab**: Complete directory of state variables, types (`Number`, `Boolean`, `String`), and default values.
+6. **Graph Health & Validation**: Runs `StoryValidator` in real time, detecting dangling links, circular dead ends, or missing variables with jump buttons.
+
+---
+
+## ☁️ 11. In-Engine 1-Click Cloud Sync (`Tools > Poetix > Cloud Sync...`)
+
+Download and synchronize stories directly from web authoring tools, narrative CMS backends, or raw Git repositories:
+1. In the Unity menu, select **`Tools > Poetix > Cloud Sync...`**.
+2. Enter your export URL (e.g. `https://poetix-editor.example.com/export/{hash}`).
+3. Choose the target folder (default: `Assets/Stories`).
+4. Click **`Sync Now`**.
+5. Poetix asynchronously downloads the payload, validates graph integrity, saves the asset, imports it into Unity, and automatically generates strongly-typed `StoryConstants.cs`!
+
+---
+
+## 🔒 12. Production Safety Modes (`DialogueDebugMode`)
+
+Protect your released builds from leaking internal diagnostic messages or developer cheats:
+
+| Mode | Behavior in Editor / Development Build | Behavior in Release Builds |
+| :--- | :--- | :--- |
+| **`AutoDetect`** (Default) | Shows locked choice failure reasons; enables `DeveloperDebugHUD` hotkeys (`F1`/`Tab`). | Suppresses failure reasons; disables `DeveloperDebugHUD` cheat hotkeys entirely. |
+| **`AlwaysOn`** | Diagnostics and hotkeys always active. | Diagnostics and hotkeys active (useful for internal QA builds). |
+| **`AlwaysOff`** | Diagnostics and hotkeys completely disabled everywhere. | Diagnostics and hotkeys completely disabled everywhere. |
+
+---
+
+## 💾 13. State Persistence & Cross-Scene Singleton
+
+### Cross-Scene Persistence
+`DialogueRunner` includes `[SerializeField] private bool dontDestroyOnLoad = true;`. When enabled:
+- The `DialogueRunner` GameObject persists across `SceneManager.LoadScene()` calls.
+- Static blackboard variable cache preserves all narrative choices, gold, karma, and quest flags across scene transitions!
+
+### 1-Line Save & Load Integration
+```csharp
+// Save Game: Export all variables and active beat as JSON
+string saveStateJson = DialogueRunner.Instance.ExportStateJson();
+PlayerPrefs.SetString("SaveGame_Dialogue", saveStateJson);
+PlayerPrefs.Save();
+
+// Load Game: Restore dialogue state and variables instantly
+string loadedJson = PlayerPrefs.GetString("SaveGame_Dialogue");
+DialogueRunner.Instance.ImportStateJson(loadedJson);
+```
+
+---
+
+## 📊 14. Deep Dive: Simulator & Blackboard Capabilities
 
 ### Variable Types & Name-Based Resolution
 The blackboard supports three strongly-typed data kinds:
@@ -199,17 +436,6 @@ Conditions can be attached to dialogue lines (skipped if condition is false) and
   * `"logic": "&&"` (Default): **ALL** conditions in the list must be true.
   * `"logic": "||"`: **ANY** condition in the list is sufficient.
 
-Example JSON condition:
-```json
-{
-  "logic": "||",
-  "conditions": [
-    { "storyVarId": "Has Ancient Relic", "operator": "==", "value": "true" },
-    { "storyVarId": "Sword Upgraded", "operator": "==", "value": "true" }
-  ]
-}
-```
-
 ### Result Actions & State Mutations
 Mutations execute automatically when a line completes or a choice is selected:
 * `set`: Assigns a new value (`{"action": "set", "value": "true"}`).
@@ -219,304 +445,50 @@ Mutations execute automatically when a line completes or a choice is selected:
 ### Silent Lines (`txt: ""`) for Background Logic
 Lines with empty text (`"txt": ""`) execute their `results` immediately and fast-forward to subsequent content without halting the UI or requiring player input:
 * Update quest stages or deduct currency behind the scenes.
-* Route branching cutscenes based on prior choices.
 * Recorded in developer trace logs as `SimulatorTraceType.LineFastForwarded`.
 
 ### Auto-Choice Beats (`autoChoice: true`)
 A beat flagged with `"autoChoice": true` functions as an automated state router:
 * The simulator tests each choice's conditions in order from top to bottom.
 * The first branch whose conditions evaluate to `true` is taken automatically without prompting the player.
-* **Pro-Tip**: Always place an unconditional fallback choice at the bottom of an auto-choice beat!
 
 ---
 
-## 🤝 4. Deep Dive: NPC Interaction & Starting from the Correct Beat
+## 🛠️ 15. In-Game Developer Debug Suite (`F1` / `Tab`)
 
-In any RPG or adventure game, talking to an NPC requires two primary patterns: **Static Beat Selection** (simple conversations) and **Dynamic State-Driven Routing** (advancing quest lines).
-
-### Step 1: Physical Trigger Setup
-Create an NPC GameObject in your scene:
-1. Add a `SpriteRenderer` and a `BoxCollider2D` (or `CircleCollider2D`) with **`Is Trigger = true`**.
-2. Attach an interaction component (e.g. `NPCInteractable2D`).
-3. (Optional) Attach a world-space UI prompt (e.g. `FloatingPrompt2D`) showing `[E] Talk`.
-
-```csharp
-using UnityEngine;
-using Poetix;
-using Poetix.UI;
-using Poetix.Generated;
-
-public class QuestNPC : MonoBehaviour
-{
-    [Header("Story Configuration")]
-    [SerializeField] private DialogueAsset storyAsset;
-
-    // Use [BeatPicker] to get a searchable Inspector dropdown of all beats in the story asset!
-    [SerializeField, BeatPicker("storyAsset")]
-    private string startingBeatName = StoryBeats.KaelCampfireGreeting;
-
-    [Header("Visuals")]
-    [SerializeField] private Sprite npcPortrait;
-    [SerializeField] private string npcName = "Old Hunter Kael";
-
-    private bool _playerInRange = false;
-
-    private void OnTriggerEnter2D(Collider2D other)
-    {
-        if (other.CompareTag("Player")) _playerInRange = true;
-    }
-
-    private void OnTriggerExit2D(Collider2D other)
-    {
-        if (other.CompareTag("Player")) _playerInRange = false;
-    }
-
-    private void Update()
-    {
-        if (_playerInRange && Input.GetKeyDown(KeyCode.E) && !StandardDialogueUI.IsDialogueOpen)
-        {
-            Interact();
-        }
-    }
-
-    public void Interact()
-    {
-        // Launches the dialogue window with speaker portrait and starting beat
-        StandardDialogueUI.Instance.StartConversation(storyAsset, startingBeatName, npcPortrait);
-    }
-}
-```
-
-### Step 2: Dynamic Starting Beat Routing (Quest-Driven)
-When an NPC has multiple conversation stages depending on world progression, determine the starting beat dynamically before calling `StartConversation`:
-
-```csharp
-public void InteractWithDynamicRouting()
-{
-    var runner = FindFirstObjectByType<DialogueRunner>();
-    string targetBeatName = StoryBeats.KaelCampfireGreeting;
-
-    // Route 1: Did the player already obtain the Relic?
-    if (runner.GetVar<bool>(StoryVariables.HasAncientRelic, false))
-    {
-        targetBeatName = StoryBeats.KaelGiftReceived;
-    }
-    // Route 2: Did the player reforge the blade?
-    else if (runner.GetVar<bool>(StoryVariables.SwordUpgraded, false))
-    {
-        targetBeatName = StoryBeats.KaelExplainingTheSeal;
-    }
-
-    // Launch conversation directly into the appropriate quest beat
-    StandardDialogueUI.Instance.StartConversation(storyAsset, targetBeatName, npcPortrait);
-}
-```
-
-### Step 3: Freezing Player Movement During Dialogue
-Listen to static lifecycle events anywhere in your gameplay code without tightly coupling to UI objects:
-
-```csharp
-using UnityEngine;
-using Poetix.UI;
-
-public class PlayerController : MonoBehaviour
-{
-    public bool CanMove { get; set; } = true;
-
-    private void OnEnable()
-    {
-        StandardDialogueUI.OnAnyDialogueOpened += FreezeMovement;
-        StandardDialogueUI.OnAnyDialogueClosed += UnfreezeMovement;
-    }
-
-    private void OnDisable()
-    {
-        StandardDialogueUI.OnAnyDialogueOpened -= FreezeMovement;
-        StandardDialogueUI.OnAnyDialogueClosed -= UnfreezeMovement;
-    }
-
-    private void FreezeMovement() => CanMove = false;
-    private void UnfreezeMovement() => CanMove = true;
-}
-```
-
----
-
-## 💾 5. 1-Line Save & Load Persistence
-
-Easily integrate dialogue and quest state into your game's save system (`PlayerPrefs`, JSON files, Cloud Saves):
-
-```csharp
-// Save Game: Export all variables and active beat as JSON
-string saveStateJson = dialogueRunner.ExportStateJson();
-PlayerPrefs.SetString("Player_SaveGame_Dialogue", saveStateJson);
-PlayerPrefs.Save();
-
-// Load Game: Restore dialogue state and variables instantly
-string loadedJson = PlayerPrefs.GetString("Player_SaveGame_Dialogue");
-dialogueRunner.ImportStateJson(loadedJson);
-```
-
----
-
-## 🎨 6. Adaptable UI & Presentation Layer (`Poetix.UI`)
-
-The package includes a complete, out-of-the-box presentation suite that requires zero coding to get started:
-
-### 1-Click Dialogue Canvas Spawner
-To instantly create a ready-to-run dialogue canvas in your scene:
-1. In the Unity menu, select **GameObject > UI > Poetix > Standard Dialogue Canvas** (or **Tools > Poetix > UI > Create Standard Dialogue Canvas**).
-2. The editor immediately creates an optimized Canvas with `StandardDialogueUI`, TextMesh Pro speaker name, dialogue body text, continue indicator, choices container, portrait box, and a pre-wired `DialogueRunner`.
-
-### Standard uGUI Window (`StandardDialogueUI`)
-Attach `StandardDialogueUI` to a Canvas to get:
-* Typewriter text streaming with configurable speed and pitch-jittered audio blips.
-* Character portrait presentation and speaker nameplates.
-* Dynamic branching choice buttons with keyboard hotkeys (`1`, `2`, `3`, `4`).
-* Decoupled audio configuration (`DialogueAudioConfig`).
-* Global freeze/unfreeze events (`StandardDialogueUI.OnAnyDialogueOpened`, `OnAnyDialogueClosed`).
-
-### Custom Presentation Views (`DialogueViewBase`)
-Want to build custom 3D floating speech bubbles, a visual novel full-screen overlay, or a UI Toolkit interface? Simply inherit from `DialogueViewBase`:
-
-```csharp
-using System;
-using System.Collections.Generic;
-using UnityEngine;
-using Poetix.Core;
-using Poetix.UI;
-
-public class FloatingSpeechBubbleView : DialogueViewBase
-{
-    [SerializeField] private TMPro.TMP_Text bubbleText;
-
-    public override void PresentLine(SimLine line, Action onContinue)
-    {
-        bubbleText.text = line.Text;
-        // Call onContinue() when player clicks or timer expires
-    }
-
-    public override void PresentChoices(IReadOnlyList<SimChoice> choices, Action<string> onChoiceSelected)
-    {
-        // Spawn custom 3D buttons and invoke onChoiceSelected(choice.Id) on click
-    }
-}
-```
-
----
-
-## 📚 7. Visual Novel Dialogue Backlog / History Reader
-
-`DialogueRunner` maintains an immutable rolling history buffer (`maxHistoryCapacity`, default 100 turns). Use this to render a visual novel log or review window:
-
-```csharp
-using UnityEngine;
-using Poetix;
-using TMPro;
-
-public class DialogueBacklogUI : MonoBehaviour
-{
-    [SerializeField] private DialogueRunner runner;
-    [SerializeField] private TMP_Text backlogText;
-
-    private void OnEnable()
-    {
-        runner.OnHistoryEntryAdded += HandleNewHistoryEntry;
-        RebuildFullBacklog();
-    }
-
-    private void OnDisable()
-    {
-        runner.OnHistoryEntryAdded -= HandleNewHistoryEntry;
-    }
-
-    private void HandleNewHistoryEntry(DialogueHistoryEntry entry)
-    {
-        backlogText.text += $"<b>{entry.SpeakerName}</b>: {entry.Text}\n\n";
-    }
-
-    private void RebuildFullBacklog()
-    {
-        backlogText.text = string.Empty;
-        foreach (var entry in runner.GetHistory())
-        {
-            backlogText.text += $"<b>{entry.SpeakerName}</b>: {entry.Text}\n\n";
-        }
-    }
-}
-```
-
----
-
-## 🛠️ 8. In-Game Developer Debug Suite (`F1` / `Tab`)
-
-Attach `DeveloperDebugHUD` to any scene for an instant, story-agnostic diagnostic suite:
-
+Attach `DeveloperDebugHUD` to any scene for an instant diagnostic suite:
 * **Toggle Shortcut:** Press **`[F1]`**, **`[Tab]`**, or **`[~]`** anytime in Play Mode.
 * **Live Variable Editing:** Inspect all runtime variables and click `[-10]`, `[-1]`, `[+1]`, `[+10]`, or toggle booleans to test branching conditions on the fly.
 * **Instant Beat Jumping:** Teleport and test dialogue beats without walking across levels.
-* **Execution Trace Feed:** Inspect real-time execution logs with dedicated sub-filters:
-  * **All**: Full chronological event timeline.
-  * **Skips & Lines**: Lines executed, skipped, or fast-forwarded.
-  * **Auto-Choices**: Automatic transitions and condition reasons.
-  * **Vars**: Complete variable mutation history (`Gold: 40 ➔ 30`).
+* **Execution Trace Feed:** Inspect real-time execution logs with dedicated sub-filters (All, Skips & Lines, Auto-Choices, Vars).
 * **QuickSave & QuickLoad:** Press **`[F5]`** to quick-save and **`[F9]`** to quick-load state.
 
 ---
 
-## 📝 9. Story JSON Specification & Syntax Reference
-
-The `.story` format is a clean, declarative JSON graph:
-
-### Condition Operators
-| Operator | Valid Types | Description | Example |
-| :--- | :--- | :--- | :--- |
-| `==` | Number, Bool, String | Equality comparison | `{"storyVarId": "...", "operator": "==", "value": "true"}` |
-| `!=` | Number, Bool, String | Inequality comparison | `{"storyVarId": "...", "operator": "!=", "value": "Vagrant"}` |
-| `<` | Number | Less than | `{"storyVarId": "...", "operator": "<", "value": "30"}` |
-| `<=` | Number | Less than or equal to | `{"storyVarId": "...", "operator": "<=", "value": "100"}` |
-| `>` | Number | Greater than | `{"storyVarId": "...", "operator": ">", "value": "0"}` |
-| `>=` | Number | Greater than or equal to | `{"storyVarId": "...", "operator": ">=", "value": "10"}` |
-
-### Boolean Conjunction Logic
-* `"logic": "&&"`: Conjunction — **ALL** conditions in the list must be true (default).
-* `"logic": "||"`: Disjunction — **ANY** condition in the list is sufficient to succeed.
-
-### Result Actions
-| Action | Synonyms | Valid Types | Effect | Example |
-| :--- | :--- | :--- | :--- | :--- |
-| `set` | — | Number, Bool, String | Replaces the variable's value | `{"action": "set", "value": "true"}` |
-| `add` | `increment` | Number | Increments numeric variable | `{"action": "add", "value": "10"}` |
-| `subtract` | `decrement` | Number | Decrements numeric variable | `{"action": "subtract", "value": "30"}` |
-
----
-
-## 📋 10. API & Event Reference Table
+## 📋 16. Comprehensive API Reference Tables
 
 ### `DialogueRunner`
 | Member | Type | Description |
 | :--- | :--- | :--- |
+| `Instance` | `static DialogueRunner` | Global singleton accessor. |
 | `IsDialogueActive` | `bool` | True while a conversation is currently in progress. |
-| `CurrentLine` | `SimLine` | The currently active line being presented. |
+| `CurrentLine` | `SimLine` | The currently active line being presented (includes `LineId`). |
 | `StartingBeatName` | `string` | Human-readable name of the beat to start playback from. |
-| `OnLineReady` | `Action<SimLine>` | Raised when a new dialogue line is prepared. |
-| `OnVarChanged` | `Action<OnVarChangedDetails>` | Raised after any blackboard variable value mutates. |
-| `OnConditionEvaluated` | `Action<ConditionEval>` | Raised whenever a condition is evaluated during line or choice filtering. |
-| `OnTrace` | `Action<SimulatorTraceEvent>` | Raised whenever a line, skip, auto-choice, or variable trace occurs. |
-| `OnHistoryEntryAdded` | `Action<DialogueHistoryEntry>` | Raised when a spoken dialogue line is appended to history. |
-| `OnDialogueEnded` | `Action` | Raised when conversation finishes. |
-| `StartDialogue(beatName = null)` | Method | Starts conversation from root or designated human-readable beat name. |
+| `StartDialogue(beatName)` | Method | Starts conversation from root or designated human-readable beat name. |
 | `Continue()` | Method | Advances to next line in the current beat. |
 | `SelectChoice(choiceId)` | Method | Selects a choice branch. |
+| `StopDialogue()` | Method | Halts active dialogue simulation and fires `OnDialogueEnded`. |
 | `GetVar<T>(name, default)` | Method | Reads variable with type conversion by name. |
 | `SetVar(name, value)` | Method | Sets variable from code by name. |
 | `GetAllVariables()` | Method | Returns all blackboard variables and their current values. |
-| `GetHistory()` | Method | Returns read-only snapshot of all dialogue lines in the backlog. |
-| `ClearHistory()` | Method | Clears all recorded dialogue history backlog entries. |
-| `ResetState()` | Method | Resets runtime blackboard back to default values. |
 | `ExportStateJson()` | Method | Serializes dialogue state to JSON. |
 | `ImportStateJson(json)` | Method | Restores dialogue state from JSON. |
-| `maxHistoryCapacity` | `int` | Maximum backlog entries retained in buffer (default: 100). |
+| `OnLineReady` | `Action<SimLine>` | Raised when a new dialogue line is prepared. |
+| `OnChoiceSelected` | `Action<string>` | Raised when a choice is selected by ID. |
+| `OnVarChanged` | `Action<OnVarChangedDetails>` | Raised after any blackboard variable value mutates. |
+| `OnDialogueEnded` | `Action` | Raised when conversation finishes or is stopped. |
+| `OnDialogueStartedEvent` | `UnityEvent` | Serialized Inspector event fired when dialogue starts. |
+| `OnDialogueEndedEvent` | `UnityEvent` | Serialized Inspector event fired when dialogue ends. |
 
 ### `StandardDialogueUI`
 | Member | Type | Description |
@@ -525,21 +497,34 @@ The `.story` format is a clean, declarative JSON graph:
 | `IsDialogueOpen` | `static bool` | True while the dialogue UI window is visible and active. |
 | `OnAnyDialogueOpened` | `static event Action` | Global hook fired when any dialogue UI opens. |
 | `OnAnyDialogueClosed` | `static event Action` | Global hook fired when any dialogue UI closes. |
-| `OnDialogueOpened` | `event Action` | Instance hook fired when this dialogue UI opens. |
-| `OnDialogueClosed` | `event Action` | Instance hook fired when this dialogue UI closes. |
-| `StartConversation(...)` | Method | Opens window and starts conversation with optional starting beat name and portrait. |
-| `SetPortrait(Sprite)` | Method | Sets or clears the active speaker portrait sprite. |
-| `SetPortraitResolver(...)` | Method | Registers a delegate `Func<string, Sprite>` to dynamically map portraits. |
+| `StartConversation(...)` | Method | Opens window and starts conversation with optional starting beat and portrait. |
+| `CloseDialogue()` | Method | Closes the dialogue window immediately. |
+| `ApplyTheme(DialogueTheme)`| Method | Swaps active visual theme preset at runtime. |
 | `AdvanceOrCompleteTyping()`| Method | Skips typewriter if running, or continues dialogue. |
-| `CompleteTypingImmediately()` | Method | Instantly completes typewriter text display. |
 | `SelectChoiceByIndex(int)` | Method | Selects an active choice by 0-based index (e.g. keyboard hotkey). |
+| `enableFastForward` | `bool` | Enables hold-to-skip fast-forward mode. |
+| `useUnscaledTime` | `bool` | When true, dialogue remains interactive during game pauses. |
+| `usePunctuationPauses` | `bool` | Enables natural punctuation breathing pauses. |
+
+### `DialogueTrigger`
+| Member | Type | Description |
+| :--- | :--- | :--- |
+| `StoryAsset` | `DialogueAsset` | The compiled story asset containing dialogue graphs. |
+| `StartingBeatName` | `string` | Target starting beat name (supports `[BeatPicker]`). |
+| `TriggerOnEnter` | `bool` | When true, starts conversation immediately on volume entry. |
+| `InteractKey` | `KeyCode` | Primary keyboard interact key (default `E`). |
+| `AllowGamepadInteract` | `bool` | Enables Gamepad South button interaction. |
+| `InteractionPrompt` | `GameObject` | World-space prompt indicator GameObject toggled when in range. |
+| `OnDialogueStarted` | `event Action` | Fired when dialogue begins. |
+| `OnDialogueEnded` | `event Action` | Fired when dialogue finishes. |
 
 ---
 
-## 🧪 11. Automated Testing
+## 🧪 17. Automated Testing
 
 Run the entire test suite via standard .NET CLI in ~100ms without opening Unity:
 
 ```bash
 dotnet test Poetix.sln
 ```
+All **325 automated unit tests** run across pure C# simulation, auto-choices, typewriter cadence, serialization, theming, and edge cases.

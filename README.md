@@ -2,7 +2,7 @@
 
 [![Unity Version](https://img.shields.io/badge/Unity-2021.3%20%7C%202022.3%20%7C%20Unity%206-blue.svg)](https://unity.com/)
 [![Target Framework](https://img.shields.io/badge/.NET%20Standard-2.1-purple.svg)](https://dotnet.microsoft.com/)
-[![CI Build & Tests](https://img.shields.io/badge/CI-214%2F214%20Passed-brightgreen.svg)](.github/workflows/ci.yml)
+[![CI Build & Tests](https://img.shields.io/badge/CI-325%2F325%20Passed-brightgreen.svg)](.github/workflows/ci.yml)
 [![Coverage](https://img.shields.io/badge/Coverage-100.0%25%20Line%20(34%2F34%20Classes)%20%7C%2091.9%25%20Branch-success.svg)](Poetix/Tests~)
 [![Code Style](https://img.shields.io/badge/Code%20Style-dotnet%20format%20verified-informational.svg)](.editorconfig)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE.md)
@@ -16,15 +16,20 @@
 | Feature | **Poetix SDK** | **Yarn Spinner** | **Ink (inkle)** | **Dialogue System for Unity** |
 | :--- | :---: | :---: | :---: | :---: |
 | **Pure C# Decoupled Core** | ✅ **Yes** (`.NET Standard 2.1`) | ⚠️ Partial (Custom VM) | ⚠️ Partial (C# Port of Ink VM) | ❌ No (Tied to `UnityEngine`) |
+| **Universal Zero-Code Trigger** | ✅ **Yes** (`DialogueTrigger` 2D/3D/Keys) | ⚠️ Sample scripts only | ❌ Manual C# coding | ⚠️ Complex component |
+| **ScriptableObject Theming** | ✅ **Yes** (5 Presets + Live Preview) | ❌ Manual UI styling | ❌ Manual UI styling | ⚠️ Template swapping |
+| **Visual In-Engine Story Inspector** | ✅ **Yes** (Beats, Scenes, Vars, Jump Links) | ⚠️ Graph view window | ❌ Inky external app only | ⚠️ Heavy DB window |
+| **1-Click Web Cloud Sync** | ✅ **Yes** (Async sync from web URL) | ❌ Manual file copy | ❌ Inky export required | ❌ None |
 | **Headless CI / Server Simulation** | ✅ **Yes** (`dotnet test` in ~100ms) | ⚠️ Complex setup | ⚠️ Complex setup | ❌ Requires Unity Editor |
 | **Statement Line Coverage** | ✅ **100.0% (34/34 classes)** | ⚠️ Unspecified | ⚠️ Partial | ❌ No automated tests |
-| **Compile-Time Typed Code Generation** | ✅ **Yes** (Beats & Vars typed constants) | ❌ String-based / Roslyn parser | ❌ String-based queries | ❌ Lua strings / Magic strings |
+| **Compile-Time Typed Code Generation** | ✅ **Yes** (Beats, Vars, Scenes constants) | ❌ String-based / Roslyn parser | ❌ String-based queries | ❌ Lua strings / Magic strings |
 | **Out-of-the-Box In-Game Debug HUD** | ✅ **Yes** (`[F1]`/`[Tab]` beat teleport & live vars) | ❌ Custom UI needed | ❌ Custom UI needed | ⚠️ Separate window |
+| **Fast-Forward & Typewriter Cadence** | ✅ **Yes** (Punctuation cadence + Ctrl/Tab skip) | ⚠️ Basic skip | ⚠️ Basic skip | ⚠️ Basic skip |
 | **Single-Line Save & Load** | ✅ **Yes** (`ExportStateJson` / `ImportStateJson`) | ⚠️ Manual variable storage | ⚠️ JSON snapshot string | ⚠️ Complex database system |
 | **1-Click Dialogue Canvas Setup** | ✅ **Yes** (`GameObject > UI > Poetix`) | ❌ Manual setup | ❌ Manual setup | ⚠️ Wizard menu |
 | **Static Design-Time Graph Validation** | ✅ **Yes** (`StoryValidator` with error logs) | ⚠️ Compiler diagnostics | ⚠️ Inky compiler warnings | ⚠️ Inspector checks |
 | **Lightweight Footprint** | ✅ **Yes** (<250 KB runtime dll) | ⚠️ Medium | ⚠️ Medium | ❌ Heavy (100+ MB) |
-| **Architecture** | Clean MVC + Abstract Views | Node-based Script | Narrative Scripting Language | Database / Lua-driven Engine |
+| **Architecture** | Clean MVC + Polymorphic Views | Node-based Script | Narrative Scripting Language | Database / Lua-driven Engine |
 | **License** | **MIT License** | MIT License | MIT License | Commercial ($85+) |
 
 ---
@@ -36,13 +41,13 @@ This repository is structured into three cleanly decoupled tiers:
 ```mermaid
 graph TD
     subgraph "Pillar 1: Core Engine SDK (UPM Package)"
-        Core["Poetix.Core (.NET Standard 2.1)<br/>• SceneSimulatorManager<br/>• RuntimeBlackboard & StoryValue<br/>• Condition & Result Evaluator<br/>• StoryValidator<br/>• StoryConstantsGenerator"]
-        UnityBridge["Poetix.Runtime (Unity)<br/>• DialogueRunner (MonoBehaviour)<br/>• DialogueAsset (ScriptableObject)<br/>• BeatPickerAttribute"]
+        Core["Poetix.Core (.NET Standard 2.1)<br/>• SceneSimulatorManager<br/>• RuntimeBlackboard & StoryValue<br/>• Condition & Result Evaluator<br/>• StoryValidator<br/>• StoryConstantsGenerator<br/>• TypewriterCadenceCalculator"]
+        UnityBridge["Poetix.Runtime (Unity)<br/>• DialogueRunner (MonoBehaviour Singleton)<br/>• DialogueTrigger (2D/3D Drop-In)<br/>• DialogueAsset (ScriptableObject)<br/>• BeatPickerAttribute"]
     end
 
-    subgraph "Pillar 2: Adaptable Presentation & Diagnostics"
-        UI["Poetix.UI<br/>• DialogueViewBase (Abstract View)<br/>• StandardDialogueUI (uGUI / TMP)<br/>• DialogueChoiceButton<br/>• DialogueAudioConfig"]
-        DevTools["Poetix.UI.Debug<br/>• DeveloperDebugHUD (F1/Tab)<br/>• Live Trace & Var Mutation Logger<br/>• Interactive Beat Graph Teleport"]
+    subgraph "Pillar 2: Adaptable Presentation, Theming & Tools"
+        UI["Poetix.UI<br/>• DialogueViewBase (Polymorphic Views)<br/>• StandardDialogueUI (uGUI / TMP)<br/>• DialogueTheme (ScriptableObject 5 Presets)<br/>• CharacterProfile & CharacterDatabase<br/>• Fast-Forward Skip Mode<br/>• DialogueChoiceButton & AudioConfig"]
+        DevTools["Poetix.UI.Debug & Poetix.Editor<br/>• StoryInspectorWindow (Visual Browser)<br/>• StoryCloudSyncUtility (Web Sync)<br/>• DeveloperDebugHUD (F1/Tab)<br/>• Live Trace & Var Mutation Logger"]
     end
 
     subgraph "Pillar 3: Showcase Sample Game"
@@ -57,13 +62,14 @@ graph TD
 ```
 
 1. **[Poetix SDK (`Poetix`)](Poetix/README.md)**:
-   - **Pure .NET Standard 2.1**: Zero `UnityEngine` dependencies in `Poetix.Core`. Evaluates dialogue graphs, string/numeric/boolean conditions, relational comparisons (`==, !=, <, >, <=, >=`), and arithmetic results.
-   - Includes **StoryConstantsGenerator** for 1-click compile-time C# constants (`StoryVariables`, `StoryBeats`), custom **DialogueAssetEditor** inspector, `[BeatPicker]` inspector attribute, silent line fast-forwarding, and automated design-time `.story` validation.
-   - **100% Statement Line Coverage**: 214 unit tests run in **<100ms** via CLI (`dotnet test`) achieving **100.0% line coverage (1,482 / 1,482 lines) across all 34 classes**.
-2. **[Adaptable UI & Developer Suite (`Poetix/Runtime/UI`)](Poetix/QUICKSTART.md#6-adaptable-ui--presentation-layer-poetixui)**:
-   - Drop-in presentation layer with typewriter text streaming, portrait presentation, dynamic choices, hotkeys (`1-4`), and pitch-jittered typewriter blips.
-   - **1-Click Dialogue Canvas Spawner**: In any scene, select **GameObject > UI > Poetix > Standard Dialogue Canvas** to spawn a complete, pre-styled dialogue window instantly.
-   - Full diagnostic suite (`DeveloperDebugHUD`) toggled via `[F1]` or `[Tab]` with live variable editing and dialogue trace feeds.
+   - **Pure .NET Standard 2.1**: Zero `UnityEngine` dependencies in `Poetix.Core`. Evaluates dialogue graphs, conditions, mathematical comparisons, and auto-choices.
+   - Includes **DialogueTrigger** for zero-code 2D/3D interaction, **StoryConstantsGenerator** for compile-time constants (`StoryVariables`, `StoryBeats`, `StoryScenes`), **StoryInspectorWindow** for visual story browsing, **StoryCloudSyncUtility** for 1-click web sync, and `[BeatPicker]` dropdowns.
+   - **325 Automated Unit Tests**: Runs in **<100ms** via CLI (`dotnet test`).
+2. **[Adaptable UI, Theming & Developer Suite (`Poetix/Runtime/UI`)](Poetix/QUICKSTART.md#6-adaptable-ui--presentation-layer-poetixui)**:
+   - Drop-in presentation layer with studio-grade typewriter streaming, natural punctuation cadence, unscaled time support, portrait presentation, character voices, and fast-forward skipping (`Ctrl`/`Tab`/Gamepad `RB`).
+   - **5 Predefined Visual Themes**: Modern Minimal Dark/Silver, Fantasy Parchment, Retro 8-Bit Pixel, Cyber Gold, and Clean Minimal White.
+   - **1-Click Dialogue Canvas Spawner**: In any scene, select **GameObject > UI > Poetix > Standard Dialogue Canvas** to spawn a complete dialogue system instantly.
+   - Full diagnostic suite (`DeveloperDebugHUD`) toggled via `[F1]` or `[Tab]` with production safety modes (`DialogueDebugMode`).
 3. **[Showcase Sample Game (`SampleGame2D`)](SampleGame2D/README.md)**:
    - Playable 2D adventure: *The Forsaken Outpost*, demonstrating quests, karma mechanics, variable interpolation (`{{Gold}}`), sound effects, and NPC interactions.
 
