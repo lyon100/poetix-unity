@@ -66,17 +66,19 @@ namespace Poetix.Editor
 
             EditorGUILayout.BeginVertical();
             string title = !string.IsNullOrEmpty(_cachedStory.Title) ? _cachedStory.Title : target.name;
-            EditorGUILayout.LabelField(title, titleStyle);
+            GUILayout.Label(title, titleStyle);
+
+            var wordWrappedStyle = new GUIStyle(EditorStyles.wordWrappedMiniLabel) { richText = true };
 
             if (!string.IsNullOrEmpty(_cachedStory.Logline))
             {
-                EditorGUILayout.LabelField(_cachedStory.Logline, EditorStyles.wordWrappedMiniLabel);
+                GUILayout.Label(_cachedStory.Logline, wordWrappedStyle);
             }
 
             if (!string.IsNullOrEmpty(_cachedStory.Synopsis))
             {
                 EditorGUILayout.Space(2);
-                EditorGUILayout.LabelField(_cachedStory.Synopsis, EditorStyles.wordWrappedMiniLabel);
+                GUILayout.Label($"<i>{_cachedStory.Synopsis}</i>", wordWrappedStyle);
             }
 
             EditorGUILayout.EndVertical();
@@ -255,9 +257,17 @@ namespace Poetix.Editor
         private static Texture2D? FindThumbnailTexture(string? thumbnail)
         {
             if (string.IsNullOrEmpty(thumbnail)) return null;
+
+            // 1. Direct path check
+            var directTex = AssetDatabase.LoadAssetAtPath<Texture2D>(thumbnail);
+            if (directTex != null) return directTex;
+            var directSprite = AssetDatabase.LoadAssetAtPath<Sprite>(thumbnail);
+            if (directSprite != null && directSprite.texture != null) return directSprite.texture;
+
             string searchName = Path.GetFileNameWithoutExtension(thumbnail);
             if (string.IsNullOrEmpty(searchName)) return null;
 
+            // 2. Texture2D asset search
             string[] guids = AssetDatabase.FindAssets($"{searchName} t:Texture2D");
             if (guids != null && guids.Length > 0)
             {
@@ -266,6 +276,7 @@ namespace Poetix.Editor
                 if (tex != null) return tex;
             }
 
+            // 3. Sprite asset search
             guids = AssetDatabase.FindAssets($"{searchName} t:Sprite");
             if (guids != null && guids.Length > 0)
             {

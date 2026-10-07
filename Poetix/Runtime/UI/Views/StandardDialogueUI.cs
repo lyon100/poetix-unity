@@ -496,9 +496,14 @@ namespace Poetix.UI
                 if (Input.GetKeyDown(KeyCode.Space)) spacePressed = true;
 #endif
 
-                if (spacePressed && Time.frameCount > _choicesDisplayedFrame)
+                if (spacePressed)
                 {
                     submitPressed = true;
+                }
+
+                if (submitPressed && Time.frameCount <= _choicesDisplayedFrame)
+                {
+                    submitPressed = false;
                 }
 
                 if (submitPressed)
@@ -1205,6 +1210,8 @@ namespace Poetix.UI
             }
             _isTyping = false;
             _pendingChoices = null;
+            _onContinueCallback = null;
+            _onChoiceSelectedCallback = null;
             _isDialogueActive = false;
             _currentLine = null;
             IsFastForwarding = false;

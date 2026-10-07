@@ -57,7 +57,22 @@ namespace Poetix.UI
         {
             if (!IsAnyDebugHUDOpen) return false;
 #if ENABLE_INPUT_SYSTEM
-            Vector2 mousePos = Mouse.current != null ? Mouse.current.position.ReadValue() : (Vector2)Input.mousePosition;
+            Vector2 mousePos = Vector2.zero;
+            if (Mouse.current != null)
+            {
+                mousePos = Mouse.current.position.ReadValue();
+            }
+            else
+            {
+                try
+                {
+                    mousePos = Input.mousePosition;
+                }
+                catch
+                {
+                    mousePos = Vector2.zero;
+                }
+            }
 #else
             Vector2 mousePos = Input.mousePosition;
 #endif
@@ -276,7 +291,12 @@ namespace Poetix.UI
             int toggleBtnX = Screen.width - toggleBtnW - 16;
             int toggleBtnY = 14;
 
-            if (GUI.Button(new Rect(toggleBtnX, toggleBtnY, toggleBtnW, toggleBtnH), isOpen ? "✕ Close Dev Tools [F1]" : "🛠 Dev Tools [F1 / Tab]"))
+            if (GUI.skin != null && GUI.skin.label != null)
+            {
+                GUI.skin.label.richText = true;
+            }
+
+            if (GUI.Button(new Rect(toggleBtnX, toggleBtnY, toggleBtnW, toggleBtnH), isOpen ? "✕ Close Dev Tools [F1 / ~]" : "🛠 Dev Tools [F1 / ~]"))
             {
                 isOpen = !isOpen;
             }

@@ -53,7 +53,6 @@ namespace Poetix.Editor
         private static GUIStyle? s_HeaderTitleStyle;
         private static GUIStyle? s_BeatTitleStyle;
         private static GUIStyle? s_BeatButtonNormal;
-        private static GUIStyle? s_BeatButtonSelected;
         private static GUIStyle? s_InitialAvatarBox;
 
         private readonly Dictionary<string, Texture2D?> _portraitCache = new(StringComparer.OrdinalIgnoreCase);
@@ -62,7 +61,7 @@ namespace Poetix.Editor
 
         private static void EnsureStyles()
         {
-            if (s_RichBoldLabel != null) return;
+            if (s_RichBoldLabel != null && s_RichBoldLabel.normal != null && s_BeatButtonNormal != null) return;
 
             s_RichBoldLabel = new GUIStyle(EditorStyles.boldLabel) { richText = true };
             s_RichLabel = new GUIStyle(EditorStyles.label) { richText = true };
@@ -82,15 +81,7 @@ namespace Poetix.Editor
                 richText = true
             };
 
-            s_BeatButtonNormal = new GUIStyle("button")
-            {
-                alignment = TextAnchor.MiddleLeft,
-                richText = true,
-                margin = new RectOffset(2, 2, 1, 1),
-                padding = new RectOffset(6, 6, 4, 4)
-            };
-
-            s_BeatButtonSelected = new GUIStyle("selectionRect")
+            s_BeatButtonNormal = new GUIStyle(GUI.skin.button)
             {
                 alignment = TextAnchor.MiddleLeft,
                 richText = true,
@@ -136,17 +127,17 @@ namespace Poetix.Editor
 
             EditorGUILayout.BeginVertical();
             string title = !string.IsNullOrEmpty(_activeStory.Title) ? _activeStory.Title : "Untitled Story";
-            EditorGUILayout.LabelField(title, s_HeaderTitleStyle);
+            GUILayout.Label(title, s_HeaderTitleStyle);
 
             if (!string.IsNullOrEmpty(_activeStory.Logline))
             {
-                EditorGUILayout.LabelField(_activeStory.Logline, s_RichWordWrappedLabel);
+                GUILayout.Label(_activeStory.Logline, s_RichWordWrappedLabel);
             }
 
             if (!string.IsNullOrEmpty(_activeStory.Synopsis))
             {
                 EditorGUILayout.Space(2);
-                EditorGUILayout.LabelField($"<i>{_activeStory.Synopsis}</i>", s_RichWordWrappedLabel);
+                GUILayout.Label($"<i>{_activeStory.Synopsis}</i>", s_RichWordWrappedLabel);
             }
 
             EditorGUILayout.EndVertical();
@@ -478,12 +469,14 @@ namespace Poetix.Editor
                 int lineCount = beat.Lines?.Count ?? 0;
                 int choiceCount = beat.Choices?.Count ?? 0;
 
-                var btnStyle = isSelected ? s_BeatButtonSelected! : s_BeatButtonNormal!;
                 string label = $"<b>{title}</b>  <color=#888888>[{lineCount}L/{choiceCount}C]</color>  <color=#FFD700>{badge}</color>";
-                if (GUILayout.Button(label, btnStyle))
+                var prevBg = GUI.backgroundColor;
+                if (isSelected) GUI.backgroundColor = new Color(0.35f, 0.65f, 1f, 1f);
+                if (GUILayout.Button(label, s_BeatButtonNormal!))
                 {
                     _selectedBeatId = beat.Id;
                 }
+                GUI.backgroundColor = prevBg;
             }
             EditorGUILayout.EndScrollView();
             EditorGUILayout.EndVertical();
@@ -509,8 +502,8 @@ namespace Poetix.Editor
             _beatDetailScroll = EditorGUILayout.BeginScrollView(_beatDetailScroll);
 
             string title = string.IsNullOrEmpty(beat.Name) ? beat.Id : beat.Name;
-            EditorGUILayout.LabelField($"Beat: <b>{title}</b>", s_BeatTitleStyle);
-            EditorGUILayout.LabelField($"ID: <color=#888888>{beat.Id}</color> | AutoChoice: {beat.AutoChoice}", s_RichMiniLabel);
+            GUILayout.Label($"Beat: <b>{title}</b>", s_BeatTitleStyle);
+            GUILayout.Label($"ID: <color=#888888>{beat.Id}</color> | AutoChoice: {beat.AutoChoice}", s_RichMiniLabel);
             EditorGUILayout.Space(6);
 
             // Spoken Lines
@@ -553,28 +546,9 @@ namespace Poetix.Editor
                 {
                     var choice = beat.Choices[i];
                     EditorGUILayout.BeginVertical("box");
-                    EditorGUILayout.BeginHorizontal();
 
                     string choiceText = string.IsNullOrEmpty(choice.Txt) ? "(Untitled Choice)" : choice.Txt;
-                    GUILayout.Label($"<b>[{i + 1}]</b> \"{choiceText}\"", s_RichWordWrappedLabel, GUILayout.ExpandWidth(true));
-
-                    if (!string.IsNullOrEmpty(choice.NextBeatId))
-                    {
-                        var targetBeat = _activeStory?.Beats?.FirstOrDefault(b => string.Equals(b.Id, choice.NextBeatId, StringComparison.OrdinalIgnoreCase) || string.Equals(b.Name, choice.NextBeatId, StringComparison.OrdinalIgnoreCase));
-                        string targetName = targetBeat != null ? (!string.IsNullOrEmpty(targetBeat.Name) ? targetBeat.Name : targetBeat.Id) : choice.NextBeatId;
-
-                        var jumpContent = new GUIContent($"↳ Jump to: {targetName}", $"Jump to beat '{targetName}' ({choice.NextBeatId})");
-                        if (GUILayout.Button(jumpContent, GUILayout.MinWidth(200), GUILayout.MaxWidth(320)))
-                        {
-                            _selectedBeatId = targetBeat != null ? targetBeat.Id : choice.NextBeatId;
-                        }
-                    }
-                    else
-                    {
-                        GUILayout.Label("<color=#FF8888>(No Target)</color>", s_RichMiniLabel, GUILayout.Width(80));
-                    }
-
-                    EditorGUILayout.EndHorizontal();
+                    GUILayout.Label($"<b>[{i + 1}]</b> \"{choiceText}\"", s_RichWordWrappedLabel);
 
                     if (choice.Conditions != null && choice.Conditions.Count > 0)
                     {
@@ -584,6 +558,24 @@ namespace Poetix.Editor
                     if (choice.Results != null && choice.Results.Count > 0)
                     {
                         GUILayout.Label($"<color=#88DD88>↳ Mutates: {FormatResults(choice.Results)}</color>", s_RichMiniLabel);
+                    }
+
+                    EditorGUILayout.Space(3);
+
+                    if (!string.IsNullOrEmpty(choice.NextBeatId))
+                    {
+                        var targetBeat = _activeStory?.Beats?.FirstOrDefault(b => string.Equals(b.Id, choice.NextBeatId, StringComparison.OrdinalIgnoreCase) || string.Equals(b.Name, choice.NextBeatId, StringComparison.OrdinalIgnoreCase));
+                        string targetName = targetBeat != null ? (!string.IsNullOrEmpty(targetBeat.Name) ? targetBeat.Name : targetBeat.Id) : choice.NextBeatId;
+
+                        var jumpContent = new GUIContent($"↳ Jump to Beat:  {targetName}", $"Jump to beat '{targetName}' ({choice.NextBeatId})");
+                        if (GUILayout.Button(jumpContent, GUILayout.Height(24), GUILayout.ExpandWidth(true)))
+                        {
+                            _selectedBeatId = targetBeat != null ? targetBeat.Id : choice.NextBeatId;
+                        }
+                    }
+                    else
+                    {
+                        GUILayout.Label("<color=#FF8888>↳ Terminal Choice (No Target Beat)</color>", s_RichMiniLabel);
                     }
 
                     EditorGUILayout.EndVertical();
@@ -665,8 +657,8 @@ namespace Poetix.Editor
             if (unassignedBeats.Count > 0 && (string.IsNullOrEmpty(_searchFilter) || unassignedBeats.Any(b => (b.Name != null && b.Name.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0) || (b.Id != null && b.Id.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0))))
             {
                 EditorGUILayout.BeginVertical("box");
-                EditorGUILayout.LabelField("<b><size=13>General / Unassigned Beats</size></b>", s_RichBoldLabel);
-                EditorGUILayout.LabelField($"{unassignedBeats.Count} beat(s) not bound to a declared scene.", s_RichMiniLabel);
+                GUILayout.Label("<b><size=13>General / Unassigned Beats</size></b>", s_RichBoldLabel);
+                GUILayout.Label($"{unassignedBeats.Count} beat(s) not bound to a declared scene.", s_RichMiniLabel);
                 EditorGUILayout.Space(2);
 
                 foreach (var beat in unassignedBeats)
@@ -835,7 +827,7 @@ namespace Poetix.Editor
             // If the diagnostic references a beat, offer a 1-click jump button
             if (!string.IsNullOrEmpty(diag.BeatId))
             {
-                if (GUILayout.Button($"↳ Jump to Beat ({diag.BeatId})", GUILayout.MinWidth(180), GUILayout.MaxWidth(240)))
+                if (GUILayout.Button($"↳ Jump to Beat ({diag.BeatId})", GUILayout.MinWidth(180), GUILayout.ExpandWidth(false)))
                 {
                     _selectedTab = 0;
                     _selectedBeatId = diag.BeatId;
@@ -909,9 +901,17 @@ namespace Poetix.Editor
         private static Texture2D? LoadTextureOrSprite(string query)
         {
             if (string.IsNullOrEmpty(query)) return null;
+
+            // 1. Direct path check
+            var directTex = AssetDatabase.LoadAssetAtPath<Texture2D>(query);
+            if (directTex != null) return directTex;
+            var directSprite = AssetDatabase.LoadAssetAtPath<Sprite>(query);
+            if (directSprite != null && directSprite.texture != null) return directSprite.texture;
+
             string searchName = Path.GetFileNameWithoutExtension(query);
             if (string.IsNullOrEmpty(searchName)) return null;
 
+            // 2. Texture2D asset search
             string[] guids = AssetDatabase.FindAssets($"{searchName} t:Texture2D");
             if (guids != null && guids.Length > 0)
             {
@@ -920,6 +920,7 @@ namespace Poetix.Editor
                 if (tex != null) return tex;
             }
 
+            // 3. Sprite asset search
             guids = AssetDatabase.FindAssets($"{searchName} t:Sprite");
             if (guids != null && guids.Length > 0)
             {
