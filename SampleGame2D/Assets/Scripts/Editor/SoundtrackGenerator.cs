@@ -14,7 +14,7 @@ namespace SampleGame2D.Editor
     /// </summary>
     public static class SoundtrackGenerator
     {
-        [MenuItem("Tools/Generate Soundtrack")]
+        [MenuItem("Tools/SampleGame2D/Development/Generate Soundtrack", false, 51)]
         public static void GenerateSoundtrack()
         {
             string dir = "Assets/Audio/Music";

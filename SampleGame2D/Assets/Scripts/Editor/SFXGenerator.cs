@@ -13,7 +13,7 @@ namespace SampleGame2D.Editor
     /// </summary>
     public static class SFXGenerator
     {
-        [MenuItem("Tools/Generate SFX")]
+        [MenuItem("Tools/SampleGame2D/Development/Generate SFX", false, 50)]
         public static void GenerateAllSFX()
         {
             string dir = "Assets/Audio/SFX";

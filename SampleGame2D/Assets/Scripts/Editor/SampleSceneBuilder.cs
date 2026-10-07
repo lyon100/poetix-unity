@@ -23,7 +23,7 @@ namespace SampleGame2D.Editor
     /// </summary>
     public static class SampleSceneBuilder
     {
-        [MenuItem("Tools/Poetix/Samples/Build The Forsaken Outpost Scene", false, 200)]
+        [MenuItem("Tools/SampleGame2D/Development/Build The Forsaken Outpost Scene", false, 53)]
         public static void BuildScene()
         {
             // 1. Generate & Slice Sprite Sheets, Soundtrack & SFX
@@ -268,6 +268,12 @@ namespace SampleGame2D.Editor
             panelImg.type = Image.Type.Sliced;
             panelImg.color = Color.white;
 
+            var panelBtn = dialPanel.AddComponent<Button>();
+            var panelColors = panelBtn.colors;
+            panelColors.highlightedColor = Color.white;
+            panelColors.pressedColor = new Color(0.9f, 0.9f, 0.9f);
+            panelBtn.colors = panelColors;
+
             // Portrait Frame Container (With gold border)
             var portContainer = new GameObject("PortraitContainer");
             portContainer.transform.parent = dialPanel.transform;
@@ -373,6 +379,7 @@ namespace SampleGame2D.Editor
             dialSo.FindProperty("dialogueBodyText").objectReferenceValue = bodyText;
             dialSo.FindProperty("portraitImage").objectReferenceValue = portImg;
             dialSo.FindProperty("continueIndicator").objectReferenceValue = contObj;
+            dialSo.FindProperty("continueButton").objectReferenceValue = panelBtn;
             dialSo.FindProperty("choicesContainer").objectReferenceValue = choicesObj.transform;
             dialSo.FindProperty("choiceButtonPrefab").objectReferenceValue = buttonPrefab;
             dialSo.FindProperty("audioConfig.dialogueOpenClip").objectReferenceValue = sfxOpen;

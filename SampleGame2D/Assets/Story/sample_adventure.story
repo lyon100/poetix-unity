@@ -3,7 +3,7 @@
   "logline": "A lone vagrant navigates an ancient hollow outpost guarded by an ancient seal.",
   "synopsis": "In the shadow of the weeping cliffs, traveler {{Player Name}} must acquire either the Blacksmith's reforged blade or the Hunter's blessing to break the Catacombs seal.",
   "elevatorPitch": "A 2D side-scroller narrative showcasing multi-NPC questlines, dynamic text interpolation {{var}}, and state branching.",
-  "thumbnail": "",
+  "thumbnail": "dark_fantasy_background.jpg",
   "characters": [
     {
       "id": "66d02001a1b2c3d4e5f60001",

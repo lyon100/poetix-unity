@@ -3,7 +3,7 @@
   "logline": "A brief conversation demonstrating Poetix branching dialogue, variables, and conditions.",
   "synopsis": "Traveler meets the Village Elder at the crossroads and chooses whether to explore the whispering grove or accept a parting gift.",
   "elevatorPitch": "Experience Poetix branching narrative, typewriter playback, choices, and state mutation in 60 seconds.",
-  "thumbnail": "",
+  "thumbnail": "dark_fantasy_background.jpg",
   "characters": [
     {
       "id": "char_elder_001",

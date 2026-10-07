@@ -11,7 +11,7 @@ namespace SampleGame2D.Editor
     /// </summary>
     public static class SpriteSheetGenerator
     {
-        [MenuItem("Tools/Generate Animated Sprite Sheets")]
+        [MenuItem("Tools/SampleGame2D/Development/Generate Animated Sprite Sheets", false, 52)]
         public static void GenerateAllSheets()
         {
             GenerateHeroSheet();

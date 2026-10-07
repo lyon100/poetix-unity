@@ -7,7 +7,7 @@ namespace SampleGame2D.Editor
 {
     public static class CommandLineBuild
     {
-        [MenuItem("Tools/Poetix/Build Standalone Windows Player", false, 300)]
+        [MenuItem("Tools/SampleGame2D/Development/Build Standalone Windows Player", false, 54)]
         public static void BuildStandalonePlayer()
         {
             string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
