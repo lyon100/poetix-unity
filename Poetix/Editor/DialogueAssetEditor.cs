@@ -49,9 +49,22 @@ namespace Poetix.Editor
             var titleStyle = new GUIStyle(EditorStyles.boldLabel)
             {
                 fontSize = 15,
-                alignment = TextAnchor.MiddleLeft
+                alignment = TextAnchor.MiddleLeft,
+                richText = true
             };
 
+            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            EditorGUILayout.BeginHorizontal();
+
+            Texture2D? thumbTex = FindThumbnailTexture(_cachedStory.Thumbnail);
+            if (thumbTex != null)
+            {
+                Rect r = GUILayoutUtility.GetRect(64, 64, GUILayout.Width(64), GUILayout.Height(64));
+                GUI.DrawTexture(r, thumbTex, ScaleMode.ScaleToFit);
+                EditorGUILayout.Space(8);
+            }
+
+            EditorGUILayout.BeginVertical();
             string title = !string.IsNullOrEmpty(_cachedStory.Title) ? _cachedStory.Title : target.name;
             EditorGUILayout.LabelField(title, titleStyle);
 
@@ -59,6 +72,16 @@ namespace Poetix.Editor
             {
                 EditorGUILayout.LabelField(_cachedStory.Logline, EditorStyles.wordWrappedMiniLabel);
             }
+
+            if (!string.IsNullOrEmpty(_cachedStory.Synopsis))
+            {
+                EditorGUILayout.Space(2);
+                EditorGUILayout.LabelField(_cachedStory.Synopsis, EditorStyles.wordWrappedMiniLabel);
+            }
+
+            EditorGUILayout.EndVertical();
+            EditorGUILayout.EndHorizontal();
+            EditorGUILayout.EndVertical();
 
             EditorGUILayout.Space(6);
 
@@ -227,6 +250,31 @@ namespace Poetix.Editor
                 _isSyncing = false;
                 Repaint();
             }
+        }
+
+        private static Texture2D? FindThumbnailTexture(string? thumbnail)
+        {
+            if (string.IsNullOrEmpty(thumbnail)) return null;
+            string searchName = Path.GetFileNameWithoutExtension(thumbnail);
+            if (string.IsNullOrEmpty(searchName)) return null;
+
+            string[] guids = AssetDatabase.FindAssets($"{searchName} t:Texture2D");
+            if (guids != null && guids.Length > 0)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guids[0]);
+                var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+                if (tex != null) return tex;
+            }
+
+            guids = AssetDatabase.FindAssets($"{searchName} t:Sprite");
+            if (guids != null && guids.Length > 0)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guids[0]);
+                var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+                if (sprite != null && sprite.texture != null) return sprite.texture;
+            }
+
+            return null;
         }
     }
 }

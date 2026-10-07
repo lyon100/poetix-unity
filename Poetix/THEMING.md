@@ -112,6 +112,7 @@ Poetix ships with 5 studio-crafted theme presets covering diverse game genres:
 1. Select your Dialogue Canvas in the hierarchy.
 2. Locate the `StandardDialogueUI` component.
 3. Drag your `GothicHorrorTheme` into the **`Active Theme`** property slot.
+   *(Tip: You can also use the **Theme Preset Quick-Apply** dropdown at the bottom of the `StandardDialogueUI` inspector to preview and apply any built-in theme with 1 click without separate menu items!)*
 4. The Canvas immediately reflects the new colors, fonts, and borders!
 
 ---

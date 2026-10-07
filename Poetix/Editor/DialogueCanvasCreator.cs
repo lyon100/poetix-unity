@@ -27,20 +27,10 @@ namespace Poetix.Editor
             CreateStandardDialogueCanvas(null);
         }
 
-        [MenuItem("Tools/Poetix/UI/Presets/Create Canvas (Modern Minimal)", false, 21)]
         public static void CreateModernMinimalCanvas() => CreateStandardDialogueCanvas(DialogueTheme.CreateModernMinimal());
-
-        [MenuItem("Tools/Poetix/UI/Presets/Create Canvas (Fantasy Parchment)", false, 22)]
         public static void CreateFantasyParchmentCanvas() => CreateStandardDialogueCanvas(DialogueTheme.CreateFantasyParchment());
-
-        [MenuItem("Tools/Poetix/UI/Presets/Create Canvas (Cyber Gold)", false, 23)]
         public static void CreateCyberGoldCanvas() => CreateStandardDialogueCanvas(DialogueTheme.CreateCyberGold());
-
-        [MenuItem("Tools/Poetix/UI/Presets/Create Canvas (Retro 8-Bit)", false, 24)]
         public static void CreateRetro8BitCanvas() => CreateStandardDialogueCanvas(DialogueTheme.CreateRetro8Bit());
-
-        [MenuItem("Tools/Poetix/UI/Presets/Clean Minimal White", false, 25)]
-        [MenuItem("Tools/Poetix/UI/Presets/Create Canvas (Clean Minimal White)", false, 25)]
         public static void CreateCleanMinimalWhiteCanvas() => CreateStandardDialogueCanvas(DialogueTheme.CreateMinimalWhite());
 
         /// <summary>Creates a fully wired Standard Dialogue Canvas with an optional visual theme preset applied.</summary>

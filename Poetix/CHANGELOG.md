@@ -23,7 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     * **Retro 8-Bit Pixel**: High-contrast CRT pixel-art aesthetic.
     * **Cyber Gold**: Deep obsidian with radiant gold accents.
     * **Clean Minimal White ("Clean Day")**: Crisp soft-white panel (`#FAFAFA`) with high-contrast dark charcoal and slate typography for clean daytime readability.
-  * 1-click canvas spawner menus for all 5 presets under `Tools > Poetix > UI > Presets > ...`.
+  * 1-click theme preset application directly from the `StandardDialogueUI` inspector.
   * Batch theme preset generator: `Tools > Poetix > UI > Create Theme Preset Assets`.
   * Live scene preview: Dragging a theme into `StandardDialogueUI.activeTheme` in the Inspector automatically updates the dialogue visuals in the Scene view via `OnValidate()`.
 * **Fast-Forward / Skip Mode**:
@@ -96,10 +96,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   * `DialogueViewBase` abstract contract for custom 2D/3D presentation layers.
   * `StandardDialogueUI` out-of-the-box uGUI window with typewriter text streaming, portrait presentation, dynamic choices, hotkeys (`1-4`), and static lifecycle events (`OnAnyDialogueOpened`, `OnAnyDialogueClosed`).
   * `DialogueAudioConfig` standalone audio configuration for dialogue opening/closing, choices, and pitch-jittered typewriter blips.
-  * `DeveloperDebugHUD` runtime diagnostic suite toggled with `[F1]` / `[Tab]` featuring live variable inspection/editing, beat jumping, and real-time execution trace filters (All, Skips, Auto-Choices, and Vars).
+  * `DeveloperDebugHUD` runtime diagnostic suite toggled with `[F1]` / `[~]` featuring live variable inspection/editing, beat jumping, and real-time execution trace filters (All, Skips, Auto-Choices, and Vars).
 * **Editor Tools & UI Creators (`Poetix.Editor`)**:
   * `DialogueCanvasCreator`: 1-click spawner (`GameObject > UI > Poetix > Standard Dialogue Canvas` or `Tools > Poetix > UI > Create Standard Dialogue Canvas`) creating a pre-styled Canvas with `StandardDialogueUI`, TextMesh Pro components, portrait box, choices container, EventSystem, and `DialogueRunner`.
-  * 1-Click `.unitypackage` Exporter (`Tools > Poetix > Package > Export Release Package (.unitypackage)`) and automated batchmode CI command `Poetix.Editor.PackageExporter.ExportCommandLine`.
+  * Standalone `.unitypackage` Exporter (`PackageExporter.ExportReleasePackage`) and automated batchmode CI command `Poetix.Editor.PackageExporter.ExportCommandLine`.
 * **Package & Release Distribution Kit**:
   * Self-contained **Quickstart Demo** sample (`Samples~/Quickstart Demo`) registered in `package.json` for 1-click import in Unity Package Manager.
   * Asset Store Publisher Portal listing documentation (`ASSET_STORE_LISTING.md`) with complete metadata, marketing copy, and compatibility matrix.
