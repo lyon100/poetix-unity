@@ -123,6 +123,7 @@ namespace Poetix.UI
         [SerializeField, HideInInspector] protected float _baseSpeakerFontSize = -1f;
         [SerializeField, HideInInspector] protected float _baseBodyFontSize = -1f;
         protected int _lastAdvanceFrame = -1;
+        protected int _choicesDisplayedFrame = -1;
         private static bool _legacyInputAvailable = true;
 
         protected readonly Dictionary<string, string> _characterNames = new(StringComparer.OrdinalIgnoreCase);
@@ -475,7 +476,7 @@ namespace Poetix.UI
             }
 
             // 2. Choice display active: prevent clicks/keys from advancing text, and restore lost gamepad/keyboard focus
-            if (_activeChoiceButtons.Count > 0 || _pendingChoices != null)
+            if (_activeChoiceButtons.Count > 0)
             {
                 IsFastForwarding = false;
                 _fastForwardTimer = 0f;
@@ -483,14 +484,22 @@ namespace Poetix.UI
                 var eventSys = UnityEngine.EventSystems.EventSystem.current;
 
                 bool submitPressed = false;
+                bool spacePressed = false;
 #if ENABLE_INPUT_SYSTEM
                 var kb = Keyboard.current;
                 var gp = Gamepad.current;
                 if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) submitPressed = true;
+                if (kb != null && kb.spaceKey.wasPressedThisFrame) spacePressed = true;
                 if (gp != null && gp.buttonSouth.wasPressedThisFrame) submitPressed = true;
 #else
                 if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.JoystickButton0)) submitPressed = true;
+                if (Input.GetKeyDown(KeyCode.Space)) spacePressed = true;
 #endif
+
+                if (spacePressed && Time.frameCount > _choicesDisplayedFrame)
+                {
+                    submitPressed = true;
+                }
 
                 if (submitPressed)
                 {
@@ -548,7 +557,7 @@ namespace Poetix.UI
                     CompleteTypingImmediately();
                 }
 
-                if (_activeChoiceButtons.Count > 0 || _pendingChoices != null)
+                if (_activeChoiceButtons.Count > 0)
                 {
                     IsFastForwarding = false;
                     _fastForwardTimer = 0f;
@@ -1059,6 +1068,7 @@ namespace Poetix.UI
         protected virtual void DisplayChoices(IReadOnlyList<SimChoice> choices)
         {
             ClearChoices();
+            _choicesDisplayedFrame = Time.frameCount;
             if (choicesContainer == null || choiceButtonPrefab == null) return;
             if (continueIndicator != null) continueIndicator.SetActive(false);
 
@@ -1177,6 +1187,7 @@ namespace Poetix.UI
 
         protected virtual void ClearChoices()
         {
+            _choicesDisplayedFrame = -1;
             foreach (var btn in _activeChoiceButtons)
             {
                 if (btn != null) Destroy(btn);

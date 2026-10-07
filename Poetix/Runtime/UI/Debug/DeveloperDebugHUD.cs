@@ -14,7 +14,7 @@ namespace Poetix.UI
     /// Generic, story-agnostic Developer Debug Suite for any Unity project using Poetix SDK.
     /// Provides dynamic blackboard variable inspection & editing, story beat graph explorer & jumping,
     /// live simulation trace logging with condition evaluation reasons, and save-state persistence.
-    /// Toggle via [F1], [Tab], [~], or the on-screen [Dev Tools] button.
+    /// Toggle via [F1], [~], or the on-screen [Dev Tools] button.
     /// </summary>
     public class DeveloperDebugHUD : MonoBehaviour
     {
@@ -56,7 +56,11 @@ namespace Poetix.UI
         public static bool IsPointerOverDebugHUD()
         {
             if (!IsAnyDebugHUDOpen) return false;
+#if ENABLE_INPUT_SYSTEM
+            Vector2 mousePos = Mouse.current != null ? Mouse.current.position.ReadValue() : (Vector2)Input.mousePosition;
+#else
             Vector2 mousePos = Input.mousePosition;
+#endif
             float guiY = Screen.height - mousePos.y;
             Vector2 guiPos = new Vector2(mousePos.x, guiY);
 
@@ -146,7 +150,7 @@ namespace Poetix.UI
             var kb = Keyboard.current;
             if (kb != null)
             {
-                if (kb.f1Key.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame || kb.backquoteKey.wasPressedThisFrame)
+                if (kb.f1Key.wasPressedThisFrame || kb.backquoteKey.wasPressedThisFrame)
                 {
                     togglePressed = true;
                 }
@@ -160,7 +164,7 @@ namespace Poetix.UI
                 }
             }
 #else
-            if (Input.GetKeyDown(KeyCode.F1) || Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.BackQuote))
+            if (Input.GetKeyDown(KeyCode.F1) || Input.GetKeyDown(KeyCode.BackQuote))
             {
                 togglePressed = true;
             }
