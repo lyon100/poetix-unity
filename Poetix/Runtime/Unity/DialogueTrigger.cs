@@ -67,6 +67,8 @@ namespace Poetix
         [SerializeField] private UnityEvent onDialogueEnd = new();
 
         private bool _isPlayerInRange;
+        private bool _hasCollider;
+        private GameObject? _playerObject;
         private DialogueRunner? _activeSubscribedRunner;
         private DialogueRunner? _cachedRunner;
 
@@ -115,6 +117,11 @@ namespace Poetix
         /// <summary>UnityEvent raised when dialogue concludes.</summary>
         public UnityEvent OnDialogueEndEvent => onDialogueEnd;
 
+        private void Awake()
+        {
+            _hasCollider = GetComponent<Collider>() != null || GetComponent<Collider2D>() != null;
+        }
+
         private void Start()
         {
             if (interactionPrompt != null)
@@ -125,6 +132,50 @@ namespace Poetix
 
         private void Update()
         {
+            if (!_hasCollider)
+            {
+                if (_playerObject == null || !_playerObject.activeInHierarchy)
+                {
+                    try
+                    {
+                        _playerObject = !string.IsNullOrEmpty(requiredTag) ? GameObject.FindGameObjectWithTag(requiredTag) : null;
+                    }
+                    catch
+                    {
+                        // Tag might not exist in ProjectSettings
+                    }
+                }
+
+                if (_playerObject != null)
+                {
+                    float dist = Vector3.Distance(transform.position, _playerObject.transform.position);
+                    bool inRange = dist <= interactionRadius;
+
+                    if (inRange && !_isPlayerInRange)
+                    {
+                        _isPlayerInRange = true;
+                        if (interactionPrompt != null && !triggerOnEnter) interactionPrompt.SetActive(true);
+                        onTriggerEnter?.Invoke();
+                        OnTriggerEntered?.Invoke();
+                        if (triggerOnEnter)
+                        {
+                            var r = ResolveRunner();
+                            if (r == null || !r.IsDialogueActive)
+                            {
+                                TriggerDialogue();
+                            }
+                        }
+                    }
+                    else if (!inRange && _isPlayerInRange)
+                    {
+                        _isPlayerInRange = false;
+                        if (interactionPrompt != null) interactionPrompt.SetActive(false);
+                        onTriggerExit?.Invoke();
+                        OnTriggerExited?.Invoke();
+                    }
+                }
+            }
+
             if (triggerOnEnter || !_isPlayerInRange) return;
 
             var runner = ResolveRunner();

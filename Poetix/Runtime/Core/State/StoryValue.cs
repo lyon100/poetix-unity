@@ -392,5 +392,139 @@ namespace Poetix.Core
 
         /// <summary>Inequality operator.</summary>
         public static bool operator !=(StoryValue left, StoryValue right) => !left.Equals(right);
+
+        /// <summary>
+        /// Converts a <see cref="StoryValue"/> into the specified CLR target type <typeparamref name="T"/>,
+        /// handling StoryValue identity, numeric primitives, enums, booleans, and strings safely without throwing.
+        /// </summary>
+        /// <typeparam name="T">The target type to convert into.</typeparam>
+        /// <param name="sv">The source story value.</param>
+        /// <param name="defaultValue">Fallback value returned if conversion fails.</param>
+        /// <returns>The typed value if conversion succeeds; otherwise <paramref name="defaultValue"/>.</returns>
+        public static T ConvertStoryValue<T>(StoryValue sv, T defaultValue = default!)
+        {
+            try
+            {
+                Type targetType = typeof(T);
+
+                // 1. Direct StoryValue identity
+                if (targetType == typeof(StoryValue))
+                {
+                    return (T)(object)sv;
+                }
+
+                // 2. Handle Nullable<T>
+                Type? underlyingType = Nullable.GetUnderlyingType(targetType);
+                if (underlyingType != null)
+                {
+                    targetType = underlyingType;
+                }
+
+                // 3. Enum types
+                if (targetType.IsEnum)
+                {
+                    if (sv.Type == StoryVarType.Number)
+                    {
+                        int intVal = (int)Math.Round(sv.NumberValue);
+                        return (T)Enum.ToObject(targetType, intVal);
+                    }
+                    if (sv.Type == StoryVarType.String && !string.IsNullOrEmpty(sv.StringValue))
+                    {
+                        if (Enum.TryParse(targetType, sv.StringValue, true, out object? parsedEnum))
+                        {
+                            return (T)parsedEnum!;
+                        }
+                        if (int.TryParse(sv.StringValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out int numVal))
+                        {
+                            return (T)Enum.ToObject(targetType, numVal);
+                        }
+                    }
+                    return defaultValue;
+                }
+
+                // 4. Primitive Numerics
+                if (targetType == typeof(int))
+                {
+                    if (sv.Type == StoryVarType.Number) return (T)(object)(int)Math.Round(sv.NumberValue);
+                    if (sv.Type == StoryVarType.Boolean) return (T)(object)(sv.BoolValue ? 1 : 0);
+                    if (int.TryParse(sv.StringValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out int i)) return (T)(object)i;
+                    if (double.TryParse(sv.StringValue, NumberStyles.Any, CultureInfo.InvariantCulture, out double di)) return (T)(object)(int)Math.Round(di);
+                    return defaultValue;
+                }
+                if (targetType == typeof(float))
+                {
+                    if (sv.Type == StoryVarType.Number) return (T)(object)(float)sv.NumberValue;
+                    if (sv.Type == StoryVarType.Boolean) return (T)(object)(sv.BoolValue ? 1f : 0f);
+                    if (float.TryParse(sv.StringValue, NumberStyles.Any, CultureInfo.InvariantCulture, out float f)) return (T)(object)f;
+                    return defaultValue;
+                }
+                if (targetType == typeof(double))
+                {
+                    if (sv.Type == StoryVarType.Number) return (T)(object)sv.NumberValue;
+                    if (sv.Type == StoryVarType.Boolean) return (T)(object)(sv.BoolValue ? 1.0 : 0.0);
+                    if (double.TryParse(sv.StringValue, NumberStyles.Any, CultureInfo.InvariantCulture, out double d)) return (T)(object)d;
+                    return defaultValue;
+                }
+                if (targetType == typeof(long))
+                {
+                    if (sv.Type == StoryVarType.Number) return (T)(object)(long)Math.Round(sv.NumberValue);
+                    if (sv.Type == StoryVarType.Boolean) return (T)(object)(sv.BoolValue ? 1L : 0L);
+                    if (long.TryParse(sv.StringValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out long l)) return (T)(object)l;
+                    return defaultValue;
+                }
+                if (targetType == typeof(short))
+                {
+                    if (sv.Type == StoryVarType.Number) return (T)(object)(short)Math.Round(sv.NumberValue);
+                    if (short.TryParse(sv.StringValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out short s)) return (T)(object)s;
+                    return defaultValue;
+                }
+                if (targetType == typeof(byte))
+                {
+                    if (sv.Type == StoryVarType.Number) return (T)(object)(byte)Math.Round(sv.NumberValue);
+                    if (byte.TryParse(sv.StringValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out byte b)) return (T)(object)b;
+                    return defaultValue;
+                }
+                if (targetType == typeof(decimal))
+                {
+                    if (sv.Type == StoryVarType.Number) return (T)(object)(decimal)sv.NumberValue;
+                    if (decimal.TryParse(sv.StringValue, NumberStyles.Any, CultureInfo.InvariantCulture, out decimal dec)) return (T)(object)dec;
+                    return defaultValue;
+                }
+
+                // 5. Boolean
+                if (targetType == typeof(bool))
+                {
+                    if (sv.Type == StoryVarType.Boolean) return (T)(object)sv.BoolValue;
+                    if (sv.Type == StoryVarType.Number) return (T)(object)(Math.Abs(sv.NumberValue) > 1e-9);
+                    if (sv.Type == StoryVarType.String)
+                    {
+                        if (bool.TryParse(sv.StringValue, out bool bVal)) return (T)(object)bVal;
+                        if (string.Equals(sv.StringValue, "1", StringComparison.Ordinal)) return (T)(object)true;
+                        if (string.Equals(sv.StringValue, "0", StringComparison.Ordinal)) return (T)(object)false;
+                    }
+                    return defaultValue;
+                }
+
+                // 6. String
+                if (targetType == typeof(string))
+                {
+                    return (T)(object)sv.ToString();
+                }
+
+                // 7. General CLR ChangeType fallback
+                object boxed = sv.AsObject();
+                return (T)Convert.ChangeType(boxed, targetType, CultureInfo.InvariantCulture);
+            }
+            catch
+            {
+                return defaultValue;
+            }
+        }
+
+        /// <summary>
+        /// Converts this <see cref="StoryValue"/> into the specified CLR target type <typeparamref name="T"/>.
+        /// </summary>
+        public T ConvertTo<T>(T defaultValue = default!) => ConvertStoryValue<T>(this, defaultValue);
+
     }
 }

@@ -24,6 +24,12 @@ namespace Poetix.UI
         /// <summary>Global event fired when any choice button is hovered or selected.</summary>
         public static event Action? OnAnyChoiceHovered;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetDomainReload()
+        {
+            OnAnyChoiceHovered = null;
+        }
+
         private void Awake()
         {
             if (button == null) button = GetComponent<Button>();

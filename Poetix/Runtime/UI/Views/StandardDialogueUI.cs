@@ -133,6 +133,14 @@ namespace Poetix.UI
         /// <summary>Singleton instance of the active StandardDialogueUI in the scene.</summary>
         public static StandardDialogueUI? Instance { get; private set; }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetDomainReload()
+        {
+            Instance = null;
+            OnAnyDialogueOpened = null;
+            OnAnyDialogueClosed = null;
+        }
+
         /// <summary>Returns true if the dialogue panel is currently open and presenting text or choices.</summary>
         public static bool IsDialogueOpen => Instance != null && Instance._isDialogueActive;
 
@@ -796,6 +804,21 @@ namespace Poetix.UI
             _lastAdvanceFrame = Time.frameCount;
             IsFastForwarding = false;
             _fastForwardTimer = 0f;
+            if (_characterNames.Count == 0 && dialogueRunner != null)
+            {
+                var parsedStory = dialogueRunner.GetOrParseStory();
+                if (parsedStory?.Characters != null)
+                {
+                    foreach (var c in parsedStory.Characters)
+                    {
+                        if (!string.IsNullOrEmpty(c.Id))
+                        {
+                            _characterNames[c.Id] = string.IsNullOrEmpty(c.Name) ? c.Id : c.Name;
+                        }
+                    }
+                }
+            }
+
             if (dialoguePanel != null) dialoguePanel.SetActive(true);
 
             audioConfig.PlayOpen();
@@ -891,11 +914,19 @@ namespace Poetix.UI
                         portraitImage.sprite = p;
                         portraitImage.gameObject.SetActive(true);
                     }
+                    else if (portraitImage.sprite != null)
+                    {
+                        portraitImage.gameObject.SetActive(true);
+                    }
                     else
                     {
                         portraitImage.gameObject.SetActive(false);
                         portraitImage.sprite = null;
                     }
+                }
+                else if (portraitImage.sprite != null)
+                {
+                    portraitImage.gameObject.SetActive(true);
                 }
                 else
                 {
@@ -921,6 +952,11 @@ namespace Poetix.UI
                 else if (_characterNames.TryGetValue(line.CharId, out string? charName))
                 {
                     speakerNameText.text = charName;
+                }
+                else if (dialogueRunner != null && dialogueRunner.TryGetCharacterName(line.CharId, out string runnerCharName))
+                {
+                    _characterNames[line.CharId] = runnerCharName;
+                    speakerNameText.text = runnerCharName;
                 }
                 else
                 {

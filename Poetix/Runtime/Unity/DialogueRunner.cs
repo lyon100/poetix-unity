@@ -40,6 +40,13 @@ namespace Poetix
 
         private static List<StoryVarSnapshot>? s_globalBlackboardCache;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetDomainReload()
+        {
+            Instance = null;
+            s_globalBlackboardCache = null;
+        }
+
         /// <summary>Singleton instance of the active DialogueRunner in the scene.</summary>
         public static DialogueRunner? Instance { get; private set; }
 
@@ -401,7 +408,7 @@ namespace Poetix
             {
                 Advance();
             }
-            catch (InvalidOperationException ex) when (ex.Message.Contains("CHOICE_STARVATION"))
+            catch (InvalidOperationException ex) when (ex.Message.Contains("CHOICE_STARVATION") || ex.Message.Contains("No more lines in the current beat"))
             {
                 var diag = new SimulatorDiagnostic(
                     DiagnosticLevel.Error,
@@ -1099,20 +1106,7 @@ namespace Poetix
 
         private T ConvertStoryValue<T>(StoryValue sv, T defaultValue)
         {
-            try
-            {
-                Type targetType = typeof(T);
-                if (targetType == typeof(int)) return (T)(object)(int)sv.NumberValue;
-                if (targetType == typeof(float)) return (T)(object)(float)sv.NumberValue;
-                if (targetType == typeof(double)) return (T)(object)sv.NumberValue;
-                if (targetType == typeof(bool)) return (T)(object)sv.BoolValue;
-                if (targetType == typeof(string)) return (T)(object)sv.StringValue;
-                return (T)Convert.ChangeType(sv.ToString(), targetType);
-            }
-            catch
-            {
-                return defaultValue;
-            }
+            return StoryValue.ConvertStoryValue<T>(sv, defaultValue);
         }
 
         private List<Beat> FindRootBeats(List<Beat> beats)

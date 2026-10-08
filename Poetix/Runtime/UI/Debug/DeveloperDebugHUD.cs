@@ -32,6 +32,12 @@ namespace Poetix.UI
         /// <summary>Returns true if any DeveloperDebugHUD instance is currently open.</summary>
         public static bool IsAnyDebugHUDOpen { get; private set; }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetDomainReload()
+        {
+            IsAnyDebugHUDOpen = false;
+        }
+
         /// <summary>Gets or sets whether this developer debug HUD is currently open and visible.</summary>
         public bool IsOpen
         {
@@ -55,7 +61,6 @@ namespace Poetix.UI
         /// </summary>
         public static bool IsPointerOverDebugHUD()
         {
-            if (!IsAnyDebugHUDOpen) return false;
 #if ENABLE_INPUT_SYSTEM
             Vector2 mousePos = Vector2.zero;
             if (Mouse.current != null)
@@ -85,6 +90,8 @@ namespace Poetix.UI
             int toggleBtnY = 14;
             var toggleRect = new Rect(toggleBtnX, toggleBtnY, toggleBtnW, toggleBtnH);
             if (toggleRect.Contains(guiPos)) return true;
+
+            if (!IsAnyDebugHUDOpen) return false;
 
             int panelW = 480;
             int panelH = Mathf.Min(Screen.height - 70, 740);
@@ -317,13 +324,7 @@ namespace Poetix.UI
             GUILayout.Space(6);
 
             // Tab Bar
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Toggle(_selectedTab == 0, "Blackboard", "Button")) _selectedTab = 0;
-            if (GUILayout.Toggle(_selectedTab == 1, "Story Beats", "Button")) _selectedTab = 1;
-            if (GUILayout.Toggle(_selectedTab == 2, "Traces", "Button")) _selectedTab = 2;
-            if (GUILayout.Toggle(_selectedTab == 3, "Save/Settings", "Button")) _selectedTab = 3;
-            if (GUILayout.Toggle(_selectedTab == 4, "History", "Button")) _selectedTab = 4;
-            GUILayout.EndHorizontal();
+            _selectedTab = GUILayout.Toolbar(_selectedTab, new[] { "Blackboard", "Story Beats", "Traces", "Save/Settings", "History" });
             GUILayout.Space(6);
 
             switch (_selectedTab)
