@@ -107,8 +107,13 @@ namespace Poetix.Editor
                 {
                     foreach (var beat in story.Beats)
                     {
-                        string name = string.IsNullOrWhiteSpace(beat.Name) ? "(Untitled Beat)" : beat.Name;
-                        options.Add(new BeatOption { Display = name, Name = name, Id = beat.Id });
+                        string displayName = string.IsNullOrWhiteSpace(beat.Name)
+                            ? (!string.IsNullOrWhiteSpace(beat.Id) ? $"(Untitled Beat - {beat.Id})" : "(Untitled Beat)")
+                            : beat.Name;
+                        string storedValue = !string.IsNullOrWhiteSpace(beat.Name)
+                            ? beat.Name
+                            : (beat.Id ?? string.Empty);
+                        options.Add(new BeatOption { Display = displayName, Name = storedValue, Id = beat.Id });
                     }
                 }
             }

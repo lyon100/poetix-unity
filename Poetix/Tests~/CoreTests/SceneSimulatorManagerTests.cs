@@ -1008,5 +1008,22 @@ namespace Poetix.Tests
             Assert.Equal("Key is now acquired!", presentedLine.Text);
             Assert.True(sim.GetCopyOfStateVars().Find(v => v.Id == "has_key")!.Value.BoolValue);
         }
+        [Fact]
+        public void Constructor_StartingBeatById_Succeeds()
+        {
+            var story = new Story
+            {
+                Blackboard = new List<StoryVar>(),
+                Beats = new List<Beat>
+                {
+                    new Beat { Id = "beat_root_id", Name = "Intro Dialogue" },
+                    new Beat { Id = "beat_other_id", Name = "Branch Beat" }
+                }
+            };
+
+            var sim = new SceneSimulatorManager(story, "beat_root_id");
+            Assert.Equal("beat_root_id", sim.CurrentBeat.Id);
+            Assert.Equal("Intro Dialogue", sim.CurrentBeat.Name);
+        }
     }
 }

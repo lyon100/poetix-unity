@@ -352,4 +352,55 @@ namespace Poetix.Tests
             Assert.False(def.TryConvertType((StoryVarType)999, out _));
         }
     }
+
+    public enum TestQuestStatus
+    {
+        NotStarted = 0,
+        InProgress = 1,
+        Completed = 2
+    }
+
+    public class StoryValueRunnerConversionTests
+    {
+        [Fact]
+        public void ConvertStoryValue_Identity_ReturnsSameStoryValue()
+        {
+            var sv = StoryValue.FromNumber(123.45);
+            var result = StoryValue.ConvertStoryValue<StoryValue>(sv);
+            Assert.Equal(sv, result);
+        }
+
+        [Fact]
+        public void ConvertStoryValue_Float_ConvertsProperly()
+        {
+            var num = StoryValue.FromNumber(45.75);
+            Assert.Equal(45.75f, StoryValue.ConvertStoryValue<float>(num));
+
+            var str = StoryValue.FromString("12.5");
+            Assert.Equal(12.5f, StoryValue.ConvertStoryValue<float>(str));
+
+            var b = StoryValue.FromBool(true);
+            Assert.Equal(1.0f, StoryValue.ConvertStoryValue<float>(b));
+
+            var invalid = StoryValue.FromString("not_a_float");
+            Assert.Equal(9.99f, StoryValue.ConvertStoryValue<float>(invalid, 9.99f));
+        }
+
+        [Fact]
+        public void ConvertStoryValue_Enum_FromNumericAndString()
+        {
+            var num = StoryValue.FromNumber(1.0);
+            Assert.Equal(TestQuestStatus.InProgress, StoryValue.ConvertStoryValue<TestQuestStatus>(num));
+
+            var str = StoryValue.FromString("Completed");
+            Assert.Equal(TestQuestStatus.Completed, StoryValue.ConvertStoryValue<TestQuestStatus>(str));
+
+            var strCase = StoryValue.FromString("inprogress");
+            Assert.Equal(TestQuestStatus.InProgress, StoryValue.ConvertStoryValue<TestQuestStatus>(strCase));
+
+            var invalid = StoryValue.FromString("NonExistentStatus");
+            Assert.Equal(TestQuestStatus.NotStarted, StoryValue.ConvertStoryValue<TestQuestStatus>(invalid, TestQuestStatus.NotStarted));
+        }
+    }
+
 }

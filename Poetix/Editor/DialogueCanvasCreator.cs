@@ -162,12 +162,12 @@ namespace Poetix.Editor
 
             // 9. Choices Container
             var choicesObj = new GameObject("ChoicesContainer");
-            choicesObj.transform.SetParent(canvasObj.transform, false);
+            choicesObj.transform.SetParent(panelObj.transform, false);
             var choicesRect = choicesObj.AddComponent<RectTransform>();
-            choicesRect.anchorMin = new Vector2(0.5f, 0f);
-            choicesRect.anchorMax = new Vector2(0.5f, 0f);
+            choicesRect.anchorMin = new Vector2(0.5f, 1f);
+            choicesRect.anchorMax = new Vector2(0.5f, 1f);
             choicesRect.pivot = new Vector2(0.5f, 0f);
-            choicesRect.anchoredPosition = new Vector2(0f, 320f);
+            choicesRect.anchoredPosition = new Vector2(0f, 20f);
             choicesRect.sizeDelta = new Vector2(800f, 200f);
 
             var choicesLayout = choicesObj.AddComponent<VerticalLayoutGroup>();

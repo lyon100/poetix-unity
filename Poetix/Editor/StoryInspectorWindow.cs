@@ -839,28 +839,46 @@ namespace Poetix.Editor
             EditorGUILayout.Space(2);
         }
 
-        private static string FormatConditions(IReadOnlyList<Condition>? conditions, string logic)
+        private string ResolveVarName(string varId)
+        {
+            if (string.IsNullOrEmpty(varId)) return string.Empty;
+            if (_activeStory?.Blackboard != null)
+            {
+                var v = _activeStory.Blackboard.Find(x =>
+                    string.Equals(x.Id, varId, StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(x.Name, varId, StringComparison.OrdinalIgnoreCase));
+                if (v != null && !string.IsNullOrEmpty(v.Name))
+                {
+                    return v.Name;
+                }
+            }
+            return varId;
+        }
+
+        private string FormatConditions(IReadOnlyList<Condition>? conditions, string logic)
         {
             if (conditions == null || conditions.Count == 0) return string.Empty;
             var list = new List<string>(conditions.Count);
             foreach (var c in conditions)
             {
+                string varName = ResolveVarName(c.StoryVarId);
                 string opStr = c.Operator ?? "==";
                 string valStr = c.Value ?? "null";
-                list.Add($"{c.StoryVarId} {opStr} {valStr}");
+                list.Add($"{varName} {opStr} {valStr}");
             }
             string sep = logic == "||" ? " || " : " && ";
             return string.Join(sep, list);
         }
 
-        private static string FormatResults(IReadOnlyList<Result>? results)
+        private string FormatResults(IReadOnlyList<Result>? results)
         {
             if (results == null || results.Count == 0) return string.Empty;
             var list = new List<string>(results.Count);
             foreach (var r in results)
             {
+                string varName = ResolveVarName(r.StoryVarId);
                 string act = r.Action == "set" ? "=" : r.Action;
-                list.Add($"{r.StoryVarId} {act} {r.Value}");
+                list.Add($"{varName} {act} {r.Value}");
             }
             return string.Join(", ", list);
         }

@@ -60,17 +60,18 @@ namespace Poetix.Tests.CoreTests
             Assert.Contains("public static class StoryCharacters", generated);
             Assert.Contains("public const string OldHunterKael = \"66d02001a1b2c3d4e5f60001\";", generated);
 
-            string sampleStory = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "..", "..", "SampleGame2D", "Assets", "Story", "sample_adventure.story");
-            if (!File.Exists(sampleStory))
+            string tempDir = Path.Combine(Path.GetTempPath(), "PoetixTest_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempDir);
+            try
             {
-                sampleStory = Path.Combine(Directory.GetCurrentDirectory(), "..", "SampleGame2D", "Assets", "Story", "sample_adventure.story");
+                string filePath = Path.Combine(tempDir, "StoryConstants.cs");
+                File.WriteAllText(filePath, generated);
+                Assert.True(File.Exists(filePath));
+                Assert.True(new FileInfo(filePath).Length > 0);
             }
-
-            if (File.Exists(sampleStory))
+            finally
             {
-                string targetDir = Path.Combine(Path.GetDirectoryName(sampleStory)!, "..", "Scripts", "Generated");
-                Directory.CreateDirectory(targetDir);
-                File.WriteAllText(Path.Combine(targetDir, "StoryConstants.cs"), generated);
+                if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true);
             }
         }
 
@@ -110,6 +111,25 @@ namespace Poetix.Tests.CoreTests
             Assert.Contains("public const string ForestRuins = \"scene_01\";", code);
             Assert.Contains("public const string ForestRuins_2 = \"scene_02\";", code);
             Assert.Contains("public const string Scene03 = \"scene_03\";", code);
+        }
+        [Fact]
+        public void SanitizeIdentifier_PreservesCamelCaseAndPascalCase()
+        {
+            Assert.Equal("HasAncientKey", StoryConstantsGenerator.SanitizeIdentifier("hasAncientKey"));
+            Assert.Equal("IsPlayerAlive", StoryConstantsGenerator.SanitizeIdentifier("isPlayerAlive"));
+            Assert.Equal("MaxHealth", StoryConstantsGenerator.SanitizeIdentifier("maxHealth"));
+            Assert.Equal("HasAncientKeyAndShield", StoryConstantsGenerator.SanitizeIdentifier("hasAncientKey_and_shield"));
+        }
+
+        [Fact]
+        public void EscapeStringLiteral_EscapesSpecialCharactersCorrectly()
+        {
+            Assert.Equal("Hello\\nWorld", StoryConstantsGenerator.EscapeStringLiteral("Hello\nWorld"));
+            Assert.Equal("Line1\\r\\nLine2", StoryConstantsGenerator.EscapeStringLiteral("Line1\r\nLine2"));
+            Assert.Equal("Col1\\tCol2", StoryConstantsGenerator.EscapeStringLiteral("Col1\tCol2"));
+            Assert.Equal("He said: \\\"Quote\\\"", StoryConstantsGenerator.EscapeStringLiteral("He said: \"Quote\""));
+            Assert.Equal("C:\\\\Folder\\\\Sub", StoryConstantsGenerator.EscapeStringLiteral("C:\\Folder\\Sub"));
+            Assert.Equal("", StoryConstantsGenerator.EscapeStringLiteral(null!));
         }
     }
 }
