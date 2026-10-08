@@ -129,6 +129,7 @@ namespace Poetix.UI
         protected readonly Dictionary<string, string> _characterNames = new(StringComparer.OrdinalIgnoreCase);
         protected Func<string, Sprite?>? _portraitResolver;
         protected CharacterProfile? _currentLineProfile;
+        protected Sprite? _activeCustomPortrait;
 
         /// <summary>Singleton instance of the active StandardDialogueUI in the scene.</summary>
         public static StandardDialogueUI? Instance { get; private set; }
@@ -769,14 +770,11 @@ namespace Poetix.UI
                 }
             }
 
-            if (customPortrait != null && portraitImage != null)
+            _activeCustomPortrait = customPortrait;
+            if (portraitImage != null)
             {
                 portraitImage.sprite = customPortrait;
-                portraitImage.gameObject.SetActive(true);
-            }
-            else if (portraitImage != null)
-            {
-                portraitImage.gameObject.SetActive(false);
+                portraitImage.gameObject.SetActive(customPortrait != null);
             }
 
             dialogueRunner.AddDialogueView(this);
@@ -785,16 +783,10 @@ namespace Poetix.UI
 
         public virtual void SetPortrait(Sprite? portrait)
         {
+            _activeCustomPortrait = portrait;
             if (portraitImage == null) return;
-            if (portrait != null)
-            {
-                portraitImage.sprite = portrait;
-                portraitImage.gameObject.SetActive(true);
-            }
-            else
-            {
-                portraitImage.gameObject.SetActive(false);
-            }
+            portraitImage.sprite = portrait;
+            portraitImage.gameObject.SetActive(portrait != null);
         }
 
         public override void OnDialogueStarted()
@@ -914,8 +906,9 @@ namespace Poetix.UI
                         portraitImage.sprite = p;
                         portraitImage.gameObject.SetActive(true);
                     }
-                    else if (portraitImage.sprite != null)
+                    else if (_activeCustomPortrait != null)
                     {
+                        portraitImage.sprite = _activeCustomPortrait;
                         portraitImage.gameObject.SetActive(true);
                     }
                     else
@@ -924,8 +917,9 @@ namespace Poetix.UI
                         portraitImage.sprite = null;
                     }
                 }
-                else if (portraitImage.sprite != null)
+                else if (_activeCustomPortrait != null)
                 {
+                    portraitImage.sprite = _activeCustomPortrait;
                     portraitImage.gameObject.SetActive(true);
                 }
                 else
@@ -1253,6 +1247,12 @@ namespace Poetix.UI
             IsFastForwarding = false;
             _fastForwardTimer = 0f;
             ClearChoices();
+            _activeCustomPortrait = null;
+            if (portraitImage != null)
+            {
+                portraitImage.sprite = null;
+                portraitImage.gameObject.SetActive(false);
+            }
             if (dialoguePanel != null) dialoguePanel.SetActive(false);
 
             audioConfig.PlayClose();

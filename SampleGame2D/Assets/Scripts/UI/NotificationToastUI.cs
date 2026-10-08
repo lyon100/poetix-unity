@@ -43,6 +43,12 @@ namespace SampleGame2D.UI
         private Coroutine _toastCoroutine;
 
         public static NotificationToastUI Instance { get; private set; }
+ 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetDomainReload()
+        {
+            Instance = null;
+        }
 
         private void Awake()
         {

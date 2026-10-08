@@ -33,6 +33,12 @@ namespace SampleGame2D.Gameplay
 
         public static PlayerController2D Instance { get; private set; }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetDomainReload()
+        {
+            Instance = null;
+        }
+
         private Vector2 Velocity
         {
             get

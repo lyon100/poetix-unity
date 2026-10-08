@@ -8,6 +8,12 @@ namespace SampleGame2D.Audio
     public class AudioSFXManager : MonoBehaviour
     {
         public static AudioSFXManager Instance { get; private set; }
+ 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetDomainReload()
+        {
+            Instance = null;
+        }
 
         [Header("Dialogue SFX")]
         [SerializeField] private AudioClip dialogueOpenClip;

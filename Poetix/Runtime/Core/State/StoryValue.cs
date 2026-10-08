@@ -423,10 +423,18 @@ namespace Poetix.Core
                 // 3. Enum types
                 if (targetType.IsEnum)
                 {
+                    Type enumUnderlying = Enum.GetUnderlyingType(targetType);
                     if (sv.Type == StoryVarType.Number)
                     {
-                        int intVal = (int)Math.Round(sv.NumberValue);
-                        return (T)Enum.ToObject(targetType, intVal);
+                        try
+                        {
+                            object convertedVal = Convert.ChangeType(Math.Round(sv.NumberValue), enumUnderlying, CultureInfo.InvariantCulture);
+                            return (T)Enum.ToObject(targetType, convertedVal);
+                        }
+                        catch
+                        {
+                            return defaultValue;
+                        }
                     }
                     if (sv.Type == StoryVarType.String && !string.IsNullOrEmpty(sv.StringValue))
                     {
@@ -434,9 +442,17 @@ namespace Poetix.Core
                         {
                             return (T)parsedEnum!;
                         }
-                        if (int.TryParse(sv.StringValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out int numVal))
+                        if (double.TryParse(sv.StringValue, NumberStyles.Any, CultureInfo.InvariantCulture, out double parsedNum))
                         {
-                            return (T)Enum.ToObject(targetType, numVal);
+                            try
+                            {
+                                object convertedVal = Convert.ChangeType(Math.Round(parsedNum), enumUnderlying, CultureInfo.InvariantCulture);
+                                return (T)Enum.ToObject(targetType, convertedVal);
+                            }
+                            catch
+                            {
+                                return defaultValue;
+                            }
                         }
                     }
                     return defaultValue;
@@ -449,6 +465,14 @@ namespace Poetix.Core
                     if (sv.Type == StoryVarType.Boolean) return (T)(object)(sv.BoolValue ? 1 : 0);
                     if (int.TryParse(sv.StringValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out int i)) return (T)(object)i;
                     if (double.TryParse(sv.StringValue, NumberStyles.Any, CultureInfo.InvariantCulture, out double di)) return (T)(object)(int)Math.Round(di);
+                    return defaultValue;
+                }
+                if (targetType == typeof(uint))
+                {
+                    if (sv.Type == StoryVarType.Number && sv.NumberValue >= 0) return (T)(object)(uint)Math.Round(sv.NumberValue);
+                    if (sv.Type == StoryVarType.Boolean) return (T)(object)(sv.BoolValue ? 1U : 0U);
+                    if (uint.TryParse(sv.StringValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out uint ui)) return (T)(object)ui;
+                    if (double.TryParse(sv.StringValue, NumberStyles.Any, CultureInfo.InvariantCulture, out double dui) && dui >= 0) return (T)(object)(uint)Math.Round(dui);
                     return defaultValue;
                 }
                 if (targetType == typeof(float))
@@ -470,6 +494,15 @@ namespace Poetix.Core
                     if (sv.Type == StoryVarType.Number) return (T)(object)(long)Math.Round(sv.NumberValue);
                     if (sv.Type == StoryVarType.Boolean) return (T)(object)(sv.BoolValue ? 1L : 0L);
                     if (long.TryParse(sv.StringValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out long l)) return (T)(object)l;
+                    if (double.TryParse(sv.StringValue, NumberStyles.Any, CultureInfo.InvariantCulture, out double dl)) return (T)(object)(long)Math.Round(dl);
+                    return defaultValue;
+                }
+                if (targetType == typeof(ulong))
+                {
+                    if (sv.Type == StoryVarType.Number && sv.NumberValue >= 0) return (T)(object)(ulong)Math.Round(sv.NumberValue);
+                    if (sv.Type == StoryVarType.Boolean) return (T)(object)(sv.BoolValue ? 1UL : 0UL);
+                    if (ulong.TryParse(sv.StringValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out ulong ul)) return (T)(object)ul;
+                    if (double.TryParse(sv.StringValue, NumberStyles.Any, CultureInfo.InvariantCulture, out double dul) && dul >= 0) return (T)(object)(ulong)Math.Round(dul);
                     return defaultValue;
                 }
                 if (targetType == typeof(short))
@@ -478,10 +511,22 @@ namespace Poetix.Core
                     if (short.TryParse(sv.StringValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out short s)) return (T)(object)s;
                     return defaultValue;
                 }
+                if (targetType == typeof(ushort))
+                {
+                    if (sv.Type == StoryVarType.Number && sv.NumberValue >= 0) return (T)(object)(ushort)Math.Round(sv.NumberValue);
+                    if (ushort.TryParse(sv.StringValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort us)) return (T)(object)us;
+                    return defaultValue;
+                }
                 if (targetType == typeof(byte))
                 {
-                    if (sv.Type == StoryVarType.Number) return (T)(object)(byte)Math.Round(sv.NumberValue);
+                    if (sv.Type == StoryVarType.Number && sv.NumberValue >= 0) return (T)(object)(byte)Math.Round(sv.NumberValue);
                     if (byte.TryParse(sv.StringValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out byte b)) return (T)(object)b;
+                    return defaultValue;
+                }
+                if (targetType == typeof(sbyte))
+                {
+                    if (sv.Type == StoryVarType.Number) return (T)(object)(sbyte)Math.Round(sv.NumberValue);
+                    if (sbyte.TryParse(sv.StringValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out sbyte sb)) return (T)(object)sb;
                     return defaultValue;
                 }
                 if (targetType == typeof(decimal))

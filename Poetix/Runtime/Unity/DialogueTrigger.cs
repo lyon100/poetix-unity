@@ -174,6 +174,13 @@ namespace Poetix
                         OnTriggerExited?.Invoke();
                     }
                 }
+                else if (_isPlayerInRange)
+                {
+                    _isPlayerInRange = false;
+                    if (interactionPrompt != null) interactionPrompt.SetActive(false);
+                    onTriggerExit?.Invoke();
+                    OnTriggerExited?.Invoke();
+                }
             }
 
             if (triggerOnEnter || !_isPlayerInRange) return;
@@ -405,6 +412,8 @@ namespace Poetix
 
         private void OnDisable()
         {
+            _isPlayerInRange = false;
+            _playerObject = null;
             if (_activeSubscribedRunner != null)
             {
                 _activeSubscribedRunner.OnDialogueEnded -= HandleDialogueEnded;

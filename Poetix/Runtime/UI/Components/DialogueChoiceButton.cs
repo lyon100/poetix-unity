@@ -41,6 +41,14 @@ namespace Poetix.UI
             }
         }
 
+        private void OnDestroy()
+        {
+            if (button != null)
+            {
+                button.onClick.RemoveListener(HandleClick);
+            }
+        }
+
         /// <summary>
         /// Configures the choice button with display text, selection callback, and optional locked state details.
         /// </summary>

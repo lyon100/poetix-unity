@@ -442,7 +442,7 @@ namespace Poetix
 
                 Advance();
             }
-            catch (InvalidOperationException ex) when (ex.Message.Contains("CHOICE_STARVATION"))
+            catch (InvalidOperationException ex) when (ex.Message.Contains("CHOICE_STARVATION") || ex.Message.Contains("No more lines in the current beat"))
             {
                 var diag = new SimulatorDiagnostic(
                     DiagnosticLevel.Error,
@@ -483,11 +483,11 @@ namespace Poetix
 
                 Advance();
             }
-            catch (InvalidOperationException ex) when (ex.Message.Contains("CHOICE_STARVATION"))
+            catch (InvalidOperationException ex) when (ex.Message.Contains("CHOICE_STARVATION") || ex.Message.Contains("No more lines in the current beat"))
             {
                 var diag = new SimulatorDiagnostic(
                     DiagnosticLevel.Error,
-                    $"CHOICE_STARVATION encountered in beat '{_simulator?.CurrentBeat?.Name}'.",
+                    $"Dialogue ended prematurely because choice requirements were not met or no further lines exist in beat '{_simulator?.CurrentBeat?.Name}'.",
                     beatName: _simulator?.CurrentBeat?.Name,
                     beatId: _simulator?.CurrentBeat?.Id);
                 HandleDiagnostic(diag);
@@ -1003,11 +1003,11 @@ namespace Poetix
                     {
                         _simulator.GoToNextBeatAndApplyResults(null);
                     }
-                    catch (InvalidOperationException ex) when (ex.Message.Contains("CHOICE_STARVATION"))
+                    catch (InvalidOperationException ex) when (ex.Message.Contains("CHOICE_STARVATION") || ex.Message.Contains("No more lines in the current beat"))
                     {
                         var diag = new SimulatorDiagnostic(
                             DiagnosticLevel.Error,
-                            $"CHOICE_STARVATION encountered in auto-choice beat '{_simulator?.CurrentBeat?.Name}'.",
+                            $"Dialogue ended in auto-choice beat '{_simulator?.CurrentBeat?.Name}': {ex.Message}",
                             beatName: _simulator?.CurrentBeat?.Name,
                             beatId: _simulator?.CurrentBeat?.Id);
                         HandleDiagnostic(diag);

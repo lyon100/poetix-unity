@@ -89,20 +89,14 @@ namespace SampleGame2D.Interaction
             }
         }
 
-        private void Start()
+        private void OnEnable()
         {
-            if (StandardDialogueUI.Instance != null)
-            {
-                StandardDialogueUI.Instance.OnDialogueClosed += HandleDialogueClosed;
-            }
+            StandardDialogueUI.OnAnyDialogueClosed += HandleDialogueClosed;
         }
 
-        private void OnDestroy()
+        private void OnDisable()
         {
-            if (StandardDialogueUI.Instance != null)
-            {
-                StandardDialogueUI.Instance.OnDialogueClosed -= HandleDialogueClosed;
-            }
+            StandardDialogueUI.OnAnyDialogueClosed -= HandleDialogueClosed;
         }
 
         private void HandleDialogueClosed()
@@ -160,7 +154,14 @@ namespace SampleGame2D.Interaction
 
             if (floatingPrompt != null) floatingPrompt.SetVisible(false);
 
-            StandardDialogueUI.Instance.StartConversation(storyAsset, startingBeatName, portraitSprite);
+            if (StandardDialogueUI.Instance != null)
+            {
+                StandardDialogueUI.Instance.StartConversation(storyAsset, startingBeatName, portraitSprite);
+            }
+            else
+            {
+                Debug.LogWarning($"[NPCInteractable2D] No StandardDialogueUI instance found in scene for '{gameObject.name}'.", this);
+            }
         }
 
         private void OnDrawGizmosSelected()

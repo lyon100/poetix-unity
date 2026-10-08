@@ -34,5 +34,85 @@ namespace Poetix.Tests
             var ex = Assert.Throws<ArgumentException>(() => JsonParser.ParseStory(invalidJson!));
             Assert.Contains("cannot be null or empty", ex.Message);
         }
+
+        [Fact]
+        public void Parse_ModelsWithAlternateIdKey_DeserializesCorrectly()
+        {
+            // Test 1: Story & Beat using "id" instead of "_id", Character, StoryVar, Scene, Choice using "_id" instead of "id"
+            string jsonWithSwappedKeys = @"
+            {
+                ""id"": ""story_custom_id"",
+                ""title"": ""Schema Flexibility Test"",
+                ""characters"": [
+                    { ""_id"": ""char_und"", ""name"": ""Underscore Character"" }
+                ],
+                ""scenes"": [
+                    { ""_id"": ""scene_und"", ""name"": ""Scene Underscore"" }
+                ],
+                ""blackboard"": [
+                    { ""_id"": ""var_und"", ""name"": ""gold"", ""value"": { ""type"": ""number"", ""value"": 100 } }
+                ],
+                ""beats"": [
+                    {
+                        ""id"": ""beat_id_prop"",
+                        ""name"": ""Beat With Id"",
+                        ""choices"": [
+                            { ""_id"": ""choice_und"", ""text"": ""Choose Me"", ""target"": ""next_beat"" }
+                        ]
+                    }
+                ]
+            }";
+
+            Story result1 = JsonParser.ParseStory(jsonWithSwappedKeys);
+            Assert.Equal("story_custom_id", result1.Id);
+            Assert.Single(result1.Characters);
+            Assert.Equal("char_und", result1.Characters[0].Id);
+            Assert.Single(result1.Scenes);
+            Assert.Equal("scene_und", result1.Scenes[0].Id);
+            Assert.Single(result1.Blackboard);
+            Assert.Equal("var_und", result1.Blackboard[0].Id);
+            Assert.Single(result1.Beats);
+            Assert.Equal("beat_id_prop", result1.Beats[0].Id);
+            Assert.Single(result1.Beats[0].Choices);
+            Assert.Equal("choice_und", result1.Beats[0].Choices[0].Id);
+
+            // Test 2: Standard primary keys (Story & Beat use "_id", Character, StoryVar, Scene, Choice use "id")
+            string jsonWithStandardKeys = @"
+            {
+                ""_id"": ""story_primary"",
+                ""title"": ""Standard Primary Schema"",
+                ""characters"": [
+                    { ""id"": ""char_standard"", ""name"": ""Standard Char"" }
+                ],
+                ""scenes"": [
+                    { ""id"": ""scene_standard"", ""name"": ""Standard Scene"" }
+                ],
+                ""blackboard"": [
+                    { ""id"": ""var_standard"", ""name"": ""karma"", ""value"": { ""type"": ""number"", ""value"": 5 } }
+                ],
+                ""beats"": [
+                    {
+                        ""_id"": ""beat_primary"",
+                        ""name"": ""Primary Beat"",
+                        ""choices"": [
+                            { ""id"": ""choice_standard"", ""text"": ""Go Next"", ""target"": ""target_beat"" }
+                        ]
+                    }
+                ]
+            }";
+
+            Story result2 = JsonParser.ParseStory(jsonWithStandardKeys);
+            Assert.Equal("story_primary", result2.Id);
+            Assert.Single(result2.Characters);
+            Assert.Equal("char_standard", result2.Characters[0].Id);
+            Assert.Single(result2.Scenes);
+            Assert.Equal("scene_standard", result2.Scenes[0].Id);
+            Assert.Single(result2.Blackboard);
+            Assert.Equal("var_standard", result2.Blackboard[0].Id);
+            Assert.Single(result2.Beats);
+            Assert.Equal("beat_primary", result2.Beats[0].Id);
+            Assert.Single(result2.Beats[0].Choices);
+            Assert.Equal("choice_standard", result2.Beats[0].Choices[0].Id);
+        }
     }
 }

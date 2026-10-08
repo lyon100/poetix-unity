@@ -29,24 +29,42 @@ namespace Poetix.UI
         [Header("Settings")]
         [SerializeField] private bool isOpen = false;
 
-        /// <summary>Returns true if any DeveloperDebugHUD instance is currently open.</summary>
-        public static bool IsAnyDebugHUDOpen { get; private set; }
+        /// <summary>Singleton instance of the active DeveloperDebugHUD in the scene.</summary>
+        public static DeveloperDebugHUD? Instance { get; private set; }
+
+        /// <summary>Returns true if any DeveloperDebugHUD instance is currently open and active.</summary>
+        public static bool IsAnyDebugHUDOpen => Instance != null && Instance.isActiveAndEnabled && Instance.isOpen &&
+            DebugModeResolver.ShouldEnableDebugHUD(Instance.debugMode, Application.isEditor || UnityEngine.Debug.isDebugBuild);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetDomainReload()
         {
-            IsAnyDebugHUDOpen = false;
+            Instance = null;
+        }
+
+        private void Awake()
+        {
+            Instance = this;
+        }
+
+        private void OnEnable()
+        {
+            Instance = this;
+        }
+
+        private void OnDisable()
+        {
+            if (Instance == this)
+            {
+                Instance = null;
+            }
         }
 
         /// <summary>Gets or sets whether this developer debug HUD is currently open and visible.</summary>
         public bool IsOpen
         {
             get => isOpen;
-            set
-            {
-                isOpen = value;
-                IsAnyDebugHUDOpen = value;
-            }
+            set => isOpen = value;
         }
 
         /// <summary>Gets or sets the debug mode governing HUD activation and hotkey access.</summary>
@@ -61,6 +79,9 @@ namespace Poetix.UI
         /// </summary>
         public static bool IsPointerOverDebugHUD()
         {
+            if (Instance == null || !Instance.isActiveAndEnabled) return false;
+            if (!DebugModeResolver.ShouldEnableDebugHUD(Instance.debugMode, Application.isEditor || UnityEngine.Debug.isDebugBuild)) return false;
+
 #if ENABLE_INPUT_SYSTEM
             Vector2 mousePos = Vector2.zero;
             if (Mouse.current != null)
@@ -91,7 +112,7 @@ namespace Poetix.UI
             var toggleRect = new Rect(toggleBtnX, toggleBtnY, toggleBtnW, toggleBtnH);
             if (toggleRect.Contains(guiPos)) return true;
 
-            if (!IsAnyDebugHUDOpen) return false;
+            if (!Instance.isOpen) return false;
 
             int panelW = 480;
             int panelH = Mathf.Min(Screen.height - 70, 740);
@@ -142,7 +163,7 @@ namespace Poetix.UI
 
         private void OnDestroy()
         {
-            if (isOpen) IsAnyDebugHUDOpen = false;
+            if (isOpen) isOpen = false;
             if (dialogueRunner != null)
             {
                 dialogueRunner.OnTrace -= HandleTraceReceived;
@@ -157,12 +178,9 @@ namespace Poetix.UI
                 if (isOpen)
                 {
                     isOpen = false;
-                    IsAnyDebugHUDOpen = false;
                 }
                 return;
             }
-
-            IsAnyDebugHUDOpen = isOpen;
 
             bool togglePressed = false;
             bool savePressed = false;
@@ -202,7 +220,7 @@ namespace Poetix.UI
 
             if (togglePressed)
             {
-                isOpen = !isOpen;
+                IsOpen = !IsOpen;
             }
 
             if (savePressed)
@@ -305,7 +323,7 @@ namespace Poetix.UI
 
             if (GUI.Button(new Rect(toggleBtnX, toggleBtnY, toggleBtnW, toggleBtnH), isOpen ? "✕ Close Dev Tools [F1 / ~]" : "🛠 Dev Tools [F1 / ~]"))
             {
-                isOpen = !isOpen;
+                IsOpen = !IsOpen;
             }
 
             if (!isOpen) return;

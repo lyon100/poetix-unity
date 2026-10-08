@@ -360,6 +360,19 @@ namespace Poetix.Tests
         Completed = 2
     }
 
+    public enum LargeLongEnum : long
+    {
+        Zero = 0L,
+        Large = 5_000_000_000L
+    }
+
+    public enum ByteEnum : byte
+    {
+        Min = 0,
+        Mid = 128,
+        Max = 255
+    }
+
     public class StoryValueRunnerConversionTests
     {
         [Fact]
@@ -401,6 +414,79 @@ namespace Poetix.Tests
             var invalid = StoryValue.FromString("NonExistentStatus");
             Assert.Equal(TestQuestStatus.NotStarted, StoryValue.ConvertStoryValue<TestQuestStatus>(invalid, TestQuestStatus.NotStarted));
         }
-    }
 
+        [Fact]
+        public void ConvertStoryValue_LongEnum_LargeValue_Succeeds()
+        {
+            var num = StoryValue.FromNumber(5_000_000_000.0);
+            Assert.Equal(LargeLongEnum.Large, StoryValue.ConvertStoryValue<LargeLongEnum>(num));
+
+            var strNum = StoryValue.FromString("5000000000");
+            Assert.Equal(LargeLongEnum.Large, StoryValue.ConvertStoryValue<LargeLongEnum>(strNum));
+
+            var strName = StoryValue.FromString("Large");
+            Assert.Equal(LargeLongEnum.Large, StoryValue.ConvertStoryValue<LargeLongEnum>(strName));
+
+            var invalid = StoryValue.FromString("999999999999999999999999999999");
+            Assert.Equal(LargeLongEnum.Zero, StoryValue.ConvertStoryValue<LargeLongEnum>(invalid, LargeLongEnum.Zero));
+        }
+
+        [Fact]
+        public void ConvertStoryValue_ByteEnum_Succeeds()
+        {
+            var num = StoryValue.FromNumber(128.0);
+            Assert.Equal(ByteEnum.Mid, StoryValue.ConvertStoryValue<ByteEnum>(num));
+
+            var strNum = StoryValue.FromString("255");
+            Assert.Equal(ByteEnum.Max, StoryValue.ConvertStoryValue<ByteEnum>(strNum));
+
+            var strName = StoryValue.FromString("Mid");
+            Assert.Equal(ByteEnum.Mid, StoryValue.ConvertStoryValue<ByteEnum>(strName));
+
+            var overflow = StoryValue.FromNumber(300.0);
+            Assert.Equal(ByteEnum.Min, StoryValue.ConvertStoryValue<ByteEnum>(overflow, ByteEnum.Min));
+        }
+
+        [Fact]
+        public void ConvertStoryValue_NullableEnum_Succeeds()
+        {
+            var num = StoryValue.FromNumber(1.0);
+            Assert.Equal(TestQuestStatus.InProgress, StoryValue.ConvertStoryValue<TestQuestStatus?>(num));
+
+            var str = StoryValue.FromString("Completed");
+            Assert.Equal(TestQuestStatus.Completed, StoryValue.ConvertStoryValue<TestQuestStatus?>(str));
+
+            var invalid = StoryValue.FromString("InvalidEnumName");
+            Assert.Null(StoryValue.ConvertStoryValue<TestQuestStatus?>(invalid, null));
+        }
+
+        [Fact]
+        public void ConvertStoryValue_UnsignedTypes_Succeeds()
+        {
+            // uint
+            Assert.Equal(42U, StoryValue.ConvertStoryValue<uint>(StoryValue.FromNumber(42.0)));
+            Assert.Equal(1U, StoryValue.ConvertStoryValue<uint>(StoryValue.FromBool(true)));
+            Assert.Equal(100U, StoryValue.ConvertStoryValue<uint>(StoryValue.FromString("100")));
+            Assert.Equal(0U, StoryValue.ConvertStoryValue<uint>(StoryValue.FromNumber(-5.0)));
+
+            // ulong
+            Assert.Equal(10_000_000_000UL, StoryValue.ConvertStoryValue<ulong>(StoryValue.FromNumber(10_000_000_000.0)));
+            Assert.Equal(1UL, StoryValue.ConvertStoryValue<ulong>(StoryValue.FromBool(true)));
+            Assert.Equal(5_000_000_000UL, StoryValue.ConvertStoryValue<ulong>(StoryValue.FromString("5000000000")));
+            Assert.Equal(0UL, StoryValue.ConvertStoryValue<ulong>(StoryValue.FromNumber(-10.0)));
+
+            // ushort
+            Assert.Equal((ushort)500, StoryValue.ConvertStoryValue<ushort>(StoryValue.FromNumber(500.0)));
+            Assert.Equal((ushort)1234, StoryValue.ConvertStoryValue<ushort>(StoryValue.FromString("1234")));
+            Assert.Equal((ushort)0, StoryValue.ConvertStoryValue<ushort>(StoryValue.FromNumber(-1.0)));
+
+            // sbyte
+            Assert.Equal((sbyte)-42, StoryValue.ConvertStoryValue<sbyte>(StoryValue.FromNumber(-42.0)));
+            Assert.Equal((sbyte)100, StoryValue.ConvertStoryValue<sbyte>(StoryValue.FromString("100")));
+
+            // byte
+            Assert.Equal((byte)200, StoryValue.ConvertStoryValue<byte>(StoryValue.FromNumber(200.0)));
+            Assert.Equal((byte)0, StoryValue.ConvertStoryValue<byte>(StoryValue.FromNumber(-10.0)));
+        }
+    }
 }

@@ -11,6 +11,20 @@ namespace Poetix.Core
         [JsonPropertyName("_id")]
         public string Id { get; set; } = string.Empty;
 
+        /// <summary>Fallback property to support JSON payloads using "id" instead of "_id".</summary>
+        [JsonPropertyName("id")]
+        public string FallbackId
+        {
+            get => Id;
+            set
+            {
+                if (string.IsNullOrEmpty(Id))
+                {
+                    Id = value;
+                }
+            }
+        }
+
         /// <summary>Gets or sets the story title.</summary>
         [JsonPropertyName("title")]
         public string Title { get; set; } = string.Empty;
