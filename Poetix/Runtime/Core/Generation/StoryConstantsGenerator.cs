@@ -173,14 +173,29 @@ namespace Poetix.Core
             var sb = new StringBuilder();
             foreach (var word in words)
             {
-                if (word.Length == 1)
+                if (word.Length == 0) continue;
+
+                sb.Append(char.ToUpperInvariant(word[0]));
+                if (word.Length > 1)
                 {
-                    sb.Append(char.ToUpperInvariant(word[0]));
-                }
-                else
-                {
-                    sb.Append(char.ToUpperInvariant(word[0]));
-                    sb.Append(word.Substring(1).ToLowerInvariant());
+                    bool isAllUpper = true;
+                    for (int i = 0; i < word.Length; i++)
+                    {
+                        if (char.IsLetter(word[i]) && !char.IsUpper(word[i]))
+                        {
+                            isAllUpper = false;
+                            break;
+                        }
+                    }
+
+                    if (isAllUpper)
+                    {
+                        sb.Append(word.Substring(1).ToLowerInvariant());
+                    }
+                    else
+                    {
+                        sb.Append(word.Substring(1));
+                    }
                 }
             }
 
@@ -206,9 +221,18 @@ namespace Poetix.Core
             }
         }
 
-        private static string EscapeStringLiteral(string value)
+        /// <summary>
+        /// Escapes backslashes, double quotes, carriage returns, newlines, and tabs for C# string literals.
+        /// </summary>
+        public static string EscapeStringLiteral(string value)
         {
-            return value.Replace("\\", "\\\\").Replace("\"", "\\\"");
+            if (value == null) return string.Empty;
+            return value
+                .Replace("\\", "\\\\")
+                .Replace("\"", "\\\"")
+                .Replace("\r", "\\r")
+                .Replace("\n", "\\n")
+                .Replace("\t", "\\t");
         }
     }
 }

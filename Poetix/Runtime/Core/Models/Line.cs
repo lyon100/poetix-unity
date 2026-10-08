@@ -22,6 +22,20 @@ namespace Poetix.Core
         [JsonPropertyName("characterId")]
         public string CharacterId { get; set; } = string.Empty;
 
+        /// <summary>Fallback property to support JSON payloads using "charId" instead of "characterId".</summary>
+        [JsonPropertyName("charId")]
+        public string FallbackCharId
+        {
+            get => CharacterId;
+            set
+            {
+                if (string.IsNullOrEmpty(CharacterId))
+                {
+                    CharacterId = value;
+                }
+            }
+        }
+
         /// <summary>Gets or sets the variable mutations applied when this line is shown.</summary>
         [JsonPropertyName("results")]
         public List<Result> Results { get; set; } = new();

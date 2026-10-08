@@ -75,10 +75,11 @@ namespace Poetix.Editor
   ""blackboard"": [],
   ""beats"": [
     {
+      ""_id"": ""root"",
       ""id"": ""root"",
       ""name"": ""Opening"",
       ""lines"": [
-        { ""charId"": ""hero"", ""txt"": ""Hello, world! Welcome to Poetix."" }
+        { ""id"": ""line_1"", ""characterId"": ""hero"", ""txt"": ""Hello, world! Welcome to Poetix."" }
       ],
       ""choices"": []
     }

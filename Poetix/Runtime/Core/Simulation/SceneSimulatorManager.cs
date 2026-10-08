@@ -97,10 +97,12 @@ namespace Poetix.Core
 
             _beatsById = IndexBeats(_beats);
 
-            var startingBeat = _beats.FirstOrDefault(b => b != null && b.DeletedAt == null && string.Equals(b.Name, startingBeatName, StringComparison.OrdinalIgnoreCase));
+            var startingBeat = _beats.FirstOrDefault(b => b != null && b.DeletedAt == null &&
+                (string.Equals(b.Name, startingBeatName, StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(b.Id, startingBeatName, StringComparison.OrdinalIgnoreCase)));
             if (startingBeat == null)
             {
-                LogDiagnostic(DiagnosticLevel.Error, $"Couldn't find starting beat with name '{startingBeatName}'.");
+                LogDiagnostic(DiagnosticLevel.Error, $"Couldn't find starting beat with name or ID '{startingBeatName}'.");
                 throw new KeyNotFoundException($"Couldn't find a beat with name '{startingBeatName}'");
             }
 
