@@ -1,5 +1,8 @@
 using UnityEngine;
 using Poetix.UI;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
 
 namespace Poetix.Samples.Quickstart
 {
@@ -42,8 +45,35 @@ namespace Poetix.Samples.Quickstart
         {
             if (!_canMove) return;
 
-            float horizontal = Input.GetAxisRaw("Horizontal");
-            float vertical = Input.GetAxisRaw("Vertical");
+            float horizontal = 0f;
+            float vertical = 0f;
+
+#if ENABLE_INPUT_SYSTEM
+            var kb = Keyboard.current;
+            if (kb != null)
+            {
+                if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) horizontal -= 1f;
+                if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) horizontal += 1f;
+                if (kb.sKey.isPressed || kb.downArrowKey.isPressed) vertical -= 1f;
+                if (kb.wKey.isPressed || kb.upArrowKey.isPressed) vertical += 1f;
+            }
+            var gp = Gamepad.current;
+            if (gp != null)
+            {
+                var stick = gp.leftStick.ReadValue();
+                if (Mathf.Abs(stick.x) > 0.1f) horizontal = stick.x;
+                if (Mathf.Abs(stick.y) > 0.1f) vertical = stick.y;
+            }
+#else
+            try
+            {
+                horizontal = Input.GetAxisRaw("Horizontal");
+                vertical = Input.GetAxisRaw("Vertical");
+            }
+            catch (System.InvalidOperationException)
+            {
+            }
+#endif
 
             Vector3 direction = new Vector3(horizontal, vertical, 0f).normalized;
             transform.position += direction * (moveSpeed * Time.deltaTime);

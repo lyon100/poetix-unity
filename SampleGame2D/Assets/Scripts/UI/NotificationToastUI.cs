@@ -122,7 +122,6 @@ namespace SampleGame2D.UI
                 string detail = $"Current Total: <color=#FFFFFF><b>{currNum:0}</b></color>";
 
                 QueueToast(title, detail, diff > 0);
-                if (diff > 0) AudioSFXManager.PlayGoldChange();
             }
             // 3. Boolean Variables / Items (e.g. Sword Upgraded, Has Ancient Relic)
             else if (details.NewValue.Type == StoryVarType.Boolean)
@@ -137,7 +136,6 @@ namespace SampleGame2D.UI
                 if (currBool)
                 {
                     QueueToast("<color=#00FFFF><b>[ ITEM ACQUIRED ]</b></color>", $"<color=#FFFFFF><b>{details.Name}</b></color>", true);
-                    AudioSFXManager.PlayItemReceived();
                 }
                 else
                 {
@@ -193,7 +191,7 @@ namespace SampleGame2D.UI
                     float t = 0;
                     while (t < fadeDuration)
                     {
-                        t += Time.deltaTime;
+                        t += Time.unscaledDeltaTime;
                         float p = Mathf.Clamp01(t / fadeDuration);
                         float easeOut = Mathf.Sin(p * Mathf.PI * 0.5f);
                         canvasGroup.alpha = easeOut;
@@ -204,13 +202,13 @@ namespace SampleGame2D.UI
                     if (rect != null) rect.anchoredPosition = targetPos;
 
                     // Display Duration
-                    yield return new WaitForSeconds(displayDuration);
+                    yield return new WaitForSecondsRealtime(displayDuration);
 
                     // Smooth Fade & Slide Out
                     t = 0;
                     while (t < fadeDuration)
                     {
-                        t += Time.deltaTime;
+                        t += Time.unscaledDeltaTime;
                         float p = Mathf.Clamp01(t / fadeDuration);
                         canvasGroup.alpha = 1f - p;
                         if (rect != null) rect.anchoredPosition = Vector2.Lerp(targetPos, startPos, p);
@@ -220,7 +218,7 @@ namespace SampleGame2D.UI
                     toastBanner.SetActive(false);
                 }
 
-                yield return new WaitForSeconds(0.12f);
+                yield return new WaitForSecondsRealtime(0.12f);
             }
 
             _isShowingToast = false;

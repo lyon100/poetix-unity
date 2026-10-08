@@ -461,7 +461,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 67235921}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4d5ca77a2d97dac478e732bc629a9b83, type: 3}
+  m_Script: {fileID: 11500000, guid: d75176d54c09f9d48866d990597c5a83, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   dialogueRunner: {fileID: 718114788}
@@ -477,7 +477,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 67235921}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 441607ca53934e941a417fbc8984f049, type: 3}
+  m_Script: {fileID: 11500000, guid: d34ded45647f71d45bc85c504aa2610d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   dialogueRunner: {fileID: 718114788}

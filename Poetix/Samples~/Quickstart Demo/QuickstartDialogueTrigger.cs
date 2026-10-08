@@ -1,6 +1,9 @@
 using UnityEngine;
 using Poetix;
 using Poetix.UI;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
 
 namespace Poetix.Samples.Quickstart
 {
@@ -27,7 +30,25 @@ namespace Poetix.Samples.Quickstart
 
         private void Update()
         {
-            if (_isPlayerInRange && (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space)))
+            if (!_isPlayerInRange) return;
+
+            bool interactPressed = false;
+#if ENABLE_INPUT_SYSTEM
+            var kb = Keyboard.current;
+            if (kb != null && (kb.eKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame))
+            {
+                interactPressed = true;
+            }
+#else
+            try
+            {
+                interactPressed = Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space);
+            }
+            catch (System.InvalidOperationException)
+            {
+            }
+#endif
+            if (interactPressed)
             {
                 TriggerDialogue();
             }

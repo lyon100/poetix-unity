@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 #endif
 using Poetix;
+using Poetix.UI;
 using SampleGame2D.Gameplay;
 using SampleGame2D.UI;
 
@@ -90,17 +91,17 @@ namespace SampleGame2D.Interaction
 
         private void Start()
         {
-            if (DialogueUI.Instance != null)
+            if (StandardDialogueUI.Instance != null)
             {
-                DialogueUI.Instance.OnDialogueClosed += HandleDialogueClosed;
+                StandardDialogueUI.Instance.OnDialogueClosed += HandleDialogueClosed;
             }
         }
 
         private void OnDestroy()
         {
-            if (DialogueUI.Instance != null)
+            if (StandardDialogueUI.Instance != null)
             {
-                DialogueUI.Instance.OnDialogueClosed -= HandleDialogueClosed;
+                StandardDialogueUI.Instance.OnDialogueClosed -= HandleDialogueClosed;
             }
         }
 
@@ -124,7 +125,7 @@ namespace SampleGame2D.Interaction
                 _isPlayerInRange = inRange;
                 if (floatingPrompt != null)
                 {
-                    floatingPrompt.SetVisible(_isPlayerInRange && !DialogueUI.IsDialogueOpen);
+                    floatingPrompt.SetVisible(_isPlayerInRange && !StandardDialogueUI.IsDialogueOpen);
                 }
             }
 
@@ -141,7 +142,7 @@ namespace SampleGame2D.Interaction
 #endif
 
             // If player is in range and presses E, trigger dialogue
-            if (_isPlayerInRange && !DialogueUI.IsDialogueOpen && interactPressed)
+            if (_isPlayerInRange && !StandardDialogueUI.IsDialogueOpen && interactPressed)
             {
                 Interact();
             }
@@ -159,7 +160,7 @@ namespace SampleGame2D.Interaction
 
             if (floatingPrompt != null) floatingPrompt.SetVisible(false);
 
-            DialogueUI.Instance.StartConversation(storyAsset, startingBeatName, portraitSprite);
+            StandardDialogueUI.Instance.StartConversation(storyAsset, startingBeatName, portraitSprite);
         }
 
         private void OnDrawGizmosSelected()

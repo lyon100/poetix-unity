@@ -9,6 +9,7 @@ using TMPro;
 using UnityEngine.InputSystem.UI;
 #endif
 using Poetix;
+using Poetix.UI;
 using Poetix.Generated;
 using SampleGame2D.Audio;
 using SampleGame2D.Gameplay;
@@ -371,7 +372,7 @@ namespace SampleGame2D.Editor
             var buttonPrefab = CreateChoiceButtonPrefab();
 
             // DialogueUI Component
-            var dialUI = canvasObj.AddComponent<DialogueUI>();
+            var dialUI = canvasObj.AddComponent<StandardDialogueUI>();
             SerializedObject dialSo = new SerializedObject(dialUI);
             dialSo.FindProperty("dialogueRunner").objectReferenceValue = runner;
             dialSo.FindProperty("dialoguePanel").objectReferenceValue = dialPanel;
@@ -391,7 +392,7 @@ namespace SampleGame2D.Editor
             dialSo.ApplyModifiedProperties();
 
             // Developer Debug HUD (F1 / Tab Drawer & F5/F9 QuickSave/QuickLoad)
-            var debugHud = canvasObj.AddComponent<DeveloperDebugHUD>();
+            var debugHud = canvasObj.AddComponent<Poetix.UI.DeveloperDebugHUD>();
             SerializedObject debugSo = new SerializedObject(debugHud);
             debugSo.FindProperty("dialogueRunner").objectReferenceValue = runner;
             debugSo.FindProperty("dialogueUI").objectReferenceValue = dialUI;
@@ -574,7 +575,7 @@ namespace SampleGame2D.Editor
             tmp.color = new Color(0.95f, 0.95f, 0.98f);
             tmp.raycastTarget = false;
 
-            var choiceComp = btnObj.AddComponent<DialogueChoiceButton>();
+            var choiceComp = btnObj.AddComponent<Poetix.UI.DialogueChoiceButton>();
             SerializedObject so = new SerializedObject(choiceComp);
             so.FindProperty("button").objectReferenceValue = btn;
             so.FindProperty("choiceText").objectReferenceValue = tmp;
