@@ -11,6 +11,7 @@ using UnityEngine.InputSystem.UI;
 #endif
 using Poetix.Core;
 using Poetix.Core.Diagnostics;
+using Poetix.Core.Input;
 using Poetix.Core.Typewriter;
 using Poetix.UI.Audio;
 using Poetix.UI.Characters;
@@ -94,6 +95,23 @@ namespace Poetix.UI
         [Tooltip("When true, mouse clicks, screen taps, and gamepad button presses advance dialogue or skip typing.")]
         public bool enableClickToAdvance = true;
 
+        [Header("Choice Input Safety")]
+        [Tooltip("Grace period in seconds after choices appear during which confirmation inputs (Space/Enter) are ignored to prevent accidental mashing skips.")]
+        [Range(0.0f, 1.0f)]
+        public float choiceInputDelay = 0.25f;
+
+        /// <summary>When true, Spacebar can be used to select the currently focused choice. When false, only Enter, Gamepad South, or mouse clicks confirm choices.</summary>
+        [Tooltip("When true, Spacebar can be used to select the currently focused choice. When false, only Enter, Gamepad South, or mouse clicks confirm choices.")]
+        public bool allowSpaceToSubmitChoice = true;
+
+        /// <summary>When true, automatically focuses the first choice button when choices appear. When false, focus requires pressing an arrow key or Tab.</summary>
+        [Tooltip("When true, automatically focuses the first choice button when choices appear. When false, focus requires pressing an arrow key or Tab.")]
+        public bool autoFocusFirstChoice = true;
+
+        /// <summary>When true, choices cannot be confirmed with Space/Enter until the player has explicitly pressed a navigation key (Arrow/WASD) or hovered with the mouse.</summary>
+        [Tooltip("When true, choices cannot be confirmed with Space/Enter until the player has explicitly pressed a navigation key (Arrow/WASD) or hovered with the mouse.")]
+        public bool requireNavigationBeforeSubmit = false;
+
         [Header("Fast-Forward / Skip Controls")]
         [Tooltip("When true, holding the fast-forward key rapidly skips through dialogue until a choice appears.")]
         public bool enableFastForward = true;
@@ -124,6 +142,8 @@ namespace Poetix.UI
         [SerializeField, HideInInspector] protected float _baseBodyFontSize = -1f;
         protected int _lastAdvanceFrame = -1;
         protected int _choicesDisplayedFrame = -1;
+        protected float _choicesDisplayedTime = -1f;
+        protected bool _hasUserNavigatedChoices;
         private static bool _legacyInputAvailable = true;
 
         protected readonly Dictionary<string, string> _characterNames = new(StringComparer.OrdinalIgnoreCase);
@@ -206,6 +226,18 @@ namespace Poetix.UI
 
         /// <summary>Gets or sets the production safety and diagnostic debug mode.</summary>
         public DialogueDebugMode DebugMode { get => debugMode; set => debugMode = value; }
+
+        /// <summary>Gets or sets the grace period in seconds after choices appear during which confirmation inputs are ignored.</summary>
+        public float ChoiceInputDelay { get => choiceInputDelay; set => choiceInputDelay = Mathf.Max(0f, value); }
+
+        /// <summary>Gets or sets whether Spacebar can select the currently focused choice.</summary>
+        public bool AllowSpaceToSubmitChoice { get => allowSpaceToSubmitChoice; set => allowSpaceToSubmitChoice = value; }
+
+        /// <summary>Gets or sets whether the first choice button is automatically focused when choices appear.</summary>
+        public bool AutoFocusFirstChoice { get => autoFocusFirstChoice; set => autoFocusFirstChoice = value; }
+
+        /// <summary>Gets or sets whether explicit navigation input is required before a choice can be submitted.</summary>
+        public bool RequireNavigationBeforeSubmit { get => requireNavigationBeforeSubmit; set => requireNavigationBeforeSubmit = value; }
 
         /// <summary>Gets or sets the active theme preset, immediately applying it to all UI components.</summary>
         public DialogueTheme? ActiveTheme
@@ -505,14 +537,47 @@ namespace Poetix.UI
                 if (Input.GetKeyDown(KeyCode.Space)) spacePressed = true;
 #endif
 
-                if (spacePressed)
+                // Track directional navigation inputs (Arrow keys, WASD, D-Pad, Left Stick, Tab)
+#if ENABLE_INPUT_SYSTEM
+                bool navTrigger = (kb != null && (kb.upArrowKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame)) ||
+                                  (gp != null && (gp.dpad.up.wasPressedThisFrame || gp.dpad.down.wasPressedThisFrame || gp.dpad.left.wasPressedThisFrame || gp.dpad.right.wasPressedThisFrame || Mathf.Abs(gp.leftStick.y.ReadValue()) > 0.5f || Mathf.Abs(gp.leftStick.x.ReadValue()) > 0.5f));
+#else
+                bool navTrigger = Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.DownArrow) ||
+                                  Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.RightArrow) ||
+                                  Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.S) ||
+                                  Input.GetKeyDown(KeyCode.Tab) ||
+                                  Mathf.Abs(Input.GetAxisRaw("Vertical")) > 0.5f || Mathf.Abs(Input.GetAxisRaw("Horizontal")) > 0.5f;
+#endif
+                if (navTrigger)
+                {
+                    _hasUserNavigatedChoices = true;
+                }
+
+                if (spacePressed && allowSpaceToSubmitChoice)
                 {
                     submitPressed = true;
                 }
 
-                if (submitPressed && Time.frameCount <= _choicesDisplayedFrame)
+                if (submitPressed)
                 {
-                    submitPressed = false;
+                    float currentTime = useUnscaledTime ? Time.unscaledTime : Time.time;
+                    float timeSinceShown = (_choicesDisplayedTime >= 0f) ? (currentTime - _choicesDisplayedTime) : 0f;
+
+                    bool isSpaceSubmit = spacePressed;
+                    bool acceptSubmit = ChoiceInputSafety.ShouldAcceptSubmit(
+                        timeSinceShown,
+                        choiceInputDelay,
+                        isSpaceSubmit,
+                        allowSpaceToSubmitChoice,
+                        _hasUserNavigatedChoices,
+                        requireNavigationBeforeSubmit,
+                        Time.frameCount,
+                        _choicesDisplayedFrame);
+
+                    if (!acceptSubmit)
+                    {
+                        submitPressed = false;
+                    }
                 }
 
                 if (submitPressed)
@@ -522,6 +587,10 @@ namespace Poetix.UI
                     {
                         targetBtn = eventSys.currentSelectedGameObject.GetComponent<Button>() ??
                                     eventSys.currentSelectedGameObject.GetComponentInChildren<Button>();
+                    }
+                    if (targetBtn == null && !_hasUserNavigatedChoices && requireNavigationBeforeSubmit)
+                    {
+                        return;
                     }
                     if (targetBtn == null)
                     {
@@ -538,16 +607,6 @@ namespace Poetix.UI
 
                 if (eventSys != null && eventSys.currentSelectedGameObject == null)
                 {
-#if ENABLE_INPUT_SYSTEM
-                    bool navTrigger = (kb != null && (kb.upArrowKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)) ||
-                                      (gp != null && (gp.dpad.up.wasPressedThisFrame || gp.dpad.down.wasPressedThisFrame || gp.buttonSouth.wasPressedThisFrame || Mathf.Abs(gp.leftStick.y.ReadValue()) > 0.5f));
-#else
-                    bool navTrigger = Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.DownArrow) ||
-                                      Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.S) ||
-                                      Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space) ||
-                                      Input.GetKeyDown(KeyCode.JoystickButton0) ||
-                                      Mathf.Abs(Input.GetAxisRaw("Vertical")) > 0.5f;
-#endif
                     if (navTrigger)
                     {
                         var first = _activeChoiceButtons.Find(b => b != null && b.activeInHierarchy && b.GetComponentInChildren<Button>() != null && b.GetComponentInChildren<Button>().interactable);
@@ -1104,6 +1163,8 @@ namespace Poetix.UI
         {
             ClearChoices();
             _choicesDisplayedFrame = Time.frameCount;
+            _choicesDisplayedTime = useUnscaledTime ? Time.unscaledTime : Time.time;
+            _hasUserNavigatedChoices = false;
             if (choicesContainer == null || choiceButtonPrefab == null) return;
             if (continueIndicator != null) continueIndicator.SetActive(false);
 
@@ -1150,7 +1211,11 @@ namespace Poetix.UI
                         HandleChoiceSelected,
                         isLocked: !isConditionMet,
                         lockReason: unmetReason,
-                        onHover: audioConfig.PlayChoiceHover
+                        onHover: () =>
+                        {
+                            _hasUserNavigatedChoices = true;
+                            audioConfig.PlayChoiceHover();
+                        }
                     );
                 }
 
@@ -1178,11 +1243,14 @@ namespace Poetix.UI
                     btn.navigation = nav;
                 }
 
-                // Automatically focus the first interactable button for gamepad/keyboard navigation
-                var eventSystem = UnityEngine.EventSystems.EventSystem.current;
-                if (eventSystem != null)
+                // Automatically focus the first interactable button for gamepad/keyboard navigation if enabled
+                if (autoFocusFirstChoice)
                 {
-                    eventSystem.SetSelectedGameObject(interactableButtons[0].gameObject);
+                    var eventSystem = UnityEngine.EventSystems.EventSystem.current;
+                    if (eventSystem != null)
+                    {
+                        eventSystem.SetSelectedGameObject(interactableButtons[0].gameObject);
+                    }
                 }
             }
 
@@ -1223,6 +1291,8 @@ namespace Poetix.UI
         protected virtual void ClearChoices()
         {
             _choicesDisplayedFrame = -1;
+            _choicesDisplayedTime = -1f;
+            _hasUserNavigatedChoices = false;
             foreach (var btn in _activeChoiceButtons)
             {
                 if (btn != null) Destroy(btn);
