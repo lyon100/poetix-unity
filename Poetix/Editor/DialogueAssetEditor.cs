@@ -72,13 +72,15 @@ namespace Poetix.Editor
 
             if (!string.IsNullOrEmpty(_cachedStory.Logline))
             {
-                GUILayout.Label(_cachedStory.Logline, wordWrappedStyle);
+                string logline = FormatWithDefaultBlackboard(_cachedStory.Logline, _cachedStory.Blackboard);
+                GUILayout.Label(logline, wordWrappedStyle);
             }
 
             if (!string.IsNullOrEmpty(_cachedStory.Synopsis))
             {
                 EditorGUILayout.Space(2);
-                GUILayout.Label($"<i>{_cachedStory.Synopsis}</i>", wordWrappedStyle);
+                string synopsis = FormatWithDefaultBlackboard(_cachedStory.Synopsis, _cachedStory.Blackboard);
+                GUILayout.Label($"<i>{synopsis}</i>", wordWrappedStyle);
             }
 
             EditorGUILayout.EndVertical();
@@ -286,6 +288,21 @@ namespace Poetix.Editor
             }
 
             return null;
+        }
+
+        private static string FormatWithDefaultBlackboard(string? text, System.Collections.Generic.IEnumerable<StoryVar>? blackboard)
+        {
+            if (string.IsNullOrEmpty(text) || !text.Contains("{{")) return text ?? string.Empty;
+            try
+            {
+                var options = new SimulatorOptions { StrictMode = false };
+                var bb = new RuntimeBlackboard(blackboard, options);
+                return bb.FormatTemplateText(text);
+            }
+            catch
+            {
+                return text;
+            }
         }
     }
 }

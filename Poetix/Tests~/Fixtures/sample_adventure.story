@@ -1,7 +1,7 @@
 {
   "title": "The Forsaken Outpost",
   "logline": "A lone vagrant navigates an ancient hollow outpost guarded by an ancient seal.",
-  "synopsis": "In the shadow of the weeping cliffs, traveler {{Player Name}} must acquire either the Blacksmith's reforged blade or the Hunter's blessing to break the Catacombs seal.",
+  "synopsis": "In the shadow of the weeping cliffs, a lone traveler must acquire either the Blacksmith's reforged blade or the Hunter's blessing to break the Catacombs seal.",
   "elevatorPitch": "A 2D side-scroller narrative showcasing multi-NPC questlines, dynamic text interpolation {{var}}, and state branching.",
   "thumbnail": "",
   "characters": [

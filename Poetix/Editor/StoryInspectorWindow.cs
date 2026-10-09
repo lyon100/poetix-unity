@@ -131,13 +131,15 @@ namespace Poetix.Editor
 
             if (!string.IsNullOrEmpty(_activeStory.Logline))
             {
-                GUILayout.Label(_activeStory.Logline, s_RichWordWrappedLabel);
+                string logline = FormatWithDefaultBlackboard(_activeStory.Logline, _activeStory.Blackboard);
+                GUILayout.Label(logline, s_RichWordWrappedLabel);
             }
 
             if (!string.IsNullOrEmpty(_activeStory.Synopsis))
             {
                 EditorGUILayout.Space(2);
-                GUILayout.Label($"<i>{_activeStory.Synopsis}</i>", s_RichWordWrappedLabel);
+                string synopsis = FormatWithDefaultBlackboard(_activeStory.Synopsis, _activeStory.Blackboard);
+                GUILayout.Label($"<i>{synopsis}</i>", s_RichWordWrappedLabel);
             }
 
             EditorGUILayout.EndVertical();
@@ -955,6 +957,21 @@ namespace Poetix.Editor
             if (_activeStory?.Characters == null) return charId;
             var match = _activeStory.Characters.FirstOrDefault(c => string.Equals(c.Id, charId, StringComparison.OrdinalIgnoreCase));
             return match != null && !string.IsNullOrEmpty(match.Name) ? match.Name : charId;
+        }
+
+        private static string FormatWithDefaultBlackboard(string? text, IEnumerable<StoryVar>? blackboard)
+        {
+            if (string.IsNullOrEmpty(text) || !text.Contains("{{")) return text ?? string.Empty;
+            try
+            {
+                var options = new SimulatorOptions { StrictMode = false };
+                var bb = new RuntimeBlackboard(blackboard, options);
+                return bb.FormatTemplateText(text);
+            }
+            catch
+            {
+                return text;
+            }
         }
     }
 }
