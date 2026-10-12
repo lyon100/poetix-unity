@@ -147,7 +147,8 @@ TextureImporter:
     secondaryTextures: []
     spriteCustomMetadata:
       entries: []
-    nameFileIdTable: {}
+    nameFileIdTable:
+      varek_portrait_0: -2144334111717951058
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

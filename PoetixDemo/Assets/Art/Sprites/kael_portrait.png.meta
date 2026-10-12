@@ -147,7 +147,8 @@ TextureImporter:
     secondaryTextures: []
     spriteCustomMetadata:
       entries: []
-    nameFileIdTable: {}
+    nameFileIdTable:
+      kael_portrait_0: 3053865672471838173
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
