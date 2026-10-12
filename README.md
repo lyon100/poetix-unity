@@ -39,26 +39,29 @@
 This repository is structured into three cleanly decoupled tiers:
 
 ```mermaid
-graph TD
-    subgraph "Pillar 1: Core Engine SDK (UPM Package)"
-        Core["Poetix.Core (.NET Standard 2.1)<br/>• SceneSimulatorManager<br/>• RuntimeBlackboard & StoryValue<br/>• Condition & Result Evaluator<br/>• StoryValidator<br/>• StoryConstantsGenerator<br/>• TypewriterCadenceCalculator"]
-        UnityBridge["Poetix.Runtime (Unity)<br/>• DialogueRunner (MonoBehaviour Singleton)<br/>• DialogueTrigger (2D/3D Drop-In)<br/>• DialogueAsset (ScriptableObject)<br/>• BeatPickerAttribute"]
+flowchart LR
+    subgraph P1["Pillar 1: Core Engine SDK"]
+        direction TB
+        Core["<b>Poetix.Core (.NET Standard 2.1)</b><br/>• SceneSimulatorManager<br/>• RuntimeBlackboard & StoryValue<br/>• Condition & Result Evaluator<br/>• StoryValidator<br/>• StoryConstantsGenerator<br/>• TypewriterCadenceCalculator"]
+        UnityBridge["<b>Poetix.Runtime (Unity)</b><br/>• DialogueRunner (MonoBehaviour)<br/>• DialogueTrigger (2D / 3D / Keys)<br/>• DialogueAsset (ScriptableObject)<br/>• BeatPickerAttribute"]
     end
 
-    subgraph "Pillar 2: Adaptable Presentation, Theming & Tools"
-        UI["Poetix.UI<br/>• DialogueViewBase (Polymorphic Views)<br/>• StandardDialogueUI (uGUI / TMP)<br/>• DialogueTheme (ScriptableObject 5 Presets)<br/>• CharacterProfile & CharacterDatabase<br/>• Fast-Forward Skip Mode<br/>• DialogueChoiceButton & AudioConfig"]
-        DevTools["Poetix.UI.Debug & Poetix.Editor<br/>• StoryInspectorWindow (Visual Browser)<br/>• StoryCloudSyncUtility (Web Sync)<br/>• DeveloperDebugHUD (F1/Tab)<br/>• Live Trace & Var Mutation Logger"]
+    subgraph P2["Pillar 2: Presentation & Tools"]
+        direction TB
+        UI["<b>Poetix.UI</b><br/>• DialogueViewBase (Polymorphic Views)<br/>• StandardDialogueUI (uGUI / TMP)<br/>• DialogueTheme (5 Visual Presets)<br/>• Character Profiles & Audio Voices<br/>• Fast-Forward & Skip Engine<br/>• Choice Buttons & Typewriter SFX"]
+        DevTools["<b>Poetix.Editor & Diagnostics</b><br/>• Story Inspector (Visual Browser)<br/>• Story Cloud Sync (Web URL Sync)<br/>• Developer Debug HUD (F1 / Tab)<br/>• Live Execution & Var Mutation Logger"]
     end
 
-    subgraph "Pillar 3: Showcase Sample Game"
-        Sample["The Forsaken Outpost (PoetixDemo)<br/>• 2D Top-Down Adventure Demo<br/>• Hunter Kael, Blacksmith Varek, Guardian<br/>• Decoupled PlayerController2D<br/>• Quest & Karma Mechanics"]
+    subgraph P3["Pillar 3: Showcase Sample Game"]
+        direction TB
+        Sample["<b>The Forsaken Outpost (PoetixDemo)</b><br/>• 2D Top-Down Adventure Showcase<br/>• Kael, Varek & Guardian Questlines<br/>• Decoupled PlayerController2D<br/>• Karma & Branching Progression"]
     end
 
-    UnityBridge --> Core
-    UI --> UnityBridge
-    DevTools --> UnityBridge
-    Sample -.->|"Installed via UPM"| UI
-    Sample -.->|"Installed via UPM"| UnityBridge
+    Core --> UnityBridge
+    UnityBridge --> UI
+    UnityBridge --> DevTools
+    UI -.->|"Sample Scene"| Sample
+    DevTools -.->|"Debug / Authoring"| Sample
 ```
 
 1. **[Poetix SDK (`Poetix`)](Poetix/README.md)**:
