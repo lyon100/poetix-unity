@@ -88,12 +88,16 @@ namespace PoetixDemo.Gameplay
         {
             StandardDialogueUI.OnAnyDialogueOpened += HandleDialogueOpened;
             StandardDialogueUI.OnAnyDialogueClosed += HandleDialogueClosed;
+            DeveloperDebugHUD.OnHUDOpened += HandleDialogueOpened;
+            DeveloperDebugHUD.OnHUDClosed += HandleDialogueClosed;
         }
 
         private void OnDisable()
         {
             StandardDialogueUI.OnAnyDialogueOpened -= HandleDialogueOpened;
             StandardDialogueUI.OnAnyDialogueClosed -= HandleDialogueClosed;
+            DeveloperDebugHUD.OnHUDOpened -= HandleDialogueOpened;
+            DeveloperDebugHUD.OnHUDClosed -= HandleDialogueClosed;
         }
 
         private void HandleDialogueOpened() => CanMove = false;
@@ -109,7 +113,7 @@ namespace PoetixDemo.Gameplay
 
         private void Update()
         {
-            if (!_canMove)
+            if (!_canMove || DeveloperDebugHUD.IsAnyDebugHUDOpen)
             {
                 _horizontalInput = 0f;
                 if (animator != null) animator.Play("Idle");

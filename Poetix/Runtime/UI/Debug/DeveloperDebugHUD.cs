@@ -33,6 +33,12 @@ namespace Poetix.UI
         /// <summary>Singleton instance of the active DeveloperDebugHUD in the scene.</summary>
         public static DeveloperDebugHUD? Instance { get; private set; }
 
+        /// <summary>Fired when the Developer Debug HUD is opened.</summary>
+        public static event Action? OnHUDOpened;
+
+        /// <summary>Fired when the Developer Debug HUD is closed.</summary>
+        public static event Action? OnHUDClosed;
+
         /// <summary>Returns true if any DeveloperDebugHUD instance is currently open and active.</summary>
         public static bool IsAnyDebugHUDOpen => Instance != null && Instance.isActiveAndEnabled && Instance.isOpen &&
             DebugModeResolver.ShouldEnableDebugHUD(Instance.debugMode, Application.isEditor || UnityEngine.Debug.isDebugBuild);
@@ -41,6 +47,8 @@ namespace Poetix.UI
         private static void ResetDomainReload()
         {
             Instance = null;
+            OnHUDOpened = null;
+            OnHUDClosed = null;
         }
 
         private void Awake()
@@ -73,6 +81,12 @@ namespace Poetix.UI
 
         private void OnDisable()
         {
+            if (isOpen)
+            {
+                isOpen = false;
+                OnHUDClosed?.Invoke();
+            }
+
             if (Instance == this)
             {
                 Instance = null;
@@ -83,7 +97,15 @@ namespace Poetix.UI
         public bool IsOpen
         {
             get => isOpen;
-            set => isOpen = value;
+            set
+            {
+                if (isOpen != value)
+                {
+                    isOpen = value;
+                    if (isOpen) OnHUDOpened?.Invoke();
+                    else OnHUDClosed?.Invoke();
+                }
+            }
         }
 
         /// <summary>Gets or sets the debug mode governing HUD activation and hotkey access.</summary>
@@ -149,7 +171,8 @@ namespace Poetix.UI
         private Vector2 _beatsScrollPos;
         private int _selectedTab = 0; // 0: Blackboard, 1: Story Beat Explorer, 2: Trace Feed, 3: Settings & Save/Load
 
-        // Tab 1: Blackboard custom injection
+        // Tab 1: Blackboard search & custom injection
+        private string _varSearchFilter = "";
         private string _newVarName = "";
         private string _newVarValue = "";
         private int _newVarTypeIndex = 0; // 0: Number, 1: Bool, 2: String
@@ -379,117 +402,135 @@ namespace Poetix.UI
         private void DrawGenericBlackboardTab()
         {
             GUILayout.Label("<b>📊 Live Blackboard Variables:</b>");
-            _scrollPos = GUILayout.BeginScrollView(_scrollPos);
 
-            if (dialogueRunner != null)
+            if (dialogueRunner == null)
             {
-                var vars = dialogueRunner.GetAllVariables();
-                if (vars.Count == 0)
-                {
-                    GUILayout.Label("<color=#888888>No variables declared in the story blackboard.</color>");
-                }
+                GUILayout.Label("<color=#FF8888>DialogueRunner not found in scene.</color>");
+                return;
+            }
 
-                foreach (var v in vars)
-                {
-                    GUILayout.BeginVertical("box");
-                    GUILayout.BeginHorizontal();
-                    GUILayout.Label($"<b>{v.Name}</b> <color=#888888>({v.Type})</color>:", GUILayout.Width(170));
+            // Search Bar
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Search:", GUILayout.Width(50));
+            _varSearchFilter = GUILayout.TextField(_varSearchFilter);
+            if (GUILayout.Button("Clear", GUILayout.Width(50))) _varSearchFilter = "";
+            GUILayout.EndHorizontal();
+            GUILayout.Space(4);
 
-                    if (v.Type == StoryVarType.Number)
+            // Inject / Override Variable (pinned on top before variables list)
+            GUILayout.BeginVertical("box");
+            GUILayout.Label("<b>⚡ Inject / Override Variable:</b>");
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Name:", GUILayout.Width(45));
+            _newVarName = GUILayout.TextField(_newVarName, GUILayout.Width(120));
+            _newVarTypeIndex = GUILayout.Toolbar(_newVarTypeIndex, _typeOptions);
+            GUILayout.EndHorizontal();
+
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Val:", GUILayout.Width(45));
+            _newVarValue = GUILayout.TextField(_newVarValue);
+            if (GUILayout.Button("+ Inject", GUILayout.Width(75)))
+            {
+                if (!string.IsNullOrWhiteSpace(_newVarName))
+                {
+                    if (_newVarTypeIndex == 0 && double.TryParse(_newVarValue, out double d))
                     {
-                        double numVal = v.Value.NumberValue;
-                        GUILayout.Label($"<color=#FFD700><b>{numVal:0.##}</b></color>");
-                        GUILayout.EndHorizontal();
-
-                        GUILayout.BeginHorizontal();
-                        if (GUILayout.Button("-10", GUILayout.Width(45))) dialogueRunner.SetVar(v.Name, numVal - 10);
-                        if (GUILayout.Button("-1", GUILayout.Width(40))) dialogueRunner.SetVar(v.Name, numVal - 1);
-                        if (GUILayout.Button("+1", GUILayout.Width(40))) dialogueRunner.SetVar(v.Name, numVal + 1);
-                        if (GUILayout.Button("+10", GUILayout.Width(45))) dialogueRunner.SetVar(v.Name, numVal + 10);
-
-                        if (!_numberEditBuffers.ContainsKey(v.Name)) _numberEditBuffers[v.Name] = numVal.ToString();
-                        _numberEditBuffers[v.Name] = GUILayout.TextField(_numberEditBuffers[v.Name], GUILayout.Width(60));
-                        if (GUILayout.Button("Set", GUILayout.Width(45)))
-                        {
-                            if (double.TryParse(_numberEditBuffers[v.Name], out double parsed))
-                            {
-                                dialogueRunner.SetVar(v.Name, parsed);
-                            }
-                        }
-                        GUILayout.EndHorizontal();
+                        dialogueRunner.SetVar(_newVarName.Trim(), d);
+                        ShowNotification($"Injected number '{_newVarName}' = {d}");
                     }
-                    else if (v.Type == StoryVarType.Boolean)
+                    else if (_newVarTypeIndex == 1 && bool.TryParse(_newVarValue, out bool b))
                     {
-                        bool bVal = v.Value.BoolValue;
-                        string colTag = bVal ? "<color=#00FFFF>TRUE</color>" : "<color=#FF8888>FALSE</color>";
-                        GUILayout.Label($"<b>{colTag}</b>");
-                        GUILayout.EndHorizontal();
-
-                        if (GUILayout.Button(bVal ? "Toggle to FALSE" : "Toggle to TRUE"))
-                        {
-                            dialogueRunner.SetVar(v.Name, !bVal);
-                        }
+                        dialogueRunner.SetVar(_newVarName.Trim(), b);
+                        ShowNotification($"Injected bool '{_newVarName}' = {b}");
                     }
                     else
                     {
-                        string strVal = v.Value.StringValue ?? "";
-                        GUILayout.Label($"<color=#FFFFFF>\"{strVal}\"</color>");
-                        GUILayout.EndHorizontal();
-
-                        GUILayout.BeginHorizontal();
-                        if (!_stringEditBuffers.ContainsKey(v.Name)) _stringEditBuffers[v.Name] = strVal;
-                        _stringEditBuffers[v.Name] = GUILayout.TextField(_stringEditBuffers[v.Name]);
-                        if (GUILayout.Button("Apply", GUILayout.Width(55)))
-                        {
-                            dialogueRunner.SetVar(v.Name, _stringEditBuffers[v.Name]);
-                        }
-                        GUILayout.EndHorizontal();
-                    }
-
-                    GUILayout.EndVertical();
-                    GUILayout.Space(2);
-                }
-
-                GUILayout.Space(8);
-
-                GUILayout.BeginVertical("box");
-                GUILayout.Label("<b>⚡ Inject / Override Variable:</b>");
-                GUILayout.BeginHorizontal();
-                GUILayout.Label("Name:", GUILayout.Width(45));
-                _newVarName = GUILayout.TextField(_newVarName, GUILayout.Width(120));
-                _newVarTypeIndex = GUILayout.Toolbar(_newVarTypeIndex, _typeOptions);
-                GUILayout.EndHorizontal();
-
-                GUILayout.BeginHorizontal();
-                GUILayout.Label("Val:", GUILayout.Width(45));
-                _newVarValue = GUILayout.TextField(_newVarValue);
-                if (GUILayout.Button("+ Inject", GUILayout.Width(75)))
-                {
-                    if (!string.IsNullOrWhiteSpace(_newVarName))
-                    {
-                        if (_newVarTypeIndex == 0 && double.TryParse(_newVarValue, out double d))
-                        {
-                            dialogueRunner.SetVar(_newVarName.Trim(), d);
-                            ShowNotification($"Injected number '{_newVarName}' = {d}");
-                        }
-                        else if (_newVarTypeIndex == 1 && bool.TryParse(_newVarValue, out bool b))
-                        {
-                            dialogueRunner.SetVar(_newVarName.Trim(), b);
-                            ShowNotification($"Injected bool '{_newVarName}' = {b}");
-                        }
-                        else
-                        {
-                            dialogueRunner.SetVar(_newVarName.Trim(), _newVarValue);
-                            ShowNotification($"Injected string '{_newVarName}' = \"{_newVarValue}\"");
-                        }
+                        dialogueRunner.SetVar(_newVarName.Trim(), _newVarValue);
+                        ShowNotification($"Injected string '{_newVarName}' = \"{_newVarValue}\"");
                     }
                 }
-                GUILayout.EndHorizontal();
-                GUILayout.EndVertical();
             }
-            else
+            GUILayout.EndHorizontal();
+            GUILayout.EndVertical();
+
+            GUILayout.Space(6);
+
+            // Scrollable list of variables, sorted alphabetically (A-Z) and filtered
+            _scrollPos = GUILayout.BeginScrollView(_scrollPos);
+
+            var vars = dialogueRunner.GetAllVariables();
+            var filteredVars = vars
+                .OrderBy(v => v.Name, StringComparer.OrdinalIgnoreCase)
+                .Where(v => string.IsNullOrEmpty(_varSearchFilter) ||
+                            (v.Name != null && v.Name.IndexOf(_varSearchFilter, StringComparison.OrdinalIgnoreCase) >= 0))
+                .ToList();
+
+            if (filteredVars.Count == 0)
             {
-                GUILayout.Label("<color=#FF8888>DialogueRunner not found in scene.</color>");
+                GUILayout.Label(string.IsNullOrEmpty(_varSearchFilter)
+                    ? "<color=#888888>No variables declared in the story blackboard.</color>"
+                    : $"<color=#888888>No variables matching \"{_varSearchFilter}\".</color>");
+            }
+
+            foreach (var v in filteredVars)
+            {
+                GUILayout.BeginVertical("box");
+                GUILayout.BeginHorizontal();
+                GUILayout.Label($"<b>{v.Name}</b> <color=#888888>({v.Type})</color>:", GUILayout.Width(170));
+
+                if (v.Type == StoryVarType.Number)
+                {
+                    double numVal = v.Value.NumberValue;
+                    GUILayout.Label($"<color=#FFD700><b>{numVal:0.##}</b></color>");
+                    GUILayout.EndHorizontal();
+
+                    GUILayout.BeginHorizontal();
+                    if (GUILayout.Button("-10", GUILayout.Width(45))) dialogueRunner.SetVar(v.Name, numVal - 10);
+                    if (GUILayout.Button("-1", GUILayout.Width(40))) dialogueRunner.SetVar(v.Name, numVal - 1);
+                    if (GUILayout.Button("+1", GUILayout.Width(40))) dialogueRunner.SetVar(v.Name, numVal + 1);
+                    if (GUILayout.Button("+10", GUILayout.Width(45))) dialogueRunner.SetVar(v.Name, numVal + 10);
+
+                    if (!_numberEditBuffers.ContainsKey(v.Name)) _numberEditBuffers[v.Name] = numVal.ToString();
+                    _numberEditBuffers[v.Name] = GUILayout.TextField(_numberEditBuffers[v.Name], GUILayout.Width(60));
+                    if (GUILayout.Button("Set", GUILayout.Width(45)))
+                    {
+                        if (double.TryParse(_numberEditBuffers[v.Name], out double parsed))
+                        {
+                            dialogueRunner.SetVar(v.Name, parsed);
+                        }
+                    }
+                    GUILayout.EndHorizontal();
+                }
+                else if (v.Type == StoryVarType.Boolean)
+                {
+                    bool bVal = v.Value.BoolValue;
+                    string colTag = bVal ? "<color=#00FFFF>TRUE</color>" : "<color=#FF8888>FALSE</color>";
+                    GUILayout.Label($"<b>{colTag}</b>");
+                    GUILayout.EndHorizontal();
+
+                    if (GUILayout.Button(bVal ? "Toggle to FALSE" : "Toggle to TRUE"))
+                    {
+                        dialogueRunner.SetVar(v.Name, !bVal);
+                    }
+                }
+                else
+                {
+                    string strVal = v.Value.StringValue ?? "";
+                    GUILayout.Label($"<color=#FFFFFF>\"{strVal}\"</color>");
+                    GUILayout.EndHorizontal();
+
+                    GUILayout.BeginHorizontal();
+                    if (!_stringEditBuffers.ContainsKey(v.Name)) _stringEditBuffers[v.Name] = strVal;
+                    _stringEditBuffers[v.Name] = GUILayout.TextField(_stringEditBuffers[v.Name]);
+                    if (GUILayout.Button("Apply", GUILayout.Width(55)))
+                    {
+                        dialogueRunner.SetVar(v.Name, _stringEditBuffers[v.Name]);
+                    }
+                    GUILayout.EndHorizontal();
+                }
+
+                GUILayout.EndVertical();
+                GUILayout.Space(2);
             }
 
             GUILayout.EndScrollView();

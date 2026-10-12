@@ -30,7 +30,7 @@ namespace Poetix.Samples.Quickstart
 
         private void Update()
         {
-            if (!_isPlayerInRange) return;
+            if (!_isPlayerInRange || DeveloperDebugHUD.IsAnyDebugHUDOpen) return;
 
             bool interactPressed = false;
 #if ENABLE_INPUT_SYSTEM

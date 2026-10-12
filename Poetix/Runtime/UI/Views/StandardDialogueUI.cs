@@ -481,6 +481,8 @@ namespace Poetix.UI
 
         protected virtual void Update()
         {
+            if (DeveloperDebugHUD.IsAnyDebugHUDOpen) return;
+
             if (!_isDialogueActive)
             {
                 IsFastForwarding = false;
