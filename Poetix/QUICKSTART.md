@@ -527,4 +527,4 @@ Run the entire test suite via standard .NET CLI in ~100ms without opening Unity:
 ```bash
 dotnet test Poetix.sln
 ```
-All **325 automated unit tests** run across pure C# simulation, auto-choices, typewriter cadence, serialization, theming, and edge cases.
+All **344 automated unit tests** run across pure C# simulation, auto-choices, typewriter cadence, choice safety, serialization, theming, and edge cases.

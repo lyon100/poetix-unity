@@ -66,10 +66,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * **First-Class View Abstraction (`DialogueViewBase`)**:
   * Connected `DialogueRunner` to maintain a `List<DialogueViewBase>` with polymorphic dispatch (`PresentLine`, `PresentChoices`, `OnDialogueStarted`, `OnDialogueEnded`).
   * Opened `StandardDialogueUI` state and lifecycle methods to `protected virtual` for clean subclassing.
+* **Choice Input Safety & Accidental Skip Mitigation (`ChoiceInputSafety`)**:
+  * Prevents accidental selection of option 1 when players mash Spacebar to skip dialogue lines.
+  * Adds configurable `choiceInputDelay` (0.25s grace period buffer) during which confirmations are ignored.
+  * Provides `allowSpaceToSubmitChoice` toggle to decouple Space from choice submission (Enter/Gamepad South required).
+  * Enforces same-frame guards and optional `requireNavigationBeforeSubmit` requirement.
 * **Production Safety (`DialogueDebugMode`)**:
   * `AutoDetect`, `AlwaysOn`, `AlwaysOff` automatically silences unmet condition reasons and dev HUD cheat keys in release builds.
 * **Expanded Automated Test Suite**:
-  * Test count expanded to **325 tests (100% passing)** with zero compiler warnings under `-warnaserror`.
+  * Test count expanded to **344 tests (100% passing)** with zero compiler warnings under `-warnaserror`.
 
 ## [1.0.0] - 2026-09-04
 

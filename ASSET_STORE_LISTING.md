@@ -74,7 +74,7 @@ Whether you're developing branching NPC dialogue, complex quest condition trees,
    * C# Story Constants Generator menu.
    * 1-click `.unitypackage` Exporter.
 8. **Quickstart Sample**: Self-contained sample scene, scripts, and multi-beat branching story accessible directly via Unity's Package Manager **Samples** tab.
-9. **325 Automated Unit Tests**: Comprehensive test suite covering sunny flows, edge cases, and rainy error handling with **100.0% statement line coverage across all 34 classes**.
+9. **344 Automated Unit Tests**: Comprehensive test suite covering sunny flows, edge cases, and rainy error handling with **100.0% statement line coverage across all 34 classes**.
 
 ---
 
@@ -105,4 +105,4 @@ Whether you're developing branching NPC dialogue, complex quest condition trees,
 - [x] Includes clean `.meta` files for all assets and scripts.
 - [x] Contains `LICENSE.md`, `CHANGELOG.md`, `QUICKSTART.md`, `THEMING.md`, and `Third Party Notices.md`.
 - [x] Verified sample included in `Samples~/Quickstart Demo` with Package Manager manifest registration.
-- [x] 100% passing automated test suite (325/325 passed).
+- [x] 100% passing automated test suite (344/344 passed).
