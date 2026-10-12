@@ -9,6 +9,9 @@
 
 **Poetix SDK** is a high-performance, graph-based narrative dialogue and simulation engine for **Unity** and **pure C# applications**. Built from the ground up for commercial games requiring branching dialogue, stateful blackboards, conditional logic trees, auto-choice evaluation, and instant 1-line save/load persistence.
 
+> 🎨 **Author your stories visually at [poetix.app](https://www.poetix.app)**  
+> **Poetix** is a non-linear story editor for game writers. Design branching dialogue and plot on one simple primitive &mdash; **the beat**. Co-write with an AI assistant, test every path in the browser simulator, and export straight into Unity. Free to use with full commercial rights.
+
 ---
 
 ## ⚖️ Why Poetix? (Feature Comparison)
@@ -72,6 +75,31 @@ graph TD
    - Full diagnostic suite (`DeveloperDebugHUD`) toggled via `[F1]` or `[Tab]` with production safety modes (`DialogueDebugMode`).
 3. **[Showcase Sample Game (`PoetixDemo`)](PoetixDemo/README.md)**:
    - Playable 2D adventure: *The Forsaken Outpost*, demonstrating quests, karma mechanics, variable interpolation (`{{Gold}}`), sound effects, and NPC interactions.
+
+---
+
+## 🚀 The End-to-End Workflow: From Idea to Playable Game
+
+Poetix bridges narrative design and game development into a streamlined 4-step pipeline:
+
+```mermaid
+flowchart LR
+    A["1. Design on poetix.app<br/>Visual Canvas & AI"] --> B["2. Test in Browser<br/>Zero-Code Simulator"]
+    B --> C["3. Export to Unity<br/>.story or Cloud Sync"]
+    C --> D["4. Play in Engine<br/>DialogueTrigger & UI"]
+```
+
+1. **Write & Design Visually at [poetix.app](https://www.poetix.app)**:
+   * Structure narrative on an infinite visual canvas using one unified primitive &mdash; **the beat**.
+   * Create dialogue lines, branching choices, character portraits, and stateful **Blackboard** variables (`Gold`, `HasAncientKey`, `Karma`).
+   * Use the **AI Co-Writer** to flesh out alternate paths, polish dialogue, or resolve dead ends.
+2. **Instant Browser Playtesting**:
+   * Step through your story in the built-in web simulator to verify branching paths, conditions, and variable mutations before touching code.
+3. **Export or 1-Click Cloud Sync**:
+   * Download the `.story` JSON file directly from the editor, or copy your published story URL.
+   * In Unity, paste the URL into **`Tools > Poetix > Cloud Sync`** to fetch your story with automatic type-safe C# constants.
+4. **Plug & Play in Unity**:
+   * Drop a `DialogueTrigger` onto your 2D/3D NPC, select your starting beat from the `[BeatPicker]` dropdown, and press Play!
 
 ---
 
@@ -145,7 +173,7 @@ private void OnDisable()
 
 5. Press Play! Press `[F1]` or `[Tab]` anytime during playmode to open the in-game debug HUD.
 
-👉 **[Read the Complete 3-Minute Quickstart & Recipe Guide](Poetix/QUICKSTART.md)**
+👉 **[Read the Complete 3-Minute Quickstart & Recipe Guide](Poetix/QUICKSTART.md)** &nbsp;|&nbsp; 🌐 **[Poetix Web Editor & Documentation](https://www.poetix.app/docs)**
 
 ---
 

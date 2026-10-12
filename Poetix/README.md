@@ -9,6 +9,9 @@
 
 **Poetix SDK** is a high-performance, graph-based narrative dialogue and simulation engine for Unity and pure C# applications. Built for interactive fiction, RPG branching dialogue, quest tracking, and complex condition-based narrative trees authored with **Poetix**.
 
+> 🎨 **Author your stories visually at [poetix.app](https://www.poetix.app)**  
+> **Poetix** is a non-linear story editor for game writers. Design branching dialogue and plot on one simple primitive &mdash; **the beat**. Co-write with an AI assistant, test every path in the browser simulator, and export straight into Unity. Free to use with full commercial rights.
+
 ---
 
 ## ✨ Features
@@ -185,6 +188,7 @@ Fully Covered Classes:   34 / 34 classes (100.0%)
 
 ## 📚 Comprehensive Documentation
 
+* **[Poetix Web Editor Guides](https://www.poetix.app/docs)**: Official documentation for the visual web authoring tool, canvas, blackboard, and AI co-writer.
 * **[Quickstart & Recipes Guide](QUICKSTART.md)**: Full API reference, JSON story syntax cheat-sheet, audio recipes, and custom view guides.
 * **[Core C# Simulation Engine](Runtime/Core/README.md)**: Headless simulation, CLI testing, and server-side narrative validation.
 * **[Changelog](CHANGELOG.md)**: Release history and version notes.
