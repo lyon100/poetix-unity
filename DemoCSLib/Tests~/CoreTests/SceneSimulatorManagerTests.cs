@@ -1,0 +1,200 @@
+using DialogueSystem.Core;
+using System;
+using System.Collections.Generic;
+using Xunit;
+
+namespace DialogueSystem.Tests
+{
+    public class SceneSimulatorManagerTests
+    {
+        [Fact]
+        public void FullSimulation_ExecutesLinesAndNavigatesBeats()
+        {
+            var story = new Story
+            {
+                Id = "story_1",
+                Title = "Adventure",
+                Blackboard = new List<StoryVar>
+                {
+                    new() { Id = "gold", Name = "Gold", Value = new DynamicValue { Type = "number" } },
+                    new() { Id = "questDone", Name = "Quest Done", Value = new DynamicValue { Type = "boolean" } }
+                }
+            };
+
+            var beats = new List<Beat>
+            {
+                new()
+                {
+                    Id = "b_start",
+                    Name = "Start Beat",
+                    AutoChoice = false,
+                    Lines = new List<Line>
+                    {
+                        new()
+                        {
+                            Id = "l1",
+                            Txt = "Collect 100 gold.",
+                            Results = new List<Result> { new() { StoryVarId = "gold", Action = "increment", Value = "100" } }
+                        },
+                        new()
+                        {
+                            Id = "l2",
+                            Txt = "Ready to proceed?"
+                        }
+                    },
+                    Choices = new List<Choice>
+                    {
+                        new()
+                        {
+                            Id = "c_go",
+                            Txt = "Enter Castle",
+                            NextBeatId = "b_auto",
+                            Conditions = new List<Condition> { new() { StoryVarId = "gold", Operator = ">=", Value = "100" } }
+                        }
+                    }
+                },
+                new()
+                {
+                    Id = "b_auto",
+                    Name = "Auto Bridge",
+                    AutoChoice = true,
+                    Lines = new List<Line>
+                    {
+                        new() { Id = "l_auto", Txt = "Crossing auto bridge..." }
+                    },
+                    Choices = new List<Choice>
+                    {
+                        new()
+                        {
+                            Id = "c_finish",
+                            Txt = "Auto Finish",
+                            NextBeatId = "b_end",
+                            Results = new List<Result> { new() { StoryVarId = "questDone", Action = "set", Value = "true" } }
+                        }
+                    }
+                },
+                new()
+                {
+                    Id = "b_end",
+                    Name = "End Beat",
+                    AutoChoice = false,
+                    Lines = new List<Line> { new() { Id = "l_end", Txt = "You Win!" } },
+                    Choices = new List<Choice>()
+                }
+            };
+
+            var simulator = new SceneSimulatorManager(story, beats, "b_start");
+
+            // Line 1
+            var line1 = simulator.GetNextLineAndApplyResults();
+            Assert.Equal("Collect 100 gold.", line1.Text);
+            Assert.False(line1.IsLastLine);
+
+            var goldSnap = simulator.GetCopyOfStateVars().Find(v => v.Id == "gold");
+            Assert.Equal(100.0, goldSnap!.Value.NumberValue);
+
+            // Line 2 (Last line of first beat)
+            var line2 = simulator.GetNextLineAndApplyResults();
+            Assert.True(line2.IsLastLine);
+            Assert.Single(line2.Choices);
+            Assert.True(line2.Choices[0].ConditionEval?.Result);
+
+            // Transition to auto beat
+            simulator.GoToNextBeatAndApplyResults("c_go");
+            var autoLine = simulator.GetNextLineAndApplyResults();
+            Assert.Equal("Crossing auto bridge...", autoLine.Text);
+            Assert.True(autoLine.IsLastLine);
+
+            // Auto-transition to end beat
+            simulator.GoToNextBeatAndApplyResults();
+            var endLine = simulator.GetNextLineAndApplyResults();
+            Assert.Equal("You Win!", endLine.Text);
+            Assert.True(simulator.IsLastBeat());
+
+            var questSnap = simulator.GetCopyOfStateVars().Find(v => v.Id == "questDone");
+            Assert.True(questSnap!.Value.BoolValue);
+        }
+
+        [Fact]
+        public void FindRootBeats_ReturnsOnlyBeatsWithoutIncomingTransitions()
+        {
+            var beats = new List<Beat>
+            {
+                new() { Id = "root_1", Name = "Root 1", Choices = new List<Choice> { new() { NextBeatId = "child_1" } } },
+                new() { Id = "root_2", Name = "Root 2", Choices = new List<Choice>() },
+                new() { Id = "child_1", Name = "Child 1", Choices = new List<Choice>() }
+            };
+
+            var simulator = new SceneSimulatorManager(new Story(), beats, "root_1");
+            var roots = simulator.FindRootBeats();
+
+            Assert.Equal(2, roots.Count);
+            Assert.Contains(roots, r => r.Id == "root_1");
+            Assert.Contains(roots, r => r.Id == "root_2");
+            Assert.DoesNotContain(roots, r => r.Id == "child_1");
+        }
+
+        [Fact]
+        public void StrictMode_LineOverflow_ThrowsInvalidOperationException()
+        {
+            var story = new Story();
+            var beats = new List<Beat>
+            {
+                new()
+                {
+                    Id = "b1",
+                    Lines = new List<Line> { new() { Id = "l1", Txt = "One" } },
+                    Choices = new List<Choice>()
+                }
+            };
+
+            var sim = new SceneSimulatorManager(story, beats, "b1");
+            sim.GetNextLineAndApplyResults();
+
+            Assert.Throws<InvalidOperationException>(() => sim.GetNextLineAndApplyResults());
+        }
+
+        [Fact]
+        public void LenientMode_LogsDiagnosticInsteadOfThrowing()
+        {
+            var diagnostics = new List<SimulatorDiagnostic>();
+            var options = new SimulatorOptions
+            {
+                StrictMode = false,
+                DiagnosticLogger = d => diagnostics.Add(d)
+            };
+
+            var story = new Story
+            {
+                Blackboard = new List<StoryVar>
+                {
+                    new() { Id = "strVar", Name = "String Var", Value = new DynamicValue { Type = "string" } }
+                }
+            };
+
+            var beats = new List<Beat>
+            {
+                new()
+                {
+                    Id = "b1",
+                    Lines = new List<Line>
+                    {
+                        new()
+                        {
+                            Id = "l1",
+                            Results = new List<Result> { new() { StoryVarId = "strVar", Action = "increment", Value = "5" } }
+                        }
+                    },
+                    Choices = new List<Choice>()
+                }
+            };
+
+            var sim = new SceneSimulatorManager(story, beats, "b1", options: options);
+            var line = sim.GetNextLineAndApplyResults(); // Does not throw in lenient mode
+
+            Assert.NotNull(line);
+            Assert.NotEmpty(diagnostics);
+            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error);
+        }
+    }
+}

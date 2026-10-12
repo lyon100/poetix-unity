@@ -1,0 +1,126 @@
+using UnityEngine;
+using TMPro;
+using DialogueSystem;
+using DialogueSystem.Core;
+using SampleGame2D.Audio;
+
+namespace SampleGame2D.UI
+{
+    /// <summary>
+    /// Live HUD in the top-left corner displaying runtime blackboard variables (Gold, Blade, Relic, Karma)
+    /// with interactive audio feedback whenever gold or items change, and instant updates on QuickLoad / state resets.
+    /// </summary>
+    public class BlackboardHUD : MonoBehaviour
+    {
+        [Header("Dialogue Runner")]
+        [SerializeField] private DialogueRunner dialogueRunner;
+
+        [Header("HUD Text Labels")]
+        [SerializeField] private TMP_Text goldLabel;
+        [SerializeField] private TMP_Text bladeLabel;
+        [SerializeField] private TMP_Text relicLabel;
+        [SerializeField] private TMP_Text karmaLabel;
+
+        private void Start()
+        {
+if (dialogueRunner == null) dialogueRunner = FindFirstObjectByType<DialogueRunner>();
+
+            if (dialogueRunner != null)
+            {
+                dialogueRunner.OnVarChanged += HandleVarChanged;
+            }
+
+            RefreshAll();
+        }
+
+        private void OnDestroy()
+        {
+            if (dialogueRunner != null)
+            {
+                dialogueRunner.OnVarChanged -= HandleVarChanged;
+            }
+        }
+
+        public void RefreshAll()
+        {
+            if (dialogueRunner != null)
+            {
+                int gold = dialogueRunner.GetVar<int>("Gold", 40);
+                bool blade = dialogueRunner.GetVar<bool>("Sword Upgraded", false);
+                bool relic = dialogueRunner.GetVar<bool>("Has Ancient Relic", false);
+                int karma = dialogueRunner.GetVar<int>("Karma", 0);
+                UpdateHUD(gold, blade, relic, karma);
+            }
+            else
+            {
+                UpdateHUD(40, false, false, 0);
+            }
+        }
+
+        private void HandleVarChanged(OnVarChangedDetails details)
+        {
+            string varName = details.Name;
+
+            if (string.Equals(varName, "Gold", System.StringComparison.OrdinalIgnoreCase))
+            {
+                int newGold = (int)details.NewValue.NumberValue;
+                SetGold(newGold);
+                AudioSFXManager.PlayGoldChange();
+            }
+            else if (string.Equals(varName, "Sword Upgraded", System.StringComparison.OrdinalIgnoreCase))
+            {
+                bool upgraded = details.NewValue.BoolValue;
+                SetBlade(upgraded);
+                if (upgraded) AudioSFXManager.PlayItemReceived();
+            }
+            else if (string.Equals(varName, "Has Ancient Relic", System.StringComparison.OrdinalIgnoreCase))
+            {
+                bool hasRelic = details.NewValue.BoolValue;
+                SetRelic(hasRelic);
+                if (hasRelic) AudioSFXManager.PlayItemReceived();
+            }
+            else if (string.Equals(varName, "Karma", System.StringComparison.OrdinalIgnoreCase))
+            {
+                SetKarma((int)details.NewValue.NumberValue);
+            }
+        }
+
+        public void UpdateHUD(int gold, bool bladeUpgraded, bool hasRelic, int karma)
+        {
+            SetGold(gold);
+            SetBlade(bladeUpgraded);
+            SetRelic(hasRelic);
+            SetKarma(karma);
+        }
+
+        private void SetGold(int gold)
+        {
+            if (goldLabel != null) goldLabel.text = $"<b>Gold:</b> <color=#FFD700>{gold}</color>";
+        }
+
+        private void SetBlade(bool upgraded)
+        {
+            if (bladeLabel != null)
+            {
+                bladeLabel.text = upgraded 
+                    ? "<b>Blade:</b> <color=#00FFFF>Reforged Blade [Tempered]</color>" 
+                    : "<b>Blade:</b> <color=#AAAAAA>Rusty Steel</color>";
+            }
+        }
+
+        private void SetRelic(bool hasRelic)
+        {
+            if (relicLabel != null)
+            {
+                relicLabel.text = hasRelic 
+                    ? "<b>Relic:</b> <color=#FF88FF>Ancient Amulet [Active]</color>" 
+                    : "<b>Relic:</b> <color=#AAAAAA>None</color>";
+            }
+        }
+
+        private void SetKarma(int karma)
+        {
+            if (karmaLabel != null) karmaLabel.text = $"<b>Karma:</b> <color=#88FF88>+{karma}</color>";
+        }
+    }
+}

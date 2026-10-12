@@ -1,0 +1,546 @@
+{
+  "title": "The Forsaken Outpost",
+  "logline": "A lone vagrant navigates an ancient hollow outpost guarded by an ancient seal.",
+  "synopsis": "In the shadow of the weeping cliffs, traveler {{Player Name}} must acquire either the Blacksmith's reforged blade or the Hunter's blessing to break the Catacombs seal.",
+  "elevatorPitch": "A 2D side-scroller narrative showcasing multi-NPC questlines, dynamic text interpolation {{var}}, and state branching.",
+  "thumbnail": "",
+  "characters": [
+    {
+      "id": "66d02001a1b2c3d4e5f60001",
+      "name": "Old Hunter Kael",
+      "description": "A weary wanderer resting by a guttering campfire.",
+      "img": "kael_portrait"
+    },
+    {
+      "id": "66d02001a1b2c3d4e5f60002",
+      "name": "Blacksmith Varek",
+      "description": "A gruff blacksmith hammering away in the Sunken Forge.",
+      "img": "varek_portrait"
+    },
+    {
+      "id": "66d02001a1b2c3d4e5f60003",
+      "name": "Guardian Spirit",
+      "description": "An ethereal sentinel guarding the sealed entrance to the deep catacombs.",
+      "img": "guardian_portrait"
+    }
+  ],
+  "blackboard": [
+    {
+      "id": "66d03001a1b2c3d4e5f60001",
+      "name": "Player Name",
+      "value": {
+        "type": "string",
+        "value": "Vagrant"
+      }
+    },
+    {
+      "id": "66d03001a1b2c3d4e5f60002",
+      "name": "Gold",
+      "value": {
+        "type": "number",
+        "value": 40
+      }
+    },
+    {
+      "id": "66d03001a1b2c3d4e5f60003",
+      "name": "Has Ancient Relic",
+      "value": {
+        "type": "boolean",
+        "value": false
+      }
+    },
+    {
+      "id": "66d03001a1b2c3d4e5f60004",
+      "name": "Sword Upgraded",
+      "value": {
+        "type": "boolean",
+        "value": false
+      }
+    },
+    {
+      "id": "66d03001a1b2c3d4e5f60005",
+      "name": "Karma",
+      "value": {
+        "type": "number",
+        "value": 0
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "66d01001a1b2c3d4e5f60001",
+      "name": "Campfire Outpost"
+    },
+    {
+      "id": "66d01001a1b2c3d4e5f60002",
+      "name": "The Sunken Forge"
+    },
+    {
+      "id": "66d01001a1b2c3d4e5f60003",
+      "name": "The Catacombs Gate"
+    }
+  ],
+  "drawer": false,
+  "enableVoiceover": false,
+  "enableCharacters": true,
+  "enableI18n": false,
+  "createdAt": 1760211737130,
+  "updatedAt": 1760818830351,
+  "deletedAt": null,
+  "beats": [
+    {
+      "_id": "66d04001a1b2c3d4e5f60001",
+      "name": "Kael - Campfire Greeting",
+      "autoChoice": false,
+      "storyId": "66d00001a1b2c3d4e5f60001",
+      "sceneId": "66d01001a1b2c3d4e5f60001",
+      "coords": { "x": 100, "y": 100 },
+      "size": { "width": 220, "height": 160 },
+      "lines": [
+        {
+          "id": "66d05001a1b2c3d4e5f60001",
+          "txt": "Greetings, {{Player Name}}. Warm your hands by the embers.",
+          "characterId": "66d02001a1b2c3d4e5f60001",
+          "logic": "&&",
+          "conditions": [],
+          "results": []
+        },
+        {
+          "id": "66d05001a1b2c3d4e5f60002",
+          "txt": "Few dare venture into this hollow anymore. You still carry {{Gold}} gold pieces with you.",
+          "characterId": "66d02001a1b2c3d4e5f60001",
+          "logic": "&&",
+          "conditions": [],
+          "results": []
+        }
+      ],
+      "choices": [
+        {
+          "id": "66d06001a1b2c3d4e5f60001",
+          "txt": "Why is the road ahead blocked?",
+          "nextBeatId": "66d04001a1b2c3d4e5f60002",
+          "logic": "&&",
+          "conditions": [],
+          "results": []
+        },
+        {
+          "id": "66d06001a1b2c3d4e5f60002",
+          "txt": "Take 10 gold for your hospitality, old man.",
+          "nextBeatId": "66d04001a1b2c3d4e5f60003",
+          "logic": "&&",
+          "conditions": [
+            {
+              "storyVarId": "66d03001a1b2c3d4e5f60002",
+              "operator": ">=",
+              "value": "10"
+            }
+          ],
+          "results": [
+            {
+              "storyVarId": "66d03001a1b2c3d4e5f60002",
+              "action": "subtract",
+              "value": "10"
+            },
+            {
+              "storyVarId": "66d03001a1b2c3d4e5f60005",
+              "action": "add",
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "id": "66d06001a1b2c3d4e5f60003",
+          "txt": "I'll be on my way.",
+          "nextBeatId": "",
+          "logic": "&&",
+          "conditions": [],
+          "results": []
+        }
+      ],
+      "createdAt": 1760211754121,
+      "updatedAt": 1762196990893,
+      "deletedAt": null
+    },
+    {
+      "_id": "66d04001a1b2c3d4e5f60002",
+      "name": "Kael - Explaining the Seal",
+      "autoChoice": false,
+      "storyId": "66d00001a1b2c3d4e5f60001",
+      "sceneId": "66d01001a1b2c3d4e5f60001",
+      "coords": { "x": 360, "y": 50 },
+      "size": { "width": 220, "height": 160 },
+      "lines": [
+        {
+          "id": "66d05001a1b2c3d4e5f60003",
+          "txt": "The ancient Guardian Spirit seals the catacombs. Only a warrior with a reinforced blade or pure spirit may enter.",
+          "characterId": "66d02001a1b2c3d4e5f60001",
+          "logic": "&&",
+          "conditions": [],
+          "results": []
+        },
+        {
+          "id": "66d05001a1b2c3d4e5f60004",
+          "txt": "Seek Blacksmith Varek down in the Sunken Forge if you need your weapon tempered.",
+          "characterId": "66d02001a1b2c3d4e5f60001",
+          "logic": "&&",
+          "conditions": [],
+          "results": []
+        }
+      ],
+      "choices": [
+        {
+          "id": "66d06001a1b2c3d4e5f60004",
+          "txt": "Thank you for the guidance.",
+          "nextBeatId": "",
+          "logic": "&&",
+          "conditions": [],
+          "results": []
+        }
+      ],
+      "createdAt": 1760211754122,
+      "updatedAt": 1762196990894,
+      "deletedAt": null
+    },
+    {
+      "_id": "66d04001a1b2c3d4e5f60003",
+      "name": "Kael - Gift Received",
+      "autoChoice": false,
+      "storyId": "66d00001a1b2c3d4e5f60001",
+      "sceneId": "66d01001a1b2c3d4e5f60001",
+      "coords": { "x": 360, "y": 250 },
+      "size": { "width": 220, "height": 160 },
+      "lines": [
+        {
+          "id": "66d05001a1b2c3d4e5f60005",
+          "txt": "Such generosity is rare in these dark lands! You now have {{Gold}} gold left.",
+          "characterId": "66d02001a1b2c3d4e5f60001",
+          "logic": "&&",
+          "conditions": [],
+          "results": []
+        },
+        {
+          "id": "66d05001a1b2c3d4e5f60006",
+          "txt": "Take this ancient amulet I found in the hollows. The Guardian might recognize its light.",
+          "characterId": "66d02001a1b2c3d4e5f60001",
+          "logic": "&&",
+          "conditions": [],
+          "results": [
+            {
+              "storyVarId": "66d03001a1b2c3d4e5f60003",
+              "action": "set",
+              "value": "true"
+            }
+          ]
+        }
+      ],
+      "choices": [
+        {
+          "id": "66d06001a1b2c3d4e5f60005",
+          "txt": "Farewell, Kael.",
+          "nextBeatId": "",
+          "logic": "&&",
+          "conditions": [],
+          "results": []
+        }
+      ],
+      "createdAt": 1760211754123,
+      "updatedAt": 1762196990895,
+      "deletedAt": null
+    },
+    {
+      "_id": "66d04001a1b2c3d4e5f60004",
+      "name": "Varek - Forge Greeting",
+      "autoChoice": false,
+      "storyId": "66d00001a1b2c3d4e5f60001",
+      "sceneId": "66d01001a1b2c3d4e5f60002",
+      "coords": { "x": 640, "y": 100 },
+      "size": { "width": 220, "height": 160 },
+      "lines": [
+        {
+          "id": "66d05001a1b2c3d4e5f60007",
+          "txt": "*CLANG!* *CLANG!* Don't just stand there letting the cold in, {{Player Name}}!",
+          "characterId": "66d02001a1b2c3d4e5f60002",
+          "logic": "&&",
+          "conditions": [],
+          "results": []
+        },
+        {
+          "id": "66d05001a1b2c3d4e5f60008",
+          "txt": "I can reforge that rusty nail of yours into a razor edge. It costs 30 gold coins. You carry {{Gold}}.",
+          "characterId": "66d02001a1b2c3d4e5f60002",
+          "logic": "&&",
+          "conditions": [],
+          "results": []
+        }
+      ],
+      "choices": [
+        {
+          "id": "66d06001a1b2c3d4e5f60006",
+          "txt": "[Pay 30 Gold] Reforge my blade, Varek.",
+          "nextBeatId": "66d04001a1b2c3d4e5f60005",
+          "logic": "&&",
+          "conditions": [
+            {
+              "storyVarId": "66d03001a1b2c3d4e5f60002",
+              "operator": ">=",
+              "value": "30"
+            },
+            {
+              "storyVarId": "66d03001a1b2c3d4e5f60004",
+              "operator": "==",
+              "value": "false"
+            }
+          ],
+          "results": [
+            {
+              "storyVarId": "66d03001a1b2c3d4e5f60002",
+              "action": "subtract",
+              "value": "30"
+            },
+            {
+              "storyVarId": "66d03001a1b2c3d4e5f60004",
+              "action": "set",
+              "value": "true"
+            }
+          ]
+        },
+        {
+          "id": "66d06001a1b2c3d4e5f60007",
+          "txt": "Can you tell me about the catacombs?",
+          "nextBeatId": "66d04001a1b2c3d4e5f60006",
+          "logic": "&&",
+          "conditions": [],
+          "results": []
+        },
+        {
+          "id": "66d06001a1b2c3d4e5f60008",
+          "txt": "I cannot afford that right now.",
+          "nextBeatId": "",
+          "logic": "&&",
+          "conditions": [],
+          "results": []
+        }
+      ],
+      "createdAt": 1760211754124,
+      "updatedAt": 1762196990896,
+      "deletedAt": null
+    },
+    {
+      "_id": "66d04001a1b2c3d4e5f60005",
+      "name": "Varek - Blade Reforged",
+      "autoChoice": false,
+      "storyId": "66d00001a1b2c3d4e5f60001",
+      "sceneId": "66d01001a1b2c3d4e5f60002",
+      "coords": { "x": 900, "y": 50 },
+      "size": { "width": 220, "height": 160 },
+      "lines": [
+        {
+          "id": "66d05001a1b2c3d4e5f60009",
+          "txt": "*The furnace blazes as Varek strikes the anvil.* There! Tempered in dragon-oil.",
+          "characterId": "66d02001a1b2c3d4e5f60002",
+          "logic": "&&",
+          "conditions": [],
+          "results": []
+        },
+        {
+          "id": "66d05001a1b2c3d4e5f60010",
+          "txt": "You have {{Gold}} gold remaining. That blade can now pierce the spirit wards at the gate.",
+          "characterId": "66d02001a1b2c3d4e5f60002",
+          "logic": "&&",
+          "conditions": [],
+          "results": []
+        }
+      ],
+      "choices": [
+        {
+          "id": "66d06001a1b2c3d4e5f60009",
+          "txt": "Thank you, Master Smith.",
+          "nextBeatId": "",
+          "logic": "&&",
+          "conditions": [],
+          "results": []
+        }
+      ],
+      "createdAt": 1760211754125,
+      "updatedAt": 1762196990897,
+      "deletedAt": null
+    },
+    {
+      "_id": "66d04001a1b2c3d4e5f60006",
+      "name": "Varek - Catacombs Lore",
+      "autoChoice": false,
+      "storyId": "66d00001a1b2c3d4e5f60001",
+      "sceneId": "66d01001a1b2c3d4e5f60002",
+      "coords": { "x": 900, "y": 250 },
+      "size": { "width": 220, "height": 160 },
+      "lines": [
+        {
+          "id": "66d05001a1b2c3d4e5f60011",
+          "txt": "The Guardian is not evil—it's a test of resolve. It protects the realm from whatever lurks underneath.",
+          "characterId": "66d02001a1b2c3d4e5f60002",
+          "logic": "&&",
+          "conditions": [],
+          "results": []
+        }
+      ],
+      "choices": [
+        {
+          "id": "66d06001a1b2c3d4e5f60010",
+          "txt": "Understood.",
+          "nextBeatId": "",
+          "logic": "&&",
+          "conditions": [],
+          "results": []
+        }
+      ],
+      "createdAt": 1760211754126,
+      "updatedAt": 1762196990898,
+      "deletedAt": null
+    },
+    {
+      "_id": "66d04001a1b2c3d4e5f60007",
+      "name": "Guardian - The Catacombs Gate",
+      "autoChoice": false,
+      "storyId": "66d00001a1b2c3d4e5f60001",
+      "sceneId": "66d01001a1b2c3d4e5f60003",
+      "coords": { "x": 1180, "y": 100 },
+      "size": { "width": 220, "height": 160 },
+      "lines": [
+        {
+          "id": "66d05001a1b2c3d4e5f60012",
+          "txt": "Mortal wanderer... {{Player Name}}... what business brings you to the Gate of Shadows?",
+          "characterId": "66d02001a1b2c3d4e5f60003",
+          "logic": "&&",
+          "conditions": [],
+          "results": []
+        }
+      ],
+      "choices": [
+        {
+          "id": "66d06001a1b2c3d4e5f60011",
+          "txt": "[Present Relic] I bear the ancient amulet given by Hunter Kael.",
+          "nextBeatId": "66d04001a1b2c3d4e5f60008",
+          "logic": "&&",
+          "conditions": [
+            {
+              "storyVarId": "66d03001a1b2c3d4e5f60003",
+              "operator": "==",
+              "value": "true"
+            }
+          ],
+          "results": []
+        },
+        {
+          "id": "66d06001a1b2c3d4e5f60012",
+          "txt": "[Brandish Blade] My steel is forged and ready to shatter this seal.",
+          "nextBeatId": "66d04001a1b2c3d4e5f60009",
+          "logic": "&&",
+          "conditions": [
+            {
+              "storyVarId": "66d03001a1b2c3d4e5f60004",
+              "operator": "==",
+              "value": "true"
+            }
+          ],
+          "results": []
+        },
+        {
+          "id": "66d06001a1b2c3d4e5f60013",
+          "txt": "I am not ready to face what lies ahead.",
+          "nextBeatId": "66d04001a1b2c3d4e5f60010",
+          "logic": "&&",
+          "conditions": [],
+          "results": []
+        }
+      ],
+      "createdAt": 1760211754127,
+      "updatedAt": 1762196990899,
+      "deletedAt": null
+    },
+    {
+      "_id": "66d04001a1b2c3d4e5f60008",
+      "name": "Guardian - Relic Path Victory",
+      "autoChoice": false,
+      "storyId": "66d00001a1b2c3d4e5f60001",
+      "sceneId": "66d01001a1b2c3d4e5f60003",
+      "coords": { "x": 1440, "y": 0 },
+      "size": { "width": 220, "height": 160 },
+      "lines": [
+        {
+          "id": "66d05001a1b2c3d4e5f60013",
+          "txt": "The amulet glows with radiant warmth. The heart of {{Player Name}} is proven pure.",
+          "characterId": "66d02001a1b2c3d4e5f60003",
+          "logic": "&&",
+          "conditions": [],
+          "results": []
+        },
+        {
+          "id": "66d05001a1b2c3d4e5f60014",
+          "txt": "The seal dissolves peacefully into starlight. Step forward into destiny, traveler.",
+          "characterId": "66d02001a1b2c3d4e5f60003",
+          "logic": "&&",
+          "conditions": [],
+          "results": []
+        }
+      ],
+      "choices": [],
+      "createdAt": 1760211754128,
+      "updatedAt": 1762196990900,
+      "deletedAt": null
+    },
+    {
+      "_id": "66d04001a1b2c3d4e5f60009",
+      "name": "Guardian - Blade Path Victory",
+      "autoChoice": false,
+      "storyId": "66d00001a1b2c3d4e5f60001",
+      "sceneId": "66d01001a1b2c3d4e5f60003",
+      "coords": { "x": 1440, "y": 180 },
+      "size": { "width": 220, "height": 160 },
+      "lines": [
+        {
+          "id": "66d05001a1b2c3d4e5f60015",
+          "txt": "Such keen steel! With a blinding flash, your blade cuts through the ancient wards.",
+          "characterId": "66d02001a1b2c3d4e5f60003",
+          "logic": "&&",
+          "conditions": [],
+          "results": []
+        },
+        {
+          "id": "66d05001a1b2c3d4e5f60016",
+          "txt": "The heavy stone gates part! Enter the depths and claim your prize.",
+          "characterId": "66d02001a1b2c3d4e5f60003",
+          "logic": "&&",
+          "conditions": [],
+          "results": []
+        }
+      ],
+      "choices": [],
+      "createdAt": 1760211754129,
+      "updatedAt": 1762196990901,
+      "deletedAt": null
+    },
+    {
+      "_id": "66d04001a1b2c3d4e5f60010",
+      "name": "Guardian - Turned Back",
+      "autoChoice": false,
+      "storyId": "66d00001a1b2c3d4e5f60001",
+      "sceneId": "66d01001a1b2c3d4e5f60003",
+      "coords": { "x": 1440, "y": 350 },
+      "size": { "width": 220, "height": 160 },
+      "lines": [
+        {
+          "id": "66d05001a1b2c3d4e5f60017",
+          "txt": "Return when you are prepared. The seal remains unbroken.",
+          "characterId": "66d02001a1b2c3d4e5f60003",
+          "logic": "&&",
+          "conditions": [],
+          "results": []
+        }
+      ],
+      "choices": [],
+      "createdAt": 1760211754130,
+      "updatedAt": 1762196990902,
+      "deletedAt": null
+    }
+  ]
+}

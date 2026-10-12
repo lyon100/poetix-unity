@@ -1,0 +1,558 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
+using DialogueSystem;
+using DialogueSystem.Core;
+using SampleGame2D.Audio;
+
+namespace SampleGame2D.UI
+{
+    /// <summary>
+    /// Generic, story-agnostic Developer Debug Suite for any Unity project using DialogueSystem.
+    /// Provides dynamic blackboard variable inspection & editing, story beat graph explorer & jumping,
+    /// live simulation trace logging with condition evaluation reasons, and save-state persistence.
+    /// Toggle via [F1], [Tab], [~], or the on-screen [Dev Tools] button.
+    /// </summary>
+    public class DeveloperDebugHUD : MonoBehaviour
+    {
+        [Header("References")]
+        [SerializeField] private DialogueRunner dialogueRunner;
+        [SerializeField] private DialogueUI dialogueUI;
+
+        [Header("Settings")]
+        [SerializeField] private bool isOpen = false;
+
+        private readonly List<SimulatorTraceEvent> _liveTraces = new();
+        private string _saveNotification = "";
+        private float _saveNotificationTimer = 0f;
+        private Vector2 _scrollPos;
+        private Vector2 _traceScrollPos;
+        private Vector2 _beatsScrollPos;
+        private int _selectedTab = 0; // 0: Blackboard, 1: Story Beat Explorer, 2: Trace Feed, 3: Settings & Save/Load
+
+        // Tab 1: Blackboard custom injection
+        private string _newVarName = "";
+        private string _newVarValue = "";
+        private int _newVarTypeIndex = 0; // 0: Number, 1: Bool, 2: String
+        private readonly string[] _typeOptions = new[] { "Number", "Boolean", "String" };
+        private readonly Dictionary<string, string> _stringEditBuffers = new();
+        private readonly Dictionary<string, string> _numberEditBuffers = new();
+
+        // Tab 2: Beat Explorer search
+        private string _beatSearchFilter = "";
+        private Story _cachedStory;
+        private string _cachedStoryPayload = "";
+
+        // Tab 3: Trace filter
+        private int _traceFilter = 0; // 0: All, 1: Conditions & Skips, 2: Auto-Choices, 3: Variables
+
+        private void Start()
+        {
+if (dialogueRunner == null) dialogueRunner = FindFirstObjectByType<DialogueRunner>();
+            if (dialogueUI == null) dialogueUI = FindFirstObjectByType<DialogueUI>();
+
+            if (dialogueRunner != null)
+            {
+                dialogueRunner.OnTrace += HandleTraceReceived;
+                foreach (var t in dialogueRunner.TraceHistory)
+                {
+                    _liveTraces.Add(t);
+                }
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (dialogueRunner != null)
+            {
+                dialogueRunner.OnTrace -= HandleTraceReceived;
+            }
+        }
+
+        private void Update()
+        {
+            bool togglePressed = false;
+            bool savePressed = false;
+            bool loadPressed = false;
+
+#if ENABLE_INPUT_SYSTEM
+            var kb = Keyboard.current;
+            if (kb != null)
+            {
+                if (kb.f1Key.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame || kb.backquoteKey.wasPressedThisFrame)
+                {
+                    togglePressed = true;
+                }
+                if (kb.f5Key.wasPressedThisFrame)
+                {
+                    savePressed = true;
+                }
+                if (kb.f9Key.wasPressedThisFrame)
+                {
+                    loadPressed = true;
+                }
+            }
+#else
+            if (Input.GetKeyDown(KeyCode.F1) || Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.BackQuote))
+            {
+                togglePressed = true;
+            }
+            if (Input.GetKeyDown(KeyCode.F5))
+            {
+                savePressed = true;
+            }
+            if (Input.GetKeyDown(KeyCode.F9))
+            {
+                loadPressed = true;
+            }
+#endif
+
+            if (togglePressed)
+            {
+                isOpen = !isOpen;
+                AudioSFXManager.PlayChoiceHover();
+            }
+
+            if (savePressed)
+            {
+                QuickSave();
+            }
+
+            if (loadPressed)
+            {
+                QuickLoad();
+            }
+
+            if (_saveNotificationTimer > 0)
+            {
+                _saveNotificationTimer -= Time.deltaTime;
+            }
+        }
+
+        private void HandleTraceReceived(SimulatorTraceEvent trace)
+        {
+            if (trace == null) return;
+            _liveTraces.Add(trace);
+            if (_liveTraces.Count > 150) _liveTraces.RemoveAt(0);
+        }
+
+        public void QuickSave()
+        {
+            if (dialogueRunner != null)
+            {
+                string json = dialogueRunner.ExportStateJson();
+                PlayerPrefs.SetString("DialogueSystem_Generic_SaveState", json);
+                PlayerPrefs.Save();
+                ShowNotification("<color=#88FF88>✔ State QuickSaved (F5)</color>");
+                AudioSFXManager.PlayItemReceived();
+            }
+        }
+
+        public void QuickLoad()
+        {
+            if (dialogueRunner != null && PlayerPrefs.HasKey("DialogueSystem_Generic_SaveState"))
+            {
+                string json = PlayerPrefs.GetString("DialogueSystem_Generic_SaveState");
+                dialogueRunner.ImportStateJson(json);
+                ShowNotification("<color=#00FFFF>✔ State QuickLoaded (F9)</color>");
+                AudioSFXManager.PlayGoldChange();
+            }
+            else
+            {
+                ShowNotification("<color=#FF8888>⚠ No QuickSave data found</color>");
+            }
+        }
+
+        private void ShowNotification(string msg)
+        {
+            _saveNotification = msg;
+            _saveNotificationTimer = 2.5f;
+        }
+
+        private Story GetOrParseStory()
+        {
+            if (dialogueRunner == null || dialogueRunner.storyAsset == null) return null;
+            string payload = dialogueRunner.storyAsset.JsonPayload;
+            if (_cachedStory == null || !string.Equals(_cachedStoryPayload, payload, StringComparison.Ordinal))
+            {
+                try
+                {
+                    _cachedStory = JsonParser.ParseStory(payload);
+                    _cachedStoryPayload = payload;
+                }
+                catch
+                {
+                    _cachedStory = null;
+                }
+            }
+            return _cachedStory;
+        }
+
+        private void OnGUI()
+        {
+            // Notification Box
+            if (_saveNotificationTimer > 0)
+            {
+                GUI.Box(new Rect(Screen.width / 2 - 160, 20, 320, 38), "");
+                GUI.Label(new Rect(Screen.width / 2 - 150, 26, 300, 26), _saveNotification);
+            }
+
+            // Top-right Toggle Button
+            int toggleBtnW = 210;
+            int toggleBtnH = 34;
+            int toggleBtnX = Screen.width - toggleBtnW - 16;
+            int toggleBtnY = 14;
+
+            if (GUI.Button(new Rect(toggleBtnX, toggleBtnY, toggleBtnW, toggleBtnH), isOpen ? "✕ Close Dev Tools [F1]" : "🛠 Dev Tools [F1 / Tab]"))
+            {
+                isOpen = !isOpen;
+                AudioSFXManager.PlayChoiceHover();
+            }
+
+            if (!isOpen) return;
+
+            // Main Window Panel
+            int panelW = 480;
+            int panelH = Mathf.Min(Screen.height - 70, 740);
+            int panelX = Screen.width - panelW - 16;
+            int panelY = 56;
+
+            GUI.Box(new Rect(panelX, panelY, panelW, panelH), "");
+            GUILayout.BeginArea(new Rect(panelX + 14, panelY + 12, panelW - 28, panelH - 24));
+
+            GUILayout.Label("<size=18><b>🛠 Dialogue Developer Suite</b></size>");
+            GUILayout.Label("<color=#AAAAAA>Generic Engine Inspector & Diagnostics</color>");
+            GUILayout.Space(6);
+
+            // Tab Bar
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Toggle(_selectedTab == 0, "Blackboard", "Button")) _selectedTab = 0;
+            if (GUILayout.Toggle(_selectedTab == 1, "Story Beats", "Button")) _selectedTab = 1;
+            if (GUILayout.Toggle(_selectedTab == 2, "Traces", "Button")) _selectedTab = 2;
+            if (GUILayout.Toggle(_selectedTab == 3, "Save/Settings", "Button")) _selectedTab = 3;
+            GUILayout.EndHorizontal();
+            GUILayout.Space(6);
+
+            switch (_selectedTab)
+            {
+                case 0: DrawGenericBlackboardTab(); break;
+                case 1: DrawGenericStoryBeatsTab(); break;
+                case 2: DrawGenericTracesTab(); break;
+                case 3: DrawGenericSettingsTab(); break;
+            }
+
+            GUILayout.EndArea();
+        }
+
+        // =========================================================================
+        // TAB 1: STORY-AGNOSTIC DYNAMIC BLACKBOARD INSPECTOR
+        // =========================================================================
+        private void DrawGenericBlackboardTab()
+        {
+            GUILayout.Label("<b>📊 Live Blackboard Variables:</b>");
+            _scrollPos = GUILayout.BeginScrollView(_scrollPos);
+
+            if (dialogueRunner != null)
+            {
+                var vars = dialogueRunner.GetAllVariables();
+                if (vars.Count == 0)
+                {
+                    GUILayout.Label("<color=#888888>No variables declared in the story blackboard.</color>");
+                }
+
+                foreach (var v in vars)
+                {
+                    GUILayout.BeginVertical("box");
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label($"<b>{v.Name}</b> <color=#888888>({v.Type})</color>:", GUILayout.Width(170));
+
+                    // Display & Edit according to variable type
+                    if (v.Type == StoryVarType.Number)
+                    {
+                        double numVal = v.Value.NumberValue;
+                        GUILayout.Label($"<color=#FFD700><b>{numVal:0.##}</b></color>");
+                        GUILayout.EndHorizontal();
+
+                        // Increment / Decrement Controls
+                        GUILayout.BeginHorizontal();
+                        if (GUILayout.Button("-10", GUILayout.Width(45))) dialogueRunner.SetVar(v.Name, numVal - 10);
+                        if (GUILayout.Button("-1", GUILayout.Width(40))) dialogueRunner.SetVar(v.Name, numVal - 1);
+                        if (GUILayout.Button("+1", GUILayout.Width(40))) dialogueRunner.SetVar(v.Name, numVal + 1);
+                        if (GUILayout.Button("+10", GUILayout.Width(45))) dialogueRunner.SetVar(v.Name, numVal + 10);
+
+                        if (!_numberEditBuffers.ContainsKey(v.Name)) _numberEditBuffers[v.Name] = numVal.ToString();
+                        _numberEditBuffers[v.Name] = GUILayout.TextField(_numberEditBuffers[v.Name], GUILayout.Width(60));
+                        if (GUILayout.Button("Set", GUILayout.Width(45)))
+                        {
+                            if (double.TryParse(_numberEditBuffers[v.Name], out double parsed))
+                            {
+                                dialogueRunner.SetVar(v.Name, parsed);
+                            }
+                        }
+                        GUILayout.EndHorizontal();
+                    }
+                    else if (v.Type == StoryVarType.Boolean)
+                    {
+                        bool bVal = v.Value.BoolValue;
+                        string colTag = bVal ? "<color=#00FFFF>TRUE</color>" : "<color=#FF8888>FALSE</color>";
+                        GUILayout.Label($"<b>{colTag}</b>");
+                        GUILayout.EndHorizontal();
+
+                        if (GUILayout.Button(bVal ? "Toggle to FALSE" : "Toggle to TRUE"))
+                        {
+                            dialogueRunner.SetVar(v.Name, !bVal);
+                        }
+                    }
+                    else // String
+                    {
+                        string strVal = v.Value.StringValue ?? "";
+                        GUILayout.Label($"<color=#FFFFFF>\"{strVal}\"</color>");
+                        GUILayout.EndHorizontal();
+
+                        GUILayout.BeginHorizontal();
+                        if (!_stringEditBuffers.ContainsKey(v.Name)) _stringEditBuffers[v.Name] = strVal;
+                        _stringEditBuffers[v.Name] = GUILayout.TextField(_stringEditBuffers[v.Name]);
+                        if (GUILayout.Button("Apply", GUILayout.Width(55)))
+                        {
+                            dialogueRunner.SetVar(v.Name, _stringEditBuffers[v.Name]);
+                        }
+                        GUILayout.EndHorizontal();
+                    }
+
+                    GUILayout.EndVertical();
+                    GUILayout.Space(2);
+                }
+
+                GUILayout.Space(8);
+
+                // Add / Override Any Variable
+                GUILayout.BeginVertical("box");
+                GUILayout.Label("<b>⚡ Inject / Override Variable:</b>");
+                GUILayout.BeginHorizontal();
+                GUILayout.Label("Name:", GUILayout.Width(45));
+                _newVarName = GUILayout.TextField(_newVarName, GUILayout.Width(120));
+                _newVarTypeIndex = GUILayout.Toolbar(_newVarTypeIndex, _typeOptions);
+                GUILayout.EndHorizontal();
+
+                GUILayout.BeginHorizontal();
+                GUILayout.Label("Val:", GUILayout.Width(45));
+                _newVarValue = GUILayout.TextField(_newVarValue);
+                if (GUILayout.Button("+ Inject", GUILayout.Width(75)))
+                {
+                    if (!string.IsNullOrWhiteSpace(_newVarName))
+                    {
+                        if (_newVarTypeIndex == 0 && double.TryParse(_newVarValue, out double d))
+                            dialogueRunner.SetVar(_newVarName, d);
+                        else if (_newVarTypeIndex == 1)
+                            dialogueRunner.SetVar(_newVarName, _newVarValue.Equals("true", StringComparison.OrdinalIgnoreCase) || _newVarValue == "1");
+                        else
+                            dialogueRunner.SetVar(_newVarName, _newVarValue);
+
+                        ShowNotification($"<color=#00FFFF>Injected variable '{_newVarName}'</color>");
+                    }
+                }
+                GUILayout.EndHorizontal();
+                GUILayout.EndVertical();
+            }
+
+            GUILayout.EndScrollView();
+        }
+
+        // =========================================================================
+        // TAB 2: STORY-AGNOSTIC BEAT EXPLORER & JUMPER
+        // =========================================================================
+        private void DrawGenericStoryBeatsTab()
+        {
+            var story = GetOrParseStory();
+            if (story == null || story.Beats == null)
+            {
+                GUILayout.Label("<color=#FF8888>No StoryAsset loaded or parsed.</color>");
+                return;
+            }
+
+            GUILayout.Label($"<b>📖 Story Beats ({story.Beats.Count} total):</b>");
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Search:", GUILayout.Width(55));
+            _beatSearchFilter = GUILayout.TextField(_beatSearchFilter);
+            if (GUILayout.Button("✕", GUILayout.Width(25))) _beatSearchFilter = "";
+            GUILayout.EndHorizontal();
+            GUILayout.Space(4);
+
+            _beatsScrollPos = GUILayout.BeginScrollView(_beatsScrollPos);
+
+            var filteredBeats = string.IsNullOrWhiteSpace(_beatSearchFilter)
+                ? story.Beats
+                : story.Beats.Where(b => (b.Name != null && b.Name.IndexOf(_beatSearchFilter, StringComparison.OrdinalIgnoreCase) >= 0) ||
+                                         (b.Id != null && b.Id.IndexOf(_beatSearchFilter, StringComparison.OrdinalIgnoreCase) >= 0) ||
+                                         (b.Lines != null && b.Lines.Any(l => l.Txt != null && l.Txt.IndexOf(_beatSearchFilter, StringComparison.OrdinalIgnoreCase) >= 0))).ToList();
+
+            foreach (var beat in filteredBeats)
+            {
+                GUILayout.BeginVertical("box");
+                GUILayout.BeginHorizontal();
+                string beatTitle = string.IsNullOrEmpty(beat.Name) ? beat.Id : beat.Name;
+                GUILayout.Label($"<b>{beatTitle}</b>", GUILayout.Width(240));
+
+                if (GUILayout.Button("▶ Play Beat", GUILayout.Width(90)))
+                {
+                    JumpToBeat(beat.Id);
+                }
+                GUILayout.EndHorizontal();
+
+                int lineCount = beat.Lines?.Count ?? 0;
+                int choiceCount = beat.Choices?.Count ?? 0;
+                string autoTag = beat.AutoChoice ? " <color=#00FFFF>[Auto-Choice]</color>" : "";
+                GUILayout.Label($"<size=11><color=#AAAAAA>ID: {beat.Id} | Lines: {lineCount} | Choices: {choiceCount}{autoTag}</color></size>");
+
+                if (lineCount > 0 && beat.Lines != null && !string.IsNullOrEmpty(beat.Lines[0].Txt))
+                {
+                    string preview = beat.Lines[0].Txt.Length > 60 ? beat.Lines[0].Txt.Substring(0, 57) + "..." : beat.Lines[0].Txt;
+                    GUILayout.Label($"<size=11><color=#CCCCCC>\"{preview}\"</color></size>");
+                }
+
+                GUILayout.EndVertical();
+                GUILayout.Space(2);
+            }
+
+            GUILayout.EndScrollView();
+        }
+
+        private void JumpToBeat(string beatId)
+        {
+var npcs = FindObjectsByType<SampleGame2D.Interaction.NPCInteractable2D>(FindObjectsSortMode.None);
+            foreach (var npc in npcs)
+            {
+                if (string.Equals(npc.StartingBeatId, beatId, StringComparison.OrdinalIgnoreCase))
+                {
+                    npc.Interact();
+                    return;
+                }
+            }
+
+            if (dialogueUI != null && dialogueRunner != null && dialogueRunner.storyAsset != null)
+            {
+                dialogueUI.StartConversation(dialogueRunner.storyAsset, beatId);
+            }
+        }
+
+        // =========================================================================
+        // TAB 3: STORY-AGNOSTIC LIVE SIMULATION TRACE FEED
+        // =========================================================================
+        private void DrawGenericTracesTab()
+        {
+            GUILayout.Label("<b>📜 Live Execution Trace Feed:</b>");
+            
+            // Filters
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Toggle(_traceFilter == 0, "All", "Button")) _traceFilter = 0;
+            if (GUILayout.Toggle(_traceFilter == 1, "Skips & Lines", "Button")) _traceFilter = 1;
+            if (GUILayout.Toggle(_traceFilter == 2, "Auto-Choices", "Button")) _traceFilter = 2;
+            if (GUILayout.Toggle(_traceFilter == 3, "Vars", "Button")) _traceFilter = 3;
+            GUILayout.EndHorizontal();
+
+            _traceScrollPos = GUILayout.BeginScrollView(_traceScrollPos, "box", GUILayout.Height(480));
+
+            var filteredTraces = _liveTraces.Where(t =>
+            {
+                if (_traceFilter == 1) return t.Type == SimulatorTraceType.LineSkipped || t.Type == SimulatorTraceType.LineFastForwarded || t.Type == SimulatorTraceType.LineExecuted;
+                if (_traceFilter == 2) return t.Type == SimulatorTraceType.AutoChoiceSelected;
+                if (_traceFilter == 3) return t.Type == SimulatorTraceType.VariableMutated;
+                return true;
+            }).ToList();
+
+            if (filteredTraces.Count == 0)
+            {
+                GUILayout.Label("<color=#888888>No events matching filter. Start a conversation to view execution logs.</color>");
+            }
+            else
+            {
+                for (int i = filteredTraces.Count - 1; i >= 0; i--)
+                {
+                    var trace = filteredTraces[i];
+                    string colorTag = trace.Type switch
+                    {
+                        SimulatorTraceType.LineSkipped => "<color=#FF6666>",
+                        SimulatorTraceType.LineFastForwarded => "<color=#FFAA00>",
+                        SimulatorTraceType.AutoChoiceSelected => "<color=#00FFFF>",
+                        SimulatorTraceType.ChoiceSelected => "<color=#88FF88>",
+                        SimulatorTraceType.VariableMutated => "<color=#FFD700>",
+                        _ => "<color=#FFFFFF>"
+                    };
+
+                    GUILayout.BeginVertical("box");
+                    GUILayout.Label($"{colorTag}<b>[{trace.Timestamp:HH:mm:ss}] [{trace.Type}]</b></color> {trace.Message}");
+                    if (!string.IsNullOrEmpty(trace.Reason))
+                    {
+                        GUILayout.Label($"  <color=#CCCCCC>↳ <b>Reason:</b> {trace.Reason}</color>");
+                    }
+                    GUILayout.EndVertical();
+                }
+            }
+
+            GUILayout.EndScrollView();
+
+            if (GUILayout.Button("Clear Trace Logs"))
+            {
+                _liveTraces.Clear();
+            }
+        }
+
+        // =========================================================================
+        // TAB 4: SETTINGS & PERSISTENCE
+        // =========================================================================
+        private void DrawGenericSettingsTab()
+        {
+            _scrollPos = GUILayout.BeginScrollView(_scrollPos);
+
+            GUILayout.Label("<b>⚙️ Dialogue Engine Settings:</b>");
+
+            if (dialogueUI != null)
+            {
+                GUILayout.BeginVertical("box");
+                dialogueUI.showLockedChoicesInDebug = GUILayout.Toggle(dialogueUI.showLockedChoicesInDebug, "<b>Show Locked Choices with Unmet Reasons</b>");
+                GUILayout.Label("<size=11><color=#AAAAAA>Displays unavailable choices in gray with their unmet condition expression.</color></size>");
+                GUILayout.EndVertical();
+            }
+
+            GUILayout.Space(10);
+
+            // SAVE / LOAD
+            GUILayout.Label("<b>💾 State Persistence:</b>");
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("QuickSave State (F5)")) QuickSave();
+            if (GUILayout.Button("QuickLoad State (F9)")) QuickLoad();
+            GUILayout.EndHorizontal();
+
+            if (GUILayout.Button("Reset State to Initial Defaults"))
+            {
+                if (dialogueRunner != null)
+                {
+                    dialogueRunner.ResetState();
+                    PlayerPrefs.DeleteKey("DialogueSystem_Generic_SaveState");
+                    ShowNotification("<color=#FF8888>State Reset to Defaults</color>");
+                }
+            }
+
+            GUILayout.Space(10);
+
+            // RAW JSON STATE VIEWER
+            GUILayout.Label("<b>📋 Raw Save State JSON:</b>");
+            if (dialogueRunner != null)
+            {
+                string json = dialogueRunner.ExportStateJson();
+                GUILayout.TextArea(json, GUILayout.Height(120));
+                if (GUILayout.Button("Copy JSON to Clipboard"))
+                {
+                    GUIUtility.systemCopyBuffer = json;
+                    ShowNotification("<color=#88FF88>State JSON copied to clipboard!</color>");
+                }
+            }
+
+            GUILayout.EndScrollView();
+        }
+    }
+}

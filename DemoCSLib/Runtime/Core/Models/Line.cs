@@ -1,0 +1,29 @@
+using System.Collections.Generic;
+using System.Text.Json.Serialization;
+
+namespace DialogueSystem.Core
+{
+
+/// <summary>
+/// A single dialogue line belonging to a <see cref="Beat"/>,
+/// optionally gated by conditions and capable of applying variable mutations.
+/// </summary>
+public class Line : Conditional
+{
+    /// <summary>Gets or sets the unique line identifier.</summary>
+    [JsonPropertyName("id")]
+    public string Id { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the dialogue text displayed to the player.</summary>
+    [JsonPropertyName("txt")]
+    public string Txt { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the ID of the character speaking this line.</summary>
+    [JsonPropertyName("characterId")]
+    public string CharacterId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the variable mutations applied when this line is shown.</summary>
+    [JsonPropertyName("results")]
+    public List<Result> Results { get; set; } = new();
+}
+}

@@ -1,0 +1,25 @@
+﻿# .editorconfig for DemoCSLib
+root = true
+
+[*]
+indent_style = space
+indent_size = 4
+charset = utf-8
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.cs]
+# Prefer file-scoped namespaces (C# 10+)
+csharp_style_namespace_declarations = file_scoped:suggestion
+# Order System usings first
+dotnet_sort_system_directives_first = true
+# Blank line between using groups
+dotnet_separate_import_directive_groups = true
+# Keep usings outside namespace block
+csharp_using_directive_placement = outside_namespace:warning
+# Expression-bodied members where sensible
+csharp_style_expression_bodied_methods = when_possible:suggestion
+csharp_style_expression_bodied_properties = when_possible:suggestion
+# var only when type is obvious
+csharp_style_var_when_type_is_apparent = true:suggestion
+csharp_style_var_elsewhere = false:suggestion

@@ -1,0 +1,7 @@
+{
+  "name": "com.yourcompany.dialogue",
+  "version": "1.0.0",
+  "displayName": "Dialogue Engine SDK",
+  "description": "A high-performance dialogue engine supporting C# simulation and Unity UPM integration.",
+  "unity": "2021.3"
+}

@@ -1,0 +1,124 @@
+using UnityEngine;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
+using DialogueSystem;
+using SampleGame2D.Gameplay;
+using SampleGame2D.UI;
+
+namespace SampleGame2D.Interaction
+{
+    /// <summary>
+    /// Drop-in 2D NPC interaction trigger that displays a floating prompt and launches dialogue.
+    /// Supports both Unity New Input System and Legacy Input.
+    /// </summary>
+    public class NPCInteractable2D : MonoBehaviour
+    {
+        [Header("Dialogue Configuration")]
+        [Tooltip("The .story asset containing this NPC's dialogue.")]
+        [SerializeField] private DialogueAsset storyAsset;
+
+        [Tooltip("The starting beat ID (e.g. 66d04001a1b2c3d4e5f60001). Leave empty to use the root beat.")]
+        [SerializeField] private string startingBeatId;
+
+        [Header("NPC Visuals & Details")]
+        [SerializeField] private string npcName = "NPC";
+        [SerializeField] private Sprite portraitSprite;
+
+        public string StartingBeatId => startingBeatId;
+        public Sprite PortraitSprite => portraitSprite;
+        public string NpcName => npcName;
+
+        [Header("Interaction Settings")]
+        [SerializeField] private float interactionRadius = 2.2f;
+        [SerializeField] private FloatingPrompt2D floatingPrompt;
+
+        private bool _isPlayerInRange;
+
+        private void Awake()
+        {
+            if (floatingPrompt == null)
+            {
+                floatingPrompt = GetComponentInChildren<FloatingPrompt2D>(true);
+            }
+        }
+
+        private void Start()
+        {
+            if (DialogueUI.Instance != null)
+            {
+                DialogueUI.Instance.OnDialogueClosed += HandleDialogueClosed;
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (DialogueUI.Instance != null)
+            {
+                DialogueUI.Instance.OnDialogueClosed -= HandleDialogueClosed;
+            }
+        }
+
+        private void HandleDialogueClosed()
+        {
+            if (floatingPrompt != null && _isPlayerInRange)
+            {
+                floatingPrompt.SetVisible(true);
+            }
+        }
+
+        private void Update()
+        {
+            if (PlayerController2D.Instance == null) return;
+
+            float distance = Vector2.Distance(transform.position, PlayerController2D.Instance.transform.position);
+            bool inRange = distance <= interactionRadius;
+
+            if (inRange != _isPlayerInRange)
+            {
+                _isPlayerInRange = inRange;
+                if (floatingPrompt != null)
+                {
+                    floatingPrompt.SetVisible(_isPlayerInRange && !DialogueUI.IsDialogueOpen);
+                }
+            }
+
+            // Check interact key
+            bool interactPressed = false;
+#if ENABLE_INPUT_SYSTEM
+            var kb = Keyboard.current;
+            if (kb != null)
+            {
+                interactPressed = kb.eKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame;
+            }
+#else
+            interactPressed = Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Return);
+#endif
+
+            // If player is in range and presses E, trigger dialogue
+            if (_isPlayerInRange && !DialogueUI.IsDialogueOpen && interactPressed)
+            {
+                Interact();
+            }
+        }
+
+        public void Interact()
+        {
+            if (storyAsset == null)
+            {
+                Debug.LogWarning($"[NPCInteractable2D] No StoryAsset assigned to '{gameObject.name}'.", this);
+                return;
+            }
+
+            if (floatingPrompt != null) floatingPrompt.SetVisible(false);
+
+            DialogueUI.Instance.StartConversation(storyAsset, startingBeatId, portraitSprite);
+        }
+
+        private void OnDrawGizmosSelected()
+        {
+            Gizmos.color = Color.cyan;
+            Gizmos.DrawWireSphere(transform.position, interactionRadius);
+        }
+    }
+}
