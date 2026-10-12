@@ -160,12 +160,12 @@ dotnet format Poetix.sln --verify-no-changes
 # Build with zero warnings as errors
 dotnet build Poetix.sln -c Release /p:TreatWarningsAsErrors=true
 
-# Run all 214 automated unit tests
+# Run all 344 automated unit tests
 dotnet test Poetix.sln -c Release
 ```
 
 ```text
-Passed!  - Failed: 0, Passed: 214, Skipped: 0, Total: 214, Duration: ~90 ms
+Passed!  - Failed: 0, Passed: 344, Skipped: 0, Total: 344, Duration: ~100 ms
 Statement Line Coverage: 100.0% (1,482 / 1,482 lines)
 Branch Coverage:         91.9% (720 / 784 branches)
 Fully Covered Classes:   34 / 34 classes (100.0%)
