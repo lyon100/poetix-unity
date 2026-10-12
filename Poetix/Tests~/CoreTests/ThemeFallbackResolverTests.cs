@@ -87,8 +87,8 @@ namespace Poetix.Tests.CoreTests
             // Indicators
             Assert.Equal("▼", minimal.ContinueIndicatorText);
             Assert.Equal("▼", fantasy.ContinueIndicatorText);
-            Assert.Equal("▶", retro.ContinueIndicatorText);
-            Assert.Equal("◆", cyber.ContinueIndicatorText);
+            Assert.Equal(">", retro.ContinueIndicatorText);
+            Assert.Equal("▼", cyber.ContinueIndicatorText);
             Assert.Equal("▼", minimalWhite.ContinueIndicatorText);
 
             // Alphas are solid
@@ -172,6 +172,22 @@ namespace Poetix.Tests.CoreTests
             Assert.Equal(white.ChoiceTextColor, resolved.ChoiceTextColor);
             Assert.Equal(white.ContinueIndicatorColor, resolved.ContinueIndicatorColor);
             Assert.Equal(white.ContinueIndicatorText, resolved.ContinueIndicatorText);
+        }
+
+        [Fact]
+        public void Presets_UseFontSafeIndicatorGlyphs()
+        {
+            var minimal = ThemeFallbackResolver.CreateModernMinimal();
+            var fantasy = ThemeFallbackResolver.CreateFantasyParchment();
+            var retro = ThemeFallbackResolver.CreateRetro8Bit();
+            var cyber = ThemeFallbackResolver.CreateCyberGold();
+            var white = ThemeFallbackResolver.CreateMinimalWhite();
+
+            // All presets must use font-safe glyphs supported in standard font assets
+            Assert.Contains(retro.ContinueIndicatorText, new[] { ">", "▼", "v" });
+            Assert.Contains(cyber.ContinueIndicatorText, new[] { ">", "▼", "v" });
+            Assert.DoesNotContain("▶", retro.ContinueIndicatorText);
+            Assert.DoesNotContain("◆", cyber.ContinueIndicatorText);
         }
     }
 }

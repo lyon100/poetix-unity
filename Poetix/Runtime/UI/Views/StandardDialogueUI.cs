@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -310,9 +311,12 @@ namespace Poetix.UI
                 var contText = continueIndicator.GetComponent<TMP_Text>();
                 if (contText != null)
                 {
-                    if (!string.IsNullOrEmpty(theme.continueIndicatorText)) contText.text = theme.continueIndicatorText;
-                    contText.color = theme.continueIndicatorColor;
                     if (theme.fontAsset != null) contText.font = theme.fontAsset;
+                    if (!string.IsNullOrEmpty(theme.continueIndicatorText))
+                    {
+                        contText.text = ResolveSafeIndicatorText(contText, theme.continueIndicatorText);
+                    }
+                    contText.color = theme.continueIndicatorColor;
                 }
                 var contImg = continueIndicator.GetComponent<Image>();
                 if (contImg != null && theme.continueIndicatorSprite != null)
@@ -354,6 +358,52 @@ namespace Poetix.UI
             }
         }
 
+        /// <summary>
+        /// Validates that all glyphs in candidateText exist in the given text component's font asset (or its fallbacks).
+        /// If missing glyphs are detected, resolves to a font-safe indicator glyph to prevent TextMeshPro missing character warnings.
+        /// </summary>
+        public static string ResolveSafeIndicatorText(TMP_Text textComponent, string candidateText)
+        {
+            if (string.IsNullOrEmpty(candidateText)) return candidateText;
+
+            TMP_FontAsset? font = textComponent.font;
+            if (font == null)
+            {
+                try
+                {
+                    font = TMP_Settings.defaultFontAsset;
+                }
+                catch
+                {
+                    font = null;
+                }
+            }
+
+            if (font == null) return candidateText;
+
+            bool allGlyphsPresent = true;
+            for (int i = 0; i < candidateText.Length; i++)
+            {
+                if (!font.HasCharacter(candidateText[i], true))
+                {
+                    allGlyphsPresent = false;
+                    break;
+                }
+            }
+
+            if (allGlyphsPresent)
+            {
+                return candidateText;
+            }
+
+            // Fallback safely to characters verified in the font
+            if (font.HasCharacter('▼', true)) return "▼";
+            if (font.HasCharacter('>', true)) return ">";
+            if (font.HasCharacter('v', true)) return "v";
+
+            return ">";
+        }
+
 #if UNITY_EDITOR
         private void OnValidate()
         {
@@ -364,9 +414,11 @@ namespace Poetix.UI
         }
 #endif
 
-        /// <summary>
         /// <summary>Gets or sets the continue button component.</summary>
         public Button? ContinueButton { get => continueButton; set => continueButton = value; }
+
+        /// <summary>Gets or sets the choice button template or prefab component.</summary>
+        public GameObject? ChoiceButtonPrefab { get => choiceButtonPrefab; set => choiceButtonPrefab = value; }
 
         /// <summary>
         /// Registers a custom delegate to resolve character portrait sprites by character ID or name.

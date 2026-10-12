@@ -206,7 +206,7 @@ namespace Poetix.Core.Themes
                 ChoicePressedColor = new ThemeColor(0.04f, 0.04f, 0.04f, 1f),
                 ChoiceDisabledColor = new ThemeColor(0.12f, 0.12f, 0.12f, 0.5f),
                 ChoiceTextColor = new ThemeColor(1f, 1f, 0f, 1f),
-                ContinueIndicatorText = "▶",
+                ContinueIndicatorText = ">",
                 ContinueIndicatorColor = new ThemeColor(0f, 1f, 0f, 1f)
             };
         }
@@ -228,7 +228,7 @@ namespace Poetix.Core.Themes
                 ChoicePressedColor = new ThemeColor(1f, 0.84f, 0f, 1f),
                 ChoiceDisabledColor = new ThemeColor(0.10f, 0.10f, 0.12f, 0.5f),
                 ChoiceTextColor = new ThemeColor(1f, 0.84f, 0f, 1f),
-                ContinueIndicatorText = "◆",
+                ContinueIndicatorText = "▼",
                 ContinueIndicatorColor = new ThemeColor(1f, 0.84f, 0f, 1f)
             };
         }

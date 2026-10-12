@@ -11,6 +11,7 @@ using UnityEngine.InputSystem.UI;
 #endif
 using Poetix.UI;
 using Poetix.UI.Themes;
+using Object = UnityEngine.Object;
 
 namespace Poetix.Editor
 {
@@ -152,7 +153,7 @@ namespace Poetix.Editor
             contRect.sizeDelta = new Vector2(40f, 30f);
 
             var contText = continueObj.AddComponent<TextMeshProUGUI>();
-            contText.text = "▼";
+            contText.text = StandardDialogueUI.ResolveSafeIndicatorText(contText, "▼");
             contText.fontSize = 18f;
             contText.alignment = TextAlignmentOptions.Center;
             contText.color = new Color(1f, 0.88f, 0.45f, 0.8f);
@@ -297,21 +298,27 @@ namespace Poetix.Editor
 
         private static void CreateOrUpdateThemeAsset(string path, DialogueTheme theme)
         {
-            if (AssetDatabase.LoadAssetAtPath<DialogueTheme>(path) == null)
+            var existing = AssetDatabase.LoadAssetAtPath<DialogueTheme>(path);
+            if (existing == null)
             {
                 AssetDatabase.CreateAsset(theme, path);
+            }
+            else
+            {
+                EditorUtility.CopySerialized(theme, existing);
+                EditorUtility.SetDirty(existing);
             }
         }
 
         private static void EnsureEventSystem()
         {
-            if (UnityEngine.Object.FindFirstObjectByType<UnityEngine.EventSystems.EventSystem>() != null)
+            if (Object.FindFirstObjectByType<EventSystem>() != null)
             {
                 return;
             }
 
             var eventObj = new GameObject("EventSystem");
-            eventObj.AddComponent<UnityEngine.EventSystems.EventSystem>();
+            eventObj.AddComponent<EventSystem>();
 #if ENABLE_INPUT_SYSTEM
             eventObj.AddComponent<InputSystemUIInputModule>();
 #else

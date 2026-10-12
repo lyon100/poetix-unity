@@ -1,9 +1,13 @@
 #if UNITY_EDITOR
 #nullable enable
+using System;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.UI;
 using Poetix.UI;
 using Poetix.UI.Themes;
+using Object = UnityEngine.Object;
 
 namespace Poetix.Editor
 {
@@ -90,11 +94,27 @@ namespace Poetix.Editor
                 };
             }
 
+            // Record targeted components for clean Undo without capturing dynamic TextMeshPro submesh GameObjects
+            var objectsToRecord = new HashSet<Object>();
             foreach (var targetObj in targets)
             {
                 if (targetObj is StandardDialogueUI ui)
                 {
-                    Undo.RegisterFullObjectHierarchyUndo(ui.gameObject, $"Apply Theme Preset {preset}");
+                    CollectObjectsToRecord(ui, objectsToRecord);
+                }
+            }
+
+            if (objectsToRecord.Count > 0)
+            {
+                var arr = new Object[objectsToRecord.Count];
+                objectsToRecord.CopyTo(arr);
+                Undo.RecordObjects(arr, $"Apply Theme Preset {preset}");
+            }
+
+            foreach (var targetObj in targets)
+            {
+                if (targetObj is StandardDialogueUI ui)
+                {
                     ui.ActiveTheme = theme;
                     EditorUtility.SetDirty(ui);
                     EditorUtility.SetDirty(ui.gameObject);
@@ -102,6 +122,45 @@ namespace Poetix.Editor
                     {
                         UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(ui.gameObject.scene);
                     }
+                }
+            }
+        }
+
+        private static void CollectObjectsToRecord(StandardDialogueUI ui, HashSet<Object> set)
+        {
+            if (ui == null) return;
+            set.Add(ui);
+
+            var graphics = ui.GetComponentsInChildren<Graphic>(true);
+            foreach (var graphic in graphics)
+            {
+                if (graphic == null) continue;
+                // Exclude internal TMP SubMeshUI components so they don't become dangling on Undo
+                if (graphic.GetType().Name.IndexOf("SubMesh", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                set.Add(graphic);
+            }
+
+            var selectables = ui.GetComponentsInChildren<Selectable>(true);
+            foreach (var selectable in selectables)
+            {
+                if (selectable != null) set.Add(selectable);
+            }
+
+            if (ui.ChoiceButtonPrefab != null)
+            {
+                set.Add(ui.ChoiceButtonPrefab);
+                var prefabGraphics = ui.ChoiceButtonPrefab.GetComponentsInChildren<Graphic>(true);
+                foreach (var g in prefabGraphics)
+                {
+                    if (g != null && g.GetType().Name.IndexOf("SubMesh", StringComparison.OrdinalIgnoreCase) < 0)
+                    {
+                        set.Add(g);
+                    }
+                }
+                var prefabSelectables = ui.ChoiceButtonPrefab.GetComponentsInChildren<Selectable>(true);
+                foreach (var s in prefabSelectables)
+                {
+                    if (s != null) set.Add(s);
                 }
             }
         }
