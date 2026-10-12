@@ -66,7 +66,7 @@
 2. Click the **`+`** button in the top-left corner and select **Add package from git URL...**
 3. Enter:
    ```text
-   https://github.com/your-org/poetix-unity-sdk.git?path=Poetix
+   https://github.com/your-org/poetix-unity.git?path=Poetix
    ```
 
 ### Option 2: Unity Package (.unitypackage)

@@ -82,7 +82,7 @@ graph TD
 #### Option A: Unity Package Manager (Git URL)
 Add directly via Unity's Package Manager (**Window > Package Manager > [+] > Add package from git URL...**):
 ```text
-https://github.com/your-org/poetix-unity-sdk.git?path=Poetix
+https://github.com/your-org/poetix-unity.git?path=Poetix
 ```
 
 #### Option B: Manifest JSON
@@ -90,7 +90,7 @@ Add to your project's `Packages/manifest.json`:
 ```json
 {
   "dependencies": {
-    "com.poetix.sdk": "https://github.com/your-org/poetix-unity-sdk.git?path=Poetix",
+    "com.poetix.sdk": "https://github.com/your-org/poetix-unity.git?path=Poetix",
     "com.unity.ugui": "1.0.0",
     "com.unity.inputsystem": "1.0.0"
   }
@@ -98,7 +98,7 @@ Add to your project's `Packages/manifest.json`:
 ```
 
 #### Option C: Unity Package (.unitypackage)
-Download the latest `Poetix-v1.0.0.unitypackage` from [GitHub Releases](https://github.com/your-org/poetix-unity-sdk/releases) or the [Unity Asset Store](https://assetstore.unity.com).
+Download the latest `Poetix-v1.0.0.unitypackage` from [GitHub Releases](https://github.com/your-org/poetix-unity/releases) or the [Unity Asset Store](https://assetstore.unity.com).
 
 ---
 
