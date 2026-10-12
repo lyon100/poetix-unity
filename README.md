@@ -41,17 +41,17 @@ This repository is structured into three cleanly decoupled tiers:
 ```mermaid
 graph TD
     subgraph "Pillar 1: Core Engine SDK (UPM Package)"
-        Core["<b>Poetix.Core (.NET Standard 2.1)</b><br/>────────────────────────────────────────────────────────────<br/>• SceneSimulatorManager & Graph Traversal<br/>• RuntimeBlackboard & Stateful Variables<br/>• Condition & Result Evaluator<br/>• StoryValidator Diagnostics<br/>• Type-Safe StoryConstantsGenerator<br/>• Natural Punctuation Typewriter Cadence"]
-        UnityBridge["<b>Poetix.Runtime (Unity Bridge)</b><br/>────────────────────────────────────────────────────────────<br/>• DialogueRunner (MonoBehaviour Singleton)<br/>• DialogueTrigger (2D / 3D / Keys Drop-In)<br/>• DialogueAsset (ScriptableObject Wrapper)<br/>• BeatPickerAttribute (Inspector Drawer)"]
+        Core["<b>Poetix.Core (.NET 2.1)</b><br/>────────────────────────<br/>• Simulator Engine<br/>• Blackboard State<br/>• Condition Evaluator<br/>• Story Graph Validator<br/>• Code Constants Gen<br/>• Typewriter Cadence"]
+        UnityBridge["<b>Poetix.Runtime (Unity)</b><br/>────────────────────────<br/>• DialogueRunner (Mono)<br/>• Trigger (2D/3D/Keys)<br/>• DialogueAsset (SO)<br/>• BeatPicker Drawer"]
     end
 
     subgraph "Pillar 2: Adaptable Presentation, Theming & Tools"
-        UI["<b>Poetix.UI & Presentation</b><br/>────────────────────────────────────────────────────────────<br/>• DialogueViewBase (Polymorphic Views)<br/>• StandardDialogueUI (uGUI / TextMesh Pro)<br/>• DialogueTheme (5 Visual Theme Presets)<br/>• Character Profiles & Audio Voice Config<br/>• Fast-Forward & Skip Mode (Choice Guarded)<br/>• DialogueChoiceButton & Pitch Typewriter SFX"]
-        DevTools["<b>Poetix.UI.Debug & Poetix.Editor</b><br/>────────────────────────────────────────────────────────────<br/>• StoryInspectorWindow (Visual Story Browser)<br/>• StoryCloudSyncUtility (Async Web Sync)<br/>• DeveloperDebugHUD (F1 / Tab Beat Jumper)<br/>• Live Execution & Var Mutation Logger"]
+        UI["<b>Poetix.UI & Themes</b><br/>────────────────────────<br/>• Polymorphic Views<br/>• StandardDialogueUI<br/>• 5 Visual Theme Presets<br/>• Character Audio/Faces<br/>• Fast-Forward Skip<br/>• Choice Buttons & SFX"]
+        DevTools["<b>Poetix.Editor & Tools</b><br/>────────────────────────<br/>• Visual Story Browser<br/>• Story Cloud Sync<br/>• Debug HUD (F1/Tab)<br/>• Live Execution Logger"]
     end
 
     subgraph "Pillar 3: Showcase Sample Game"
-        Sample["<b>The Forsaken Outpost (PoetixDemo)</b><br/>────────────────────────────────────────────────────────────<br/>• 2D Top-Down Adventure Demo Showcase<br/>• Hunter Kael, Blacksmith Varek & Guardian<br/>• Decoupled PlayerController2D Interaction<br/>• Stateful Quests, Karma & Narrative Branching"]
+        Sample["<b>The Forsaken Outpost</b><br/>────────────────────────<br/>• 2D Top-Down Demo Game<br/>• Kael, Varek & Guardian<br/>• Player Controller 2D<br/>• Quests, Karma & Choices"]
     end
 
     Core --> UnityBridge
