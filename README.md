@@ -1,4 +1,4 @@
-# ⚔️ Poetix SDK & The Forsaken Outpost
+# ⚔️ Poetix SDK for Unity
 
 [![Unity Version](https://img.shields.io/badge/Unity-2021.3%20%7C%202022.3%20%7C%20Unity%206-blue.svg)](https://unity.com/)
 [![Target Framework](https://img.shields.io/badge/.NET%20Standard-2.1-purple.svg)](https://dotnet.microsoft.com/)
