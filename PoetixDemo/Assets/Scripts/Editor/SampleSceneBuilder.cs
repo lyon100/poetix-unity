@@ -11,20 +11,20 @@ using UnityEngine.InputSystem.UI;
 using Poetix;
 using Poetix.UI;
 using Poetix.Generated;
-using SampleGame2D.Audio;
-using SampleGame2D.Gameplay;
-using SampleGame2D.Interaction;
-using SampleGame2D.UI;
+using PoetixDemo.Audio;
+using PoetixDemo.Gameplay;
+using PoetixDemo.Interaction;
+using PoetixDemo.UI;
 
-namespace SampleGame2D.Editor
+namespace PoetixDemo.Editor
 {
     /// <summary>
     /// Programmatically constructs the complete 2D Side-Scroller Sample Scene with 1 click.
-    /// Menu: Tools > Poetix > Samples > Build The Forsaken Outpost Scene
+    /// Menu: Tools > PoetixDemo > Development > Build The Forsaken Outpost Scene
     /// </summary>
     public static class SampleSceneBuilder
     {
-        [MenuItem("Tools/SampleGame2D/Development/Build The Forsaken Outpost Scene", false, 53)]
+        [MenuItem("Tools/PoetixDemo/Development/Build The Forsaken Outpost Scene", false, 53)]
         public static void BuildScene()
         {
             // 1. Generate & Slice Sprite Sheets, Soundtrack & SFX

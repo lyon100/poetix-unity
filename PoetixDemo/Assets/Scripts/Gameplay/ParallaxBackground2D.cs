@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace SampleGame2D.Gameplay
+namespace PoetixDemo.Gameplay
 {
     /// <summary>
     /// Smooth parallax scrolling effect for 2D backgrounds.

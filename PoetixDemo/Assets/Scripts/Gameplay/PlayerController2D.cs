@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 #endif
 using Poetix.UI;
 
-namespace SampleGame2D.Gameplay
+namespace PoetixDemo.Gameplay
 {
     /// <summary>
     /// Smooth 2D platformer movement with jumping, ground detection, animation state driving, and dialogue freeze.

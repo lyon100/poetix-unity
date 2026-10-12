@@ -4,7 +4,7 @@ using System.Text;
 using UnityEngine;
 using UnityEditor;
 
-namespace SampleGame2D.Editor
+namespace PoetixDemo.Editor
 {
     /// <summary>
     /// Generates a 100% pitch-stable, calm, peaceful fantasy acoustic soundtrack.
@@ -14,7 +14,7 @@ namespace SampleGame2D.Editor
     /// </summary>
     public static class SoundtrackGenerator
     {
-        [MenuItem("Tools/SampleGame2D/Development/Generate Soundtrack", false, 51)]
+        [MenuItem("Tools/PoetixDemo/Development/Generate Soundtrack", false, 51)]
         public static void GenerateSoundtrack()
         {
             string dir = "Assets/Audio/Music";

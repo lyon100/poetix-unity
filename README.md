@@ -51,7 +51,7 @@ graph TD
     end
 
     subgraph "Pillar 3: Showcase Sample Game"
-        Sample["The Forsaken Outpost (SampleGame2D)<br/>• 2D Top-Down Adventure Demo<br/>• Hunter Kael, Blacksmith Varek, Guardian<br/>• Decoupled PlayerController2D<br/>• Quest & Karma Mechanics"]
+        Sample["The Forsaken Outpost (PoetixDemo)<br/>• 2D Top-Down Adventure Demo<br/>• Hunter Kael, Blacksmith Varek, Guardian<br/>• Decoupled PlayerController2D<br/>• Quest & Karma Mechanics"]
     end
 
     UnityBridge --> Core
@@ -70,7 +70,7 @@ graph TD
    - **5 Predefined Visual Themes**: Modern Minimal Dark/Silver, Fantasy Parchment, Retro 8-Bit Pixel, Cyber Gold, and Clean Minimal White.
    - **1-Click Dialogue Canvas Spawner**: In any scene, select **GameObject > UI > Poetix > Standard Dialogue Canvas** to spawn a complete dialogue system instantly.
    - Full diagnostic suite (`DeveloperDebugHUD`) toggled via `[F1]` or `[Tab]` with production safety modes (`DialogueDebugMode`).
-3. **[Showcase Sample Game (`SampleGame2D`)](SampleGame2D/README.md)**:
+3. **[Showcase Sample Game (`PoetixDemo`)](PoetixDemo/README.md)**:
    - Playable 2D adventure: *The Forsaken Outpost*, demonstrating quests, karma mechanics, variable interpolation (`{{Gold}}`), sound effects, and NPC interactions.
 
 ---
@@ -82,7 +82,7 @@ graph TD
 #### Option A: Unity Package Manager (Git URL)
 Add directly via Unity's Package Manager (**Window > Package Manager > [+] > Add package from git URL...**):
 ```text
-https://github.com/your-org/poetix-unity.git?path=Poetix
+https://github.com/lyon100/poetix-unity.git?path=Poetix
 ```
 
 #### Option B: Manifest JSON
@@ -90,7 +90,7 @@ Add to your project's `Packages/manifest.json`:
 ```json
 {
   "dependencies": {
-    "com.poetix.sdk": "https://github.com/your-org/poetix-unity.git?path=Poetix",
+    "com.poetix.sdk": "https://github.com/lyon100/poetix-unity.git?path=Poetix",
     "com.unity.ugui": "1.0.0",
     "com.unity.inputsystem": "1.0.0"
   }
@@ -98,7 +98,7 @@ Add to your project's `Packages/manifest.json`:
 ```
 
 #### Option C: Unity Package (.unitypackage)
-Download the latest `Poetix-v1.0.0.unitypackage` from [GitHub Releases](https://github.com/your-org/poetix-unity/releases) or the [Unity Asset Store](https://assetstore.unity.com).
+Download the latest `Poetix-v1.0.0.unitypackage` from [GitHub Releases](https://github.com/lyon100/poetix-unity/releases) or the [Unity Asset Store](https://assetstore.unity.com).
 
 ---
 
@@ -183,8 +183,8 @@ Fully Covered Classes:   34 / 34 classes (100.0%)
 | ├── [`Runtime/UI/`](Poetix/Runtime/UI/) | Adaptable presentation views, choice buttons, and Developer Suite. | Unity uGUI / TMP |
 | ├── [`Editor/`](Poetix/Editor/) | Custom property drawers, DialogueAsset inspector, code generator & package exporter. | Unity Editor |
 | ├── [`Samples~/`](Poetix/Samples~) | Self-contained Quickstart Demo imported via Package Manager. | Unity Runtime |
-| └── [`Tests~/`](Poetix/Tests~) | 214 automated unit and integration tests. | `.NET 8.0` / xUnit |
-| **[`SampleGame2D/`](SampleGame2D/)** | *The Forsaken Outpost* 2D top-down showcase game demonstrating the SDK. | Unity 2021.3+ |
+| └── [`Tests~/`](Poetix/Tests~) | 344 automated unit and integration tests. | `.NET 8.0` / xUnit |
+| **[`PoetixDemo/`](PoetixDemo/)** | *The Forsaken Outpost* 2D top-down showcase game demonstrating the SDK. | Unity 2021.3+ |
 | **[`.github/`](.github/)** | GitHub Actions CI workflow, issue templates, and pull request configs. | GitHub |
 
 ---

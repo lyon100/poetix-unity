@@ -4,7 +4,7 @@ using System.Text;
 using UnityEngine;
 using UnityEditor;
 
-namespace SampleGame2D.Editor
+namespace PoetixDemo.Editor
 {
     /// <summary>
     /// Synthesizes crisp, subtle, satisfying sound effects for dialogue, choices, coins, and items.
@@ -13,7 +13,7 @@ namespace SampleGame2D.Editor
     /// </summary>
     public static class SFXGenerator
     {
-        [MenuItem("Tools/SampleGame2D/Development/Generate SFX", false, 50)]
+        [MenuItem("Tools/PoetixDemo/Development/Generate SFX", false, 50)]
         public static void GenerateAllSFX()
         {
             string dir = "Assets/Audio/SFX";

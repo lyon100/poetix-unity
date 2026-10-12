@@ -6,10 +6,10 @@ using UnityEngine.InputSystem;
 #endif
 using Poetix;
 using Poetix.UI;
-using SampleGame2D.Gameplay;
-using SampleGame2D.UI;
+using PoetixDemo.Gameplay;
+using PoetixDemo.UI;
 
-namespace SampleGame2D.Interaction
+namespace PoetixDemo.Interaction
 {
     /// <summary>
     /// Drop-in 2D NPC interaction trigger that displays a floating prompt and launches dialogue.

@@ -37,7 +37,7 @@ Poetix unit tests run via the standard .NET CLI without needing to open the Unit
 
 ```bash
 # Clone the repository
-git clone https://github.com/your-org/poetix-unity.git
+git clone https://github.com/lyon100/poetix-unity.git
 cd poetix-unity
 
 # Restore dependencies

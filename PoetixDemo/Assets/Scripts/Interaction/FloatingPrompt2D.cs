@@ -1,7 +1,7 @@
 using UnityEngine;
 using TMPro;
 
-namespace SampleGame2D.Interaction
+namespace PoetixDemo.Interaction
 {
     /// <summary>
     /// Smooth floating in-world prompt badge above an NPC displaying "[E] Talk".

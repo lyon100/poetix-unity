@@ -3,11 +3,11 @@ using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
-namespace SampleGame2D.Editor
+namespace PoetixDemo.Editor
 {
     public static class CommandLineBuild
     {
-        [MenuItem("Tools/SampleGame2D/Development/Build Standalone Windows Player", false, 54)]
+        [MenuItem("Tools/PoetixDemo/Development/Build Standalone Windows Player", false, 54)]
         public static void BuildStandalonePlayer()
         {
             string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace SampleGame2D.Audio
+namespace PoetixDemo.Audio
 {
     /// <summary>
     /// Global sound effects manager for dialogue, UI choices, coins, and item events.

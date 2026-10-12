@@ -6,9 +6,9 @@ using UnityEngine.UI;
 using TMPro;
 using Poetix;
 using Poetix.Core;
-using SampleGame2D.Audio;
+using PoetixDemo.Audio;
 
-namespace SampleGame2D.UI
+namespace PoetixDemo.UI
 {
     /// <summary>
     /// Displays polished animated popup notifications (toasts) whenever items, gold, quest flags,

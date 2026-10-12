@@ -2,7 +2,7 @@ using System.IO;
 using UnityEngine;
 using UnityEditor;
 
-namespace SampleGame2D.Editor
+namespace PoetixDemo.Editor
 {
     /// <summary>
     /// Generates high-detail, commercial indie masterpiece animated sprite sheets for Player, Campfire, Forge, Gate, Ground, and Background.
@@ -11,7 +11,7 @@ namespace SampleGame2D.Editor
     /// </summary>
     public static class SpriteSheetGenerator
     {
-        [MenuItem("Tools/SampleGame2D/Development/Generate Animated Sprite Sheets", false, 52)]
+        [MenuItem("Tools/PoetixDemo/Development/Generate Animated Sprite Sheets", false, 52)]
         public static void GenerateAllSheets()
         {
             GenerateHeroSheet();

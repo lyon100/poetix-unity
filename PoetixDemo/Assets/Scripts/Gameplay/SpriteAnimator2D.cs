@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 using UnityEngine;
 
-namespace SampleGame2D.Gameplay
+namespace PoetixDemo.Gameplay
 {
     [Serializable]
     public class SpriteAnimationClip

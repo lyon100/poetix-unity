@@ -21,11 +21,11 @@ namespace Poetix.Tests
             string relativeFixtures = Path.Combine("..", "..", "..", "Fixtures", "sample_adventure.story");
             if (File.Exists(relativeFixtures)) return relativeFixtures;
 
-            // 3. Fallback to SampleGame2D Assets/Story
-            string sampleGameStory = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "..", "..", "SampleGame2D", "Assets", "Story", "sample_adventure.story");
+            // 3. Fallback to PoetixDemo Assets/Story
+            string sampleGameStory = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "..", "..", "PoetixDemo", "Assets", "Story", "sample_adventure.story");
             if (File.Exists(sampleGameStory)) return Path.GetFullPath(sampleGameStory);
 
-            string cwdSampleGameStory = Path.Combine(Directory.GetCurrentDirectory(), "..", "SampleGame2D", "Assets", "Story", "sample_adventure.story");
+            string cwdSampleGameStory = Path.Combine(Directory.GetCurrentDirectory(), "..", "PoetixDemo", "Assets", "Story", "sample_adventure.story");
             if (File.Exists(cwdSampleGameStory)) return Path.GetFullPath(cwdSampleGameStory);
 
             throw new FileNotFoundException("Could not locate sample_adventure.story fixture in any expected path.");

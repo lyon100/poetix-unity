@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace SampleGame2D.Gameplay
+namespace PoetixDemo.Gameplay
 {
     /// <summary>
     /// Smooth 2D camera follower with boundary clamping.

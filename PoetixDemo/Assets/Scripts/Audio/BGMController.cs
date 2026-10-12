@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace SampleGame2D.Audio
+namespace PoetixDemo.Audio
 {
     /// <summary>
     /// Clean, dedicated background music manager.

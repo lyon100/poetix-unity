@@ -3,9 +3,9 @@ using TMPro;
 using Poetix;
 using Poetix.Core;
 using Poetix.Generated;
-using SampleGame2D.Audio;
+using PoetixDemo.Audio;
 
-namespace SampleGame2D.UI
+namespace PoetixDemo.UI
 {
     /// <summary>
     /// Live HUD in the top-left corner displaying runtime blackboard variables (Gold, Blade, Relic, Karma)

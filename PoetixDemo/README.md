@@ -60,7 +60,7 @@ The sample game features a branching quest with state-tracking and secret ending
 This sample game demonstrates clean, decoupled architecture:
 
 ```text
-SampleGame2D/Assets/Scripts/
+PoetixDemo/Assets/Scripts/
 ├── Gameplay/
 │   └── PlayerController2D.cs      <-- Listens to StandardDialogueUI.OnAnyDialogueOpened to freeze movement
 ├── Interaction/
