@@ -16,6 +16,7 @@ TestResults/
 # IDEs & Editors
 # ==============================================================================
 .vs/
+*.vsconfig
 .idea/
 .vscode/
 .consulo/
