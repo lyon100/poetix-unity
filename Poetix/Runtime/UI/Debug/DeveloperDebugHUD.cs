@@ -16,6 +16,7 @@ namespace Poetix.UI
     /// live simulation trace logging with condition evaluation reasons, and save-state persistence.
     /// Toggle via [F1], [~], or the on-screen [Dev Tools] button.
     /// </summary>
+    [AddComponentMenu("Poetix/Developer Debug HUD")]
     public class DeveloperDebugHUD : MonoBehaviour
     {
         [Header("References")]
@@ -45,6 +46,24 @@ namespace Poetix.UI
         private void Awake()
         {
             Instance = this;
+
+            if (dialogueRunner == null)
+            {
+#if UNITY_2023_1_OR_NEWER
+                dialogueRunner = UnityEngine.Object.FindFirstObjectByType<DialogueRunner>();
+#else
+                dialogueRunner = UnityEngine.Object.FindObjectOfType<DialogueRunner>();
+#endif
+            }
+
+            if (dialogueUI == null)
+            {
+#if UNITY_2023_1_OR_NEWER
+                dialogueUI = UnityEngine.Object.FindFirstObjectByType<StandardDialogueUI>();
+#else
+                dialogueUI = UnityEngine.Object.FindObjectOfType<StandardDialogueUI>();
+#endif
+            }
         }
 
         private void OnEnable()

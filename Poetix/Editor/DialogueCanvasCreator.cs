@@ -256,6 +256,13 @@ namespace Poetix.Editor
                 dialogueUI.ApplyTheme(theme);
             }
 
+            // 11. Add DeveloperDebugHUD (developer testing suite, auto-suppressed in release builds)
+            var debugHud = canvasObj.AddComponent<DeveloperDebugHUD>();
+            SerializedObject hudSo = new SerializedObject(debugHud);
+            hudSo.FindProperty("dialogueRunner").objectReferenceValue = runner;
+            hudSo.FindProperty("dialogueUI").objectReferenceValue = dialogueUI;
+            hudSo.ApplyModifiedProperties();
+
             panelObj.SetActive(false);
 
             Selection.activeGameObject = canvasObj;
