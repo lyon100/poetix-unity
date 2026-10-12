@@ -13,19 +13,19 @@ namespace Poetix.UI.Audio
     {
         [Header("Audio Source")]
         [Tooltip("Audio source used for playback. If unassigned, one will be created automatically.")]
-        [SerializeField] private AudioSource audioSource;
+        [SerializeField] private AudioSource? audioSource;
 
         [Header("Dialogue Lifecycle SFX")]
-        [SerializeField] private AudioClip dialogueOpenClip;
-        [SerializeField] private AudioClip dialogueCloseClip;
-        [SerializeField] private AudioClip dialogueNextClip;
+        [SerializeField] private AudioClip? dialogueOpenClip;
+        [SerializeField] private AudioClip? dialogueCloseClip;
+        [SerializeField] private AudioClip? dialogueNextClip;
 
         [Header("Choice Interaction SFX")]
-        [SerializeField] private AudioClip choiceHoverClip;
-        [SerializeField] private AudioClip choiceSelectClip;
+        [SerializeField] private AudioClip? choiceHoverClip;
+        [SerializeField] private AudioClip? choiceSelectClip;
 
         [Header("Typewriter Blip SFX")]
-        [SerializeField] private AudioClip typewriterBlipClip;
+        [SerializeField] private AudioClip? typewriterBlipClip;
         [Range(0f, 0.3f)]
         [SerializeField] private float typewriterPitchJitter = 0.08f;
 
@@ -33,7 +33,7 @@ namespace Poetix.UI.Audio
         [Range(0f, 1f)][SerializeField] private float masterVolume = 1f;
 
         /// <summary>Gets or sets the AudioSource component used for audio playback.</summary>
-        public AudioSource AudioSource
+        public AudioSource? AudioSource
         {
             get => audioSource;
             set => audioSource = value;
@@ -174,7 +174,7 @@ namespace Poetix.UI.Audio
             audioSource.pitch = originalPitch;
         }
 
-        private void Play(AudioClip clip, float volume = 1f)
+        private void Play(AudioClip? clip, float volume = 1f)
         {
             if (audioSource != null && clip != null)
             {

@@ -918,7 +918,7 @@ namespace Poetix.Editor
             return tex;
         }
 
-        private static Texture2D? LoadTextureOrSprite(string query)
+        private static Texture2D? LoadTextureOrSprite(string? query)
         {
             if (string.IsNullOrEmpty(query)) return null;
 
@@ -961,11 +961,11 @@ namespace Poetix.Editor
 
         private static string FormatWithDefaultBlackboard(string? text, IEnumerable<StoryVar>? blackboard)
         {
-            if (string.IsNullOrEmpty(text) || !text.Contains("{{")) return text ?? string.Empty;
+            if (string.IsNullOrEmpty(text) || !text!.Contains("{{")) return text ?? string.Empty;
             try
             {
                 var options = new SimulatorOptions { StrictMode = false };
-                var bb = new RuntimeBlackboard(blackboard, options);
+                var bb = new RuntimeBlackboard(blackboard ?? Enumerable.Empty<StoryVar>(), options);
                 return bb.FormatTemplateText(text);
             }
             catch

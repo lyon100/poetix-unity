@@ -82,7 +82,7 @@ namespace Poetix.Editor
         {
             try
             {
-                string packageRoot = ResolvePackageRoot();
+                string? packageRoot = ResolvePackageRoot();
                 if (string.IsNullOrEmpty(packageRoot))
                 {
                     Debug.LogError("[Poetix.PackageExporter] Could not resolve Poetix package root directory in project.");
@@ -91,7 +91,7 @@ namespace Poetix.Editor
 
                 Debug.Log($"[Poetix.PackageExporter] Resolved package root: {packageRoot}");
 
-                string[] assetPaths = CollectExportAssets(packageRoot);
+                string[] assetPaths = CollectExportAssets(packageRoot!);
                 if (assetPaths == null || assetPaths.Length == 0)
                 {
                     Debug.LogError($"[Poetix.PackageExporter] No assets found to export under: {packageRoot}");
@@ -114,7 +114,7 @@ namespace Poetix.Editor
             }
         }
 
-        private static string ResolvePackageRoot()
+        private static string? ResolvePackageRoot()
         {
             // 1. Standard UPM package path in project
             if (Directory.Exists("Packages/com.poetix.sdk"))

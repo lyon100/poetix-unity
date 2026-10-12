@@ -113,7 +113,7 @@ namespace Poetix.Editor
                         string storedValue = !string.IsNullOrWhiteSpace(beat.Name)
                             ? beat.Name
                             : (beat.Id ?? string.Empty);
-                        options.Add(new BeatOption { Display = displayName, Name = storedValue, Id = beat.Id });
+                        options.Add(new BeatOption { Display = displayName, Name = storedValue, Id = beat.Id ?? string.Empty });
                     }
                 }
             }
@@ -126,7 +126,7 @@ namespace Poetix.Editor
             return options;
         }
 
-        private static DialogueAsset FindStoryAsset(SerializedProperty property, string fieldName)
+        private static DialogueAsset? FindStoryAsset(SerializedProperty property, string fieldName)
         {
             var target = property.serializedObject.targetObject;
             if (target is DialogueRunner runner && runner.storyAsset != null)

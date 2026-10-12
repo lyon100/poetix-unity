@@ -13,9 +13,9 @@ namespace Poetix.Editor
     [CustomEditor(typeof(DialogueAsset))]
     public class DialogueAssetEditor : UnityEditor.Editor
     {
-        private Story _cachedStory;
-        private string _cachedPayload;
-        private ValidationReport _lastValidationReport;
+        private Story? _cachedStory;
+        private string? _cachedPayload;
+        private ValidationReport? _lastValidationReport;
         private bool _showRawJson = false;
         private bool _showCloudSync = false;
         private bool _isSyncing = false;
@@ -292,11 +292,11 @@ namespace Poetix.Editor
 
         private static string FormatWithDefaultBlackboard(string? text, System.Collections.Generic.IEnumerable<StoryVar>? blackboard)
         {
-            if (string.IsNullOrEmpty(text) || !text.Contains("{{")) return text ?? string.Empty;
+            if (string.IsNullOrEmpty(text) || !text!.Contains("{{")) return text ?? string.Empty;
             try
             {
                 var options = new SimulatorOptions { StrictMode = false };
-                var bb = new RuntimeBlackboard(blackboard, options);
+                var bb = new RuntimeBlackboard(blackboard ?? System.Linq.Enumerable.Empty<StoryVar>(), options);
                 return bb.FormatTemplateText(text);
             }
             catch

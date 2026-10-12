@@ -106,7 +106,7 @@ namespace Poetix.Editor
             if (selected == null) return;
 
             string assetPath = AssetDatabase.GetAssetPath(selected);
-            string json = null;
+            string? json = null;
 
             if (selected is DialogueAsset dialogueAsset)
             {
@@ -125,7 +125,7 @@ namespace Poetix.Editor
 
             try
             {
-                var story = JsonParser.ParseStory(json);
+                var story = JsonParser.ParseStory(json!);
                 string targetFolder = DetermineGeneratedFolder();
                 string targetFile = Path.Combine(targetFolder, "StoryConstants.cs");
 

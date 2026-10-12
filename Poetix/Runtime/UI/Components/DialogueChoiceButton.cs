@@ -13,8 +13,8 @@ namespace Poetix.UI
     [RequireComponent(typeof(Button))]
     public class DialogueChoiceButton : MonoBehaviour, IPointerEnterHandler, ISelectHandler
     {
-        [SerializeField] private TMP_Text choiceText;
-        [SerializeField] private Button button;
+        [SerializeField] private TMP_Text? choiceText;
+        [SerializeField] private Button? button;
 
         private string _choiceId = string.Empty;
         private Action<string>? _onSelectedCallback;

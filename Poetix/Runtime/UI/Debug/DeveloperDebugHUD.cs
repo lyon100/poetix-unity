@@ -43,6 +43,9 @@ namespace Poetix.UI
         public static bool IsAnyDebugHUDOpen => Instance != null && Instance.isActiveAndEnabled && Instance.isOpen &&
             DebugModeResolver.ShouldEnableDebugHUD(Instance.debugMode, Application.isEditor || UnityEngine.Debug.isDebugBuild);
 
+        /// <summary>Returns true if any text field in the Developer Debug HUD currently has active keyboard focus.</summary>
+        public static bool IsEditingTextField => Instance != null && Instance.isActiveAndEnabled && Instance.isOpen && GUIUtility.keyboardControl != 0;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetDomainReload()
         {
@@ -604,6 +607,7 @@ namespace Poetix.UI
 
         private void JumpToBeat(string beatNameOrId)
         {
+            GUIUtility.keyboardControl = 0;
             if (dialogueUI != null && dialogueRunner != null && dialogueRunner.storyAsset != null)
             {
                 dialogueUI.StartConversation(dialogueRunner.storyAsset, beatNameOrId);

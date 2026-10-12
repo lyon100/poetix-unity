@@ -481,7 +481,7 @@ namespace Poetix.UI
 
         protected virtual void Update()
         {
-            if (DeveloperDebugHUD.IsAnyDebugHUDOpen) return;
+            if (DeveloperDebugHUD.IsEditingTextField) return;
 
             if (!_isDialogueActive)
             {
