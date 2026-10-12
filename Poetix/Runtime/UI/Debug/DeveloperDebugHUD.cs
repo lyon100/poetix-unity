@@ -507,7 +507,10 @@ namespace Poetix.UI
                 bool isCurrent = dialogueRunner != null && dialogueRunner.Simulator != null &&
                                  string.Equals(dialogueRunner.Simulator.CurrentBeat?.Id, beat.Id, StringComparison.OrdinalIgnoreCase);
 
-                GUILayout.BeginVertical(isCurrent ? "box" : "helpBox");
+                var prevBg = GUI.backgroundColor;
+                if (isCurrent) GUI.backgroundColor = new Color(0.2f, 0.85f, 0.45f, 1f);
+                GUILayout.BeginVertical("box");
+                GUI.backgroundColor = prevBg;
 
                 GUILayout.BeginHorizontal();
                 string beatTitle = string.IsNullOrEmpty(beat.Name) ? beat.Id : beat.Name;

@@ -202,7 +202,9 @@ namespace Poetix.UI
             if (string.IsNullOrEmpty(characterId)) return null;
             if (characterProfiles != null)
             {
-                var match = characterProfiles.Find(p => string.Equals(p.characterId, characterId, StringComparison.OrdinalIgnoreCase));
+                var match = characterProfiles.Find(p =>
+                    string.Equals(p.characterId, characterId, StringComparison.OrdinalIgnoreCase) ||
+                    (!string.IsNullOrEmpty(p.displayName) && string.Equals(p.displayName, characterId, StringComparison.OrdinalIgnoreCase)));
                 if (match != null) return match;
             }
             if (characterDatabase != null)
