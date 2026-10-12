@@ -70,7 +70,7 @@
    ```
 
 ### Option 2: Unity Package (.unitypackage)
-Download `Poetix-v1.0.0.unitypackage` from GitHub Releases or the Unity Asset Store and drag it into your Unity project.
+Download `Poetix-v1.1.0.unitypackage` from GitHub Releases or the Unity Asset Store and drag it into your Unity project.
 
 ### Option 3: Local Package (Manifest JSON)
 Add the path (relative to your project's `Packages/` folder) in your `Packages/manifest.json`:
@@ -90,7 +90,7 @@ Poetix includes a self-contained **Quickstart Demo** directly inside the package
 1. Open **Window > Package Manager**.
 2. Select **In Project** and click on **Poetix SDK**.
 3. Expand the **Samples** tab and click **Import** next to **Quickstart Demo**.
-4. Open `Assets/Samples/Poetix SDK/1.0.0/Quickstart Demo/QuickstartDemo.unity` and press **Play**!
+4. Open `Assets/Samples/Poetix SDK/1.1.0/Quickstart Demo/QuickstartDemo.unity` and press **Play**!
 
 ---
 

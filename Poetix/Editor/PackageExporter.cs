@@ -14,7 +14,7 @@ namespace Poetix.Editor
     /// </summary>
     public static class PackageExporter
     {
-        private const string DefaultPackageFileName = "Poetix-v1.0.0.unitypackage";
+        private const string DefaultPackageFileName = "Poetix-v1.1.0.unitypackage";
 
         /// <summary>
         /// Prompts the user with a save file dialog and exports the complete Poetix package.

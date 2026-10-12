@@ -98,7 +98,7 @@ Add to your project's `Packages/manifest.json`:
 ```
 
 #### Option C: Unity Package (.unitypackage)
-Download the latest `Poetix-v1.0.0.unitypackage` from [GitHub Releases](https://github.com/lyon100/poetix-unity/releases) or the [Unity Asset Store](https://assetstore.unity.com).
+Download the latest `Poetix-v1.1.0.unitypackage` from [GitHub Releases](https://github.com/lyon100/poetix-unity/releases) or the [Unity Asset Store](https://assetstore.unity.com).
 
 ---
 
