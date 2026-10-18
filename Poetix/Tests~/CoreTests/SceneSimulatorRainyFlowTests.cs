@@ -242,7 +242,7 @@ namespace Poetix.Tests
         }
 
         [Fact]
-        public void StoryValidator_DuplicateCharacterAndVariableIds_ProducesWarnings()
+        public void StoryValidator_DuplicateCharacterAndVariableIds_ProducesWarningAndError()
         {
             var story = new Story
             {
@@ -264,9 +264,9 @@ namespace Poetix.Tests
 
             var report = StoryValidator.Validate(story);
 
-            Assert.True(report.IsValid); // Warnings do not invalidate the graph
+            Assert.False(report.IsValid);
             Assert.Contains(report.Warnings, w => w.Message.Contains("Duplicate character ID declared"));
-            Assert.Contains(report.Warnings, w => w.Message.Contains("Duplicate blackboard variable ID declared"));
+            Assert.Contains(report.Errors, e => e.Message.Contains("Duplicate blackboard variable ID declared"));
         }
 
         [Fact]

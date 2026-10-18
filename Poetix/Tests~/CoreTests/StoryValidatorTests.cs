@@ -352,5 +352,130 @@ namespace Poetix.Tests
             Assert.True(report.IsValid);
             Assert.Empty(report.Errors);
         }
+
+        [Fact]
+        public void Validate_RubensDaggerStory_HasZeroErrors()
+        {
+            string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Fixtures", "rubens_dagger.story"));
+            Assert.True(System.IO.File.Exists(path), $"Story file must exist at {path}");
+            string json = System.IO.File.ReadAllText(path);
+            var story = JsonParser.ParseStory(json);
+            Assert.NotNull(story);
+
+            var report = StoryValidator.Validate(story);
+            Assert.True(report.IsValid, $"rubens_dagger.story should have 0 validation errors. Errors: {string.Join("; ", report.Errors)}");
+            Assert.Empty(report.Errors);
+        }
+
+        [Fact]
+        public void Validate_SoftDeletedBeats_AreSkipped()
+        {
+            var story = new Story
+            {
+                Beats = new List<Beat>
+                {
+                    new() { Id = "b1", Name = "Active Beat" },
+                    new()
+                    {
+                        Id = "b_deleted",
+                        Name = "Deleted Beat",
+                        DeletedAt = 1700000000L,
+                        Choices = new List<Choice>
+                        {
+                            new() { Id = "c_del", NextBeatId = "nonexistent" }
+                        }
+                    }
+                }
+            };
+
+            var report = StoryValidator.Validate(story);
+            Assert.True(report.IsValid);
+            Assert.Empty(report.Errors);
+        }
+
+        [Fact]
+        public void Validate_EmptyStoryVarId_EmptyNextBeatId_And_TypeMismatches_ReportErrors()
+        {
+            var story = new Story
+            {
+                Blackboard = new List<StoryVar>
+                {
+                    new() { Id = "v_flag", Name = "Flag", Type = "boolean", Value = false }
+                },
+                Beats = new List<Beat>
+                {
+                    new()
+                    {
+                        Id = "b1",
+                        Name = "Start",
+                        Lines = new List<Line>
+                        {
+                            new()
+                            {
+                                Id = "l1",
+                                Conditions = new List<Condition>
+                                {
+                                    new() { StoryVarId = "", Operator = "==", Value = true },
+                                    new() { StoryVarId = "v_flag", Operator = ">", Value = 5 }
+                                },
+                                Results = new List<Result>
+                                {
+                                    new() { StoryVarId = "", Action = "set", Value = true },
+                                    new() { StoryVarId = "v_flag", Action = "increment", Value = 1 }
+                                }
+                            }
+                        },
+                        Choices = new List<Choice>
+                        {
+                            new() { Id = "c1", NextBeatId = "" }
+                        }
+                    }
+                }
+            };
+
+            var report = StoryValidator.Validate(story, allowEmptyNextBeatId: false);
+            Assert.False(report.IsValid);
+            Assert.Equal(5, report.Errors.Count);
+            Assert.Contains(report.Errors, e => e.Message.Contains("Condition has no variable selected"));
+            Assert.Contains(report.Errors, e => e.Message.Contains("relational operator '>' requires numeric variable"));
+            Assert.Contains(report.Errors, e => e.Message.Contains("Result has no variable selected"));
+            Assert.Contains(report.Errors, e => e.Message.Contains("action 'increment' requires numeric variable"));
+            Assert.Contains(report.Errors, e => e.Message.Contains("empty NextBeatId"));
+        }
+
+        [Fact]
+        public void Validate_MissingAndAmbiguousTemplateTokens_ReportWarnings()
+        {
+            var story = new Story
+            {
+                Blackboard = new List<StoryVar>
+                {
+                    new() { Id = "v1", Name = "Dup", Type = "number", Value = 1 },
+                    new() { Id = "v2", Name = "Dup", Type = "number", Value = 2 }
+                },
+                Beats = new List<Beat>
+                {
+                    new()
+                    {
+                        Id = "b1",
+                        Name = "Start",
+                        Lines = new List<Line>
+                        {
+                            new() { Id = "l1", Txt = "Hello {{MissingVar}} and {{Dup}}!" }
+                        },
+                        Choices = new List<Choice>
+                        {
+                            new() { Id = "c1", Txt = "Go {{ChoiceMissing}}", NextBeatId = "b1" }
+                        }
+                    }
+                }
+            };
+
+            var report = StoryValidator.Validate(story);
+            Assert.True(report.IsValid);
+            Assert.Contains(report.Warnings, w => w.LineId == "l1" && w.Message.Contains("missing template variable '{{MissingVar}}'"));
+            Assert.Contains(report.Warnings, w => w.LineId == "l1" && w.Message.Contains("ambiguous template variable '{{Dup}}'"));
+            Assert.Contains(report.Warnings, w => w.ChoiceId == "c1" && w.Message.Contains("missing template variable '{{ChoiceMissing}}'"));
+        }
     }
 }

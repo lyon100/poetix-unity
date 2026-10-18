@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 
 namespace Poetix.Core
 {
@@ -9,10 +10,14 @@ namespace Poetix.Core
     /// </summary>
     public static class StoryValidator
     {
+        private static readonly Regex TemplateRegex = new(@"\{\{([^{}]*)\}\}", RegexOptions.Compiled);
+
         /// <summary>
         /// Validates a story for referential integrity across characters, beats, blackboard variables, and choices.
         /// </summary>
-        public static ValidationReport Validate(Story? story)
+        /// <param name="story">The story graph to validate.</param>
+        /// <param name="allowEmptyNextBeatId">When <see langword="false"/>, choices with an empty <see cref="Choice.NextBeatId"/> are reported as errors.</param>
+        public static ValidationReport Validate(Story? story, bool allowEmptyNextBeatId = true)
         {
             var report = new ValidationReport();
             if (story == null)
@@ -57,7 +62,12 @@ namespace Poetix.Core
             {
                 foreach (var beat in story.Beats)
                 {
-                    if (beat != null && !string.IsNullOrEmpty(beat.Id))
+                    if (beat == null || beat.DeletedAt != null)
+                    {
+                        continue;
+                    }
+
+                    if (!string.IsNullOrEmpty(beat.Id))
                     {
                         string beatName = !string.IsNullOrEmpty(beat.Name) ? beat.Name : beat.Id;
                         if (!beatIds.Add(beat.Id))
@@ -77,7 +87,9 @@ namespace Poetix.Core
             }
 
             var varIds = new HashSet<string>(StringComparer.Ordinal);
-            var varNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var varTypesById = new Dictionary<string, StoryVarType>(StringComparer.Ordinal);
+            var varNamesIgnoreCase = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var varTrimmedNameCounts = new Dictionary<string, int>(StringComparer.Ordinal);
             if (story.Blackboard != null)
             {
                 foreach (var v in story.Blackboard)
@@ -86,15 +98,32 @@ namespace Poetix.Core
                     {
                         if (!varIds.Add(v.Id))
                         {
-                            report.AddWarning($"Duplicate blackboard variable ID declared: '{v.Id}'", storyVarId: v.Id);
+                            report.AddError($"Duplicate blackboard variable ID declared: '{v.Id}'", storyVarId: v.Id);
+                        }
+
+                        if (EnumHelpers.TryParseStoryVarType(v.Type, out var expectedType))
+                        {
+                            varTypesById[v.Id] = expectedType;
+                            if (v.HasInvalidRawValue || (v.HasExplicitValue && v.Value.Type != expectedType))
+                            {
+                                report.AddError($"Blackboard variable '{v.Id}' default value does not match declared type '{v.Type}'.", storyVarId: v.Id);
+                            }
+                        }
+                        else
+                        {
+                            report.AddError($"Blackboard variable '{v.Id}' has invalid type '{v.Type}'.", storyVarId: v.Id);
                         }
 
                         if (!string.IsNullOrWhiteSpace(v.Name))
                         {
-                            if (!varNames.Add(v.Name))
+                            if (!varNamesIgnoreCase.Add(v.Name))
                             {
                                 report.AddWarning($"Duplicate blackboard variable name '{v.Name}' declared.", storyVarId: v.Id);
                             }
+
+                            string trimmedName = v.Name.Trim();
+                            varTrimmedNameCounts.TryGetValue(trimmedName, out int existingCount);
+                            varTrimmedNameCounts[trimmedName] = existingCount + 1;
                         }
                     }
                 }
@@ -104,7 +133,7 @@ namespace Poetix.Core
             {
                 foreach (var beat in story.Beats)
                 {
-                    if (beat == null) continue;
+                    if (beat == null || beat.DeletedAt != null) continue;
                     string beatName = !string.IsNullOrEmpty(beat.Name) ? beat.Name : beat.Id;
 
                     if (story.Scenes != null && story.Scenes.Count > 0 && !string.IsNullOrEmpty(beat.SceneId))
@@ -126,14 +155,14 @@ namespace Poetix.Core
                                 report.AddError($"Line '{line.Id}' references undefined Character '{line.CharacterId}'", beatName: beatName, lineId: line.Id, beatId: beat.Id);
                             }
 
+                            ValidateTemplateTokens(line.Txt, $"Line '{line.Id}'", varTrimmedNameCounts, report, beatName, beat.Id, lineId: line.Id, choiceId: null);
+
                             if (line.Results != null)
                             {
                                 foreach (var res in line.Results)
                                 {
-                                    if (res != null && !string.IsNullOrEmpty(res.StoryVarId) && !varIds.Contains(res.StoryVarId))
-                                    {
-                                        report.AddError($"Line '{line.Id}' Result references undefined Variable '{res.StoryVarId}'", beatName: beatName, lineId: line.Id, storyVarId: res.StoryVarId, beatId: beat.Id);
-                                    }
+                                    if (res == null) continue;
+                                    ValidateResult(res, $"Line '{line.Id}'", varIds, varTypesById, report, beatName, beat.Id, lineId: line.Id, choiceId: null);
                                 }
                             }
 
@@ -141,10 +170,8 @@ namespace Poetix.Core
                             {
                                 foreach (var cond in line.Conditions)
                                 {
-                                    if (cond != null && !string.IsNullOrEmpty(cond.StoryVarId) && !varIds.Contains(cond.StoryVarId))
-                                    {
-                                        report.AddError($"Line '{line.Id}' Condition references undefined Variable '{cond.StoryVarId}'", beatName: beatName, lineId: line.Id, storyVarId: cond.StoryVarId, beatId: beat.Id);
-                                    }
+                                    if (cond == null) continue;
+                                    ValidateCondition(cond, $"Line '{line.Id}'", varIds, varTypesById, report, beatName, beat.Id, lineId: line.Id, choiceId: null);
                                 }
                             }
                         }
@@ -156,19 +183,26 @@ namespace Poetix.Core
                         {
                             if (choice == null) continue;
 
-                            if (!string.IsNullOrEmpty(choice.NextBeatId) && !beatIds.Contains(choice.NextBeatId))
+                            if (string.IsNullOrWhiteSpace(choice.NextBeatId))
+                            {
+                                if (!allowEmptyNextBeatId)
+                                {
+                                    report.AddError($"Choice '{choice.Id}' has no target beat (empty NextBeatId)", beatName: beatName, choiceId: choice.Id, beatId: beat.Id);
+                                }
+                            }
+                            else if (!beatIds.Contains(choice.NextBeatId))
                             {
                                 report.AddError($"Choice '{choice.Id}' transitions to undefined Beat '{choice.NextBeatId}'", beatName: beatName, choiceId: choice.Id, beatId: beat.Id);
                             }
+
+                            ValidateTemplateTokens(choice.Txt, $"Choice '{choice.Id}'", varTrimmedNameCounts, report, beatName, beat.Id, lineId: null, choiceId: choice.Id);
 
                             if (choice.Results != null)
                             {
                                 foreach (var res in choice.Results)
                                 {
-                                    if (res != null && !string.IsNullOrEmpty(res.StoryVarId) && !varIds.Contains(res.StoryVarId))
-                                    {
-                                        report.AddError($"Choice '{choice.Id}' Result references undefined Variable '{res.StoryVarId}'", beatName: beatName, choiceId: choice.Id, storyVarId: res.StoryVarId, beatId: beat.Id);
-                                    }
+                                    if (res == null) continue;
+                                    ValidateResult(res, $"Choice '{choice.Id}'", varIds, varTypesById, report, beatName, beat.Id, lineId: null, choiceId: choice.Id);
                                 }
                             }
 
@@ -176,10 +210,8 @@ namespace Poetix.Core
                             {
                                 foreach (var cond in choice.Conditions)
                                 {
-                                    if (cond != null && !string.IsNullOrEmpty(cond.StoryVarId) && !varIds.Contains(cond.StoryVarId))
-                                    {
-                                        report.AddError($"Choice '{choice.Id}' Condition references undefined Variable '{cond.StoryVarId}'", beatName: beatName, choiceId: choice.Id, storyVarId: cond.StoryVarId, beatId: beat.Id);
-                                    }
+                                    if (cond == null) continue;
+                                    ValidateCondition(cond, $"Choice '{choice.Id}'", varIds, varTypesById, report, beatName, beat.Id, lineId: null, choiceId: choice.Id);
                                 }
                             }
                         }
@@ -188,6 +220,178 @@ namespace Poetix.Core
             }
 
             return report;
+        }
+
+        private static void ValidateTemplateTokens(
+            string? text,
+            string ownerLabel,
+            Dictionary<string, int> varTrimmedNameCounts,
+            ValidationReport report,
+            string beatName,
+            string beatId,
+            string? lineId,
+            string? choiceId)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+
+            var seenIssues = new HashSet<(string, string)>();
+            foreach (Match match in TemplateRegex.Matches(text))
+            {
+                string varName = match.Groups[1].Value.Trim();
+                if (string.IsNullOrEmpty(varName)) continue;
+
+                if (!varTrimmedNameCounts.TryGetValue(varName, out int count) || count == 0)
+                {
+                    if (seenIssues.Add((InterpolationIssue.MissingVariable, varName)))
+                    {
+                        report.AddWarning(
+                            $"{ownerLabel} references missing template variable '{{{{{varName}}}}}'",
+                            beatName: beatName,
+                            lineId: lineId,
+                            choiceId: choiceId,
+                            beatId: beatId);
+                    }
+                }
+                else if (count > 1)
+                {
+                    if (seenIssues.Add((InterpolationIssue.AmbiguousVariable, varName)))
+                    {
+                        report.AddWarning(
+                            $"{ownerLabel} references ambiguous template variable '{{{{{varName}}}}}'",
+                            beatName: beatName,
+                            lineId: lineId,
+                            choiceId: choiceId,
+                            beatId: beatId);
+                    }
+                }
+            }
+        }
+
+        private static void ValidateCondition(
+            Condition cond,
+            string ownerLabel,
+            HashSet<string> varIds,
+            Dictionary<string, StoryVarType> varTypesById,
+            ValidationReport report,
+            string beatName,
+            string beatId,
+            string? lineId,
+            string? choiceId)
+        {
+            if (string.IsNullOrWhiteSpace(cond.StoryVarId))
+            {
+                report.AddError($"{ownerLabel} Condition has no variable selected", beatName: beatName, lineId: lineId, choiceId: choiceId, beatId: beatId);
+                return;
+            }
+
+            if (!varIds.Contains(cond.StoryVarId))
+            {
+                report.AddError($"{ownerLabel} Condition references undefined Variable '{cond.StoryVarId}'", beatName: beatName, lineId: lineId, choiceId: choiceId, storyVarId: cond.StoryVarId, beatId: beatId);
+                return;
+            }
+
+            if (!EnumHelpers.TryParseConditionOperator(cond.Operator, out var op))
+            {
+                report.AddError($"{ownerLabel} Condition has invalid operator '{cond.Operator}'", beatName: beatName, lineId: lineId, choiceId: choiceId, storyVarId: cond.StoryVarId, beatId: beatId);
+                return;
+            }
+
+            if (varTypesById.TryGetValue(cond.StoryVarId, out var varType))
+            {
+                if (op != ConditionOperator.Equals && op != ConditionOperator.NotEquals)
+                {
+                    if (varType != StoryVarType.Number || cond.Value.Type != StoryVarType.Number)
+                    {
+                        report.AddError(
+                            $"{ownerLabel} Condition relational operator '{cond.Operator}' requires numeric variable and numeric value",
+                            beatName: beatName,
+                            lineId: lineId,
+                            choiceId: choiceId,
+                            storyVarId: cond.StoryVarId,
+                            beatId: beatId);
+                    }
+                }
+                else if (cond.Value.Type != varType)
+                {
+                    report.AddWarning(
+                        $"{ownerLabel} Condition value type '{cond.Value.Type}' does not match variable '{cond.StoryVarId}' type '{varType}'",
+                        beatName: beatName,
+                        lineId: lineId,
+                        choiceId: choiceId,
+                        storyVarId: cond.StoryVarId,
+                        beatId: beatId);
+                }
+            }
+        }
+
+        private static void ValidateResult(
+            Result res,
+            string ownerLabel,
+            HashSet<string> varIds,
+            Dictionary<string, StoryVarType> varTypesById,
+            ValidationReport report,
+            string beatName,
+            string beatId,
+            string? lineId,
+            string? choiceId)
+        {
+            if (string.IsNullOrWhiteSpace(res.StoryVarId))
+            {
+                report.AddError($"{ownerLabel} Result has no variable selected", beatName: beatName, lineId: lineId, choiceId: choiceId, beatId: beatId);
+                return;
+            }
+
+            if (!varIds.Contains(res.StoryVarId))
+            {
+                report.AddError($"{ownerLabel} Result references undefined Variable '{res.StoryVarId}'", beatName: beatName, lineId: lineId, choiceId: choiceId, storyVarId: res.StoryVarId, beatId: beatId);
+                return;
+            }
+
+            if (!EnumHelpers.TryParseResultAction(res.Action, out var action))
+            {
+                report.AddError($"{ownerLabel} Result has invalid action '{res.Action}'", beatName: beatName, lineId: lineId, choiceId: choiceId, storyVarId: res.StoryVarId, beatId: beatId);
+                return;
+            }
+
+            if (varTypesById.TryGetValue(res.StoryVarId, out var varType))
+            {
+                if (action == ResultAction.Set)
+                {
+                    if (res.Value.Type != varType)
+                    {
+                        if (res.Value.Type == StoryVarType.String && string.IsNullOrEmpty(res.Value.StringValue))
+                        {
+                            report.AddWarning(
+                                $"{ownerLabel} Result value is an empty string for {varType} variable '{res.StoryVarId}'",
+                                beatName: beatName,
+                                lineId: lineId,
+                                choiceId: choiceId,
+                                storyVarId: res.StoryVarId,
+                                beatId: beatId);
+                        }
+                        else
+                        {
+                            report.AddError(
+                                $"{ownerLabel} Result value type '{res.Value.Type}' does not match variable '{res.StoryVarId}' type '{varType}'",
+                                beatName: beatName,
+                                lineId: lineId,
+                                choiceId: choiceId,
+                                storyVarId: res.StoryVarId,
+                                beatId: beatId);
+                        }
+                    }
+                }
+                else if (varType != StoryVarType.Number || res.Value.Type != StoryVarType.Number)
+                {
+                    report.AddError(
+                        $"{ownerLabel} Result action '{res.Action}' requires numeric variable and numeric value",
+                        beatName: beatName,
+                        lineId: lineId,
+                        choiceId: choiceId,
+                        storyVarId: res.StoryVarId,
+                        beatId: beatId);
+                }
+            }
         }
     }
 }
