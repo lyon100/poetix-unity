@@ -114,5 +114,37 @@ namespace Poetix.Tests
             Assert.Single(result2.Beats[0].Choices);
             Assert.Equal("choice_standard", result2.Beats[0].Choices[0].Id);
         }
+
+        [Fact]
+        public void Parse_LinesAndChoicesOutOfOrder_SortsByOrderAndBreaksTiesById()
+        {
+            string json = @"
+            {
+                ""_id"": ""story_order"",
+                ""title"": ""Order Test"",
+                ""beats"": [
+                    {
+                        ""_id"": ""beat_1"",
+                        ""name"": ""Intro"",
+                        ""lines"": [
+                            { ""id"": ""line_c"", ""order"": ""a2"", ""txt"": ""Third"" },
+                            { ""id"": ""line_b"", ""order"": ""a0"", ""txt"": ""Second (tie-break)"" },
+                            { ""id"": ""line_a"", ""order"": ""a0"", ""txt"": ""First (tie-break)"" }
+                        ],
+                        ""choices"": [
+                            { ""id"": ""ch_2"", ""order"": ""a1"", ""txt"": ""Choice 2"", ""nextBeatId"": ""beat_1"" },
+                            { ""id"": ""ch_3"", ""order"": ""a0"", ""txt"": ""Choice 1B (tie-break)"", ""nextBeatId"": ""beat_1"" },
+                            { ""id"": ""ch_1"", ""order"": ""a0"", ""txt"": ""Choice 1A (tie-break)"", ""nextBeatId"": ""beat_1"" }
+                        ]
+                    }
+                ]
+            }";
+
+            Story story = JsonParser.ParseStory(json);
+            Beat beat = story.Beats[0];
+
+            Assert.Equal(new[] { "line_a", "line_b", "line_c" }, new[] { beat.Lines[0].Id, beat.Lines[1].Id, beat.Lines[2].Id });
+            Assert.Equal(new[] { "ch_1", "ch_3", "ch_2" }, new[] { beat.Choices[0].Id, beat.Choices[1].Id, beat.Choices[2].Id });
+        }
     }
 }

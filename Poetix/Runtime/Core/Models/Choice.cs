@@ -14,6 +14,10 @@ namespace Poetix.Core
         [JsonPropertyName("id")]
         public string Id { get; set; } = string.Empty;
 
+        /// <summary>Gets or sets the fractional-indexing order string defining choice sequence.</summary>
+        [JsonPropertyName("order")]
+        public string Order { get; set; } = string.Empty;
+
         /// <summary>Fallback property to support JSON payloads using "_id" instead of "id".</summary>
         [JsonPropertyName("_id")]
         public string FallbackId

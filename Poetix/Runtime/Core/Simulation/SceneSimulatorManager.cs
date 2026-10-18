@@ -457,6 +457,7 @@ namespace Poetix.Core
 
         private Dictionary<string, Beat> IndexBeats(List<Beat> beats)
         {
+            JsonParser.SortBeatElementsByOrder(beats);
             var map = new Dictionary<string, Beat>(beats.Count, StringComparer.Ordinal);
             foreach (var beat in beats)
             {

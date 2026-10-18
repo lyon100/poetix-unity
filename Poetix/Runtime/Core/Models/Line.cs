@@ -14,6 +14,10 @@ namespace Poetix.Core
         [JsonPropertyName("id")]
         public string Id { get; set; } = string.Empty;
 
+        /// <summary>Gets or sets the fractional-indexing order string defining line sequence.</summary>
+        [JsonPropertyName("order")]
+        public string Order { get; set; } = string.Empty;
+
         /// <summary>Gets or sets the dialogue text displayed to the player.</summary>
         [JsonPropertyName("txt")]
         public string Txt { get; set; } = string.Empty;
