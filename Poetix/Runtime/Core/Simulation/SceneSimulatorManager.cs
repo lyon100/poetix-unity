@@ -96,9 +96,28 @@ namespace Poetix.Core
 
             _beatsById = IndexBeats(_beats);
 
-            var startingBeat = _beats.FirstOrDefault(b => b != null && b.DeletedAt == null &&
-                (string.Equals(b.Name, startingBeatName, StringComparison.OrdinalIgnoreCase) ||
-                 string.Equals(b.Id, startingBeatName, StringComparison.OrdinalIgnoreCase)));
+            Beat? startingBeat = null;
+            if (_beatsById.TryGetValue(startingBeatName, out var beatById))
+            {
+                startingBeat = beatById;
+            }
+            else
+            {
+                var nameMatches = _beats
+                    .Where(b => b != null && b.DeletedAt == null && string.Equals(b.Name, startingBeatName, StringComparison.Ordinal))
+                    .ToList();
+                if (nameMatches.Count == 1)
+                {
+                    startingBeat = nameMatches[0];
+                }
+                else if (nameMatches.Count > 1)
+                {
+                    string dupNameMessage = $"Multiple beats found with name '{startingBeatName}'. Specify the beat ID instead.";
+                    LogDiagnostic(DiagnosticLevel.Error, dupNameMessage);
+                    throw new InvalidOperationException(dupNameMessage);
+                }
+            }
+
             if (startingBeat == null)
             {
                 LogDiagnostic(DiagnosticLevel.Error, $"Couldn't find starting beat with name or ID '{startingBeatName}'.");
@@ -202,6 +221,21 @@ namespace Poetix.Core
             finally
             {
                 _isRestoringState = false;
+            }
+        }
+
+        /// <summary>
+        /// Overrides initial blackboard variable values by variable ID.
+        /// </summary>
+        /// <param name="stateVars">The collection of variable ID/value overrides to apply.</param>
+        /// <param name="notify">Whether to fire <see cref="OnVarChanged"/> for each initialized variable.</param>
+        public void InitVars(IEnumerable<StoryVar> stateVars, bool notify = false)
+        {
+            EnsureNotNull(stateVars, nameof(stateVars), "stateVars collection cannot be null.");
+            foreach (var stateVar in stateVars)
+            {
+                if (stateVar == null) continue;
+                _blackboard.SetValue(stateVar.Id, stateVar.Value, notify: notify);
             }
         }
 
@@ -477,7 +511,9 @@ namespace Poetix.Core
 
                 if (map.ContainsKey(beat.Id))
                 {
-                    LogDiagnostic(DiagnosticLevel.Warning, $"Duplicate beat ID '{beat.Id}' detected. Beat '{beat.Name}' will overwrite the previous beat definition.", beatId: beat.Id);
+                    string dupBeatMessage = $"There are more than 1 beats with id '{beat.Id}'.";
+                    LogDiagnostic(DiagnosticLevel.Error, dupBeatMessage, beatId: beat.Id);
+                    throw new InvalidOperationException(dupBeatMessage);
                 }
 
                 map[beat.Id] = beat;
@@ -548,11 +584,9 @@ namespace Poetix.Core
                 }
                 if (validChoices.Count > 1)
                 {
-                    LogDiagnostic(DiagnosticLevel.Warning, $"Auto-choice beat '{_currentBeat.Name}' has {validChoices.Count} valid choices. Transitioning to first valid choice.", beatId: _currentBeat.Id);
-                    if (_options.StrictMode)
-                    {
-                        throw new InvalidOperationException($"Beat '{_currentBeat.Name}' has more than 1 valid auto choice.");
-                    }
+                    string multipleAutoMsg = $"Beat '{_currentBeat.Name}' has more than 1 valid auto choice.";
+                    LogDiagnostic(DiagnosticLevel.Error, multipleAutoMsg, beatId: _currentBeat.Id);
+                    throw new InvalidOperationException(multipleAutoMsg);
                 }
                 var selectedAuto = validChoices[0];
                 var autoEval = IsConditionalMet(selectedAuto, null, selectedAuto.Id);
@@ -616,6 +650,21 @@ namespace Poetix.Core
 
         private ConditionEval IsConditionMet(Condition condition, string? lineId = null, string? choiceId = null)
         {
+            if (string.IsNullOrWhiteSpace(condition.StoryVarId))
+            {
+                ReportError(
+                    "Condition has no variable selected.",
+                    () => new InvalidOperationException("condition has no variable selected"),
+                    beatId: _currentBeat.Id,
+                    lineId: lineId,
+                    choiceId: choiceId);
+                return new ConditionEval
+                {
+                    Result = false,
+                    Expression = "<missing variable>"
+                };
+            }
+
             string varName = _blackboard.GetVarName(condition.StoryVarId);
             StoryValue stateVal = _blackboard.GetValue(condition.StoryVarId);
             ConditionOperator op = ParseOperator(condition.Operator, lineId, choiceId, condition.StoryVarId);
@@ -738,6 +787,17 @@ namespace Poetix.Core
 
         private void ApplyResult(Result result, string? lineId = null, string? choiceId = null)
         {
+            if (string.IsNullOrWhiteSpace(result.StoryVarId))
+            {
+                ReportError(
+                    "Result has no variable selected.",
+                    () => new InvalidOperationException("result has no variable selected"),
+                    beatId: _currentBeat.Id,
+                    lineId: lineId,
+                    choiceId: choiceId);
+                return;
+            }
+
             if (!EnumHelpers.TryParseResultAction(result.Action, out var action))
             {
                 ReportError(
@@ -805,6 +865,16 @@ namespace Poetix.Core
             {
                 foreach (var result in results)
                 {
+                    if (string.IsNullOrWhiteSpace(result.StoryVarId))
+                    {
+                        ApplyResult(result, lineId, choiceId);
+                        continue;
+                    }
+                    if (!EnumHelpers.TryParseResultAction(result.Action, out _))
+                    {
+                        ApplyResult(result, lineId, choiceId);
+                        continue;
+                    }
                     string actionDesc = StringifyResult(result);
                     _activeResultDescription = sourceDesc != null
                         ? $"Result '{actionDesc}' applied from {sourceDesc}"
@@ -824,8 +894,27 @@ namespace Poetix.Core
 
         private string StringifyResult(Result result)
         {
+            if (string.IsNullOrWhiteSpace(result.StoryVarId))
+            {
+                ReportError(
+                    "Result has no variable selected.",
+                    () => new InvalidOperationException("result has no variable selected"),
+                    beatId: _currentBeat.Id);
+                return string.Empty;
+            }
+
             string varName = _blackboard.GetVarName(result.StoryVarId);
-            string conjunction = string.Equals(result.Action, "set", StringComparison.OrdinalIgnoreCase) ? "to" : "by";
+            if (!EnumHelpers.TryParseResultAction(result.Action, out var action))
+            {
+                ReportError(
+                    $"Error parsing result action '{result.Action}'",
+                    () => new FormatException($"Invalid ResultAction: '{result.Action}'"),
+                    beatId: _currentBeat.Id,
+                    storyVarId: result.StoryVarId);
+                return string.Empty;
+            }
+
+            string conjunction = action == ResultAction.Set ? "to" : "by";
             return $"{result.Action} {varName} {conjunction} {result.Value}";
         }
 

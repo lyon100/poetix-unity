@@ -464,7 +464,7 @@ namespace Poetix.Tests
         }
 
         [Fact]
-        public void ResolveNextChoice_AutoChoice_MultipleValidChoices_NonStrictMode_LogsWarningAndPicksFirst()
+        public void ResolveNextChoice_AutoChoice_MultipleValidChoices_NonStrictMode_ThrowsInvalidOperationExceptionAndLogsError()
         {
             var story = CreateMultiBeatStory();
             story.Beats[0].AutoChoice = true;
@@ -479,9 +479,10 @@ namespace Poetix.Tests
 
             sim.GetNextLineAndApplyResults();
             sim.GetNextLineAndApplyResults();
-            sim.GoToNextBeatAndApplyResults();
+            var ex = Assert.Throws<InvalidOperationException>(() => sim.GoToNextBeatAndApplyResults());
 
-            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Warning && d.Message.Contains("has 2 valid choices"));
+            Assert.Contains("more than 1 valid auto choice", ex.Message);
+            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("more than 1 valid auto choice"));
         }
 
         [Fact]

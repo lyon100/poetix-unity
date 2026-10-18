@@ -51,6 +51,13 @@ namespace Poetix.Core
                     continue;
                 }
 
+                if (_metadata.ContainsKey(v.Id))
+                {
+                    string dupMessage = $"Found more than one var with id '{v.Id}'.";
+                    LogDiagnostic(DiagnosticLevel.Error, dupMessage, v.Id);
+                    throw new InvalidOperationException(dupMessage);
+                }
+
                 StoryVarType expectedType;
                 if (!EnumHelpers.TryParseStoryVarType(v.Type, out expectedType))
                 {

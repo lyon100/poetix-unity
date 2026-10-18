@@ -252,7 +252,7 @@ namespace Poetix.Tests
         }
 
         [Fact]
-        public void StartingBeat_ResolvesByHumanReadableName_CaseInsensitive()
+        public void StartingBeat_ResolvesByExactIdOrUniqueName_CaseSensitive()
         {
             var story = LoadSampleStory();
 
@@ -260,9 +260,12 @@ namespace Poetix.Tests
             var simKael = new SceneSimulatorManager(story, "Kael - Campfire Greeting");
             Assert.Equal("Kael - Campfire Greeting", simKael.CurrentBeat.Name);
 
-            // Resolve case-insensitively
-            var simVarek = new SceneSimulatorManager(story, "varek - forge greeting");
+            // Resolve using exact ID
+            var simVarek = new SceneSimulatorManager(story, "66d04001a1b2c3d4e5f60004");
             Assert.Equal("Varek - Forge Greeting", simVarek.CurrentBeat.Name);
+
+            // Case-mismatched name throws KeyNotFoundException
+            Assert.Throws<KeyNotFoundException>(() => new SceneSimulatorManager(story, "varek - forge greeting"));
 
             // Passing null or empty starting beat name throws ArgumentException
             Assert.Throws<ArgumentException>(() => new SceneSimulatorManager(story, ""));
