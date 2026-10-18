@@ -2,7 +2,7 @@
 
 [![Unity Version](https://img.shields.io/badge/Unity-2021.3%20%7C%202022.3%20%7C%20Unity%206-blue.svg)](https://unity.com/)
 [![Target Framework](https://img.shields.io/badge/.NET%20Standard-2.1-purple.svg)](https://dotnet.microsoft.com/)
-[![CI Build & Tests](https://img.shields.io/badge/CI-376%2F376%20Passed-brightgreen.svg)](.github/workflows/ci.yml)
+[![CI Build & Tests](https://img.shields.io/badge/CI-386%2F386%20Passed-brightgreen.svg)](.github/workflows/ci.yml)
 [![Coverage](https://img.shields.io/badge/Coverage-100.0%25%20Line%20(34%2F34%20Classes)%20%7C%2091.9%25%20Branch-success.svg)](Poetix/Tests~)
 [![Code Style](https://img.shields.io/badge/Code%20Style-dotnet%20format%20verified-informational.svg)](.editorconfig)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE.md)
@@ -67,7 +67,7 @@ graph TD
 1. **[Poetix SDK (`Poetix`)](Poetix/README.md)**:
    - **Pure .NET Standard 2.1**: Zero `UnityEngine` dependencies in `Poetix.Core`. Evaluates dialogue graphs, conditions, mathematical comparisons, and auto-choices.
    - Includes **DialogueTrigger** for zero-code 2D/3D interaction, **StoryConstantsGenerator** for compile-time constants (`StoryVariables`, `StoryBeats`, `StoryScenes`), **StoryInspectorWindow** for visual story browsing, **StoryCloudSyncUtility** for 1-click web sync, and `[BeatPicker]` dropdowns.
-   - **376 Automated Unit Tests**: Runs in **<100ms** via CLI (`dotnet test`).
+   - **386 Automated Unit Tests**: Runs in **<100ms** via CLI (`dotnet test`).
 2. **[Adaptable UI, Theming & Developer Suite (`Poetix/Runtime/UI`)](Poetix/QUICKSTART.md#6-adaptable-ui--presentation-layer-poetixui)**:
    - Drop-in presentation layer with studio-grade typewriter streaming, natural punctuation cadence, unscaled time support, portrait presentation, character voices, and fast-forward skipping (`Ctrl`/`Tab`/Gamepad `RB`).
    - **5 Predefined Visual Themes**: Modern Minimal Dark/Silver, Fantasy Parchment, Retro 8-Bit Pixel, Cyber Gold, and Clean Minimal White.
@@ -96,8 +96,8 @@ flowchart LR
 2. **Instant Browser Playtesting**:
    * Step through your story in the built-in web simulator to verify branching paths, conditions, and variable mutations before touching code.
 3. **Export or 1-Click Cloud Sync**:
-   * Download the `.story` JSON file directly from the editor, or copy your published story URL.
-   * In Unity, paste the URL into **`Tools > Poetix > Cloud Sync`** to fetch your story with automatic type-safe C# constants.
+   * Download the `.story` JSON file directly from the editor.
+   * In Unity, paste a raw story export URL into **`Tools > Poetix > Cloud Sync`** to fetch your story with automatic type-safe C# constants.
 4. **Plug & Play in Unity**:
    * Drop a `DialogueTrigger` onto your 2D/3D NPC, select your starting beat from the `[BeatPicker]` dropdown, and press Play!
 
@@ -188,12 +188,12 @@ dotnet format Poetix.sln --verify-no-changes
 # Build with zero warnings as errors
 dotnet build Poetix.sln -c Release /p:TreatWarningsAsErrors=true
 
-# Run all 376 automated unit tests
+# Run all 386 automated unit tests
 dotnet test Poetix.sln -c Release
 ```
 
 ```text
-Passed!  - Failed: 0, Passed: 376, Skipped: 0, Total: 376, Duration: ~100 ms
+Passed!  - Failed: 0, Passed: 386, Skipped: 0, Total: 386, Duration: ~100 ms
 Statement Line Coverage: 100.0% (1,482 / 1,482 lines)
 Branch Coverage:         91.9% (720 / 784 branches)
 Fully Covered Classes:   34 / 34 classes (100.0%)
@@ -211,7 +211,7 @@ Fully Covered Classes:   34 / 34 classes (100.0%)
 | ├── [`Runtime/UI/`](Poetix/Runtime/UI/) | Adaptable presentation views, choice buttons, and Developer Suite. | Unity uGUI / TMP |
 | ├── [`Editor/`](Poetix/Editor/) | Custom property drawers, DialogueAsset inspector, code generator & package exporter. | Unity Editor |
 | ├── [`Samples~/`](Poetix/Samples~) | Self-contained Quickstart Demo imported via Package Manager. | Unity Runtime |
-| └── [`Tests~/`](Poetix/Tests~) | 376 automated unit and integration tests. | `.NET 8.0` / xUnit |
+| └── [`Tests~/`](Poetix/Tests~) | 386 automated unit and integration tests. | `.NET 8.0` / xUnit |
 | **[`PoetixDemo/`](PoetixDemo/)** | *The Forsaken Outpost* 2D top-down showcase game demonstrating the SDK. | Unity 2021.3+ |
 | **[`.github/`](.github/)** | GitHub Actions CI workflow, issue templates, and pull request configs. | GitHub |
 

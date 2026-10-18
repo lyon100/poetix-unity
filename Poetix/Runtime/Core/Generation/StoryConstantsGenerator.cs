@@ -77,6 +77,7 @@ namespace Poetix.Core
             {
                 foreach (var beat in story.Beats)
                 {
+                    if (beat == null || beat.DeletedAt != null) continue;
                     if (string.IsNullOrWhiteSpace(beat.Name)) continue;
                     string identifier = MakeUnique(SanitizeIdentifier(beat.Name), beatNamesUsed);
                     string escapedValue = EscapeStringLiteral(beat.Name);

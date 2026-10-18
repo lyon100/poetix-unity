@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [1.2.0] - 2026-10-18
+## [2.0.0] - 2026-10-18
 
 ### Added
 * **Poetix Web App Export (`formatVersion: 1`) Schema Support**:
@@ -16,17 +16,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   * Fractional-indexing `Order` property on `Line` and `Choice` with automatic ordinal sorting (`(order, id)`) matching the Web App's `byOrder` comparator.
 * **Web App Simulation & Diagnostics Parity**:
   * Added `SceneSimulatorManager.HasLines()`, `GetChoicesForCurrentBeat()`, and `StepNextLineRaw()` (`SimulatorOptions.StepSingleLine`) for 0-line transition beats and 1-by-1 Web App stepping parity.
-  * Added structured `ConditionClause` (`ConditionId`, `StoryVarId`, `StoryVarName`, `Operator`, `ExpectedValue`, `ActualValue`, `Expression`, `Result`), `ConditionEval.Logic`, `SimResult`, and `SimChoice.NextBeatId` to simulation outputs.
+  * Added structured `ConditionClause` (`VarName`, `CurrentValue`, `Operator`, `Value`, `Result`), `ConditionEval.Logic`, `SimResult`, and `SimChoice.NextBeatId` to simulation outputs.
 * **Cross-Engine Conformance Suite**:
-  * Added `rubens_dagger.story` fixture and shared JSON conformance suite (`Tests~/Conformance/*.json` and `WebAppConformanceTests.cs`), bringing the total automated test suite to **376 tests (100% passing)**.
+  * Added `rubens_dagger.story` fixture and shared JSON conformance suite (`Tests~/Conformance/*.json` and `WebAppConformanceTests.cs`), bringing the automated test suite to full coverage.
 
 ### Changed
 * **Strict Type-Checked Blackboard & Operators**:
   * `ResultAction` now strictly enforces `set`, `increment`, and `decrement` (`Result.Action` defaults to `"set"`), requiring numeric targets/operands for `increment`/`decrement` and matching `StoryVarType` for `set`.
   * `Condition` evaluation enforces strict `StoryVarType` matching (`<`, `>`, `<=`, `>=` restricted to `Number`; `==`, `!=` require matching `StoryVarType`).
-  * `RuntimeBlackboard.FormatText` now mirrors `interpolateText.ts`: single-pass regex `\{{2}([\s\S]+?)\}{2}`, `.Trim()` on interior variable names, exact case-sensitive `Name` lookup (`StringComparison.Ordinal`), and invariant formatting (`true`/`false` lowercase).
-  * `SceneSimulatorManager` constructor requires an explicit, non-empty `startingBeatId`, rejects duplicate beat/character/variable IDs, and enforces the Web App's single-valid-choice rule on `autoChoice: true` beats (`<= 1` conditional choice with `<= 1` condition, and exactly `1` valid choice at runtime).
-  * `StoryValidator` updated for `formatVersion: 1` schema validation, `{{variable}}` template reference checking, and `autoChoice` structural rules.
+  * `RuntimeBlackboard.InterpolateText` now mirrors `interpolateText.ts`: regex `\{\{([^{}]*)\}\}`, `.Trim()` on interior variable names, exact case-sensitive `Name` lookup (`StringComparison.Ordinal`), and lowercase `true`/`false` formatting.
+  * `SceneSimulatorManager` constructor requires an explicit, non-empty `startingBeatId`, rejects duplicate beat/character/variable IDs, and enforces the Web App's single-valid-choice rule on `autoChoice: true` beats (`validChoices.Count > 1` throws `InvalidOperationException`).
+  * `StoryValidator` updated for `formatVersion: 1` schema validation and `{{VariableName}}` template reference checking.
   * `StoryInspectorWindow` updated to use `SceneSimulatorManager.FindRootBeats()` for `★ Root` badges and skip `http://`/`https://` URLs when loading local `AssetDatabase` portraits.
 
 ### Fixed

@@ -131,5 +131,22 @@ namespace Poetix.Tests.CoreTests
             Assert.Equal("C:\\\\Folder\\\\Sub", StoryConstantsGenerator.EscapeStringLiteral("C:\\Folder\\Sub"));
             Assert.Equal("", StoryConstantsGenerator.EscapeStringLiteral(null!));
         }
+
+        [Fact]
+        public void GenerateSource_SkipsSoftDeletedBeats()
+        {
+            var story = new Story
+            {
+                Beats = new System.Collections.Generic.List<Beat>
+                {
+                    new Beat { Id = "b1", Name = "Active Beat", DeletedAt = null },
+                    new Beat { Id = "b2", Name = "Deleted Beat", DeletedAt = 1700000000L }
+                }
+            };
+
+            string code = StoryConstantsGenerator.GenerateSource(story);
+            Assert.Contains("ActiveBeat", code);
+            Assert.DoesNotContain("DeletedBeat", code);
+        }
     }
 }

@@ -82,5 +82,20 @@ namespace Poetix.Tests
             Assert.True(a == b);
             Assert.True(a.Equals(b));
         }
+
+        [Theory]
+        [InlineData("null")]
+        [InlineData("{}")]
+        [InlineData("[]")]
+        [InlineData("{\"nested\": 1}")]
+        public void StoryValueJsonConverter_ComplexOrNullTokens_ThrowsJsonException(string rawJson)
+        {
+            var options = new System.Text.Json.JsonSerializerOptions
+            {
+                Converters = { new StoryValueJsonConverter() }
+            };
+            Assert.Throws<System.Text.Json.JsonException>(() =>
+                System.Text.Json.JsonSerializer.Deserialize<StoryValue>(rawJson, options));
+        }
     }
 }

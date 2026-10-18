@@ -14,8 +14,29 @@ namespace Poetix.Core
         /// <inheritdoc/>
         public override StoryValue Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
+            if (reader.TokenType == JsonTokenType.Null)
+            {
+                throw new JsonException("StoryValue cannot be null. Expected number, boolean, or string.");
+            }
+
+            if (reader.TokenType == JsonTokenType.StartObject || reader.TokenType == JsonTokenType.StartArray)
+            {
+                throw new JsonException($"StoryValue does not support complex JSON token '{reader.TokenType}'. Expected number, boolean, or string.");
+            }
+
             using var doc = JsonDocument.ParseValue(ref reader);
-            return StoryValue.FromJsonElement(doc.RootElement);
+            var root = doc.RootElement;
+            if (root.ValueKind == JsonValueKind.Null || root.ValueKind == JsonValueKind.Object || root.ValueKind == JsonValueKind.Array)
+            {
+                throw new JsonException($"StoryValue does not support JSON value kind '{root.ValueKind}'. Expected number, boolean, or string.");
+            }
+
+            if (StoryValue.TryFromJsonElement(root, null, out var sv))
+            {
+                return sv;
+            }
+
+            throw new JsonException($"Failed to deserialize StoryValue from JSON '{root.GetRawText()}'.");
         }
 
         /// <inheritdoc/>

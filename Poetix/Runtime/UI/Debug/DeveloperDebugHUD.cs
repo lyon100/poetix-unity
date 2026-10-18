@@ -580,7 +580,7 @@ namespace Poetix.UI
                 if (isCurrent) beatTitle = $"<color=#00FF88>▶ [CURRENT] {beatTitle}</color>";
                 GUILayout.Label($"<b>{beatTitle}</b>", GUILayout.Width(240));
 
-                string targetBeat = !string.IsNullOrEmpty(beat.Name) ? beat.Name : beat.Id;
+                string targetBeat = !string.IsNullOrEmpty(beat.Id) ? beat.Id : beat.Name;
                 if (GUILayout.Button("▶ Play Beat", GUILayout.Width(90)))
                 {
                     JumpToBeat(targetBeat);

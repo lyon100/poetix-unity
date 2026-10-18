@@ -67,20 +67,24 @@ namespace Poetix.Core
                         continue;
                     }
 
-                    if (!string.IsNullOrEmpty(beat.Id))
+                    if (string.IsNullOrWhiteSpace(beat.Id))
                     {
-                        string beatName = !string.IsNullOrEmpty(beat.Name) ? beat.Name : beat.Id;
-                        if (!beatIds.Add(beat.Id))
-                        {
-                            report.AddError($"Duplicate beat ID found: '{beat.Id}'", beatName: beatName, beatId: beat.Id);
-                        }
+                        string beatName = !string.IsNullOrWhiteSpace(beat.Name) ? beat.Name : "<unnamed>";
+                        report.AddError($"Beat '{beatName}' is missing an ID.", beatName: beatName);
+                        continue;
+                    }
 
-                        if (!string.IsNullOrWhiteSpace(beat.Name))
+                    string resolvedBeatName = !string.IsNullOrEmpty(beat.Name) ? beat.Name : beat.Id;
+                    if (!beatIds.Add(beat.Id))
+                    {
+                        report.AddError($"Duplicate beat ID found: '{beat.Id}'", beatName: resolvedBeatName, beatId: beat.Id);
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(beat.Name))
+                    {
+                        if (!beatNames.Add(beat.Name))
                         {
-                            if (!beatNames.Add(beat.Name))
-                            {
-                                report.AddWarning($"Duplicate beat name '{beat.Name}' found.", beatName: beat.Name, beatId: beat.Id);
-                            }
+                            report.AddWarning($"Duplicate beat name '{beat.Name}' found.", beatName: beat.Name, beatId: beat.Id);
                         }
                     }
                 }

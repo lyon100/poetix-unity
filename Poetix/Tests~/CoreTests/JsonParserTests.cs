@@ -204,5 +204,56 @@ namespace Poetix.Tests
             var report = StoryValidator.Validate(story);
             Assert.True(report.IsValid, $"Expected Ruben's Dagger to be valid, but got errors: {string.Join("; ", report.Errors)}");
         }
+
+        [Fact]
+        public void Parse_HigherFormatVersion_ThrowsNotSupportedException()
+        {
+            string json = @"
+            {
+                ""formatVersion"": 99,
+                ""story"": {
+                    ""_id"": ""story_future"",
+                    ""title"": ""Future Story""
+                },
+                ""beats"": [
+                    { ""_id"": ""beat_1"", ""name"": ""Intro"" }
+                ]
+            }";
+
+            var ex = Assert.Throws<NotSupportedException>(() => JsonParser.ParseStory(json));
+            Assert.Contains("99", ex.Message);
+            Assert.Contains("formatVersion", ex.Message);
+        }
+
+        [Fact]
+        public void Parse_MissingBeatsProperty_ThrowsJsonException()
+        {
+            string json = @"
+            {
+                ""formatVersion"": 1,
+                ""story"": {
+                    ""_id"": ""story_no_beats"",
+                    ""title"": ""No Beats""
+                }
+            }";
+
+            Assert.Throws<JsonException>(() => JsonParser.ParseStory(json));
+        }
+
+        [Fact]
+        public void Parse_NonArrayBeatsProperty_ThrowsJsonException()
+        {
+            string json = @"
+            {
+                ""formatVersion"": 1,
+                ""story"": {
+                    ""_id"": ""story_bad_beats"",
+                    ""title"": ""Bad Beats""
+                },
+                ""beats"": ""not_an_array""
+            }";
+
+            Assert.Throws<JsonException>(() => JsonParser.ParseStory(json));
+        }
     }
 }

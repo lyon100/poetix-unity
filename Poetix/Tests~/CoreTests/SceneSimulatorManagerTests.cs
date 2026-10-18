@@ -1257,5 +1257,31 @@ namespace Poetix.Tests
             Assert.Equal("decrement", choice.Results[0].Action);
             Assert.Equal(15, choice.Results[0].Value.NumberValue);
         }
+
+        [Fact]
+        public void StartSimulator_ByBeatId_SucceedsWhenMultipleBeatsShareSameName()
+        {
+            var story = new Story
+            {
+                Blackboard = new List<StoryVar>(),
+                Beats = new List<Beat>
+                {
+                    new() { Id = "b_unique_1", Name = "Common Beat Name", Lines = new List<Line> { new() { Id = "l1", Txt = "Hello from Beat 1" } } },
+                    new() { Id = "b_unique_2", Name = "Common Beat Name", Lines = new List<Line> { new() { Id = "l2", Txt = "Hello from Beat 2" } } }
+                }
+            };
+
+            // Starting by non-unique name throws
+            Assert.Throws<InvalidOperationException>(() => new SceneSimulatorManager(story, "Common Beat Name"));
+
+            // Starting by exact ID succeeds unambiguously
+            var sim1 = new SceneSimulatorManager(story, "b_unique_1");
+            Assert.Equal("b_unique_1", sim1.CurrentBeat.Id);
+            Assert.Equal("Common Beat Name", sim1.CurrentBeat.Name);
+
+            var sim2 = new SceneSimulatorManager(story, "b_unique_2");
+            Assert.Equal("b_unique_2", sim2.CurrentBeat.Id);
+            Assert.Equal("Common Beat Name", sim2.CurrentBeat.Name);
+        }
     }
 }

@@ -346,18 +346,9 @@ namespace Poetix
             if (string.IsNullOrEmpty(beatName))
             {
                 var roots = FindRootBeats(story.Beats);
-                if (roots.Count > 0 && !string.IsNullOrWhiteSpace(roots[0].Name))
+                if (roots.Count > 0)
                 {
-                    beatName = roots[0].Name;
-                }
-            }
-
-            if (!string.IsNullOrEmpty(beatName) && story.Beats != null)
-            {
-                var matchById = story.Beats.Find(b => string.Equals(b.Id, beatName, StringComparison.Ordinal));
-                if (matchById != null && !string.IsNullOrWhiteSpace(matchById.Name))
-                {
-                    beatName = matchById.Name;
+                    beatName = !string.IsNullOrWhiteSpace(roots[0].Id) ? roots[0].Id : roots[0].Name;
                 }
             }
 
@@ -844,16 +835,11 @@ namespace Poetix
                 var story = GetOrParseStory();
                 if (story != null)
                 {
-                    string beatName = startingBeatName;
-                    if (!string.IsNullOrEmpty(dto.CurrentBeatId) && story.Beats != null)
-                    {
-                        var b = story.Beats.Find(x => x.Id == dto.CurrentBeatId);
-                        if (b != null) beatName = b.Name;
-                    }
+                    string beatName = !string.IsNullOrEmpty(dto.CurrentBeatId) ? dto.CurrentBeatId : startingBeatName;
                     if (string.IsNullOrEmpty(beatName))
                     {
                         var roots = FindRootBeats(story.Beats ?? new List<Beat>());
-                        if (roots.Count > 0) beatName = roots[0].Name;
+                        if (roots.Count > 0) beatName = !string.IsNullOrWhiteSpace(roots[0].Id) ? roots[0].Id : roots[0].Name;
                     }
 
                     var options = new SimulatorOptions

@@ -168,6 +168,22 @@ namespace Poetix.Tests
         }
 
         [Fact]
+        public void Validate_BeatMissingId_ReportsError()
+        {
+            var story = new Story
+            {
+                Beats = new List<Beat>
+                {
+                    new() { Id = "", Name = "Nameless Beat" }
+                }
+            };
+
+            var report = StoryValidator.Validate(story);
+            Assert.False(report.IsValid);
+            Assert.Contains(report.Errors, e => e.Message.Contains("missing an ID"));
+        }
+
+        [Fact]
         public void Validate_ErrorsIncludeHumanReadableBeatName()
         {
             var story = new Story

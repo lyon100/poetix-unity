@@ -67,19 +67,35 @@ namespace Poetix.Editor
 
             string templatePath = AssetDatabase.GenerateUniqueAssetPath(Path.Combine(folder, "NewStory.story").Replace('\\', '/'));
             string defaultJson = @"{
-  ""title"": ""New Story"",
-  ""logline"": ""A fresh dialogue adventure."",
-  ""characters"": [
-    { ""id"": ""hero"", ""name"": ""Hero"", ""description"": ""The main protagonist."" }
-  ],
-  ""blackboard"": [],
+  ""formatVersion"": 1,
+  ""story"": {
+    ""_id"": ""story_new"",
+    ""title"": ""New Story"",
+    ""logline"": ""A fresh dialogue adventure."",
+    ""description"": ""Created in Unity"",
+    ""characters"": [
+      { ""id"": ""hero"", ""name"": ""Hero"", ""description"": ""The main protagonist."", ""img"": """" }
+    ],
+    ""scenes"": [],
+    ""blackboard"": []
+  },
   ""beats"": [
     {
       ""_id"": ""root"",
-      ""id"": ""root"",
       ""name"": ""Opening"",
+      ""storyId"": ""story_new"",
+      ""sceneId"": ""scene_default"",
+      ""autoChoice"": false,
       ""lines"": [
-        { ""id"": ""line_1"", ""characterId"": ""hero"", ""txt"": ""Hello, world! Welcome to Poetix."" }
+        {
+          ""id"": ""line_1"",
+          ""characterId"": ""hero"",
+          ""txt"": ""Hello, world! Welcome to Poetix."",
+          ""order"": ""a0"",
+          ""logic"": ""&&"",
+          ""conditions"": [],
+          ""results"": []
+        }
       ],
       ""choices"": []
     }

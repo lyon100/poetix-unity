@@ -16,7 +16,7 @@ namespace Poetix.Core
         /// <summary>The highest story export <c>formatVersion</c> supported by this SDK.</summary>
         public const int CurrentFormatVersion = 1;
 
-        private static readonly JsonSerializerOptions DefaultOptions = new()
+        internal static readonly JsonSerializerOptions DefaultOptions = new()
         {
             PropertyNameCaseInsensitive = true,
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -95,6 +95,11 @@ namespace Poetix.Core
                 }
             }
             else
+            {
+                throw new JsonException("Invalid story export format: root object must contain 'story' and 'beats'.");
+            }
+
+            if (!beatsElement.HasValue)
             {
                 throw new JsonException("Invalid story export format: root object must contain 'story' and 'beats'.");
             }

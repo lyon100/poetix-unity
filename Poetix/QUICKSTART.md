@@ -449,8 +449,8 @@ Lines with empty text (`"txt": ""`) execute their `results` immediately and fast
 
 ### Auto-Choice Beats (`autoChoice: true`)
 A beat flagged with `"autoChoice": true` functions as an automated state router:
-* The simulator evaluates all choices and requires **at most 1 choice** to have a single condition attached (`> 1` conditional choices or `> 1` valid choices at runtime raises an error in strict mode).
-* The single valid branch whose conditions evaluate to `true` is taken automatically without prompting the player.
+* The simulator evaluates all outgoing choices and requires at most 1 choice to have its conditions evaluate to true (`validChoices.Count > 1` at runtime raises an `InvalidOperationException` matching `manager.ts`).
+* The valid branch is taken automatically without prompting the player with choice buttons.
 
 ---
 
@@ -527,4 +527,4 @@ Run the entire test suite via standard .NET CLI in ~100ms without opening Unity:
 ```bash
 dotnet test Poetix.sln
 ```
-All **376 automated unit tests** run across pure C# simulation, auto-choices, typewriter cadence, choice safety, serialization, theming, Web App conformance, and edge cases.
+All **386 automated unit tests** run across pure C# simulation, auto-choices, typewriter cadence, choice safety, serialization, theming, Web App conformance, and edge cases.
