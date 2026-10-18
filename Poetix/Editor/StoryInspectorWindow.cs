@@ -754,7 +754,7 @@ namespace Poetix.Editor
                 string.IsNullOrEmpty(_searchFilter) ||
                 (v.Name != null && v.Name.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0) ||
                 (v.Id != null && v.Id.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0) ||
-                (v.Value?.Type != null && v.Value.Type.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0)
+                (v.Type != null && v.Type.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0)
             ).ToList();
 
             EditorGUILayout.BeginHorizontal("box");
@@ -768,10 +768,10 @@ namespace Poetix.Editor
                 EditorGUILayout.BeginHorizontal(EditorStyles.helpBox);
                 string vName = string.IsNullOrEmpty(v.Name) ? v.Id : v.Name;
                 GUILayout.Label($"<b>{vName}</b>", s_RichLabel, GUILayout.Width(220));
-                string vType = v.Value?.Type ?? "unknown";
+                string vType = v.Type ?? "unknown";
                 GUILayout.Label(vType, s_RichLabel, GUILayout.Width(100));
 
-                string valStr = v.Value?.Value.ToString() ?? "(null)";
+                string valStr = v.Value.ToString();
                 GUILayout.Label(valStr, s_RichLabel, GUILayout.ExpandWidth(true));
 
                 EditorGUILayout.EndHorizontal();
@@ -865,7 +865,7 @@ namespace Poetix.Editor
             {
                 string varName = ResolveVarName(c.StoryVarId);
                 string opStr = c.Operator ?? "==";
-                string valStr = c.Value ?? "null";
+                string valStr = c.Value.ToString();
                 list.Add($"{varName} {opStr} {valStr}");
             }
             string sep = logic == "||" ? " || " : " && ";

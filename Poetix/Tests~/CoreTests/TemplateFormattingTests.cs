@@ -15,9 +15,9 @@ namespace Poetix.Tests
         {
             var vars = new List<StoryVar>
             {
-                new() { Id = "66d03001a1b2c3d4e5f60001", Name = "Player Name", Value = new DynamicValue { Type = "string", Value = System.Text.Json.JsonSerializer.SerializeToElement("Arthur") } },
-                new() { Id = "66d03001a1b2c3d4e5f60002", Name = "Gold", Value = new DynamicValue { Type = "number", Value = System.Text.Json.JsonSerializer.SerializeToElement(125.5) } },
-                new() { Id = "66d03001a1b2c3d4e5f60003", Name = "Is Blessed", Value = new DynamicValue { Type = "boolean", Value = System.Text.Json.JsonSerializer.SerializeToElement(true) } }
+                new() { Id = "66d03001a1b2c3d4e5f60001", Name = "Player Name", Type = "string", Value = "Arthur" },
+                new() { Id = "66d03001a1b2c3d4e5f60002", Name = "Gold", Type = "number", Value = 125.5 },
+                new() { Id = "66d03001a1b2c3d4e5f60003", Name = "Is Blessed", Type = "boolean", Value = true }
             };
 
             var blackboard = new RuntimeBlackboard(vars);
@@ -33,7 +33,7 @@ namespace Poetix.Tests
         {
             var vars = new List<StoryVar>
             {
-                new() { Id = "66d03001a1b2c3d4e5f60001", Name = "Gold", Value = new DynamicValue { Type = "number", Value = System.Text.Json.JsonSerializer.SerializeToElement(50) } }
+                new() { Id = "66d03001a1b2c3d4e5f60001", Name = "Gold", Type = "number", Value = 50 }
             };
 
             var blackboard = new RuntimeBlackboard(vars);

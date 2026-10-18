@@ -8,9 +8,9 @@ namespace Poetix.Core
     {
         /// <summary>Direct assignment (=).</summary>
         Set,
-        /// <summary>Numeric addition or string concatenation (+=).</summary>
-        Add,
-        /// <summary>Numeric subtraction (-=).</summary>
-        Subtract
+        /// <summary>Numeric increment (+=).</summary>
+        Increment,
+        /// <summary>Numeric decrement (-=).</summary>
+        Decrement
     }
 }

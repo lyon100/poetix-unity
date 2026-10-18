@@ -49,21 +49,31 @@ namespace Poetix.Tests
 
         [Theory]
         [InlineData("set", ResultAction.Set)]
-        [InlineData("add", ResultAction.Add)]
-        [InlineData("increment", ResultAction.Add)]
-        [InlineData("subtract", ResultAction.Subtract)]
-        [InlineData("decrement", ResultAction.Subtract)]
+        [InlineData("increment", ResultAction.Increment)]
+        [InlineData("decrement", ResultAction.Decrement)]
         public void TryParseResultAction_Valid_ReturnsTrue(string input, ResultAction expected)
         {
             Assert.True(EnumHelpers.TryParseResultAction(input, out var result));
             Assert.Equal(expected, result);
         }
 
-        [Fact]
-        public void TryParseResultAction_Invalid_ReturnsFalse()
+        [Theory]
+        [InlineData("multiply")]
+        [InlineData("add")]
+        [InlineData("subtract")]
+        public void TryParseResultAction_Invalid_ReturnsFalse(string input)
         {
-            Assert.False(EnumHelpers.TryParseResultAction("multiply", out var result));
+            Assert.False(EnumHelpers.TryParseResultAction(input, out var result));
             Assert.Equal(default, result);
+        }
+
+        [Theory]
+        [InlineData(ResultAction.Set, "set")]
+        [InlineData(ResultAction.Increment, "increment")]
+        [InlineData(ResultAction.Decrement, "decrement")]
+        public void Symbol_ValidResultActions_ReturnsExpectedString(ResultAction action, string expected)
+        {
+            Assert.Equal(expected, action.Symbol());
         }
 
         [Fact]
@@ -96,7 +106,7 @@ namespace Poetix.Tests
                                     {
                                         StoryVarId = "v1",
                                         Operator = "invalid_op",
-                                        Value = "10"
+                                        Value = 10
                                     }
                                 }
                             }
@@ -109,11 +119,8 @@ namespace Poetix.Tests
                     {
                         Id = "v1",
                         Name = "Score",
-                        Value = new DynamicValue
-                        {
-                            Type = "number",
-                            Value = System.Text.Json.JsonDocument.Parse("10").RootElement
-                        }
+                        Type = "number",
+                        Value = 10
                     }
                 }
             };
@@ -164,14 +171,16 @@ namespace Poetix.Tests
         public void ParseResultAction_Valid_ReturnsEnum()
         {
             Assert.Equal(ResultAction.Set, EnumHelpers.ParseResultAction("set"));
-            Assert.Equal(ResultAction.Add, EnumHelpers.ParseResultAction("add"));
-            Assert.Equal(ResultAction.Subtract, EnumHelpers.ParseResultAction("subtract"));
+            Assert.Equal(ResultAction.Increment, EnumHelpers.ParseResultAction("increment"));
+            Assert.Equal(ResultAction.Decrement, EnumHelpers.ParseResultAction("decrement"));
         }
 
         [Fact]
         public void ParseResultAction_Invalid_ThrowsFormatException()
         {
             Assert.Throws<FormatException>(() => EnumHelpers.ParseResultAction("multiply"));
+            Assert.Throws<FormatException>(() => EnumHelpers.ParseResultAction("add"));
+            Assert.Throws<FormatException>(() => EnumHelpers.ParseResultAction("subtract"));
             Assert.Throws<FormatException>(() => EnumHelpers.ParseResultAction(null));
         }
 

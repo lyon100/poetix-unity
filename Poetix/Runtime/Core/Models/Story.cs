@@ -11,20 +11,6 @@ namespace Poetix.Core
         [JsonPropertyName("_id")]
         public string Id { get; set; } = string.Empty;
 
-        /// <summary>Fallback property to support JSON payloads using "id" instead of "_id".</summary>
-        [JsonPropertyName("id")]
-        public string FallbackId
-        {
-            get => Id;
-            set
-            {
-                if (string.IsNullOrEmpty(Id))
-                {
-                    Id = value;
-                }
-            }
-        }
-
         /// <summary>Gets or sets the story title.</summary>
         [JsonPropertyName("title")]
         public string Title { get; set; } = string.Empty;
@@ -60,10 +46,6 @@ namespace Poetix.Core
         /// <summary>Gets or sets all beats (nodes) in the story graph.</summary>
         [JsonPropertyName("beats")]
         public List<Beat> Beats { get; set; } = new();
-
-        /// <summary>Gets or sets a value indicating whether the drawer UI panel is enabled.</summary>
-        [JsonPropertyName("drawer")]
-        public bool Drawer { get; set; }
 
         /// <summary>Gets or sets a value indicating whether voiceover is enabled.</summary>
         [JsonPropertyName("enableVoiceover")]

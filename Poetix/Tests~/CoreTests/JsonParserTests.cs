@@ -1,4 +1,6 @@
 using System;
+using System.IO;
+using System.Text.Json;
 
 using Poetix.Core;
 
@@ -9,19 +11,56 @@ namespace Poetix.Tests
     public class JsonParserTests
     {
         [Fact]
-        public void Parse_ValidJsonString_ReturnsStoryObject()
+        public void Parse_ValidExportEnvelope_ReturnsStoryObject()
         {
-            // Arrange
-            string json = @"{ ""title"": ""Test"", ""beats"": [ { ""_id"": ""beat_1"", ""name"": ""Intro"" } ] }";
+            string json = @"
+            {
+                ""formatVersion"": 1,
+                ""story"": {
+                    ""_id"": ""story_1"",
+                    ""title"": ""Test""
+                },
+                ""beats"": [
+                    { ""_id"": ""beat_1"", ""name"": ""Intro"" }
+                ]
+            }";
 
-            // Act
             Story result = JsonParser.ParseStory(json);
 
-            // Assert
             Assert.NotNull(result);
+            Assert.Equal("story_1", result.Id);
             Assert.Equal("Test", result.Title);
             Assert.Single(result.Beats);
             Assert.Equal("beat_1", result.Beats[0].Id);
+        }
+
+        [Fact]
+        public void Parse_TwoStringOverload_CombinesStoryAndBeats()
+        {
+            string storyJson = @"{ ""_id"": ""story_split"", ""title"": ""Split Story"", ""blackboard"": [ { ""id"": ""v1"", ""name"": ""Gold"", ""type"": ""number"", ""value"": 25 } ] }";
+            string beatsJson = @"[ { ""_id"": ""beat_1"", ""name"": ""Intro"", ""lines"": [ { ""id"": ""l1"", ""order"": ""a0"", ""txt"": ""Hi"" } ] } ]";
+
+            Story result = JsonParser.ParseStory(storyJson, beatsJson);
+
+            Assert.Equal("story_split", result.Id);
+            Assert.Equal("Split Story", result.Title);
+            Assert.Single(result.Blackboard);
+            Assert.Equal("v1", result.Blackboard[0].Id);
+            Assert.Equal("number", result.Blackboard[0].Type);
+            Assert.Equal(25.0, result.Blackboard[0].Value.NumberValue);
+            Assert.Single(result.Beats);
+            Assert.Equal("beat_1", result.Beats[0].Id);
+        }
+
+        [Theory]
+        [InlineData(2)]
+        [InlineData(99)]
+        [InlineData(0)]
+        public void Parse_UnsupportedFormatVersion_ThrowsNotSupportedException(int version)
+        {
+            string json = $@"{{ ""formatVersion"": {version}, ""story"": {{ ""_id"": ""s1"", ""title"": ""Future"" }}, ""beats"": [] }}";
+
+            Assert.Throws<NotSupportedException>(() => JsonParser.ParseStory(json));
         }
 
         [Theory]
@@ -30,89 +69,90 @@ namespace Poetix.Tests
         [InlineData("   ")]
         public void Parse_NullOrWhitespace_ThrowsArgumentException(string? invalidJson)
         {
-            // Act & Assert
             var ex = Assert.Throws<ArgumentException>(() => JsonParser.ParseStory(invalidJson!));
             Assert.Contains("cannot be null or empty", ex.Message);
         }
 
         [Fact]
-        public void Parse_ModelsWithAlternateIdKey_DeserializesCorrectly()
+        public void Parse_StandardWebAppSchemaKeys_DeserializesCorrectly()
         {
-            // Test 1: Story & Beat using "id" instead of "_id", Character, StoryVar, Scene, Choice using "_id" instead of "id"
-            string jsonWithSwappedKeys = @"
+            string json = @"
             {
-                ""id"": ""story_custom_id"",
-                ""title"": ""Schema Flexibility Test"",
-                ""characters"": [
-                    { ""_id"": ""char_und"", ""name"": ""Underscore Character"" }
-                ],
-                ""scenes"": [
-                    { ""_id"": ""scene_und"", ""name"": ""Scene Underscore"" }
-                ],
-                ""blackboard"": [
-                    { ""_id"": ""var_und"", ""name"": ""gold"", ""value"": { ""type"": ""number"", ""value"": 100 } }
-                ],
-                ""beats"": [
-                    {
-                        ""id"": ""beat_id_prop"",
-                        ""name"": ""Beat With Id"",
-                        ""choices"": [
-                            { ""_id"": ""choice_und"", ""text"": ""Choose Me"", ""target"": ""next_beat"" }
-                        ]
-                    }
-                ]
-            }";
-
-            Story result1 = JsonParser.ParseStory(jsonWithSwappedKeys);
-            Assert.Equal("story_custom_id", result1.Id);
-            Assert.Single(result1.Characters);
-            Assert.Equal("char_und", result1.Characters[0].Id);
-            Assert.Single(result1.Scenes);
-            Assert.Equal("scene_und", result1.Scenes[0].Id);
-            Assert.Single(result1.Blackboard);
-            Assert.Equal("var_und", result1.Blackboard[0].Id);
-            Assert.Single(result1.Beats);
-            Assert.Equal("beat_id_prop", result1.Beats[0].Id);
-            Assert.Single(result1.Beats[0].Choices);
-            Assert.Equal("choice_und", result1.Beats[0].Choices[0].Id);
-
-            // Test 2: Standard primary keys (Story & Beat use "_id", Character, StoryVar, Scene, Choice use "id")
-            string jsonWithStandardKeys = @"
-            {
-                ""_id"": ""story_primary"",
-                ""title"": ""Standard Primary Schema"",
-                ""characters"": [
-                    { ""id"": ""char_standard"", ""name"": ""Standard Char"" }
-                ],
-                ""scenes"": [
-                    { ""id"": ""scene_standard"", ""name"": ""Standard Scene"" }
-                ],
-                ""blackboard"": [
-                    { ""id"": ""var_standard"", ""name"": ""karma"", ""value"": { ""type"": ""number"", ""value"": 5 } }
-                ],
+                ""formatVersion"": 1,
+                ""story"": {
+                    ""_id"": ""story_primary"",
+                    ""title"": ""Standard Primary Schema"",
+                    ""characters"": [
+                        { ""id"": ""char_standard"", ""name"": ""Standard Char"" }
+                    ],
+                    ""scenes"": [
+                        { ""id"": ""scene_standard"", ""name"": ""Standard Scene"" }
+                    ],
+                    ""blackboard"": [
+                        { ""id"": ""var_num"", ""name"": ""karma"", ""type"": ""number"", ""value"": 5 },
+                        { ""id"": ""var_bool"", ""name"": ""flag"", ""type"": ""boolean"", ""value"": true },
+                        { ""id"": ""var_str"", ""name"": ""title"", ""type"": ""string"", ""value"": ""Knight"" }
+                    ]
+                },
                 ""beats"": [
                     {
                         ""_id"": ""beat_primary"",
                         ""name"": ""Primary Beat"",
                         ""choices"": [
-                            { ""id"": ""choice_standard"", ""text"": ""Go Next"", ""target"": ""target_beat"" }
+                            {
+                                ""id"": ""choice_standard"",
+                                ""order"": ""a0"",
+                                ""txt"": ""Go Next"",
+                                ""nextBeatId"": ""target_beat"",
+                                ""conditions"": [
+                                    { ""storyVarId"": ""var_num"", ""operator"": "">="", ""value"": 5 }
+                                ],
+                                ""results"": [
+                                    { ""storyVarId"": ""var_bool"", ""action"": ""set"", ""value"": false }
+                                ]
+                            }
                         ]
                     }
                 ]
             }";
 
-            Story result2 = JsonParser.ParseStory(jsonWithStandardKeys);
-            Assert.Equal("story_primary", result2.Id);
-            Assert.Single(result2.Characters);
-            Assert.Equal("char_standard", result2.Characters[0].Id);
-            Assert.Single(result2.Scenes);
-            Assert.Equal("scene_standard", result2.Scenes[0].Id);
-            Assert.Single(result2.Blackboard);
-            Assert.Equal("var_standard", result2.Blackboard[0].Id);
-            Assert.Single(result2.Beats);
-            Assert.Equal("beat_primary", result2.Beats[0].Id);
-            Assert.Single(result2.Beats[0].Choices);
-            Assert.Equal("choice_standard", result2.Beats[0].Choices[0].Id);
+            Story result = JsonParser.ParseStory(json);
+            Assert.Equal("story_primary", result.Id);
+            Assert.Single(result.Characters);
+            Assert.Equal("char_standard", result.Characters[0].Id);
+            Assert.Single(result.Scenes);
+            Assert.Equal("scene_standard", result.Scenes[0].Id);
+            Assert.Equal(3, result.Blackboard.Count);
+            Assert.Equal(5.0, result.Blackboard[0].Value.NumberValue);
+            Assert.True(result.Blackboard[1].Value.BoolValue);
+            Assert.Equal("Knight", result.Blackboard[2].Value.StringValue);
+            Assert.Single(result.Beats);
+            Assert.Equal("beat_primary", result.Beats[0].Id);
+            Assert.Single(result.Beats[0].Choices);
+            Assert.Equal("choice_standard", result.Beats[0].Choices[0].Id);
+            Assert.Equal(StoryVarType.Number, result.Beats[0].Choices[0].Conditions[0].Value.Type);
+            Assert.Equal(5.0, result.Beats[0].Choices[0].Conditions[0].Value.NumberValue);
+            Assert.Equal(StoryVarType.Boolean, result.Beats[0].Choices[0].Results[0].Value.Type);
+            Assert.False(result.Beats[0].Choices[0].Results[0].Value.BoolValue);
+        }
+
+        [Fact]
+        public void Parse_StoryVarValueMismatchWithDeclaredType_ThrowsJsonException()
+        {
+            string json = @"
+            {
+                ""formatVersion"": 1,
+                ""story"": {
+                    ""_id"": ""s1"",
+                    ""title"": ""Mismatch"",
+                    ""blackboard"": [
+                        { ""id"": ""v1"", ""name"": ""Gold"", ""type"": ""number"", ""value"": ""not_a_number"" }
+                    ]
+                },
+                ""beats"": []
+            }";
+
+            Assert.Throws<JsonException>(() => JsonParser.ParseStory(json));
         }
 
         [Fact]
@@ -120,8 +160,11 @@ namespace Poetix.Tests
         {
             string json = @"
             {
-                ""_id"": ""story_order"",
-                ""title"": ""Order Test"",
+                ""formatVersion"": 1,
+                ""story"": {
+                    ""_id"": ""story_order"",
+                    ""title"": ""Order Test""
+                },
                 ""beats"": [
                     {
                         ""_id"": ""beat_1"",
@@ -145,6 +188,21 @@ namespace Poetix.Tests
 
             Assert.Equal(new[] { "line_a", "line_b", "line_c" }, new[] { beat.Lines[0].Id, beat.Lines[1].Id, beat.Lines[2].Id });
             Assert.Equal(new[] { "ch_1", "ch_3", "ch_2" }, new[] { beat.Choices[0].Id, beat.Choices[1].Id, beat.Choices[2].Id });
+        }
+
+        [Fact]
+        public void Parse_RubensDaggerFixture_LoadsAndValidatesWithZeroErrors()
+        {
+            string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Fixtures", "rubens_dagger.story"));
+            Assert.True(File.Exists(path), $"Fixture must exist at {path}");
+
+            Story story = JsonParser.ParseStory(File.ReadAllText(path));
+            Assert.Equal("Ruben's Dagger", story.Title);
+            Assert.NotEmpty(story.Beats);
+            Assert.NotEmpty(story.Blackboard);
+
+            var report = StoryValidator.Validate(story);
+            Assert.True(report.IsValid, $"Expected Ruben's Dagger to be valid, but got errors: {string.Join("; ", report.Errors)}");
         }
     }
 }

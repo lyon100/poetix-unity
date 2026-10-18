@@ -18,20 +18,6 @@ namespace Poetix.Core
         [JsonPropertyName("order")]
         public string Order { get; set; } = string.Empty;
 
-        /// <summary>Fallback property to support JSON payloads using "_id" instead of "id".</summary>
-        [JsonPropertyName("_id")]
-        public string FallbackId
-        {
-            get => Id;
-            set
-            {
-                if (string.IsNullOrEmpty(Id))
-                {
-                    Id = value;
-                }
-            }
-        }
-
         /// <summary>Gets or sets the display text shown to the player.</summary>
         [JsonPropertyName("txt")]
         public string Txt { get; set; } = string.Empty;

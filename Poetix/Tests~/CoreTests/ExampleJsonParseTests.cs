@@ -45,8 +45,8 @@ namespace Poetix.Tests
 
             // Blackboard variables
             Assert.Equal(7, story.Blackboard.Count);
-            Assert.Contains(story.Blackboard, v => v.Name == "Gold" && v.Value.Type == "number");
-            Assert.Contains(story.Blackboard, v => v.Name == "Karma" && v.Value.Type == "number");
+            Assert.Contains(story.Blackboard, v => v.Name == "Gold" && v.Type == "number");
+            Assert.Contains(story.Blackboard, v => v.Name == "Karma" && v.Type == "number");
         }
 
         [Fact]

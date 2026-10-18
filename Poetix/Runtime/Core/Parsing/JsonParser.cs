@@ -8,11 +8,14 @@ namespace Poetix.Core
 {
 
     /// <summary>
-    /// Deserialises a story JSON payload into a <see cref="Story"/> object graph,
+    /// Deserialises a story JSON export payload into a <see cref="Story"/> object graph,
     /// and provides serialization/deserialization for save-state DTOs.
     /// </summary>
     public static class JsonParser
     {
+        /// <summary>The highest story export <c>formatVersion</c> supported by this SDK.</summary>
+        public const int CurrentFormatVersion = 1;
+
         private static readonly JsonSerializerOptions DefaultOptions = new()
         {
             PropertyNameCaseInsensitive = true,
@@ -24,11 +27,12 @@ namespace Poetix.Core
         };
 
         /// <summary>
-        /// Parses a JSON string into a <see cref="Story"/> object.
+        /// Parses a JSON export string (<c>{ formatVersion, story, beats }</c>) into a <see cref="Story"/> object.
         /// </summary>
         /// <param name="jsonString">The raw JSON payload.</param>
         /// <returns>The deserialised <see cref="Story"/>.</returns>
         /// <exception cref="ArgumentException">Thrown when <paramref name="jsonString"/> is null or whitespace.</exception>
+        /// <exception cref="NotSupportedException">Thrown when <c>formatVersion</c> is greater than <see cref="CurrentFormatVersion"/>.</exception>
         /// <exception cref="InvalidOperationException">Thrown when deserialisation returns <see langword="null"/>.</exception>
         public static Story ParseStory(string jsonString)
         {
@@ -37,12 +41,103 @@ namespace Poetix.Core
                 throw new ArgumentException("JSON string cannot be null or empty.", nameof(jsonString));
             }
 
-            Story? story = JsonSerializer.Deserialize<Story>(jsonString, DefaultOptions);
+            using var doc = JsonDocument.Parse(jsonString, new JsonDocumentOptions
+            {
+                CommentHandling = JsonCommentHandling.Skip,
+                AllowTrailingCommas = true
+            });
+
+            var root = doc.RootElement;
+            if (root.ValueKind == JsonValueKind.Null)
+            {
+                throw new InvalidOperationException("Failed to deserialize story JSON payload.");
+            }
+
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                throw new JsonException($"Expected root JSON object for story export, got {root.ValueKind}.");
+            }
+
+            if (root.TryGetProperty("formatVersion", out var versionProp))
+            {
+                if (versionProp.ValueKind != JsonValueKind.Number || !versionProp.TryGetInt32(out int formatVersion))
+                {
+                    throw new JsonException($"Invalid formatVersion '{versionProp.GetRawText()}'. Expected an integer.");
+                }
+
+                if (formatVersion > CurrentFormatVersion || formatVersion < 1)
+                {
+                    throw new NotSupportedException(
+                        $"Story export formatVersion {formatVersion} is not supported by this SDK (supported formatVersion is {CurrentFormatVersion}).");
+                }
+            }
+
+            JsonElement storyElement;
+            JsonElement? beatsElement = null;
+
+            if (root.TryGetProperty("story", out var sProp) && sProp.ValueKind == JsonValueKind.Object)
+            {
+                storyElement = sProp;
+                if (root.TryGetProperty("beats", out var bProp) && bProp.ValueKind == JsonValueKind.Array)
+                {
+                    beatsElement = bProp;
+                }
+            }
+            else if (root.TryGetProperty("snapshot", out var snapProp) &&
+                     snapProp.ValueKind == JsonValueKind.Object &&
+                     snapProp.TryGetProperty("story", out var snapStoryProp) &&
+                     snapStoryProp.ValueKind == JsonValueKind.Object)
+            {
+                storyElement = snapStoryProp;
+                if (snapProp.TryGetProperty("beats", out var snapBeatsProp) && snapBeatsProp.ValueKind == JsonValueKind.Array)
+                {
+                    beatsElement = snapBeatsProp;
+                }
+            }
+            else
+            {
+                throw new JsonException("Invalid story export format: root object must contain 'story' and 'beats'.");
+            }
+
+            Story? story = JsonSerializer.Deserialize<Story>(storyElement.GetRawText(), DefaultOptions);
             if (story == null)
             {
                 throw new InvalidOperationException("Failed to deserialize story JSON payload.");
             }
 
+            if (beatsElement.HasValue)
+            {
+                var beats = JsonSerializer.Deserialize<List<Beat>>(beatsElement.Value.GetRawText(), DefaultOptions);
+                story.Beats = beats ?? new List<Beat>();
+            }
+
+            SortBeatElementsByOrder(story.Beats);
+            return story;
+        }
+
+        /// <summary>
+        /// Parses separate <c>story.json</c> and <c>beats.json</c> payloads into a single <see cref="Story"/> object.
+        /// </summary>
+        /// <param name="storyJson">The raw JSON string for the Story metadata and blackboard.</param>
+        /// <param name="beatsJson">The raw JSON string for the Beat array.</param>
+        /// <returns>The combined and sorted <see cref="Story"/>.</returns>
+        public static Story ParseStory(string storyJson, string beatsJson)
+        {
+            if (string.IsNullOrWhiteSpace(storyJson))
+            {
+                throw new ArgumentException("Story JSON string cannot be null or empty.", nameof(storyJson));
+            }
+            if (string.IsNullOrWhiteSpace(beatsJson))
+            {
+                throw new ArgumentException("Beats JSON string cannot be null or empty.", nameof(beatsJson));
+            }
+
+            Story? story = JsonSerializer.Deserialize<Story>(storyJson, DefaultOptions)
+                ?? throw new InvalidOperationException("Failed to deserialize story JSON payload.");
+            List<Beat>? beats = JsonSerializer.Deserialize<List<Beat>>(beatsJson, DefaultOptions)
+                ?? throw new InvalidOperationException("Failed to deserialize beats JSON payload.");
+
+            story.Beats = beats;
             SortBeatElementsByOrder(story.Beats);
             return story;
         }

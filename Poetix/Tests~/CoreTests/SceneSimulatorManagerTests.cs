@@ -18,8 +18,8 @@ namespace Poetix.Tests
                 Title = "Adventure",
                 Blackboard = new List<StoryVar>
                 {
-                    new() { Id = "gold", Name = "Gold", Value = new DynamicValue { Type = "number" } },
-                    new() { Id = "questDone", Name = "Quest Done", Value = new DynamicValue { Type = "boolean" } }
+                    new() { Id = "gold", Name = "Gold", Type = "number", Value = 0 },
+                    new() { Id = "questDone", Name = "Quest Done", Type = "boolean", Value = false }
                 }
             };
 
@@ -36,7 +36,7 @@ namespace Poetix.Tests
                         {
                             Id = "l1",
                             Txt = "Collect 100 gold.",
-                            Results = new List<Result> { new() { StoryVarId = "gold", Action = "increment", Value = "100" } }
+                            Results = new List<Result> { new() { StoryVarId = "gold", Action = "increment", Value = 100 } }
                         },
                         new()
                         {
@@ -51,7 +51,7 @@ namespace Poetix.Tests
                             Id = "c_go",
                             Txt = "Enter Castle",
                             NextBeatId = "b_auto",
-                            Conditions = new List<Condition> { new() { StoryVarId = "gold", Operator = ">=", Value = "100" } }
+                            Conditions = new List<Condition> { new() { StoryVarId = "gold", Operator = ">=", Value = 100 } }
                         }
                     }
                 },
@@ -71,7 +71,7 @@ namespace Poetix.Tests
                             Id = "c_finish",
                             Txt = "Auto Finish",
                             NextBeatId = "b_end",
-                            Results = new List<Result> { new() { StoryVarId = "questDone", Action = "set", Value = "true" } }
+                            Results = new List<Result> { new() { StoryVarId = "questDone", Action = "set", Value = true } }
                         }
                     }
                 },
@@ -173,7 +173,7 @@ namespace Poetix.Tests
             {
                 Blackboard = new List<StoryVar>
                 {
-                    new() { Id = "strVar", Name = "String Var", Value = new DynamicValue { Type = "string" } }
+                    new() { Id = "strVar", Name = "String Var", Type = "string", Value = "" }
                 }
             };
 
@@ -188,7 +188,7 @@ namespace Poetix.Tests
                         new()
                         {
                             Id = "l1",
-                            Results = new List<Result> { new() { StoryVarId = "strVar", Action = "increment", Value = "5" } }
+                            Results = new List<Result> { new() { StoryVarId = "strVar", Action = "increment", Value = 5 } }
                         }
                     },
                     Choices = new List<Choice>()
@@ -211,8 +211,8 @@ namespace Poetix.Tests
             {
                 Blackboard = new List<StoryVar>
                 {
-                    new() { Id = "gold", Name = "Gold", Value = new DynamicValue { Type = "number" } },
-                    new() { Id = "sword", Name = "Sword Upgraded", Value = new DynamicValue { Type = "boolean" } }
+                    new() { Id = "gold", Name = "Gold", Type = "number", Value = 0 },
+                    new() { Id = "sword", Name = "Sword Upgraded", Type = "boolean", Value = false }
                 }
             };
 
@@ -302,7 +302,7 @@ namespace Poetix.Tests
             {
                 Blackboard = new List<StoryVar>
                 {
-                    new() { Id = "gold", Name = "Gold", Value = new DynamicValue { Type = "number" } }
+                    new() { Id = "gold", Name = "Gold", Type = "number", Value = 0 }
                 }
             };
 
@@ -346,7 +346,7 @@ namespace Poetix.Tests
             {
                 Blackboard = new List<StoryVar>
                 {
-                    new() { Id = "isFlag", Name = "IsFlag", Value = new DynamicValue { Type = "boolean" } }
+                    new() { Id = "isFlag", Name = "IsFlag", Type = "boolean", Value = false }
                 }
             };
 
@@ -364,7 +364,7 @@ namespace Poetix.Tests
                             Txt = "Hello",
                             Conditions = new List<Condition>
                             {
-                                new() { StoryVarId = "isFlag", Operator = ">", Value = "true" }
+                                new() { StoryVarId = "isFlag", Operator = ">", Value = true }
                             }
                         }
                     }
@@ -393,7 +393,7 @@ namespace Poetix.Tests
             {
                 Blackboard = new List<StoryVar>
                 {
-                    new() { Id = "name", Name = "Name", Value = new DynamicValue { Type = "string" } }
+                    new() { Id = "name", Name = "Name", Type = "string", Value = "" }
                 }
             };
 
@@ -613,7 +613,7 @@ namespace Poetix.Tests
             {
                 Blackboard = new List<StoryVar>
                 {
-                    new() { Id = "name", Name = "Player Name", Value = new DynamicValue { Type = "string" } }
+                    new() { Id = "name", Name = "Player Name", Type = "string", Value = "" }
                 },
                 Beats = new List<Beat> { beat }
             };
@@ -631,7 +631,7 @@ namespace Poetix.Tests
         }
 
         [Fact]
-        public void EvaluateBooleanCondition_UnparseableValue_StrictMode_ThrowsInvalidOperationException()
+        public void EvaluateBooleanCondition_MismatchedStringType_EvaluatesToFalseOnEqualsAndTrueOnNotEquals()
         {
             var beat = new Beat
             {
@@ -642,10 +642,19 @@ namespace Poetix.Tests
                     new()
                     {
                         Id = "l1",
-                        Txt = "Hi",
+                        Txt = "Skipped",
                         Conditions = new List<Condition>
                         {
-                            new() { StoryVarId = "flag", Operator = "==", Value = "not_a_bool" }
+                            new() { StoryVarId = "flag", Operator = "==", Value = "true" }
+                        }
+                    },
+                    new()
+                    {
+                        Id = "l2",
+                        Txt = "Matched",
+                        Conditions = new List<Condition>
+                        {
+                            new() { StoryVarId = "flag", Operator = "!=", Value = "true" }
                         }
                     }
                 }
@@ -654,18 +663,18 @@ namespace Poetix.Tests
             {
                 Blackboard = new List<StoryVar>
                 {
-                    new() { Id = "flag", Name = "Flag", Value = new DynamicValue { Type = "boolean" } }
+                    new() { Id = "flag", Name = "Flag", Type = "boolean", Value = true }
                 },
                 Beats = new List<Beat> { beat }
             };
 
             var sim = new SceneSimulatorManager(story, "Intro", options: new SimulatorOptions { StrictMode = true });
-            sim.Blackboard.SetValue("flag", new StoryValue(true));
-            Assert.Throws<InvalidOperationException>(() => sim.GetNextLineAndApplyResults());
+            var line = sim.GetNextLineAndApplyResults();
+            Assert.Equal("Matched", line.Text);
         }
 
         [Fact]
-        public void EvaluateBooleanCondition_UnparseableValue_NonStrict_LogsErrorAndFallsBack()
+        public void ApplySetResult_BooleanVariableWithStringValue_NonStrict_LogsErrorAndPreservesValue()
         {
             var beat = new Beat
             {
@@ -677,9 +686,9 @@ namespace Poetix.Tests
                     {
                         Id = "l1",
                         Txt = "Hi",
-                        Conditions = new List<Condition>
+                        Results = new List<Result>
                         {
-                            new() { StoryVarId = "flag", Operator = "==", Value = "invalid_bool" }
+                            new() { StoryVarId = "flag", Action = "set", Value = "invalid_bool" }
                         }
                     }
                 }
@@ -688,7 +697,7 @@ namespace Poetix.Tests
             {
                 Blackboard = new List<StoryVar>
                 {
-                    new() { Id = "flag", Name = "Flag", Value = new DynamicValue { Type = "boolean" } }
+                    new() { Id = "flag", Name = "Flag", Type = "boolean", Value = true }
                 },
                 Beats = new List<Beat> { beat }
             };
@@ -696,10 +705,10 @@ namespace Poetix.Tests
             var options = new SimulatorOptions { StrictMode = false, DiagnosticLogger = d => diagnostics.Add(d) };
 
             var sim = new SceneSimulatorManager(story, "Intro", options: options);
-            sim.Blackboard.SetValue("flag", new StoryValue(true));
             var line = sim.GetNextLineAndApplyResults();
 
-            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("cannot be parsed as a boolean"));
+            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("Type mismatch"));
+            Assert.True(sim.Blackboard.GetValue("flag").BoolValue);
         }
 
         [Fact]
@@ -792,7 +801,7 @@ namespace Poetix.Tests
                     {
                         Id = "l1",
                         Txt = "L1",
-                        Results = new List<Result> { new() { StoryVarId = "gold", Action = "Set", Value = "50" } }
+                        Results = new List<Result> { new() { StoryVarId = "gold", Action = "Set", Value = 50 } }
                     }
                 }
             };
@@ -800,7 +809,7 @@ namespace Poetix.Tests
             {
                 Blackboard = new List<StoryVar>
                 {
-                    new() { Id = "gold", Name = "Gold", Value = new DynamicValue { Type = "number" } }
+                    new() { Id = "gold", Name = "Gold", Type = "number", Value = 0 }
                 },
                 Beats = new List<Beat> { beat }
             };
@@ -827,7 +836,7 @@ namespace Poetix.Tests
                         Txt = "Only for rich",
                         Conditions = new List<Condition>
                         {
-                            new() { StoryVarId = "gold", Operator = ">", Value = "100" }
+                            new() { StoryVarId = "gold", Operator = ">", Value = 100 }
                         }
                     }
                 },
@@ -840,7 +849,7 @@ namespace Poetix.Tests
             {
                 Blackboard = new List<StoryVar>
                 {
-                    new() { Id = "gold", Name = "Gold", Value = new DynamicValue { Type = "number" } }
+                    new() { Id = "gold", Name = "Gold", Type = "number", Value = 0 }
                 },
                 Beats = new List<Beat> { beat }
             };
@@ -957,7 +966,7 @@ namespace Poetix.Tests
             {
                 Blackboard = new List<StoryVar>
                 {
-                    new() { Id = "has_key", Value = new DynamicValue { Type = "boolean", Value = System.Text.Json.JsonSerializer.SerializeToElement(false) } }
+                    new() { Id = "has_key", Type = "boolean", Value = false }
                 },
                 Beats = new List<Beat>
                 {
@@ -975,7 +984,7 @@ namespace Poetix.Tests
                                 Txt = "I have the key!",
                                 Conditions = new List<Condition>
                                 {
-                                    new() { StoryVarId = "has_key", Operator = "==", Value = "true" }
+                                    new() { StoryVarId = "has_key", Operator = "==", Value = true }
                                 }
                             },
                             // Fast-forwarded empty line with mutation
@@ -986,7 +995,7 @@ namespace Poetix.Tests
                                 Txt = "",
                                 Results = new List<Result>
                                 {
-                                    new() { StoryVarId = "has_key", Action = "set", Value = "true" }
+                                    new() { StoryVarId = "has_key", Action = "set", Value = true }
                                 }
                             },
                             // Displayed line

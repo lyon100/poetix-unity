@@ -23,13 +23,15 @@ namespace Poetix.Tests
                     {
                         Id = "var_name",
                         Name = "PlayerName",
-                        Value = new DynamicValue { Type = "string", Value = System.Text.Json.JsonDocument.Parse("\"Alex\"").RootElement }
+                        Type = "string",
+                        Value = "Alex"
                     },
                     new()
                     {
                         Id = "var_gold",
                         Name = "Gold",
-                        Value = new DynamicValue { Type = "number", Value = System.Text.Json.JsonDocument.Parse("100").RootElement }
+                        Type = "number",
+                        Value = 100
                     }
                 },
                 Beats = new List<Beat>
@@ -53,7 +55,7 @@ namespace Poetix.Tests
             var story = CreateBaseStory();
             story.Beats[0].Lines[0].Results = new List<Result>
             {
-                new() { StoryVarId = "var_name", Action = "add", Value = "5" }
+                new() { StoryVarId = "var_name", Action = "increment", Value = 5 }
             };
 
             var sim = new SceneSimulatorManager(story, "Start", options: new SimulatorOptions { StrictMode = true });
@@ -66,7 +68,7 @@ namespace Poetix.Tests
             var story = CreateBaseStory();
             story.Beats[0].Lines[0].Results = new List<Result>
             {
-                new() { StoryVarId = "var_name", Action = "add", Value = "5" }
+                new() { StoryVarId = "var_name", Action = "increment", Value = 5 }
             };
 
             var diagnostics = new List<SimulatorDiagnostic>();
@@ -87,7 +89,7 @@ namespace Poetix.Tests
             var story = CreateBaseStory();
             story.Beats[0].Lines[0].Results = new List<Result>
             {
-                new() { StoryVarId = "var_gold", Action = "add", Value = "five_gold" }
+                new() { StoryVarId = "var_gold", Action = "increment", Value = "five_gold" }
             };
 
             var sim = new SceneSimulatorManager(story, "Start", options: new SimulatorOptions { StrictMode = true });
@@ -100,7 +102,7 @@ namespace Poetix.Tests
             var story = CreateBaseStory();
             story.Beats[0].Lines[0].Results = new List<Result>
             {
-                new() { StoryVarId = "var_gold", Action = "add", Value = "five_gold" }
+                new() { StoryVarId = "var_gold", Action = "increment", Value = "five_gold" }
             };
 
             var diagnostics = new List<SimulatorDiagnostic>();
@@ -112,7 +114,7 @@ namespace Poetix.Tests
 
             var line = sim.GetNextLineAndApplyResults();
             Assert.NotNull(line);
-            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("cannot be parsed as a number step"));
+            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("is not a number step"));
             Assert.Equal(100.0, sim.Blackboard.GetValue("var_gold").NumberValue);
         }
 
@@ -163,7 +165,7 @@ namespace Poetix.Tests
 
             var line = sim.GetNextLineAndApplyResults();
             Assert.NotNull(line);
-            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("cannot be parsed as a number"));
+            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("cannot be compared as a number"));
         }
 
         [Fact]
@@ -173,7 +175,7 @@ namespace Poetix.Tests
             story.Beats[0].Lines[0].Logic = "INVALID_LOGIC";
             story.Beats[0].Lines[0].Conditions = new List<Condition>
             {
-                new() { StoryVarId = "var_gold", Operator = "==", Value = "100" }
+                new() { StoryVarId = "var_gold", Operator = "==", Value = 100 }
             };
 
             var sim = new SceneSimulatorManager(story, "Start", options: new SimulatorOptions { StrictMode = true });
@@ -187,7 +189,7 @@ namespace Poetix.Tests
             story.Beats[0].Lines[0].Logic = "INVALID_LOGIC";
             story.Beats[0].Lines[0].Conditions = new List<Condition>
             {
-                new() { StoryVarId = "var_gold", Operator = "==", Value = "100" }
+                new() { StoryVarId = "var_gold", Operator = "==", Value = 100 }
             };
 
             var diagnostics = new List<SimulatorDiagnostic>();
@@ -251,8 +253,8 @@ namespace Poetix.Tests
                 },
                 Blackboard = new List<StoryVar>
                 {
-                    new() { Id = "v1", Name = "Gold", Value = new DynamicValue { Type = "number" } },
-                    new() { Id = "v1", Name = "Gold Clone", Value = new DynamicValue { Type = "number" } }
+                    new() { Id = "v1", Name = "Gold", Type = "number", Value = 0 },
+                    new() { Id = "v1", Name = "Gold Clone", Type = "number", Value = 0 }
                 },
                 Beats = new List<Beat>
                 {
@@ -298,19 +300,22 @@ namespace Poetix.Tests
                     {
                         Id = "var_gold",
                         Name = "Gold",
-                        Value = new DynamicValue { Type = "number", Value = System.Text.Json.JsonDocument.Parse("100").RootElement.Clone() }
+                        Type = "number",
+                        Value = 100
                     },
                     new()
                     {
                         Id = "var_sword",
                         Name = "HasSword",
-                        Value = new DynamicValue { Type = "boolean", Value = System.Text.Json.JsonDocument.Parse("true").RootElement.Clone() }
+                        Type = "boolean",
+                        Value = true
                     },
                     new()
                     {
                         Id = "var_name",
                         Name = "HeroName",
-                        Value = new DynamicValue { Type = "string", Value = System.Text.Json.JsonDocument.Parse("\"Arthur\"").RootElement.Clone() }
+                        Type = "string",
+                        Value = "Arthur"
                     }
                 },
                 Beats = new List<Beat>
@@ -497,7 +502,7 @@ namespace Poetix.Tests
             var story = CreateMultiBeatStory();
             story.Beats[0].Choices[0].Conditions = new List<Condition>
             {
-                new() { StoryVarId = "var_gold", Operator = "==", Value = "9999" }
+                new() { StoryVarId = "var_gold", Operator = "==", Value = 9999 }
             };
 
             var sim = new SceneSimulatorManager(story, "Start", options: new SimulatorOptions { StrictMode = true });
@@ -514,7 +519,7 @@ namespace Poetix.Tests
             var story = CreateMultiBeatStory();
             story.Beats[0].Choices[0].Conditions = new List<Condition>
             {
-                new() { StoryVarId = "var_gold", Operator = "==", Value = "9999" }
+                new() { StoryVarId = "var_gold", Operator = "==", Value = 9999 }
             };
 
             var diagnostics = new List<SimulatorDiagnostic>();
@@ -556,8 +561,8 @@ namespace Poetix.Tests
         public void GetNextLine_AllLinesSkippedByConditions_ReturnsFallbackEmptyLine()
         {
             var story = CreateMultiBeatStory();
-            story.Beats[0].Lines[0].Conditions = new List<Condition> { new() { StoryVarId = "var_gold", Operator = "==", Value = "9999" } };
-            story.Beats[0].Lines[1].Conditions = new List<Condition> { new() { StoryVarId = "var_gold", Operator = "==", Value = "9999" } };
+            story.Beats[0].Lines[0].Conditions = new List<Condition> { new() { StoryVarId = "var_gold", Operator = "==", Value = 9999 } };
+            story.Beats[0].Lines[1].Conditions = new List<Condition> { new() { StoryVarId = "var_gold", Operator = "==", Value = 9999 } };
 
             var sim = new SceneSimulatorManager(story, "Start");
             var line = sim.GetNextLineAndApplyResults();
@@ -567,11 +572,11 @@ namespace Poetix.Tests
         }
 
         [Theory]
-        [InlineData("<", "150", true)]
-        [InlineData("<", "50", false)]
-        [InlineData("<=", "100", true)]
-        [InlineData("<=", "50", false)]
-        public void EvaluateNumberCondition_RelationalOperators_WorkCorrectly(string op, string target, bool expected)
+        [InlineData("<", 150.0, true)]
+        [InlineData("<", 50.0, false)]
+        [InlineData("<=", 100.0, true)]
+        [InlineData("<=", 50.0, false)]
+        public void EvaluateNumberCondition_RelationalOperators_WorkCorrectly(string op, double target, bool expected)
         {
             var story = CreateMultiBeatStory();
             story.Beats[0].Lines[0].Conditions = new List<Condition>
@@ -598,7 +603,7 @@ namespace Poetix.Tests
             var story = CreateMultiBeatStory();
             story.Beats[0].Lines[0].Conditions = new List<Condition>
             {
-                new() { StoryVarId = "var_sword", Operator = ">", Value = "false" }
+                new() { StoryVarId = "var_sword", Operator = ">", Value = false }
             };
 
             var sim = new SceneSimulatorManager(story, "Start", options: new SimulatorOptions { StrictMode = true });
@@ -624,7 +629,7 @@ namespace Poetix.Tests
             var story = CreateMultiBeatStory();
             story.Beats[0].Lines[0].Results = new List<Result>
             {
-                new() { StoryVarId = "var_gold", Action = "invalid_action", Value = "50" }
+                new() { StoryVarId = "var_gold", Action = "invalid_action", Value = 50 }
             };
 
             var sim = new SceneSimulatorManager(story, "Start", options: new SimulatorOptions { StrictMode = true });
@@ -637,7 +642,7 @@ namespace Poetix.Tests
             var story = CreateMultiBeatStory();
             story.Beats[0].Lines[0].Results = new List<Result>
             {
-                new() { StoryVarId = "var_gold", Action = "invalid_action", Value = "50" }
+                new() { StoryVarId = "var_gold", Action = "invalid_action", Value = 50 }
             };
 
             var diagnostics = new List<SimulatorDiagnostic>();
@@ -652,12 +657,12 @@ namespace Poetix.Tests
         }
 
         [Fact]
-        public void ApplyResult_Subtract_DecreasesNumericVariable()
+        public void ApplyResult_Decrement_DecreasesNumericVariable()
         {
             var story = CreateMultiBeatStory();
             story.Beats[0].Lines[0].Results = new List<Result>
             {
-                new() { StoryVarId = "var_gold", Action = "subtract", Value = "25" }
+                new() { StoryVarId = "var_gold", Action = "decrement", Value = 25 }
             };
 
             var sim = new SceneSimulatorManager(story, "Start");
@@ -699,7 +704,7 @@ namespace Poetix.Tests
             var story = CreateMultiBeatStory();
             story.Beats[0].Lines[0].Conditions = new List<Condition>
             {
-                new() { StoryVarId = "var_gold", Operator = "!=", Value = "99" }
+                new() { StoryVarId = "var_gold", Operator = "!=", Value = 99 }
             };
 
             var sim = new SceneSimulatorManager(story, "Start");
@@ -709,12 +714,32 @@ namespace Poetix.Tests
         }
 
         [Fact]
+        public void EvaluateNumberCondition_EqualsAndNotEqualsStringMismatch_UsesStrictTypeEquality()
+        {
+            var story = CreateMultiBeatStory();
+            story.Beats[0].Lines[0].Conditions = new List<Condition>
+            {
+                new() { StoryVarId = "var_gold", Operator = "==", Value = "100" }
+            };
+            story.Beats[0].Lines[1].Conditions = new List<Condition>
+            {
+                new() { StoryVarId = "var_gold", Operator = "!=", Value = "100" }
+            };
+
+            var sim = new SceneSimulatorManager(story, "Start", options: new SimulatorOptions { StrictMode = true });
+            var line = sim.GetNextLineAndApplyResults();
+
+            // Line 1 (100 == "100") is false; Line 2 (100 != "100") is true
+            Assert.Equal("Second line", line.Text);
+        }
+
+        [Fact]
         public void ParseOperator_InvalidOperator_StrictMode_ThrowsFormatException()
         {
             var story = CreateMultiBeatStory();
             story.Beats[0].Lines[0].Conditions = new List<Condition>
             {
-                new() { StoryVarId = "var_gold", Operator = "INVALID_OPERATOR", Value = "100" }
+                new() { StoryVarId = "var_gold", Operator = "INVALID_OPERATOR", Value = 100 }
             };
 
             var sim = new SceneSimulatorManager(story, "Start", options: new SimulatorOptions { StrictMode = true });

@@ -16,8 +16,8 @@ namespace Poetix.Core
         [JsonPropertyName("operator")]
         public string Operator { get; set; } = "==";
 
-        /// <summary>The expected value to compare against, represented as a string.</summary>
+        /// <summary>The expected value to compare against.</summary>
         [JsonPropertyName("value")]
-        public string Value { get; set; } = string.Empty;
+        public StoryValue Value { get; set; } = new(string.Empty);
     }
 }

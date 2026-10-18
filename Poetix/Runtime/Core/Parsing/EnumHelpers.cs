@@ -90,7 +90,7 @@ namespace Poetix.Core
         }
 
         /// <summary>Attempts to parse a result action string into a <see cref="ResultAction"/>.</summary>
-        /// <param name="val">The action name string ("set", "add", "subtract").</param>
+        /// <param name="val">The action name string ("set", "increment", "decrement").</param>
         /// <param name="result">The parsed action if successful; otherwise default.</param>
         /// <returns>True if parsing succeeded; otherwise false.</returns>
         public static bool TryParseResultAction(string? val, out ResultAction result)
@@ -100,11 +100,11 @@ namespace Poetix.Core
                 case "set":
                     result = ResultAction.Set;
                     return true;
-                case "add" or "increment":
-                    result = ResultAction.Add;
+                case "increment":
+                    result = ResultAction.Increment;
                     return true;
-                case "subtract" or "decrement":
-                    result = ResultAction.Subtract;
+                case "decrement":
+                    result = ResultAction.Decrement;
                     return true;
                 default:
                     result = default;
@@ -170,6 +170,17 @@ namespace Poetix.Core
             ConditionOperator.LessThan => "<",
             ConditionOperator.LessThanOrEquals => "<=",
             _ => throw new ArgumentOutOfRangeException(nameof(op), op, $"Unsupported ConditionOperator: {op}")
+        };
+
+        /// <summary>Returns the canonical string name for the specified <see cref="ResultAction"/>.</summary>
+        /// <param name="action">The result action.</param>
+        /// <returns>The canonical action name ("set", "increment", "decrement").</returns>
+        public static string Symbol(this ResultAction action) => action switch
+        {
+            ResultAction.Set => "set",
+            ResultAction.Increment => "increment",
+            ResultAction.Decrement => "decrement",
+            _ => throw new ArgumentOutOfRangeException(nameof(action), action, $"Unsupported ResultAction: {action}")
         };
     }
 }

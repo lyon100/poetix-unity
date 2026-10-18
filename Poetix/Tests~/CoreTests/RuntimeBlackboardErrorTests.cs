@@ -19,13 +19,15 @@ namespace Poetix.Tests
                     {
                         Id = "var_gold",
                         Name = "Gold",
-                        Value = new DynamicValue { Type = "number", Value = System.Text.Json.JsonDocument.Parse("100").RootElement.Clone() }
+                        Type = "number",
+                        Value = 100
                     },
                     new()
                     {
                         Id = "var_sword",
                         Name = "Sword Upgraded",
-                        Value = new DynamicValue { Type = "boolean", Value = System.Text.Json.JsonDocument.Parse("false").RootElement.Clone() }
+                        Type = "boolean",
+                        Value = false
                     }
                 }
             };
@@ -156,7 +158,7 @@ namespace Poetix.Tests
         }
 
         [Fact]
-        public void SetValue_NumericFromString_InvalidNumber_NonStrictMode_LogsDiagnosticAndFallsBack()
+        public void SetValue_NumericFromString_InvalidNumber_NonStrictMode_LogsDiagnosticAndDoesNotChange()
         {
             var story = CreateSampleStory();
             var diagnostics = new List<SimulatorDiagnostic>();
@@ -168,19 +170,17 @@ namespace Poetix.Tests
 
             bb.SetValue("var_gold", StoryValue.FromString("not_a_number"));
 
-            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("Cannot assign string"));
-            Assert.Equal(0.0, bb.GetValue("var_gold").NumberValue);
+            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("Type mismatch"));
+            Assert.Equal(100.0, bb.GetValue("var_gold").NumberValue);
         }
 
         [Fact]
-        public void SetValue_NumericFromString_ValidNumber_CoercesSuccessfully()
+        public void SetValue_NumericFromString_EvenValidNumericString_ThrowsTypeMismatchInStrictMode()
         {
             var story = CreateSampleStory();
-            var bb = new RuntimeBlackboard(story.Blackboard);
+            var bb = new RuntimeBlackboard(story.Blackboard, new SimulatorOptions { StrictMode = true });
 
-            bb.SetValue("var_gold", StoryValue.FromString("250.75"));
-
-            Assert.Equal(250.75, bb.GetValue("var_gold").NumberValue);
+            Assert.Throws<InvalidOperationException>(() => bb.SetValue("var_gold", StoryValue.FromString("250.75")));
         }
 
         [Fact]
@@ -205,7 +205,7 @@ namespace Poetix.Tests
         {
             var rawVars = new List<StoryVar>
             {
-                new() { Id = "v1", Name = "BadType", Value = new DynamicValue { Type = "invalid_type" } }
+                new() { Id = "v1", Name = "BadType", Type = "invalid_type" }
             };
 
             Assert.Throws<FormatException>(() => new RuntimeBlackboard(rawVars, new SimulatorOptions { StrictMode = true }));
@@ -216,7 +216,7 @@ namespace Poetix.Tests
         {
             var rawVars = new List<StoryVar>
             {
-                new() { Id = "v1", Name = "BadType", Value = new DynamicValue { Type = "invalid_type" } }
+                new() { Id = "v1", Name = "BadType", Type = "invalid_type" }
             };
 
             var diagnostics = new List<SimulatorDiagnostic>();

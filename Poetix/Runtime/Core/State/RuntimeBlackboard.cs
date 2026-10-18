@@ -51,9 +51,9 @@ namespace Poetix.Core
                 }
 
                 StoryVarType expectedType;
-                if (!EnumHelpers.TryParseStoryVarType(v.Value?.Type, out expectedType))
+                if (!EnumHelpers.TryParseStoryVarType(v.Type, out expectedType))
                 {
-                    string message = $"Error parsing StoryVarType for var '{v.Name}' ({v.Id}): Invalid type '{v.Value?.Type}'";
+                    string message = $"Error parsing StoryVarType for var '{v.Name}' ({v.Id}): Invalid type '{v.Type}'";
                     expectedType = FailWithFallback(
                         DiagnosticLevel.Error,
                         message,
@@ -78,7 +78,8 @@ namespace Poetix.Core
                     _varIdByName[v.Name] = v.Id;
                 }
 
-                if (!StoryValue.TryFromJsonElement(v.Value?.Value ?? default, expectedType, out var initialValue))
+                StoryValue initialValue = v.Value;
+                if (v.HasInvalidRawValue || (v.HasExplicitValue && initialValue.Type != expectedType))
                 {
                     var fallback = expectedType == StoryVarType.Number ? new StoryValue(0.0) :
                                    expectedType == StoryVarType.Boolean ? new StoryValue(false) :
@@ -249,32 +250,12 @@ namespace Poetix.Core
 
             if (newValue.Type != meta.ExpectedType)
             {
-                if (meta.ExpectedType == StoryVarType.Number && newValue.Type == StoryVarType.String)
-                {
-                    if (double.TryParse(newValue.StringValue, NumberStyles.Any, CultureInfo.InvariantCulture, out double parsedNum))
-                    {
-                        newValue = new StoryValue(parsedNum);
-                    }
-                    else
-                    {
-                        string message = $"Cannot assign string '{newValue.StringValue}' to numeric variable '{meta.Name}'.";
-                        newValue = FailWithFallback(
-                            DiagnosticLevel.Error,
-                            message,
-                            new StoryValue(0.0),
-                            () => new InvalidOperationException(message),
-                            id);
-                    }
-                }
-                else
-                {
-                    string message = $"Type mismatch: cannot assign {newValue.Type} to variable '{meta.Name}' of type {meta.ExpectedType}.";
-                    ReportError(
-                        message,
-                        () => new InvalidOperationException(message),
-                        id);
-                    return;
-                }
+                string message = $"Type mismatch: cannot assign {newValue.Type} '{newValue}' to variable '{meta.Name}' of type {meta.ExpectedType}.";
+                ReportError(
+                    message,
+                    () => new InvalidOperationException(message),
+                    id);
+                return;
             }
 
             _values.TryGetValue(id, out var prevValue);

@@ -12,12 +12,12 @@ namespace Poetix.Core
         [JsonPropertyName("storyVarId")]
         public string StoryVarId { get; set; } = string.Empty;
 
-        /// <summary>The mutation action name (e.g. "set", "add", "subtract").</summary>
+        /// <summary>The mutation action name ("set", "increment", "decrement").</summary>
         [JsonPropertyName("action")]
         public string Action { get; set; } = "set";
 
-        /// <summary>The value operand to apply, represented as a string.</summary>
+        /// <summary>The value operand to apply.</summary>
         [JsonPropertyName("value")]
-        public string Value { get; set; } = string.Empty;
+        public StoryValue Value { get; set; } = new(string.Empty);
     }
 }

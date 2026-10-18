@@ -367,7 +367,7 @@ namespace Poetix.Core
             if (Type != other.Type) return false;
             return Type switch
             {
-                StoryVarType.Number => Math.Abs(NumberValue - other.NumberValue) < 1e-9,
+                StoryVarType.Number => NumberValue == other.NumberValue,
                 StoryVarType.Boolean => BoolValue == other.BoolValue,
                 _ => string.Equals(StringValue, other.StringValue, StringComparison.Ordinal)
             };
@@ -381,11 +381,23 @@ namespace Poetix.Core
         {
             return Type switch
             {
-                StoryVarType.Number => HashCode.Combine(Type, Math.Round(NumberValue, 9)),
+                StoryVarType.Number => HashCode.Combine(Type, NumberValue),
                 StoryVarType.Boolean => HashCode.Combine(Type, BoolValue),
                 _ => HashCode.Combine(Type, StringValue)
             };
         }
+
+        /// <summary>Implicitly converts a <see cref="double"/> to a numeric <see cref="StoryValue"/>.</summary>
+        public static implicit operator StoryValue(double value) => new(value);
+
+        /// <summary>Implicitly converts an <see cref="int"/> to a numeric <see cref="StoryValue"/>.</summary>
+        public static implicit operator StoryValue(int value) => new(value);
+
+        /// <summary>Implicitly converts a <see cref="bool"/> to a boolean <see cref="StoryValue"/>.</summary>
+        public static implicit operator StoryValue(bool value) => new(value);
+
+        /// <summary>Implicitly converts a <see cref="string"/> to a string <see cref="StoryValue"/>.</summary>
+        public static implicit operator StoryValue(string? value) => new(value ?? string.Empty);
 
         /// <summary>Equality operator.</summary>
         public static bool operator ==(StoryValue left, StoryValue right) => left.Equals(right);

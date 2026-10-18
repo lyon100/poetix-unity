@@ -1,108 +1,97 @@
 {
-  "title": "The Forsaken Outpost",
-  "logline": "A lone vagrant navigates an ancient hollow outpost guarded by an ancient seal.",
-  "synopsis": "In the shadow of the weeping cliffs, a lone traveler must acquire either the Blacksmith's reforged blade or the Hunter's blessing to break the Catacombs seal.",
-  "elevatorPitch": "A 2D side-scroller narrative showcasing multi-NPC questlines, dynamic text interpolation {{var}}, and state branching.",
-  "thumbnail": "dark_fantasy_background.jpg",
-  "characters": [
-    {
-      "id": "66d02001a1b2c3d4e5f60001",
-      "name": "Old Hunter Kael",
-      "description": "A weary wanderer resting by a guttering campfire.",
-      "img": "kael_portrait"
-    },
-    {
-      "id": "66d02001a1b2c3d4e5f60002",
-      "name": "Blacksmith Varek",
-      "description": "A gruff blacksmith hammering away in the Sunken Forge.",
-      "img": "varek_portrait"
-    },
-    {
-      "id": "66d02001a1b2c3d4e5f60003",
-      "name": "Guardian Spirit",
-      "description": "An ethereal sentinel guarding the sealed entrance to the deep catacombs.",
-      "img": "guardian_portrait"
-    }
-  ],
-  "blackboard": [
-    {
-      "id": "66d03001a1b2c3d4e5f60001",
-      "name": "Player Name",
-      "value": {
+  "formatVersion": 1,
+  "story": {
+    "_id": "66d00001a1b2c3d4e5f60001",
+    "title": "The Forsaken Outpost",
+    "logline": "A lone vagrant navigates an ancient hollow outpost guarded by an ancient seal.",
+    "synopsis": "In the shadow of the weeping cliffs, a lone traveler must acquire either the Blacksmith's reforged blade or the Hunter's blessing to break the Catacombs seal.",
+    "elevatorPitch": "A 2D side-scroller narrative showcasing multi-NPC questlines, dynamic text interpolation {{var}}, and state branching.",
+    "thumbnail": "dark_fantasy_background.jpg",
+    "characters": [
+      {
+        "id": "66d02001a1b2c3d4e5f60001",
+        "name": "Old Hunter Kael",
+        "description": "A weary wanderer resting by a guttering campfire.",
+        "img": "kael_portrait"
+      },
+      {
+        "id": "66d02001a1b2c3d4e5f60002",
+        "name": "Blacksmith Varek",
+        "description": "A gruff blacksmith hammering away in the Sunken Forge.",
+        "img": "varek_portrait"
+      },
+      {
+        "id": "66d02001a1b2c3d4e5f60003",
+        "name": "Guardian Spirit",
+        "description": "An ethereal sentinel guarding the sealed entrance to the deep catacombs.",
+        "img": "guardian_portrait"
+      }
+    ],
+    "blackboard": [
+      {
+        "id": "66d03001a1b2c3d4e5f60001",
+        "name": "Player Name",
         "type": "string",
         "value": "Vagrant"
-      }
-    },
-    {
-      "id": "66d03001a1b2c3d4e5f60002",
-      "name": "Gold",
-      "value": {
+      },
+      {
+        "id": "66d03001a1b2c3d4e5f60002",
+        "name": "Gold",
         "type": "number",
         "value": 40
-      }
-    },
-    {
-      "id": "66d03001a1b2c3d4e5f60003",
-      "name": "Has Ancient Relic",
-      "value": {
+      },
+      {
+        "id": "66d03001a1b2c3d4e5f60003",
+        "name": "Has Ancient Relic",
         "type": "boolean",
         "value": false
-      }
-    },
-    {
-      "id": "66d03001a1b2c3d4e5f60004",
-      "name": "Sword Upgraded",
-      "value": {
+      },
+      {
+        "id": "66d03001a1b2c3d4e5f60004",
+        "name": "Sword Upgraded",
         "type": "boolean",
         "value": false
-      }
-    },
-    {
-      "id": "66d03001a1b2c3d4e5f60005",
-      "name": "Karma",
-      "value": {
+      },
+      {
+        "id": "66d03001a1b2c3d4e5f60005",
+        "name": "Karma",
         "type": "number",
         "value": 0
-      }
-    },
-    {
-      "id": "66d03001a1b2c3d4e5f60006",
-      "name": "Reforge Cost",
-      "value": {
+      },
+      {
+        "id": "66d03001a1b2c3d4e5f60006",
+        "name": "Reforge Cost",
         "type": "number",
         "value": 30
-      }
-    },
-    {
-      "id": "66d03001a1b2c3d4e5f60007",
-      "name": "Offering Cost",
-      "value": {
+      },
+      {
+        "id": "66d03001a1b2c3d4e5f60007",
+        "name": "Offering Cost",
         "type": "number",
         "value": 10
       }
-    }
-  ],
-  "scenes": [
-    {
-      "id": "66d01001a1b2c3d4e5f60001",
-      "name": "Campfire Outpost"
-    },
-    {
-      "id": "66d01001a1b2c3d4e5f60002",
-      "name": "The Sunken Forge"
-    },
-    {
-      "id": "66d01001a1b2c3d4e5f60003",
-      "name": "The Catacombs Gate"
-    }
-  ],
-  "drawer": false,
-  "enableVoiceover": false,
-  "enableCharacters": true,
-  "enableI18n": false,
-  "createdAt": 1760211737130,
-  "updatedAt": 1760818830351,
-  "deletedAt": null,
+    ],
+    "scenes": [
+      {
+        "id": "66d01001a1b2c3d4e5f60001",
+        "name": "Campfire Outpost"
+      },
+      {
+        "id": "66d01001a1b2c3d4e5f60002",
+        "name": "The Sunken Forge"
+      },
+      {
+        "id": "66d01001a1b2c3d4e5f60003",
+        "name": "The Catacombs Gate"
+      }
+    ],
+    "enableVoiceover": false,
+    "enableCharacters": true,
+    "enableI18n": false,
+    "createdAt": 1760211737130,
+    "updatedAt": 1760818830351,
+    "deletedAt": null
+  },
   "beats": [
     {
       "_id": "66d04001a1b2c3d4e5f60001",
@@ -125,7 +114,8 @@
           "characterId": "66d02001a1b2c3d4e5f60001",
           "logic": "&&",
           "conditions": [],
-          "results": []
+          "results": [],
+          "order": "a0"
         },
         {
           "id": "66d05001a1b2c3d4e5f60018",
@@ -136,10 +126,11 @@
             {
               "storyVarId": "66d03001a1b2c3d4e5f60005",
               "operator": ">",
-              "value": "0"
+              "value": 0
             }
           ],
-          "results": []
+          "results": [],
+          "order": "a1"
         },
         {
           "id": "66d05001a1b2c3d4e5f60002",
@@ -147,7 +138,8 @@
           "characterId": "66d02001a1b2c3d4e5f60001",
           "logic": "&&",
           "conditions": [],
-          "results": []
+          "results": [],
+          "order": "a2"
         }
       ],
       "choices": [
@@ -157,7 +149,8 @@
           "nextBeatId": "66d04001a1b2c3d4e5f60002",
           "logic": "&&",
           "conditions": [],
-          "results": []
+          "results": [],
+          "order": "a0"
         },
         {
           "id": "66d06001a1b2c3d4e5f60002",
@@ -168,21 +161,22 @@
             {
               "storyVarId": "66d03001a1b2c3d4e5f60002",
               "operator": ">=",
-              "value": "10"
+              "value": 10
             }
           ],
           "results": [
             {
               "storyVarId": "66d03001a1b2c3d4e5f60002",
-              "action": "subtract",
-              "value": "10"
+              "action": "decrement",
+              "value": 10
             },
             {
               "storyVarId": "66d03001a1b2c3d4e5f60005",
-              "action": "add",
-              "value": "2"
+              "action": "increment",
+              "value": 2
             }
-          ]
+          ],
+          "order": "a1"
         },
         {
           "id": "66d06001a1b2c3d4e5f60014",
@@ -202,7 +196,8 @@
               "action": "set",
               "value": "Dawnseeker"
             }
-          ]
+          ],
+          "order": "a2"
         },
         {
           "id": "66d06001a1b2c3d4e5f60003",
@@ -210,7 +205,8 @@
           "nextBeatId": "",
           "logic": "&&",
           "conditions": [],
-          "results": []
+          "results": [],
+          "order": "a3"
         }
       ],
       "createdAt": 1760211754121,
@@ -238,7 +234,8 @@
           "characterId": "66d02001a1b2c3d4e5f60001",
           "logic": "&&",
           "conditions": [],
-          "results": []
+          "results": [],
+          "order": "a0"
         },
         {
           "id": "66d05001a1b2c3d4e5f60004",
@@ -246,7 +243,8 @@
           "characterId": "66d02001a1b2c3d4e5f60001",
           "logic": "&&",
           "conditions": [],
-          "results": []
+          "results": [],
+          "order": "a1"
         }
       ],
       "choices": [
@@ -256,7 +254,8 @@
           "nextBeatId": "",
           "logic": "&&",
           "conditions": [],
-          "results": []
+          "results": [],
+          "order": "a0"
         }
       ],
       "createdAt": 1760211754122,
@@ -284,7 +283,8 @@
           "characterId": "66d02001a1b2c3d4e5f60001",
           "logic": "&&",
           "conditions": [],
-          "results": []
+          "results": [],
+          "order": "a0"
         },
         {
           "id": "66d05001a1b2c3d4e5f60006",
@@ -296,9 +296,10 @@
             {
               "storyVarId": "66d03001a1b2c3d4e5f60003",
               "action": "set",
-              "value": "true"
+              "value": true
             }
-          ]
+          ],
+          "order": "a1"
         }
       ],
       "choices": [
@@ -308,7 +309,8 @@
           "nextBeatId": "",
           "logic": "&&",
           "conditions": [],
-          "results": []
+          "results": [],
+          "order": "a0"
         }
       ],
       "createdAt": 1760211754123,
@@ -336,7 +338,8 @@
           "characterId": "66d02001a1b2c3d4e5f60002",
           "logic": "&&",
           "conditions": [],
-          "results": []
+          "results": [],
+          "order": "a0"
         },
         {
           "id": "66d05001a1b2c3d4e5f60020",
@@ -347,10 +350,11 @@
             {
               "storyVarId": "66d03001a1b2c3d4e5f60002",
               "operator": "<",
-              "value": "30"
+              "value": 30
             }
           ],
-          "results": []
+          "results": [],
+          "order": "a1"
         },
         {
           "id": "66d05001a1b2c3d4e5f60021",
@@ -361,10 +365,11 @@
             {
               "storyVarId": "66d03001a1b2c3d4e5f60004",
               "operator": "==",
-              "value": "true"
+              "value": true
             }
           ],
-          "results": []
+          "results": [],
+          "order": "a2"
         },
         {
           "id": "66d05001a1b2c3d4e5f60008",
@@ -375,10 +380,11 @@
             {
               "storyVarId": "66d03001a1b2c3d4e5f60004",
               "operator": "==",
-              "value": "false"
+              "value": false
             }
           ],
-          "results": []
+          "results": [],
+          "order": "a3"
         }
       ],
       "choices": [
@@ -391,26 +397,27 @@
             {
               "storyVarId": "66d03001a1b2c3d4e5f60002",
               "operator": ">=",
-              "value": "30"
+              "value": 30
             },
             {
               "storyVarId": "66d03001a1b2c3d4e5f60004",
               "operator": "==",
-              "value": "false"
+              "value": false
             }
           ],
           "results": [
             {
               "storyVarId": "66d03001a1b2c3d4e5f60002",
-              "action": "subtract",
-              "value": "30"
+              "action": "decrement",
+              "value": 30
             },
             {
               "storyVarId": "66d03001a1b2c3d4e5f60004",
               "action": "set",
-              "value": "true"
+              "value": true
             }
-          ]
+          ],
+          "order": "a0"
         },
         {
           "id": "66d06001a1b2c3d4e5f60007",
@@ -418,7 +425,8 @@
           "nextBeatId": "66d04001a1b2c3d4e5f60006",
           "logic": "&&",
           "conditions": [],
-          "results": []
+          "results": [],
+          "order": "a1"
         },
         {
           "id": "66d06001a1b2c3d4e5f60008",
@@ -426,7 +434,8 @@
           "nextBeatId": "",
           "logic": "&&",
           "conditions": [],
-          "results": []
+          "results": [],
+          "order": "a2"
         }
       ],
       "createdAt": 1760211754124,
@@ -454,7 +463,8 @@
           "characterId": "66d02001a1b2c3d4e5f60002",
           "logic": "&&",
           "conditions": [],
-          "results": []
+          "results": [],
+          "order": "a0"
         },
         {
           "id": "66d05001a1b2c3d4e5f60009",
@@ -462,7 +472,8 @@
           "characterId": "66d02001a1b2c3d4e5f60002",
           "logic": "&&",
           "conditions": [],
-          "results": []
+          "results": [],
+          "order": "a1"
         },
         {
           "id": "66d05001a1b2c3d4e5f60010",
@@ -470,7 +481,8 @@
           "characterId": "66d02001a1b2c3d4e5f60002",
           "logic": "&&",
           "conditions": [],
-          "results": []
+          "results": [],
+          "order": "a2"
         }
       ],
       "choices": [
@@ -480,7 +492,8 @@
           "nextBeatId": "",
           "logic": "&&",
           "conditions": [],
-          "results": []
+          "results": [],
+          "order": "a0"
         }
       ],
       "createdAt": 1760211754125,
@@ -504,11 +517,12 @@
       "lines": [
         {
           "id": "66d05001a1b2c3d4e5f60011",
-          "txt": "The Guardian is not evil\u2014it's a test of resolve. It protects the realm from whatever lurks underneath.",
+          "txt": "The Guardian is not evil—it's a test of resolve. It protects the realm from whatever lurks underneath.",
           "characterId": "66d02001a1b2c3d4e5f60002",
           "logic": "&&",
           "conditions": [],
-          "results": []
+          "results": [],
+          "order": "a0"
         }
       ],
       "choices": [
@@ -518,7 +532,8 @@
           "nextBeatId": "",
           "logic": "&&",
           "conditions": [],
-          "results": []
+          "results": [],
+          "order": "a0"
         }
       ],
       "createdAt": 1760211754126,
@@ -552,7 +567,8 @@
               "value": "Vagrant"
             }
           ],
-          "results": []
+          "results": [],
+          "order": "a0"
         },
         {
           "id": "66d05001a1b2c3d4e5f60012",
@@ -566,7 +582,8 @@
               "value": "Vagrant"
             }
           ],
-          "results": []
+          "results": [],
+          "order": "a1"
         }
       ],
       "choices": [
@@ -576,7 +593,8 @@
           "nextBeatId": "66d04001a1b2c3d4e5f60012",
           "logic": "&&",
           "conditions": [],
-          "results": []
+          "results": [],
+          "order": "a0"
         },
         {
           "id": "66d06001a1b2c3d4e5f60016",
@@ -587,10 +605,11 @@
             {
               "storyVarId": "66d03001a1b2c3d4e5f60005",
               "operator": ">=",
-              "value": "2"
+              "value": 2
             }
           ],
-          "results": []
+          "results": [],
+          "order": "a1"
         },
         {
           "id": "66d06001a1b2c3d4e5f60013",
@@ -598,7 +617,8 @@
           "nextBeatId": "66d04001a1b2c3d4e5f60010",
           "logic": "&&",
           "conditions": [],
-          "results": []
+          "results": [],
+          "order": "a2"
         }
       ],
       "createdAt": 1760211754127,
@@ -626,7 +646,8 @@
           "characterId": "66d02001a1b2c3d4e5f60003",
           "logic": "&&",
           "conditions": [],
-          "results": []
+          "results": [],
+          "order": "a0"
         },
         {
           "id": "66d05001a1b2c3d4e5f60014",
@@ -634,7 +655,8 @@
           "characterId": "66d02001a1b2c3d4e5f60003",
           "logic": "&&",
           "conditions": [],
-          "results": []
+          "results": [],
+          "order": "a1"
         }
       ],
       "choices": [],
@@ -663,7 +685,8 @@
           "characterId": "66d02001a1b2c3d4e5f60003",
           "logic": "&&",
           "conditions": [],
-          "results": []
+          "results": [],
+          "order": "a0"
         },
         {
           "id": "66d05001a1b2c3d4e5f60016",
@@ -671,7 +694,8 @@
           "characterId": "66d02001a1b2c3d4e5f60003",
           "logic": "&&",
           "conditions": [],
-          "results": []
+          "results": [],
+          "order": "a1"
         }
       ],
       "choices": [],
@@ -700,7 +724,8 @@
           "characterId": "66d02001a1b2c3d4e5f60003",
           "logic": "&&",
           "conditions": [],
-          "results": []
+          "results": [],
+          "order": "a0"
         }
       ],
       "choices": [],
@@ -729,7 +754,8 @@
           "characterId": "66d02001a1b2c3d4e5f60001",
           "logic": "&&",
           "conditions": [],
-          "results": []
+          "results": [],
+          "order": "a0"
         }
       ],
       "choices": [
@@ -739,7 +765,8 @@
           "nextBeatId": "",
           "logic": "&&",
           "conditions": [],
-          "results": []
+          "results": [],
+          "order": "a0"
         }
       ],
       "createdAt": 1760211754131,
@@ -767,7 +794,8 @@
           "characterId": "66d02001a1b2c3d4e5f60003",
           "logic": "&&",
           "conditions": [],
-          "results": []
+          "results": [],
+          "order": "a0"
         }
       ],
       "choices": [
@@ -780,15 +808,16 @@
             {
               "storyVarId": "66d03001a1b2c3d4e5f60003",
               "operator": "==",
-              "value": "true"
+              "value": true
             },
             {
               "storyVarId": "66d03001a1b2c3d4e5f60004",
               "operator": "==",
-              "value": "true"
+              "value": true
             }
           ],
-          "results": []
+          "results": [],
+          "order": "a0"
         },
         {
           "id": "66d06001a1b2c3d4e5f60018",
@@ -799,15 +828,16 @@
             {
               "storyVarId": "66d03001a1b2c3d4e5f60003",
               "operator": "==",
-              "value": "false"
+              "value": false
             },
             {
               "storyVarId": "66d03001a1b2c3d4e5f60004",
               "operator": "==",
-              "value": "false"
+              "value": false
             }
           ],
-          "results": []
+          "results": [],
+          "order": "a1"
         }
       ],
       "createdAt": 1760211754132,
@@ -835,7 +865,8 @@
           "characterId": "66d02001a1b2c3d4e5f60003",
           "logic": "&&",
           "conditions": [],
-          "results": []
+          "results": [],
+          "order": "a0"
         },
         {
           "id": "66d05001a1b2c3d4e5f60026",
@@ -843,7 +874,8 @@
           "characterId": "66d02001a1b2c3d4e5f60003",
           "logic": "&&",
           "conditions": [],
-          "results": []
+          "results": [],
+          "order": "a1"
         }
       ],
       "choices": [],

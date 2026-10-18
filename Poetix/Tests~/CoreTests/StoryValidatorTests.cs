@@ -28,7 +28,7 @@ namespace Poetix.Tests
                 },
                 Blackboard = new List<StoryVar>
                 {
-                    new() { Id = "gold", Name = "Gold", Value = new DynamicValue { Type = "number" } }
+                    new() { Id = "gold", Name = "Gold", Type = "number", Value = 0 }
                 },
                 Beats = new List<Beat>
                 {
@@ -44,11 +44,11 @@ namespace Poetix.Tests
                                 CharacterId = "hero",
                                 Conditions = new List<Condition>
                                 {
-                                    new() { StoryVarId = "gold", Operator = ">", Value = "0" }
+                                    new() { StoryVarId = "gold", Operator = ">", Value = 0 }
                                 },
                                 Results = new List<Result>
                                 {
-                                    new() { StoryVarId = "gold", Action = "+=", Value = "10" }
+                                    new() { StoryVarId = "gold", Action = "increment", Value = 10 }
                                 }
                             }
                         },
@@ -60,11 +60,11 @@ namespace Poetix.Tests
                                 NextBeatId = "b2",
                                 Conditions = new List<Condition>
                                 {
-                                    new() { StoryVarId = "gold", Operator = ">", Value = "5" }
+                                    new() { StoryVarId = "gold", Operator = ">", Value = 5 }
                                 },
                                 Results = new List<Result>
                                 {
-                                    new() { StoryVarId = "gold", Action = "-=", Value = "5" }
+                                    new() { StoryVarId = "gold", Action = "decrement", Value = 5 }
                                 }
                             }
                         }
@@ -238,8 +238,8 @@ namespace Poetix.Tests
             {
                 Blackboard = new List<StoryVar>
                 {
-                    new() { Id = "v1", Name = "Gold", Value = new DynamicValue { Type = "number" } },
-                    new() { Id = "v2", Name = "Gold", Value = new DynamicValue { Type = "number" } }
+                    new() { Id = "v1", Name = "Gold", Type = "number", Value = 0 },
+                    new() { Id = "v2", Name = "Gold", Type = "number", Value = 0 }
                 }
             };
 

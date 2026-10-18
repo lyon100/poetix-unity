@@ -13,7 +13,7 @@ namespace Poetix.Tests
         public void ResolveNextChoice_ThrowsInvalidOperationException_WhenAutoChoiceHasNoValidOptions()
         {
             // Arrange
-            var story = new Story { Blackboard = new List<StoryVar> { new StoryVar { Id = "var1", Value = new DynamicValue { Type = "number", Value = default } } } };
+            var story = new Story { Blackboard = new List<StoryVar> { new StoryVar { Id = "var1", Type = "number", Value = 0 } } };
             var beat = new Beat
             {
                 Id = "beat1",
@@ -25,7 +25,7 @@ namespace Poetix.Tests
                     new Choice
                     {
                         NextBeatId = "beat2",
-                        Conditions = new List<Condition> { new Condition { StoryVarId = "var1", Operator = "==", Value = "1.0" } }
+                        Conditions = new List<Condition> { new Condition { StoryVarId = "var1", Operator = "==", Value = 1.0 } }
                     }
                 }
             };

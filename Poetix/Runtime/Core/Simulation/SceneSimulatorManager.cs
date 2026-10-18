@@ -21,7 +21,6 @@ namespace Poetix.Core
 
         private Beat _currentBeat;
         private int _nextLine;
-        private const double NumberTolerance = 1e-9;
         private bool _isRestoringState;
         private string? _activeResultDescription;
         private string? _activeLineId;
@@ -615,12 +614,19 @@ namespace Poetix.Core
             StoryValue stateVal = _blackboard.GetValue(condition.StoryVarId);
             ConditionOperator op = ParseOperator(condition.Operator, lineId, choiceId, condition.StoryVarId);
 
-            bool result = stateVal.Type switch
+            bool result;
+            if (op == ConditionOperator.Equals)
             {
-                StoryVarType.Number => EvaluateNumberCondition(stateVal.NumberValue, op, condition.Value, varName, lineId, choiceId, condition.StoryVarId),
-                StoryVarType.Boolean => EvaluateBooleanCondition(stateVal.BoolValue, op, condition.Value, varName, lineId, choiceId, condition.StoryVarId),
-                _ => EvaluateStringCondition(stateVal.StringValue ?? string.Empty, op, condition.Value ?? string.Empty, varName, lineId, choiceId, condition.StoryVarId)
-            };
+                result = stateVal == condition.Value;
+            }
+            else if (op == ConditionOperator.NotEquals)
+            {
+                result = stateVal != condition.Value;
+            }
+            else
+            {
+                result = EvaluateRelationalCondition(stateVal, op, condition.Value, varName, lineId, choiceId, condition.StoryVarId);
+            }
 
             return new ConditionEval
             {
@@ -645,76 +651,44 @@ namespace Poetix.Core
             return op;
         }
 
-        private bool EvaluateNumberCondition(double actual, ConditionOperator op, string targetStr, string varName, string? lineId, string? choiceId, string? varId)
+        private bool EvaluateRelationalCondition(StoryValue stateVal, ConditionOperator op, StoryValue targetVal, string varName, string? lineId, string? choiceId, string? varId)
         {
-            if (!double.TryParse(targetStr, NumberStyles.Any, CultureInfo.InvariantCulture, out double targetNum))
+            if (stateVal.Type != StoryVarType.Number)
             {
-                targetNum = FailWithFallback(
-                    DiagnosticLevel.Error,
-                    $"Condition value '{targetStr}' cannot be parsed as a number for variable '{varName}'.",
-                    0.0,
-                    () => new InvalidOperationException($"Condition value '{targetStr}' cannot be parsed as a number for variable '{varName}'."),
+                string typeLabel = stateVal.Type.ToString().ToLowerInvariant();
+                ReportError(
+                    $"Operator '{op.Symbol()}' is invalid for {typeLabel} variable '{varName}'. Only '==' and '!=' are supported.",
+                    () => new InvalidOperationException($"Operator '{op.Symbol()}' is invalid for {typeLabel} variable '{varName}'."),
                     beatId: _currentBeat.Id,
                     lineId: lineId,
                     choiceId: choiceId,
                     storyVarId: varId);
+                return false;
             }
+
+            if (targetVal.Type != StoryVarType.Number)
+            {
+                ReportError(
+                    $"Condition value '{targetVal}' cannot be compared as a number for variable '{varName}'.",
+                    () => new InvalidOperationException($"Condition value '{targetVal}' cannot be compared as a number for variable '{varName}'."),
+                    beatId: _currentBeat.Id,
+                    lineId: lineId,
+                    choiceId: choiceId,
+                    storyVarId: varId);
+                return false;
+            }
+
+            double actual = stateVal.NumberValue;
+            double targetNum = targetVal.NumberValue;
 
             return op switch
             {
-                ConditionOperator.NotEquals => Math.Abs(actual - targetNum) >= NumberTolerance,
                 ConditionOperator.GreaterThan => actual > targetNum,
                 ConditionOperator.GreaterThanOrEquals => actual >= targetNum,
                 ConditionOperator.LessThan => actual < targetNum,
                 ConditionOperator.LessThanOrEquals => actual <= targetNum,
-                _ => Math.Abs(actual - targetNum) < NumberTolerance
+                _ => actual == targetNum
             };
-        }
-
-        private bool EvaluateBooleanCondition(bool actual, ConditionOperator op, string targetStr, string varName, string? lineId, string? choiceId, string? varId)
-        {
-            if (op != ConditionOperator.Equals && op != ConditionOperator.NotEquals)
-            {
-                ReportError(
-                    $"Operator '{op.Symbol()}' is invalid for boolean variable '{varName}'. Only '==' and '!=' are supported.",
-                    () => new InvalidOperationException($"Operator '{op.Symbol()}' is invalid for boolean variable '{varName}'."),
-                    beatId: _currentBeat.Id,
-                    lineId: lineId,
-                    choiceId: choiceId,
-                    storyVarId: varId);
-            }
-
-            if (!bool.TryParse(targetStr, out bool targetBool))
-            {
-                targetBool = FailWithFallback(
-                    DiagnosticLevel.Error,
-                    $"Condition value '{targetStr}' cannot be parsed as a boolean for variable '{varName}'.",
-                    false,
-                    () => new InvalidOperationException($"Condition value '{targetStr}' cannot be parsed as a boolean for variable '{varName}'."),
-                    beatId: _currentBeat.Id,
-                    lineId: lineId,
-                    choiceId: choiceId,
-                    storyVarId: varId);
-            }
-
-            return op == ConditionOperator.Equals ? (actual == targetBool) : (actual != targetBool);
-        }
-
-        private bool EvaluateStringCondition(string actual, ConditionOperator op, string targetStr, string varName, string? lineId, string? choiceId, string? varId)
-        {
-            if (op != ConditionOperator.Equals && op != ConditionOperator.NotEquals)
-            {
-                ReportError(
-                    $"Operator '{op.Symbol()}' is invalid for string variable '{varName}'. Only '==' and '!=' are supported.",
-                    () => new InvalidOperationException($"Operator '{op.Symbol()}' is invalid for string variable '{varName}'."),
-                    beatId: _currentBeat.Id,
-                    lineId: lineId,
-                    choiceId: choiceId,
-                    storyVarId: varId);
-            }
-
-            bool isEqual = string.Equals(actual, targetStr, StringComparison.Ordinal);
-            return op == ConditionOperator.Equals ? isEqual : !isEqual;
         }
 
         private ConditionEval? IsConditionalMet(Conditional conditional, string? lineId = null, string? choiceId = null)
@@ -776,16 +750,16 @@ namespace Poetix.Core
             switch (action)
             {
                 case ResultAction.Set:
-                    _blackboard.SetValueRaw(varId, result.Value);
+                    _blackboard.SetValue(varId, result.Value);
                     break;
 
-                default: // ResultAction.Add or ResultAction.Subtract
+                default: // ResultAction.Increment or ResultAction.Decrement
                     ApplyArithmeticMutation(action, varId, varName, currentVal, result.Value, lineId, choiceId);
                     break;
             }
         }
 
-        private void ApplyArithmeticMutation(ResultAction action, string varId, string varName, StoryValue currentVal, string stepStr, string? lineId, string? choiceId)
+        private void ApplyArithmeticMutation(ResultAction action, string varId, string varName, StoryValue currentVal, StoryValue stepVal, string? lineId, string? choiceId)
         {
             if (currentVal.Type != StoryVarType.Number)
             {
@@ -799,11 +773,11 @@ namespace Poetix.Core
                 return;
             }
 
-            if (!double.TryParse(stepStr, NumberStyles.Any, CultureInfo.InvariantCulture, out double stepVal))
+            if (stepVal.Type != StoryVarType.Number)
             {
                 ReportError(
-                    $"Result value '{stepStr}' cannot be parsed as a number step for variable '{varName}'.",
-                    () => new InvalidOperationException($"Unsupported action: {action} for non-numeric value '{stepStr}'."),
+                    $"Result value '{stepVal}' is not a number step for variable '{varName}'.",
+                    () => new InvalidOperationException($"Unsupported action: {action} for non-numeric value '{stepVal}'."),
                     beatId: _currentBeat.Id,
                     lineId: lineId,
                     choiceId: choiceId,
@@ -811,8 +785,8 @@ namespace Poetix.Core
                 return;
             }
 
-            double sign = action == ResultAction.Add ? 1.0 : -1.0;
-            double updated = currentVal.NumberValue + (sign * stepVal);
+            double sign = action == ResultAction.Increment ? 1.0 : -1.0;
+            double updated = currentVal.NumberValue + (sign * stepVal.NumberValue);
             _blackboard.SetValue(varId, StoryValue.FromNumber(updated));
         }
 

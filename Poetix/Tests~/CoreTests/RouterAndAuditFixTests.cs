@@ -213,14 +213,15 @@ namespace Poetix.Tests
         }
 
         [Fact]
-        public void StoryValue_GetHashCode_MatchesForValuesEqualWithinTolerance()
+        public void StoryValue_EqualsAndGetHashCode_UsesExactDoubleEquality()
         {
-            // Two doubles differing by less than 1e-9 tolerance
             var v1 = StoryValue.FromNumber(42.0000000001);
             var v2 = StoryValue.FromNumber(42.0000000002);
+            var v3 = StoryValue.FromNumber(42.0000000001);
 
-            Assert.True(v1.Equals(v2));
-            Assert.Equal(v1.GetHashCode(), v2.GetHashCode());
+            Assert.False(v1.Equals(v2));
+            Assert.True(v1.Equals(v3));
+            Assert.Equal(v1.GetHashCode(), v3.GetHashCode());
 
             // Bool values
             var b1 = StoryValue.FromBool(true);
@@ -238,7 +239,7 @@ namespace Poetix.Tests
         {
             var bb = new RuntimeBlackboard(new List<StoryVar>
             {
-                new() { Id = "v1", Name = "Gold", Value = new DynamicValue { Type = "number" } }
+                new() { Id = "v1", Name = "Gold", Type = "number", Value = 0 }
             });
 
             Assert.True(bb.Contains("v1"));

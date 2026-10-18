@@ -11,27 +11,13 @@ namespace Poetix.Core
         [JsonPropertyName("_id")]
         public string Id { get; set; } = string.Empty;
 
-        /// <summary>Fallback property to support JSON payloads using "id" instead of "_id".</summary>
-        [JsonPropertyName("id")]
-        public string FallbackId
-        {
-            get => Id;
-            set
-            {
-                if (string.IsNullOrEmpty(Id))
-                {
-                    Id = value;
-                }
-            }
-        }
-
         /// <summary>Gets or sets the human-readable beat name.</summary>
         [JsonPropertyName("name")]
         public string Name { get; set; } = string.Empty;
 
         /// <summary>
         /// Gets or sets a value indicating whether the beat automatically selects
-        /// the first valid choice when all lines have been shown.
+        /// the single valid choice when all lines have been shown.
         /// </summary>
         [JsonPropertyName("autoChoice")]
         public bool AutoChoice { get; set; }
@@ -59,8 +45,6 @@ namespace Poetix.Core
         /// <summary>Gets or sets the list of choices available at the end of the beat.</summary>
         [JsonPropertyName("choices")]
         public List<Choice> Choices { get; set; } = new();
-
-
 
         /// <summary>Gets or sets the Unix timestamp (ms) when this beat was created.</summary>
         [JsonPropertyName("createdAt")]

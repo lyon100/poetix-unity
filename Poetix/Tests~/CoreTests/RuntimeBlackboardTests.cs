@@ -14,7 +14,7 @@ namespace Poetix.Tests
         {
             var initialVars = new List<StoryVar>
             {
-                new() { Id = "gold", Name = "Gold", Value = new DynamicValue { Type = "number" } }
+                new() { Id = "gold", Name = "Gold", Type = "number", Value = 0 }
             };
 
             var bb = new RuntimeBlackboard(initialVars);
@@ -34,7 +34,7 @@ namespace Poetix.Tests
         {
             var initialVars = new List<StoryVar>
             {
-                new() { Id = "gold", Name = "Gold", Value = new DynamicValue { Type = "number" } }
+                new() { Id = "gold", Name = "Gold", Type = "number", Value = 0 }
             };
 
             var bb = new RuntimeBlackboard(initialVars, new SimulatorOptions { StrictMode = true });
@@ -55,8 +55,8 @@ namespace Poetix.Tests
         {
             var initialVars = new List<StoryVar>
             {
-                new() { Id = "hp", Name = "HP", Value = new DynamicValue { Type = "number" } },
-                new() { Id = "name", Name = "Name", Value = new DynamicValue { Type = "string" } }
+                new() { Id = "hp", Name = "HP", Type = "number", Value = 0 },
+                new() { Id = "name", Name = "Name", Type = "string", Value = "" }
             };
 
             var bb = new RuntimeBlackboard(initialVars);
@@ -75,7 +75,7 @@ namespace Poetix.Tests
         {
             var initialVars = new List<StoryVar>
             {
-                new() { Id = "gold", Name = "Gold", Value = new DynamicValue { Type = "number" } }
+                new() { Id = "gold", Name = "Gold", Type = "number", Value = 0 }
             };
 
             var bb = new RuntimeBlackboard(initialVars);
@@ -91,10 +91,9 @@ namespace Poetix.Tests
         [Fact]
         public void NonStrictMode_InvalidDefaultValue_LogsDiagnosticAndFallsBack()
         {
-            using var invalidJson = System.Text.Json.JsonDocument.Parse("\"not_a_number\"");
             var initialVars = new List<StoryVar>
             {
-                new() { Id = "gold", Name = "Gold", Value = new DynamicValue { Type = "number", Value = invalidJson.RootElement } }
+                new() { Id = "gold", Name = "Gold", Type = "number", Value = "not_a_number" }
             };
 
             var diagnostics = new List<SimulatorDiagnostic>();
@@ -115,10 +114,9 @@ namespace Poetix.Tests
         [Fact]
         public void StrictMode_InvalidDefaultValue_ThrowsFormatException()
         {
-            using var invalidJson = System.Text.Json.JsonDocument.Parse("\"not_a_number\"");
             var initialVars = new List<StoryVar>
             {
-                new() { Id = "gold", Name = "Gold", Value = new DynamicValue { Type = "number", Value = invalidJson.RootElement } }
+                new() { Id = "gold", Name = "Gold", Type = "number", Value = "not_a_number" }
             };
 
             var options = new SimulatorOptions { StrictMode = true };
@@ -131,7 +129,7 @@ namespace Poetix.Tests
         {
             var initialVars = new List<StoryVar>
             {
-                new() { Id = "gold", Name = "Gold", Value = new DynamicValue { Type = "number" } }
+                new() { Id = "gold", Name = "Gold", Type = "number", Value = 0 }
             };
 
             var diagnostics = new List<SimulatorDiagnostic>();
@@ -157,8 +155,8 @@ namespace Poetix.Tests
         {
             var initialVars = new List<StoryVar>
             {
-                new() { Id = "v1", Name = "Gold", Value = new DynamicValue { Type = "number" } },
-                new() { Id = "v2", Name = "Gold", Value = new DynamicValue { Type = "number" } }
+                new() { Id = "v1", Name = "Gold", Type = "number", Value = 0 },
+                new() { Id = "v2", Name = "Gold", Type = "number", Value = 0 }
             };
 
             var diagnostics = new List<SimulatorDiagnostic>();
@@ -178,7 +176,7 @@ namespace Poetix.Tests
         {
             var initialVars = new List<StoryVar>
             {
-                new() { Id = "var_gold_123", Name = "Player Gold", Value = new DynamicValue { Type = "number" } }
+                new() { Id = "var_gold_123", Name = "Player Gold", Type = "number", Value = 0 }
             };
 
             var bb = new RuntimeBlackboard(initialVars);
@@ -196,7 +194,7 @@ namespace Poetix.Tests
         {
             var initialVars = new List<StoryVar>
             {
-                new() { Id = "var_gold_123", Name = "Player Gold", Value = new DynamicValue { Type = "number" } }
+                new() { Id = "var_gold_123", Name = "Player Gold", Type = "number", Value = 0 }
             };
 
             var bb = new RuntimeBlackboard(initialVars);

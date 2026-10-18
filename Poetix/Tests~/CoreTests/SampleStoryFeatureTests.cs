@@ -226,12 +226,12 @@ namespace Poetix.Tests
             Assert.NotNull(goldTrace);
             Assert.Contains("40 ➔ 30", goldTrace.Message);
             Assert.Contains("Kael - Campfire Greeting", goldTrace.Message);
-            Assert.Contains("subtract Gold by 10", goldTrace.Reason);
+            Assert.Contains("decrement Gold by 10", goldTrace.Reason);
 
             var karmaTrace = varTraces.Find(t => t.Message.Contains("Karma"));
             Assert.NotNull(karmaTrace);
             Assert.Contains("0 ➔ 2", karmaTrace.Message);
-            Assert.Contains("add Karma by 2", karmaTrace.Reason);
+            Assert.Contains("increment Karma by 2", karmaTrace.Reason);
         }
 
         [Fact]

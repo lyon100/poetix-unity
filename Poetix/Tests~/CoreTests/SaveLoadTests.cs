@@ -12,14 +12,14 @@ namespace Poetix.Tests
         public void ImportState_RestoresCorrectly_AndConsumeRestoredLineDoesNotReapplyResults()
         {
             // Arrange
-            var story = new Story { Blackboard = new List<StoryVar> { new StoryVar { Id = "var1", Value = new DynamicValue { Type = "number", Value = default } } } };
+            var story = new Story { Blackboard = new List<StoryVar> { new StoryVar { Id = "var1", Type = "number", Value = 0 } } };
             var beat = new Beat
             {
                 Id = "beat1",
                 Name = "Beat 1",
                 Lines = new List<Line>
                 {
-                    new Line { Id = "l1", Txt = "Line 1", Results = new List<Result> { new Result { StoryVarId = "var1", Action = "add", Value = "1.0" } } },
+                    new Line { Id = "l1", Txt = "Line 1", Results = new List<Result> { new Result { StoryVarId = "var1", Action = "increment", Value = 1.0 } } },
                     new Line { Id = "l2", Txt = "Line 2" }
                 }
             };

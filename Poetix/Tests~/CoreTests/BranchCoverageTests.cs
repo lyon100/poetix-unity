@@ -101,7 +101,7 @@ namespace Poetix.Tests
             var story = new Story
             {
                 Characters = new List<Character> { new() { Id = "c1", Name = "Hero" } },
-                Blackboard = new List<StoryVar> { new() { Id = "v1", Name = "Gold", Value = new DynamicValue { Type = "number" } } },
+                Blackboard = new List<StoryVar> { new() { Id = "v1", Name = "Gold", Type = "number", Value = 0 } },
                 Beats = new List<Beat>
                 {
                     new()
