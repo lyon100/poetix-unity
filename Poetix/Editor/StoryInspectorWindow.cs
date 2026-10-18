@@ -333,7 +333,9 @@ namespace Poetix.Editor
                 {
                     if (string.IsNullOrEmpty(_selectedBeatId) || !_activeStory.Beats.Any(b => b.Id == _selectedBeatId))
                     {
-                        _selectedBeatId = _activeStory.Beats[0].Id;
+                        var rootIds = GetRootBeatIds(_activeStory.Beats);
+                        var firstRoot = _activeStory.Beats.FirstOrDefault(b => b != null && b.DeletedAt == null && rootIds.Contains(b.Id));
+                        _selectedBeatId = firstRoot != null ? firstRoot.Id : _activeStory.Beats[0].Id;
                     }
                 }
             }
@@ -343,6 +345,36 @@ namespace Poetix.Editor
                 _validationReport = null;
                 Debug.LogError($"[StoryInspector] Failed to parse story JSON: {ex.Message}");
             }
+        }
+
+        private static HashSet<string> GetRootBeatIds(IReadOnlyList<Beat>? beats)
+        {
+            var rootIds = new HashSet<string>(StringComparer.Ordinal);
+            if (beats == null || beats.Count == 0) return rootIds;
+
+            var nonRootIds = new HashSet<string>(StringComparer.Ordinal);
+            var activeBeats = beats.Where(b => b != null && b.DeletedAt == null).ToList();
+            foreach (var beat in activeBeats)
+            {
+                if (beat.Choices == null) continue;
+                foreach (var choice in beat.Choices)
+                {
+                    if (choice != null && !string.IsNullOrEmpty(choice.NextBeatId))
+                    {
+                        nonRootIds.Add(choice.NextBeatId);
+                    }
+                }
+            }
+
+            foreach (var beat in activeBeats)
+            {
+                if (!string.IsNullOrEmpty(beat.Id) && !nonRootIds.Contains(beat.Id))
+                {
+                    rootIds.Add(beat.Id);
+                }
+            }
+
+            return rootIds;
         }
 
         private void OnGUI()
@@ -438,8 +470,8 @@ namespace Poetix.Editor
                 return;
             }
 
-            var allBeats = _activeStory.Beats;
-            string rootId = allBeats[0].Id;
+            var allBeats = _activeStory.Beats.Where(b => b != null && b.DeletedAt == null).ToList();
+            var rootIds = GetRootBeatIds(allBeats);
 
             // Filter beats based on search term across beat id, name, line text, character, and choices
             var filteredBeats = allBeats.Where(b =>
@@ -464,7 +496,7 @@ namespace Poetix.Editor
             foreach (var beat in filteredBeats)
             {
                 bool isSelected = string.Equals(_selectedBeatId, beat.Id, StringComparison.Ordinal);
-                bool isRoot = string.Equals(beat.Id, rootId, StringComparison.Ordinal);
+                bool isRoot = rootIds.Contains(beat.Id);
 
                 string badge = isRoot ? "★ Root" : (beat.AutoChoice ? "⚡ Auto" : "");
                 string title = string.IsNullOrEmpty(beat.Name) ? beat.Id : beat.Name;
@@ -921,6 +953,11 @@ namespace Poetix.Editor
         private static Texture2D? LoadTextureOrSprite(string? query)
         {
             if (string.IsNullOrEmpty(query)) return null;
+            if (query!.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+                query.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
 
             // 1. Direct path check
             var directTex = AssetDatabase.LoadAssetAtPath<Texture2D>(query);
