@@ -76,6 +76,11 @@ namespace Poetix.Core
         /// </summary>
         public List<SimChoice> Choices { get; set; } = new();
 
+        /// <summary>
+        /// Gets a value indicating whether at least one choice in <see cref="Choices"/> has no condition or has a condition that evaluated to <see langword="true"/>.
+        /// </summary>
+        public bool HasValidChoices => Choices != null && Choices.Exists(c => c != null && (c.ConditionEval?.Result ?? true));
+
         /// <summary>Gets or sets the result of evaluating this line's conditions, or <see langword="null"/> if there are no conditions.</summary>
         public ConditionEval? ConditionEval { get; set; }
 

@@ -54,6 +54,9 @@ namespace Poetix.Core
 
         private string CurrentBeatName => !string.IsNullOrEmpty(_currentBeat?.Name) ? _currentBeat.Name : string.Empty;
 
+        /// <summary>Gets the simulator configuration options active for this session.</summary>
+        public SimulatorOptions Options => _options;
+
         /// <summary>
         /// Initializes a new instance of the <see cref="SceneSimulatorManager"/> class using a starting beat provider.
         /// </summary>
@@ -284,6 +287,61 @@ namespace Poetix.Core
         }
 
         /// <summary>
+        /// Steps a single raw line in the current beat without skipping unmet-condition lines or fast-forwarding
+        /// empty-text lines (matching the Poetix Web App's <c>manager.ts:getNextLineAndApplyResults()</c>).
+        /// </summary>
+        /// <returns>The raw <see cref="SimLine"/> at the current cursor position.</returns>
+        /// <exception cref="InvalidOperationException">Thrown when no further lines exist in the current beat.</exception>
+        public SimLine StepNextLineRaw()
+        {
+            if (HasEnded)
+            {
+                LogDiagnostic(DiagnosticLevel.Error, "Cannot get next line: The dialogue simulation has already ended.", beatId: _currentBeat.Id);
+                throw new InvalidOperationException("The dialogue simulation has already ended.");
+            }
+
+            if (_currentBeat.Lines == null || _nextLine >= _currentBeat.Lines.Count)
+            {
+                LogDiagnostic(DiagnosticLevel.Warning, "Attempted to get next line but no more lines exist.", beatId: _currentBeat.Id);
+                throw new InvalidOperationException("No more lines in the current beat.");
+            }
+
+            Line nextLine = _currentBeat.Lines[_nextLine];
+            _nextLine++;
+
+            ConditionEval? conditionEval = IsConditionalMet(nextLine, nextLine.Id);
+            if (conditionEval?.Result ?? true)
+            {
+                string lineDesc = string.IsNullOrEmpty(nextLine.Txt) ? "dialogue line" : $"line '{nextLine.Txt}'";
+                ApplyResults(nextLine.Results, nextLine.Id, null, lineDesc);
+            }
+
+            var interpolated = _blackboard.InterpolateText(nextLine.Txt);
+            var choices = (IsAtLastLine() && !_currentBeat.AutoChoice) ? CollectSimChoices() : new List<SimChoice>();
+
+            OnTrace?.Invoke(new SimulatorTraceEvent
+            {
+                Type = (conditionEval?.Result ?? true) ? SimulatorTraceType.LineExecuted : SimulatorTraceType.LineSkipped,
+                BeatName = CurrentBeatName,
+                BeatId = _currentBeat.Id,
+                LineId = nextLine.Id,
+                Message = $"Line stepped in '{CurrentBeatName}' (Speaker: '{GetSpeakerName(nextLine.CharacterId)}', Text: '{nextLine.Txt}')"
+            });
+
+            return new SimLine
+            {
+                LineId = nextLine.Id,
+                CharId = nextLine.CharacterId,
+                Text = interpolated.Text,
+                InterpolationIssues = interpolated.Issues,
+                IsLastLine = IsAtLastLine(),
+                Choices = choices,
+                ConditionEval = conditionEval,
+                ResultsExpressions = nextLine.Results != null ? nextLine.Results.Select(r => StringifyResult(r)).ToList() : new List<string>()
+            };
+        }
+
+        /// <summary>
         /// Advances to the next eligible dialogue line in the current beat, evaluating conditions
         /// and applying any results/mutations declared on that line.
         /// </summary>
@@ -291,6 +349,11 @@ namespace Poetix.Core
         /// <exception cref="InvalidOperationException">Thrown when no further lines exist in the current beat.</exception>
         public SimLine GetNextLineAndApplyResults()
         {
+            if (_options.StepSingleLine)
+            {
+                return StepNextLineRaw();
+            }
+
             if (HasEnded)
             {
                 LogDiagnostic(DiagnosticLevel.Error, "Cannot get next line: The dialogue simulation has already ended.", beatId: _currentBeat.Id);
@@ -338,6 +401,7 @@ namespace Poetix.Core
             Line nextLine = null!;
             ConditionEval? conditionEval = null;
             bool foundValidLine = false;
+            var accumulatedResultsExpressions = new List<string>();
 
             // Empty-Line Fast-Forward Loop
             while (_nextLine < _currentBeat.Lines.Count)
@@ -352,6 +416,13 @@ namespace Poetix.Core
                     // Mutation occurs immediately
                     string lineDesc = string.IsNullOrEmpty(nextLine.Txt) ? "dialogue line" : $"line '{nextLine.Txt}'";
                     ApplyResults(nextLine.Results, nextLine.Id, null, lineDesc);
+                    if (nextLine.Results != null)
+                    {
+                        foreach (var r in nextLine.Results)
+                        {
+                            accumulatedResultsExpressions.Add(StringifyResult(r));
+                        }
+                    }
                     foundValidLine = true;
                 }
                 else
@@ -394,7 +465,7 @@ namespace Poetix.Core
             if (!foundValidLine || nextLine == null)
             {
                 // All remaining lines in the beat were skipped due to unmet conditions
-                nextLine = new Line { Id = nextLine?.Id ?? string.Empty, Txt = string.Empty, CharacterId = nextLine?.CharacterId ?? string.Empty };
+                nextLine = new Line { Id = string.Empty, Txt = string.Empty, CharacterId = string.Empty };
                 conditionEval = null;
             }
 
@@ -419,7 +490,7 @@ namespace Poetix.Core
                 IsLastLine = IsAtLastLine(),
                 Choices = choices,
                 ConditionEval = conditionEval,
-                ResultsExpressions = nextLine.Results != null ? nextLine.Results.Select(r => StringifyResult(r)).ToList() : new List<string>()
+                ResultsExpressions = accumulatedResultsExpressions
             };
         }
 
@@ -444,16 +515,17 @@ namespace Poetix.Core
             string choiceText = string.IsNullOrEmpty(choice.Txt) ? choice.Id : choice.Txt;
             ApplyResults(choice.Results, null, choice.Id, $"choice '{choiceText}'");
 
-            if (string.IsNullOrEmpty(choice.NextBeatId))
+            if (string.IsNullOrEmpty(choice.NextBeatId) && _options.AllowEmptyNextBeatIdToEndStory)
             {
                 HasEnded = true;
                 return;
             }
 
-            if (!_beatsById.TryGetValue(choice.NextBeatId, out var nextBeat))
+            string targetBeatId = choice.NextBeatId ?? string.Empty;
+            if (!_beatsById.TryGetValue(targetBeatId, out var nextBeat))
             {
-                LogDiagnostic(DiagnosticLevel.Error, $"Couldn't find destination beat with ID '{choice.NextBeatId}'.", beatId: _currentBeat.Id, choiceId: choice.Id);
-                throw new KeyNotFoundException($"Couldn't find the next beat with id '{choice.NextBeatId}'");
+                LogDiagnostic(DiagnosticLevel.Error, $"Couldn't find destination beat with ID '{targetBeatId}'.", beatId: _currentBeat.Id, choiceId: choice.Id);
+                throw new KeyNotFoundException($"Couldn't find the next beat with id '{targetBeatId}'");
             }
 
             _currentBeat = nextBeat;

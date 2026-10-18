@@ -244,7 +244,7 @@ namespace Poetix.Tests
 
             var traces = new List<SimulatorTraceEvent>();
             var evals = new List<ConditionEval>();
-            var sim = new SceneSimulatorManager(story, "Intro");
+            var sim = new SceneSimulatorManager(story, "Intro", options: new SimulatorOptions { AllowEmptyNextBeatIdToEndStory = true });
             sim.OnTrace += traces.Add;
             sim.OnConditionEvaluated += evals.Add;
 

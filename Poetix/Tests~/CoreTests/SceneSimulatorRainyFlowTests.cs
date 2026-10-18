@@ -673,12 +673,12 @@ namespace Poetix.Tests
         }
 
         [Fact]
-        public void TerminalChoice_WithoutNextBeatId_SetsHasEnded()
+        public void TerminalChoice_WithoutNextBeatId_SetsHasEndedWhenAllowed()
         {
             var story = CreateMultiBeatStory();
             story.Beats[0].Choices[0].NextBeatId = string.Empty;
 
-            var sim = new SceneSimulatorManager(story, "Start");
+            var sim = new SceneSimulatorManager(story, "Start", options: new SimulatorOptions { AllowEmptyNextBeatIdToEndStory = true });
             sim.GetNextLineAndApplyResults();
             sim.GetNextLineAndApplyResults();
             sim.GoToNextBeatAndApplyResults("c1");

@@ -919,7 +919,7 @@ namespace Poetix
 
                             if (restoredLine.IsLastLine)
                             {
-                                if ((restoredLine.Choices == null || restoredLine.Choices.Count == 0) && !_simulator.CurrentBeatHasAutoChoice)
+                                if (!restoredLine.HasValidChoices && !_simulator.CurrentBeatHasAutoChoice)
                                 {
                                     if (isSyntheticTransitionLine)
                                     {
@@ -1070,7 +1070,7 @@ namespace Poetix
 
                     if (_currentLine.IsLastLine)
                     {
-                        if ((_currentLine.Choices == null || _currentLine.Choices.Count == 0) && _simulator != null && !_simulator.CurrentBeatHasAutoChoice)
+                        if (!_currentLine.HasValidChoices && _simulator != null && !_simulator.CurrentBeatHasAutoChoice)
                         {
                             if (isSyntheticTransitionLine)
                             {

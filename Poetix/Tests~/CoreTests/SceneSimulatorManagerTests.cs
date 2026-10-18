@@ -729,7 +729,7 @@ namespace Poetix.Tests
         }
 
         [Fact]
-        public void Simulation_HasEnded_GuardsAgainstAdvancing()
+        public void EmptyNextBeatId_ThrowsKeyNotFoundByDefault_AndEndsStoryWhenOptedIn()
         {
             var beat = new Beat
             {
@@ -738,7 +738,7 @@ namespace Poetix.Tests
                 Lines = new List<Line> { new() { Id = "l1", Txt = "The End." } },
                 Choices = new List<Choice>
                 {
-                    new() { Id = "c_finish", Txt = "Finish", NextBeatId = "" } // NextBeatId empty = ends story
+                    new() { Id = "c_finish", Txt = "Finish", NextBeatId = "" }
                 }
             };
             var story = new Story
@@ -747,7 +747,14 @@ namespace Poetix.Tests
                 Beats = new List<Beat> { beat }
             };
 
-            var sim = new SceneSimulatorManager(story, "Ending");
+            // Default (AllowEmptyNextBeatIdToEndStory = false): matches Web App manager.ts and throws KeyNotFoundException
+            var defaultSim = new SceneSimulatorManager(story, "Ending");
+            defaultSim.GetNextLineAndApplyResults();
+            var ex = Assert.Throws<KeyNotFoundException>(() => defaultSim.GoToNextBeatAndApplyResults("c_finish"));
+            Assert.Contains("Couldn't find the next beat with id ''", ex.Message);
+
+            // Opt-in (AllowEmptyNextBeatIdToEndStory = true): sets HasEnded = true and guards against advancing
+            var sim = new SceneSimulatorManager(story, "Ending", options: new SimulatorOptions { AllowEmptyNextBeatIdToEndStory = true });
             sim.GetNextLineAndApplyResults();
             sim.GoToNextBeatAndApplyResults("c_finish");
 
