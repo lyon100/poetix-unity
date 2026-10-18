@@ -1,7 +1,51 @@
+using System;
 using System.Collections.Generic;
 
 namespace Poetix.Core
 {
+    /// <summary>
+    /// Describes an unresolved or ambiguous <c>{{variable}}</c> token encountered during text interpolation.
+    /// </summary>
+    public sealed class InterpolationIssue : IEquatable<InterpolationIssue>
+    {
+        /// <summary>Issue type indicating no blackboard variable has the referenced name.</summary>
+        public const string MissingVariable = "missing-variable";
+
+        /// <summary>Issue type indicating more than one blackboard variable shares the referenced name.</summary>
+        public const string AmbiguousVariable = "ambiguous-variable";
+
+        /// <summary>Gets or sets the issue type (<see cref="MissingVariable"/> or <see cref="AmbiguousVariable"/>).</summary>
+        public string Type { get; set; } = string.Empty;
+
+        /// <summary>Gets or sets the trimmed variable name referenced inside <c>{{...}}</c>.</summary>
+        public string VariableName { get; set; } = string.Empty;
+
+        /// <inheritdoc />
+        public bool Equals(InterpolationIssue? other)
+        {
+            if (other is null) return false;
+            return string.Equals(Type, other.Type, StringComparison.Ordinal)
+                && string.Equals(VariableName, other.VariableName, StringComparison.Ordinal);
+        }
+
+        /// <inheritdoc />
+        public override bool Equals(object? obj) => obj is InterpolationIssue other && Equals(other);
+
+        /// <inheritdoc />
+        public override int GetHashCode() => HashCode.Combine(Type, VariableName);
+    }
+
+    /// <summary>
+    /// The result of interpolating <c>{{variable}}</c> tokens against the blackboard.
+    /// </summary>
+    public sealed class InterpolationResult
+    {
+        /// <summary>Gets or sets the interpolated text with resolved tokens replaced and unresolved tokens preserved.</summary>
+        public string Text { get; set; } = string.Empty;
+
+        /// <summary>Gets or sets the deduplicated list of interpolation issues encountered.</summary>
+        public List<InterpolationIssue> Issues { get; set; } = new();
+    }
 
     /// <summary>
     /// The output produced by <see cref="SceneSimulatorManager.GetNextLineAndApplyResults"/>.
@@ -17,6 +61,11 @@ namespace Poetix.Core
 
         /// <summary>Gets or sets the dialogue text to display to the player.</summary>
         public string Text { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Gets or sets any interpolation issues encountered when formatting <see cref="Text"/>.
+        /// </summary>
+        public List<InterpolationIssue> InterpolationIssues { get; set; } = new();
 
         /// <summary>Gets or sets <see langword="true"/> when this is the last line in the current beat.</summary>
         public bool IsLastLine { get; set; }

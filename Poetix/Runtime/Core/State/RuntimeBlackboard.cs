@@ -16,9 +16,10 @@ namespace Poetix.Core
         private readonly Dictionary<string, StoryVarMeta> _metadata = new(StringComparer.Ordinal);
         private readonly Dictionary<string, StoryValue> _values = new(StringComparer.Ordinal);
         private readonly Dictionary<string, string> _varIdByName = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, List<string>> _varIdsByTrimmedName = new(StringComparer.Ordinal);
         private readonly SimulatorOptions _options;
 
-        private static readonly Regex TemplateRegex = new(@"\{\{\s*([^}]+?)\s*\}\}", RegexOptions.Compiled);
+        private static readonly Regex TemplateRegex = new(@"\{\{([^{}]*)\}\}", RegexOptions.Compiled);
 
         /// <summary>Raised after a variable's value has changed.</summary>
         public event Action<OnVarChangedDetails>? OnVarChanged;
@@ -65,17 +66,25 @@ namespace Poetix.Core
                 _metadata[v.Id] = new StoryVarMeta
                 {
                     Id = v.Id,
-                    Name = v.Name,
+                    Name = v.Name ?? string.Empty,
                     ExpectedType = expectedType
                 };
 
-                if (!string.IsNullOrWhiteSpace(v.Name))
+                string trimmedName = (v.Name ?? string.Empty).Trim();
+                if (!string.IsNullOrEmpty(trimmedName))
                 {
-                    if (_varIdByName.TryGetValue(v.Name, out var existingId))
+                    if (!_varIdsByTrimmedName.TryGetValue(trimmedName, out var idsForName))
+                    {
+                        idsForName = new List<string>();
+                        _varIdsByTrimmedName[trimmedName] = idsForName;
+                    }
+                    idsForName.Add(v.Id);
+
+                    if (_varIdByName.TryGetValue(trimmedName, out var existingId))
                     {
                         LogDiagnostic(DiagnosticLevel.Warning, $"Duplicate blackboard variable name '{v.Name}' detected for IDs '{existingId}' and '{v.Id}'. The former will be shadowed.", v.Id);
                     }
-                    _varIdByName[v.Name] = v.Id;
+                    _varIdByName[trimmedName] = v.Id;
                 }
 
                 StoryValue initialValue = v.Value;
@@ -201,34 +210,82 @@ namespace Poetix.Core
         }
 
         /// <summary>
+        /// Replaces variable references in <paramref name="template"/> with their current values,
+        /// returning both the interpolated text and any <see cref="InterpolationIssue"/>s encountered.
+        /// Whitespace immediately inside <c>{{...}}</c> is ignored. Unresolved or ambiguous references
+        /// are preserved in the returned text and never throw.
+        /// </summary>
+        public InterpolationResult InterpolateText(string? template)
+        {
+            if (string.IsNullOrEmpty(template))
+            {
+                return new InterpolationResult { Text = string.Empty };
+            }
+
+            if (!template.Contains("{{"))
+            {
+                return new InterpolationResult { Text = template };
+            }
+
+            var issuesByKey = new Dictionary<string, InterpolationIssue>(StringComparer.Ordinal);
+            var orderedIssues = new List<InterpolationIssue>();
+
+            string interpolated = TemplateRegex.Replace(template, match =>
+            {
+                string variableName = match.Groups[1].Value.Trim();
+                if (string.IsNullOrEmpty(variableName))
+                {
+                    return match.Value;
+                }
+
+                if (!_varIdsByTrimmedName.TryGetValue(variableName, out var matches) || matches.Count == 0)
+                {
+                    string key = $"{InterpolationIssue.MissingVariable}:{variableName}";
+                    if (!issuesByKey.ContainsKey(key))
+                    {
+                        var issue = new InterpolationIssue
+                        {
+                            Type = InterpolationIssue.MissingVariable,
+                            VariableName = variableName
+                        };
+                        issuesByKey[key] = issue;
+                        orderedIssues.Add(issue);
+                        LogDiagnostic(DiagnosticLevel.Warning, $"Could not find variable named '{variableName}' for text formatting template.");
+                    }
+                    return match.Value;
+                }
+
+                if (matches.Count > 1)
+                {
+                    string key = $"{InterpolationIssue.AmbiguousVariable}:{variableName}";
+                    if (!issuesByKey.ContainsKey(key))
+                    {
+                        var issue = new InterpolationIssue
+                        {
+                            Type = InterpolationIssue.AmbiguousVariable,
+                            VariableName = variableName
+                        };
+                        issuesByKey[key] = issue;
+                        orderedIssues.Add(issue);
+                        LogDiagnostic(DiagnosticLevel.Warning, $"Ambiguous variable name '{variableName}' in text formatting template.");
+                    }
+                    return match.Value;
+                }
+
+                return _values.TryGetValue(matches[0], out var val) ? val.ToString() : match.Value;
+            });
+
+            return new InterpolationResult
+            {
+                Text = interpolated,
+                Issues = orderedIssues
+            };
+        }
+
+        /// <summary>
         /// Replaces all occurrences of {{var_name}} in the template with the variable's current runtime value.
         /// </summary>
-        public string FormatTemplateText(string? template)
-        {
-            if (string.IsNullOrEmpty(template)) return string.Empty;
-            if (!template.Contains("{{")) return template;
-
-            return TemplateRegex.Replace(template, match =>
-            {
-                string idOrName = match.Groups[1].Value.Trim();
-                if (TryGetValueByName(idOrName, out var val))
-                {
-                    return val.ToString();
-                }
-
-                if (_values.TryGetValue(idOrName, out val))
-                {
-                    return val.ToString();
-                }
-
-                string message = $"Could not find variable named '{idOrName}' for text formatting template.";
-                return FailWithFallback(
-                    DiagnosticLevel.Warning,
-                    message,
-                    match.Value,
-                    () => new KeyNotFoundException(message));
-            });
-        }
+        public string FormatTemplateText(string? template) => InterpolateText(template).Text;
 
         /// <summary>
         /// Sets the variable to a typed <see cref="StoryValue"/>.

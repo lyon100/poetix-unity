@@ -234,12 +234,14 @@ namespace Poetix.Core
 
             // Build SimLine, but crucially DO NOT apply results again.
             var choices = (IsAtLastLine() && !_currentBeat.AutoChoice) ? CollectSimChoices() : new List<SimChoice>();
+            var interpolated = _blackboard.InterpolateText(line.Txt);
 
             return new SimLine
             {
                 LineId = line.Id,
                 CharId = line.CharacterId,
-                Text = _blackboard.FormatTemplateText(line.Txt),
+                Text = interpolated.Text,
+                InterpolationIssues = interpolated.Issues,
                 IsLastLine = IsAtLastLine(),
                 Choices = choices,
                 ConditionEval = null, // Already evaluated previously
@@ -373,11 +375,13 @@ namespace Poetix.Core
                 Message = $"Line presented in '{CurrentBeatName}' (Speaker: '{GetSpeakerName(nextLine.CharacterId)}', Text: '{nextLine.Txt}')"
             });
 
+            var interpolated = _blackboard.InterpolateText(nextLine.Txt);
             return new SimLine
             {
                 LineId = nextLine.Id,
                 CharId = nextLine.CharacterId,
-                Text = _blackboard.FormatTemplateText(nextLine.Txt),
+                Text = interpolated.Text,
+                InterpolationIssues = interpolated.Issues,
                 IsLastLine = IsAtLastLine(),
                 Choices = choices,
                 ConditionEval = conditionEval,
@@ -488,10 +492,12 @@ namespace Poetix.Core
             foreach (var choice in _currentBeat.Choices)
             {
                 if (choice == null) continue;
+                var interpolated = _blackboard.InterpolateText(choice.Txt);
                 choices.Add(new SimChoice
                 {
                     Id = choice.Id,
-                    Text = _blackboard.FormatTemplateText(choice.Txt),
+                    Text = interpolated.Text,
+                    InterpolationIssues = interpolated.Issues,
                     ConditionEval = IsConditionalMet(choice, null, choice.Id),
                     ResultsExpressions = choice.Results != null ? choice.Results.Select(r => StringifyResult(r)).ToList() : new List<string>()
                 });

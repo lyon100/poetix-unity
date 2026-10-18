@@ -172,7 +172,7 @@ namespace Poetix.Tests
         }
 
         [Fact]
-        public void FormatTemplateText_WithVariableId_ResolvesCorrectly()
+        public void FormatTemplateText_ResolvesByVariableNameOnly_NotVariableId()
         {
             var initialVars = new List<StoryVar>
             {
@@ -185,8 +185,12 @@ namespace Poetix.Tests
             // Format using human name:
             Assert.Equal("Coins: 77", bb.FormatTemplateText("Coins: {{Player Gold}}"));
 
-            // Format using variable ID:
-            Assert.Equal("Coins: 77", bb.FormatTemplateText("Coins: {{var_gold_123}}"));
+            // Format using variable ID is NOT supported (name-only lookup per interpolateText.ts):
+            var result = bb.InterpolateText("Coins: {{var_gold_123}}");
+            Assert.Equal("Coins: {{var_gold_123}}", result.Text);
+            Assert.Single(result.Issues);
+            Assert.Equal(InterpolationIssue.MissingVariable, result.Issues[0].Type);
+            Assert.Equal("var_gold_123", result.Issues[0].VariableName);
         }
 
         [Fact]

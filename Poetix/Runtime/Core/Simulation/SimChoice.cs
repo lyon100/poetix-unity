@@ -15,6 +15,11 @@ namespace Poetix.Core
         /// <summary>Gets or sets the display text shown to the player.</summary>
         public string Text { get; set; } = string.Empty;
 
+        /// <summary>
+        /// Gets or sets any interpolation issues encountered when formatting <see cref="Text"/>.
+        /// </summary>
+        public List<InterpolationIssue> InterpolationIssues { get; set; } = new();
+
         /// <summary>Gets or sets the result of evaluating this choice's conditions, or <see langword="null"/> if there are no conditions.</summary>
         public ConditionEval? ConditionEval { get; set; }
 
