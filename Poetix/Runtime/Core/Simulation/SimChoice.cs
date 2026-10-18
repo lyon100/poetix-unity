@@ -25,5 +25,11 @@ namespace Poetix.Core
 
         /// <summary>Gets or sets human-readable descriptions of each variable mutation this choice applies.</summary>
         public List<string> ResultsExpressions { get; set; } = new();
+
+        /// <summary>Gets or sets structured descriptions of each variable mutation this choice applies.</summary>
+        public List<SimResult> Results { get; set; } = new();
+
+        /// <summary>Gets or sets the target beat ID that selecting this choice transitions to.</summary>
+        public string NextBeatId { get; set; } = string.Empty;
     }
 }

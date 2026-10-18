@@ -337,7 +337,8 @@ namespace Poetix.Core
                 IsLastLine = IsAtLastLine(),
                 Choices = choices,
                 ConditionEval = conditionEval,
-                ResultsExpressions = nextLine.Results != null ? nextLine.Results.Select(r => StringifyResult(r)).ToList() : new List<string>()
+                ResultsExpressions = nextLine.Results != null ? nextLine.Results.Select(r => StringifyResult(r)).ToList() : new List<string>(),
+                Results = nextLine.Results != null ? nextLine.Results.Select(r => DescribeResult(r)).ToList() : new List<SimResult>()
             };
         }
 
@@ -388,7 +389,8 @@ namespace Poetix.Core
                     IsLastLine = true,
                     Choices = routerChoices,
                     ConditionEval = null,
-                    ResultsExpressions = new List<string>()
+                    ResultsExpressions = new List<string>(),
+                    Results = new List<SimResult>()
                 };
             }
 
@@ -402,6 +404,7 @@ namespace Poetix.Core
             ConditionEval? conditionEval = null;
             bool foundValidLine = false;
             var accumulatedResultsExpressions = new List<string>();
+            var accumulatedResults = new List<SimResult>();
 
             // Empty-Line Fast-Forward Loop
             while (_nextLine < _currentBeat.Lines.Count)
@@ -421,6 +424,7 @@ namespace Poetix.Core
                         foreach (var r in nextLine.Results)
                         {
                             accumulatedResultsExpressions.Add(StringifyResult(r));
+                            accumulatedResults.Add(DescribeResult(r));
                         }
                     }
                     foundValidLine = true;
@@ -490,7 +494,8 @@ namespace Poetix.Core
                 IsLastLine = IsAtLastLine(),
                 Choices = choices,
                 ConditionEval = conditionEval,
-                ResultsExpressions = accumulatedResultsExpressions
+                ResultsExpressions = accumulatedResultsExpressions,
+                Results = accumulatedResults
             };
         }
 
@@ -633,7 +638,9 @@ namespace Poetix.Core
                     Text = interpolated.Text,
                     InterpolationIssues = interpolated.Issues,
                     ConditionEval = IsConditionalMet(choice, null, choice.Id),
-                    ResultsExpressions = choice.Results != null ? choice.Results.Select(r => StringifyResult(r)).ToList() : new List<string>()
+                    ResultsExpressions = choice.Results != null ? choice.Results.Select(r => StringifyResult(r)).ToList() : new List<string>(),
+                    Results = choice.Results != null ? choice.Results.Select(r => DescribeResult(r)).ToList() : new List<SimResult>(),
+                    NextBeatId = choice.NextBeatId ?? string.Empty
                 });
             }
             return choices;
@@ -759,7 +766,18 @@ namespace Poetix.Core
                 return new ConditionEval
                 {
                     Result = false,
-                    Expression = "<missing variable>"
+                    Expression = "<missing variable>",
+                    Clauses = new List<ConditionClause>
+                    {
+                        new ConditionClause
+                        {
+                            VarName = string.Empty,
+                            CurrentValue = StoryValue.FromString(string.Empty),
+                            Operator = condition.Operator ?? string.Empty,
+                            Value = condition.Value,
+                            Result = false
+                        }
+                    }
                 };
             }
 
@@ -781,10 +799,22 @@ namespace Poetix.Core
                 result = EvaluateRelationalCondition(stateVal, op, condition.Value, varName, lineId, choiceId, condition.StoryVarId);
             }
 
+            string opSymbol = op.Symbol();
             return new ConditionEval
             {
                 Result = result,
-                Expression = $"{varName} ({stateVal}) {op.Symbol()} {condition.Value}"
+                Expression = $"{varName} ({stateVal}) {opSymbol} {condition.Value}",
+                Clauses = new List<ConditionClause>
+                {
+                    new ConditionClause
+                    {
+                        VarName = varName,
+                        CurrentValue = stateVal,
+                        Operator = opSymbol,
+                        Value = condition.Value,
+                        Result = result
+                    }
+                }
             };
         }
 
@@ -862,7 +892,9 @@ namespace Poetix.Core
             var eval = new ConditionEval
             {
                 Result = result,
-                Expression = string.Join($" {logicSymbol} ", conditionsEval.Select(r => $"[{r.Expression}]"))
+                Expression = string.Join($" {logicSymbol} ", conditionsEval.Select(r => $"[{r.Expression}]")),
+                Logic = logicSymbol,
+                Clauses = conditionsEval.SelectMany(ce => ce.Clauses).ToList()
             };
             OnConditionEvaluated?.Invoke(eval);
             return eval;
@@ -1014,6 +1046,30 @@ namespace Poetix.Core
 
             string conjunction = action == ResultAction.Set ? "to" : "by";
             return $"{result.Action} {varName} {conjunction} {result.Value}";
+        }
+
+        private SimResult DescribeResult(Result result)
+        {
+            if (string.IsNullOrWhiteSpace(result.StoryVarId))
+            {
+                return new SimResult
+                {
+                    VarId = string.Empty,
+                    VarName = string.Empty,
+                    Action = result.Action ?? string.Empty,
+                    Value = result.Value
+                };
+            }
+
+            string resolvedId = _blackboard.ResolveVarId(result.StoryVarId);
+            string varName = _blackboard.Contains(resolvedId) ? _blackboard.GetVarName(resolvedId) : result.StoryVarId;
+            return new SimResult
+            {
+                VarId = resolvedId,
+                VarName = varName,
+                Action = result.Action ?? string.Empty,
+                Value = result.Value
+            };
         }
 
         private string GetBeatName(string? beatId)

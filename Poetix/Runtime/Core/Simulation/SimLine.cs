@@ -86,5 +86,26 @@ namespace Poetix.Core
 
         /// <summary>Gets or sets human-readable descriptions of each variable mutation applied when this line was shown.</summary>
         public List<string> ResultsExpressions { get; set; } = new();
+
+        /// <summary>Gets or sets structured descriptions of each variable mutation applied when this line was shown.</summary>
+        public List<SimResult> Results { get; set; } = new();
+    }
+
+    /// <summary>
+    /// Structured representation of a blackboard variable mutation declared on a line or choice.
+    /// </summary>
+    public class SimResult
+    {
+        /// <summary>Gets or sets the unique ID of the blackboard variable mutated by this result.</summary>
+        public string VarId { get; set; } = string.Empty;
+
+        /// <summary>Gets or sets the display name of the blackboard variable mutated by this result.</summary>
+        public string VarName { get; set; } = string.Empty;
+
+        /// <summary>Gets or sets the mutation action (<c>"set"</c>, <c>"increment"</c>, or <c>"decrement"</c>).</summary>
+        public string Action { get; set; } = string.Empty;
+
+        /// <summary>Gets or sets the operand value applied by this mutation.</summary>
+        public StoryValue Value { get; set; } = StoryValue.FromString(string.Empty);
     }
 }

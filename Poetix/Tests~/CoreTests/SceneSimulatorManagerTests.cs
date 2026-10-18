@@ -1156,5 +1156,106 @@ namespace Poetix.Tests
             Assert.Equal("beat_root_id", sim.CurrentBeat.Id);
             Assert.Equal("Intro Dialogue", sim.CurrentBeat.Name);
         }
+
+        [Fact]
+        public void StructuredTraceModels_ConditionClause_Logic_SimResult_And_NextBeatId_ArePopulated()
+        {
+            var story = new Story
+            {
+                Blackboard = new List<StoryVar>
+                {
+                    new() { Id = "v_gold", Name = "Gold", Type = "number", Value = 10 },
+                    new() { Id = "v_key", Name = "Has Key", Type = "boolean", Value = true }
+                },
+                Beats = new List<Beat>
+                {
+                    new()
+                    {
+                        Id = "b1",
+                        Name = "Start",
+                        Lines = new List<Line>
+                        {
+                            new()
+                            {
+                                Id = "l1",
+                                CharacterId = "npc",
+                                Txt = "Welcome!",
+                                Logic = "||",
+                                Conditions = new List<Condition>
+                                {
+                                    new() { StoryVarId = "v_gold", Operator = ">=", Value = 50 },
+                                    new() { StoryVarId = "v_key", Operator = "==", Value = true }
+                                },
+                                Results = new List<Result>
+                                {
+                                    new() { StoryVarId = "v_gold", Action = "increment", Value = 5 }
+                                }
+                            }
+                        },
+                        Choices = new List<Choice>
+                        {
+                            new()
+                            {
+                                Id = "c1",
+                                Txt = "Buy potion",
+                                NextBeatId = "b2",
+                                Logic = "&&",
+                                Conditions = new List<Condition>
+                                {
+                                    new() { StoryVarId = "v_gold", Operator = ">=", Value = 15 }
+                                },
+                                Results = new List<Result>
+                                {
+                                    new() { StoryVarId = "v_gold", Action = "decrement", Value = 15 }
+                                }
+                            }
+                        }
+                    },
+                    new() { Id = "b2", Name = "End" }
+                }
+            };
+
+            var sim = new SceneSimulatorManager(story, "b1");
+            var line = sim.GetNextLineAndApplyResults();
+
+            Assert.NotNull(line.ConditionEval);
+            Assert.True(line.ConditionEval!.Result);
+            Assert.Equal("||", line.ConditionEval.Logic);
+            Assert.Equal(2, line.ConditionEval.Clauses.Count);
+
+            Assert.Equal("Gold", line.ConditionEval.Clauses[0].VarName);
+            Assert.Equal(10, line.ConditionEval.Clauses[0].CurrentValue.NumberValue);
+            Assert.Equal(">=", line.ConditionEval.Clauses[0].Operator);
+            Assert.Equal(50, line.ConditionEval.Clauses[0].Value.NumberValue);
+            Assert.False(line.ConditionEval.Clauses[0].Result);
+
+            Assert.Equal("Has Key", line.ConditionEval.Clauses[1].VarName);
+            Assert.True(line.ConditionEval.Clauses[1].CurrentValue.BoolValue);
+            Assert.Equal("==", line.ConditionEval.Clauses[1].Operator);
+            Assert.True(line.ConditionEval.Clauses[1].Value.BoolValue);
+            Assert.True(line.ConditionEval.Clauses[1].Result);
+
+            Assert.Single(line.Results);
+            Assert.Equal("v_gold", line.Results[0].VarId);
+            Assert.Equal("Gold", line.Results[0].VarName);
+            Assert.Equal("increment", line.Results[0].Action);
+            Assert.Equal(5, line.Results[0].Value.NumberValue);
+
+            Assert.Single(line.Choices);
+            var choice = line.Choices[0];
+            Assert.Equal("b2", choice.NextBeatId);
+            Assert.NotNull(choice.ConditionEval);
+            Assert.True(choice.ConditionEval!.Result);
+            Assert.Equal("&&", choice.ConditionEval.Logic);
+            Assert.Single(choice.ConditionEval.Clauses);
+            Assert.Equal(15, choice.ConditionEval.Clauses[0].CurrentValue.NumberValue);
+            Assert.True(choice.ConditionEval.Clauses[0].Result);
+
+            Assert.Single(choice.Results);
+            Assert.Equal("v_gold", choice.Results[0].VarId);
+            Assert.Equal("Gold", choice.Results[0].VarName);
+            Assert.Equal("decrement", choice.Results[0].Action);
+            Assert.Equal(15, choice.Results[0].Value.NumberValue);
+        }
     }
 }
