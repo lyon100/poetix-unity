@@ -1,0 +1,172 @@
+{
+  "name": "01_branching_and_mutations",
+  "description": "Verifies fractional order sorting, line/choice mutations (increment, decrement, set), template interpolation, relational conditions, and autoChoice routing.",
+  "startingBeatId": "b_intro",
+  "choiceIds": [
+    "c_buy"
+  ],
+  "expectedLines": [
+    {
+      "charId": "char_merchant",
+      "text": "Welcome, Vagrant! You have 15 gold."
+    },
+    {
+      "charId": "char_merchant",
+      "text": "Enjoy your potion! You have 5 gold left."
+    }
+  ],
+  "expectedVariables": [
+    {
+      "id": "v_gold",
+      "type": "number",
+      "value": 5
+    },
+    {
+      "id": "v_name",
+      "type": "string",
+      "value": "Vagrant"
+    },
+    {
+      "id": "v_potion",
+      "type": "boolean",
+      "value": true
+    }
+  ],
+  "payload": {
+    "formatVersion": 1,
+    "story": {
+      "_id": "story_conf_01",
+      "title": "Conformance 01",
+      "characters": [
+        {
+          "id": "char_merchant",
+          "name": "Merchant",
+          "description": "Shopkeeper",
+          "img": ""
+        }
+      ],
+      "scenes": [],
+      "blackboard": [
+        {
+          "id": "v_gold",
+          "name": "Gold",
+          "type": "number",
+          "value": 10
+        },
+        {
+          "id": "v_name",
+          "name": "Player Name",
+          "type": "string",
+          "value": "Vagrant"
+        },
+        {
+          "id": "v_potion",
+          "name": "Has Potion",
+          "type": "boolean",
+          "value": false
+        }
+      ]
+    },
+    "beats": [
+      {
+        "_id": "b_intro",
+        "name": "Intro",
+        "autoChoice": false,
+        "lines": [
+          {
+            "id": "l_intro_1",
+            "order": "a0",
+            "characterId": "char_merchant",
+            "txt": "Welcome, {{Player Name}}! You have {{Gold}} gold.",
+            "logic": "&&",
+            "conditions": [],
+            "results": [
+              {
+                "storyVarId": "v_gold",
+                "action": "increment",
+                "value": 5
+              }
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "c_leave",
+            "order": "a1",
+            "txt": "Leave",
+            "nextBeatId": "b_end",
+            "logic": "&&",
+            "conditions": [],
+            "results": []
+          },
+          {
+            "id": "c_buy",
+            "order": "a0",
+            "txt": "Buy Potion (10 Gold)",
+            "nextBeatId": "b_auto_router",
+            "logic": "&&",
+            "conditions": [
+              {
+                "storyVarId": "v_gold",
+                "operator": ">=",
+                "value": 10
+              }
+            ],
+            "results": [
+              {
+                "storyVarId": "v_gold",
+                "action": "decrement",
+                "value": 10
+              },
+              {
+                "storyVarId": "v_potion",
+                "action": "set",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "_id": "b_auto_router",
+        "name": "Auto Router",
+        "autoChoice": true,
+        "lines": [],
+        "choices": [
+          {
+            "id": "c_has_potion",
+            "order": "a0",
+            "txt": "",
+            "nextBeatId": "b_end",
+            "logic": "&&",
+            "conditions": [
+              {
+                "storyVarId": "v_potion",
+                "operator": "==",
+                "value": true
+              }
+            ],
+            "results": []
+          }
+        ]
+      },
+      {
+        "_id": "b_end",
+        "name": "End",
+        "autoChoice": false,
+        "lines": [
+          {
+            "id": "l_end_1",
+            "order": "a0",
+            "characterId": "char_merchant",
+            "txt": "Enjoy your potion! You have {{Gold}} gold left.",
+            "logic": "&&",
+            "conditions": [],
+            "results": []
+          }
+        ],
+        "choices": []
+      }
+    ]
+  }
+}

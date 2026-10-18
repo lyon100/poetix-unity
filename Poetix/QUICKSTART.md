@@ -422,7 +422,7 @@ dialogueRunner.SetVar(StoryVariables.SwordUpgraded, true);
 ```
 
 ### Dynamic Text Templating (`{{variable}}`)
-Any text in dialogue lines or choice prompts can include `{{VariableName}}` tags:
+Any text in dialogue lines or choice prompts can include `{{VariableName}}` tags (matched by exact case-sensitive variable name, with interior whitespace trimmed):
 ```text
 "Greetings {{Player Name}}. You carry {{Gold}} gold pieces with you."
 "[Pay {{Reforge Cost}} Gold] Reforge my rusty sword."
@@ -438,19 +438,19 @@ Conditions can be attached to dialogue lines (skipped if condition is false) and
 
 ### Result Actions & State Mutations
 Mutations execute automatically when a line completes or a choice is selected:
-* `set`: Assigns a new value (`{"action": "set", "value": "true"}`).
-* `add` / `increment`: Increases a numeric variable (`{"action": "add", "value": "10"}`).
-* `subtract` / `decrement`: Decreases a numeric variable (`{"action": "subtract", "value": "30"}`).
+* `set`: Assigns a new typed value (`{"action": "set", "value": true}`).
+* `increment`: Increases a numeric variable (`{"action": "increment", "value": 10}`).
+* `decrement`: Decreases a numeric variable (`{"action": "decrement", "value": 30}`).
 
 ### Silent Lines (`txt: ""`) for Background Logic
-Lines with empty text (`"txt": ""`) execute their `results` immediately and fast-forward to subsequent content without halting the UI or requiring player input:
+Lines with empty text (`"txt": ""`) execute their `results` immediately and fast-forward to subsequent content in standard mode (or step individually when `SimulatorOptions.StepSingleLine = true`):
 * Update quest stages or deduct currency behind the scenes.
 * Recorded in developer trace logs as `SimulatorTraceType.LineFastForwarded`.
 
 ### Auto-Choice Beats (`autoChoice: true`)
 A beat flagged with `"autoChoice": true` functions as an automated state router:
-* The simulator tests each choice's conditions in order from top to bottom.
-* The first branch whose conditions evaluate to `true` is taken automatically without prompting the player.
+* The simulator evaluates all choices and requires **at most 1 choice** to have a single condition attached (`> 1` conditional choices or `> 1` valid choices at runtime raises an error in strict mode).
+* The single valid branch whose conditions evaluate to `true` is taken automatically without prompting the player.
 
 ---
 
@@ -527,4 +527,4 @@ Run the entire test suite via standard .NET CLI in ~100ms without opening Unity:
 ```bash
 dotnet test Poetix.sln
 ```
-All **344 automated unit tests** run across pure C# simulation, auto-choices, typewriter cadence, choice safety, serialization, theming, and edge cases.
+All **376 automated unit tests** run across pure C# simulation, auto-choices, typewriter cadence, choice safety, serialization, theming, Web App conformance, and edge cases.

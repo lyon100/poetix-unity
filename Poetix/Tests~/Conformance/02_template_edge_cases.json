@@ -1,0 +1,84 @@
+{
+  "name": "02_template_edge_cases",
+  "description": "Verifies case-sensitive name-only template interpolation and preservation of missing and ambiguous variable references.",
+  "startingBeatId": "b_start",
+  "choiceIds": [],
+  "expectedLines": [
+    {
+      "charId": "char_narrator",
+      "text": "Resolved: 42 | CaseMismatch: {{gold}} | Missing: {{Unknown}} | Ambiguous: {{Dup}} | Empty: {{}}"
+    }
+  ],
+  "expectedVariables": [
+    {
+      "id": "v_gold",
+      "type": "number",
+      "value": 42
+    },
+    {
+      "id": "v_dup_1",
+      "type": "string",
+      "value": "One"
+    },
+    {
+      "id": "v_dup_2",
+      "type": "string",
+      "value": "Two"
+    }
+  ],
+  "payload": {
+    "formatVersion": 1,
+    "story": {
+      "_id": "story_conf_02",
+      "title": "Conformance 02",
+      "characters": [
+        {
+          "id": "char_narrator",
+          "name": "Narrator",
+          "description": "",
+          "img": ""
+        }
+      ],
+      "scenes": [],
+      "blackboard": [
+        {
+          "id": "v_gold",
+          "name": "Gold",
+          "type": "number",
+          "value": 42
+        },
+        {
+          "id": "v_dup_1",
+          "name": "Dup",
+          "type": "string",
+          "value": "One"
+        },
+        {
+          "id": "v_dup_2",
+          "name": "Dup",
+          "type": "string",
+          "value": "Two"
+        }
+      ]
+    },
+    "beats": [
+      {
+        "_id": "b_start",
+        "name": "Start",
+        "autoChoice": false,
+        "lines": [
+          {
+            "id": "l_1",
+            "order": "a0",
+            "characterId": "char_narrator",
+            "txt": "Resolved: {{Gold}} | CaseMismatch: {{gold}} | Missing: {{Unknown}} | Ambiguous: {{Dup}} | Empty: {{}}",
+            "logic": "&&",
+            "conditions": [],
+            "results": []
+          }
+        ],
+        "choices": []
+      }
+    ]
+  }
+}

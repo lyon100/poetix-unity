@@ -1,6 +1,6 @@
 {
   "name": "com.poetix.sdk",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "displayName": "Poetix SDK",
   "description": "Official Unity runtime and narrative engine for Poetix. High-performance pure C# simulation, branching dialogue, stateful variables, dynamic templating, adaptable UI presentation, and live debugging tools.",
   "unity": "2021.3",

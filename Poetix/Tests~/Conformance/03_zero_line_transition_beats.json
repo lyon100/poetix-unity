@@ -1,0 +1,100 @@
+{
+  "name": "03_zero_line_transition_beats",
+  "description": "Verifies 0-line manual choice transition beats and fractional order sorting of lines.",
+  "startingBeatId": "b_transition",
+  "choiceIds": [
+    "c_take_path"
+  ],
+  "expectedLines": [
+    {
+      "charId": "char_guide",
+      "text": "First sorted line (a9)."
+    },
+    {
+      "charId": "char_guide",
+      "text": "Second sorted line (b10)."
+    }
+  ],
+  "expectedVariables": [
+    {
+      "id": "v_visited",
+      "type": "boolean",
+      "value": true
+    }
+  ],
+  "payload": {
+    "formatVersion": 1,
+    "story": {
+      "_id": "story_conf_03",
+      "title": "Conformance 03",
+      "characters": [
+        {
+          "id": "char_guide",
+          "name": "Guide",
+          "description": "",
+          "img": ""
+        }
+      ],
+      "scenes": [],
+      "blackboard": [
+        {
+          "id": "v_visited",
+          "name": "Visited",
+          "type": "boolean",
+          "value": false
+        }
+      ]
+    },
+    "beats": [
+      {
+        "_id": "b_transition",
+        "name": "Transition Hub",
+        "autoChoice": false,
+        "lines": [],
+        "choices": [
+          {
+            "id": "c_take_path",
+            "order": "a0",
+            "txt": "Take the forest path",
+            "nextBeatId": "b_destination",
+            "logic": "&&",
+            "conditions": [],
+            "results": [
+              {
+                "storyVarId": "v_visited",
+                "action": "set",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "_id": "b_destination",
+        "name": "Destination",
+        "autoChoice": false,
+        "lines": [
+          {
+            "id": "l_second",
+            "order": "b10",
+            "characterId": "char_guide",
+            "txt": "Second sorted line (b10).",
+            "logic": "&&",
+            "conditions": [],
+            "results": []
+          },
+          {
+            "id": "l_first",
+            "order": "a9",
+            "characterId": "char_guide",
+            "txt": "First sorted line (a9).",
+            "logic": "&&",
+            "conditions": [],
+            "results": []
+          }
+        ],
+        "choices": []
+      }
+    ]
+  }
+}

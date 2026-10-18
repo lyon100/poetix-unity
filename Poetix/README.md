@@ -2,7 +2,7 @@
 
 [![Unity Version](https://img.shields.io/badge/Unity-2021.3%20%7C%202022.3%20%7C%20Unity%206-blue.svg)](https://unity.com/)
 [![Target Framework](https://img.shields.io/badge/.NET%20Standard-2.1-purple.svg)](https://dotnet.microsoft.com/)
-[![Tests](https://img.shields.io/badge/Tests-344%2F344%20Passed-brightgreen.svg)](Tests~)
+[![Tests](https://img.shields.io/badge/Tests-376%2F376%20Passed-brightgreen.svg)](Tests~)
 [![Coverage](https://img.shields.io/badge/Coverage-100.0%25%20Line%20(34%2F34%20Classes)%20%7C%2091.9%25%20Branch-success.svg)](Tests~)
 [![Code Style](https://img.shields.io/badge/Code%20Style-dotnet%20format%20verified-informational.svg)](../.editorconfig)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE.md)
@@ -34,8 +34,8 @@
 * **Rich Condition & Result Evaluation**:
   * Relational Operators: `==`, `!=`, `<`, `>`, `<=`, `>=`.
   * Boolean Conjunctions: `"logic": "&&"` (all conditions met) and `"logic": "||"` (any condition met).
-  * Arithmetic Mutations: `=`, `+=`, `-=`, `*=`, `/=`.
-  * Typed variables: `Number`, `Boolean`, and `String` comparisons with automatic type coercion.
+  * State Mutations: `set`, `increment`, `decrement`.
+  * Typed variables: `Number`, `Boolean`, and `String` via `StoryValue` with strict type-checked evaluation matching the Poetix Web App (`formatVersion: 1`).
 * **Auto-Choices (`autoChoice: true`)**: Beats that evaluate conditions and automatically branch without prompting the player with choice buttons.
 * **Line-Level Conditions & Line IDs**: Individual dialogue lines that dynamically skip when conditions are unmet, preserving `SimLine.LineId` for voiceover matching and localization.
 * **Dynamic Text Templating**: Interpolate any blackboard variable in lines or choices (`"You carry {{Gold}} coins with you."`).
@@ -178,7 +178,7 @@ dotnet test Poetix.sln
 ```
 
 ```text
-Passed!  - Failed: 0, Passed: 344, Skipped: 0, Total: 344, Duration: ~100 ms
+Passed!  - Failed: 0, Passed: 376, Skipped: 0, Total: 376, Duration: ~100 ms
 Statement Line Coverage: 100.0% (1,482 / 1,482 lines)
 Branch Coverage:         91.9% (720 / 784 branches)
 Fully Covered Classes:   34 / 34 classes (100.0%)
