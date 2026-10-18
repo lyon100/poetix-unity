@@ -250,7 +250,7 @@ namespace Poetix.Core
 
             if (_currentBeat.Lines == null || _currentBeat.Lines.Count == 0)
             {
-                var routerChoices = CollectSimChoices();
+                var routerChoices = !_currentBeat.AutoChoice ? CollectSimChoices() : new List<SimChoice>();
                 return new SimLine
                 {
                     LineId = string.Empty,
@@ -306,7 +306,7 @@ namespace Poetix.Core
                 }
 
                 _nextLine++;
-                var routerChoices = CollectSimChoices();
+                var routerChoices = !_currentBeat.AutoChoice ? CollectSimChoices() : new List<SimChoice>();
 
                 OnTrace?.Invoke(new SimulatorTraceEvent
                 {
@@ -491,6 +491,32 @@ namespace Poetix.Core
 
         /// <summary>Gets a value indicating whether the current beat automatically transitions via autoChoice.</summary>
         public bool CurrentBeatHasAutoChoice => _currentBeat.AutoChoice;
+
+        /// <summary>Determines whether the current beat has at least one dialogue line.</summary>
+        /// <returns>True if the current beat contains one or more lines; otherwise false.</returns>
+        public bool HasLines() => _currentBeat.Lines != null && _currentBeat.Lines.Count > 0;
+
+        /// <summary>Determines whether the current beat automatically transitions via <c>autoChoice</c>.</summary>
+        /// <returns>True if the current beat is an auto-choice beat; otherwise false.</returns>
+        public bool IsAutoChoice() => _currentBeat.AutoChoice;
+
+        /// <summary>
+        /// Returns the current beat's choices without consuming a line.
+        /// Used for transition beats (no lines) that go straight to presenting choices,
+        /// or when the current beat is at its last line.
+        /// </summary>
+        /// <returns>The list of choices for the current beat (empty if <see cref="IsAutoChoice"/> is true).</returns>
+        /// <exception cref="InvalidOperationException">Thrown if the beat still has unread lines.</exception>
+        public List<SimChoice> GetChoicesForCurrentBeat()
+        {
+            if (!IsAtLastLine())
+            {
+                LogDiagnostic(DiagnosticLevel.Error, $"Beat '{_currentBeat.Name}' is not at its last line.", beatId: _currentBeat.Id);
+                throw new InvalidOperationException($"Beat '{_currentBeat.Name}' is not at its last line.");
+            }
+
+            return !_currentBeat.AutoChoice ? CollectSimChoices() : new List<SimChoice>();
+        }
 
         private Dictionary<string, Beat> IndexBeats(List<Beat> beats)
         {

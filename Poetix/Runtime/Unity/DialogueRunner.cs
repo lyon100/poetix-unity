@@ -890,19 +890,25 @@ namespace Poetix
 
                         if (restoredLine != null)
                         {
-                            if (!string.IsNullOrWhiteSpace(restoredLine.Text))
-                            {
-                                RecordHistoryEntry(restoredLine);
-                            }
+                            bool isSyntheticTransitionLine = string.IsNullOrEmpty(restoredLine.LineId)
+                                && string.IsNullOrWhiteSpace(restoredLine.Text);
 
-                            OnLineReady?.Invoke(restoredLine);
-                            onLineReady?.Invoke(restoredLine);
-
-                            for (int i = 0; i < dialogueViews.Count; i++)
+                            if (!isSyntheticTransitionLine)
                             {
-                                if (dialogueViews[i] != null)
+                                if (!string.IsNullOrWhiteSpace(restoredLine.Text))
                                 {
-                                    dialogueViews[i].PresentLine(restoredLine, Continue);
+                                    RecordHistoryEntry(restoredLine);
+                                }
+
+                                OnLineReady?.Invoke(restoredLine);
+                                onLineReady?.Invoke(restoredLine);
+
+                                for (int i = 0; i < dialogueViews.Count; i++)
+                                {
+                                    if (dialogueViews[i] != null)
+                                    {
+                                        dialogueViews[i].PresentLine(restoredLine, Continue);
+                                    }
                                 }
                             }
 
@@ -915,6 +921,12 @@ namespace Poetix
                             {
                                 if ((restoredLine.Choices == null || restoredLine.Choices.Count == 0) && !_simulator.CurrentBeatHasAutoChoice)
                                 {
+                                    if (isSyntheticTransitionLine)
+                                    {
+                                        NotifyDialogueEnded();
+                                        OnStateRestored?.Invoke();
+                                        return;
+                                    }
                                     _pendingDialogueEnd = true;
                                 }
                                 else if (_simulator.CurrentBeatHasAutoChoice)
@@ -1029,19 +1041,25 @@ namespace Poetix
 
                 if (_currentLine != null)
                 {
-                    if (!string.IsNullOrWhiteSpace(_currentLine.Text))
-                    {
-                        RecordHistoryEntry(_currentLine);
-                    }
+                    bool isSyntheticTransitionLine = string.IsNullOrEmpty(_currentLine.LineId)
+                        && string.IsNullOrWhiteSpace(_currentLine.Text);
 
-                    OnLineReady?.Invoke(_currentLine);
-                    onLineReady?.Invoke(_currentLine);
-
-                    for (int i = 0; i < dialogueViews.Count; i++)
+                    if (!isSyntheticTransitionLine)
                     {
-                        if (dialogueViews[i] != null)
+                        if (!string.IsNullOrWhiteSpace(_currentLine.Text))
                         {
-                            dialogueViews[i].PresentLine(_currentLine, Continue);
+                            RecordHistoryEntry(_currentLine);
+                        }
+
+                        OnLineReady?.Invoke(_currentLine);
+                        onLineReady?.Invoke(_currentLine);
+
+                        for (int i = 0; i < dialogueViews.Count; i++)
+                        {
+                            if (dialogueViews[i] != null)
+                            {
+                                dialogueViews[i].PresentLine(_currentLine, Continue);
+                            }
                         }
                     }
 
@@ -1054,6 +1072,11 @@ namespace Poetix
                     {
                         if ((_currentLine.Choices == null || _currentLine.Choices.Count == 0) && _simulator != null && !_simulator.CurrentBeatHasAutoChoice)
                         {
+                            if (isSyntheticTransitionLine)
+                            {
+                                NotifyDialogueEnded();
+                                return;
+                            }
                             _pendingDialogueEnd = true;
                         }
                         else if (_simulator != null && _simulator.CurrentBeatHasAutoChoice)

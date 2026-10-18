@@ -64,7 +64,7 @@ namespace Poetix.Tests
         }
 
         [Fact]
-        public void ZeroLineBeat_AutoChoice_RoutesSeamlessly()
+        public void ZeroLineBeat_AutoChoice_RoutesSeamlessly_AndDoesNotExposeChoices()
         {
             var story = new Story
             {
@@ -96,15 +96,86 @@ namespace Poetix.Tests
             };
 
             var sim = new SceneSimulatorManager(story, "AutoRouter");
+            Assert.False(sim.HasLines());
+            Assert.True(sim.IsAutoChoice());
+            Assert.Empty(sim.GetChoicesForCurrentBeat());
+
             var line = sim.GetNextLineAndApplyResults();
             Assert.True(line.IsLastLine);
             Assert.Equal(string.Empty, line.Text);
+            Assert.Empty(line.Choices);
+
+            var restored = sim.ConsumeRestoredLine();
+            Assert.Empty(restored.Choices);
 
             sim.GoToNextBeatAndApplyResults(null);
             Assert.Equal("destination", sim.CurrentBeat.Id);
+            Assert.True(sim.HasLines());
+            Assert.False(sim.IsAutoChoice());
 
             var destLine = sim.GetNextLineAndApplyResults();
             Assert.Equal("Welcome!", destLine.Text);
+        }
+
+        [Fact]
+        public void GetChoicesForCurrentBeat_ExposesChoicesOnZeroLineManualBeat_AndThrowsWhenNotAtLastLine()
+        {
+            var story = new Story
+            {
+                Id = "s1",
+                Title = "Transition Beat Story",
+                Beats = new List<Beat>
+                {
+                    new()
+                    {
+                        Id = "transition",
+                        Name = "Transition",
+                        AutoChoice = false,
+                        Lines = new List<Line>(),
+                        Choices = new List<Choice>
+                        {
+                            new() { Id = "go", Txt = "Go", NextBeatId = "target" }
+                        }
+                    },
+                    new()
+                    {
+                        Id = "target",
+                        Name = "Target",
+                        AutoChoice = false,
+                        Lines = new List<Line>
+                        {
+                            new() { Id = "l1", Txt = "Arrived" }
+                        },
+                        Choices = new List<Choice>
+                        {
+                            new() { Id = "done", Txt = "Done", NextBeatId = "transition" }
+                        }
+                    }
+                }
+            };
+
+            var sim = new SceneSimulatorManager(story, "transition");
+            Assert.False(sim.HasLines());
+            Assert.False(sim.IsLastBeat());
+            Assert.False(sim.IsAutoChoice());
+
+            // 0-line manual beat is already at its last line (0 >= 0), so GetChoicesForCurrentBeat works immediately:
+            var choices = sim.GetChoicesForCurrentBeat();
+            Assert.Single(choices);
+            Assert.Equal("go", choices[0].Id);
+            Assert.Equal("Go", choices[0].Text);
+
+            sim.GoToNextBeatAndApplyResults("go");
+            Assert.Equal("target", sim.CurrentBeat.Id);
+            Assert.True(sim.HasLines());
+
+            // Target has 1 unread line, so GetChoicesForCurrentBeat throws before line is consumed:
+            Assert.Throws<InvalidOperationException>(() => sim.GetChoicesForCurrentBeat());
+
+            sim.GetNextLineAndApplyResults();
+            var targetChoices = sim.GetChoicesForCurrentBeat();
+            Assert.Single(targetChoices);
+            Assert.Equal("done", targetChoices[0].Id);
         }
 
         [Fact]
