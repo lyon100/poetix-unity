@@ -29,7 +29,7 @@ namespace Poetix.Tests
             Assert.Equal("Campfire Outpost", story.Scenes[0].Name);
 
             // Beats
-            Assert.Equal(13, story.Beats.Count);
+            Assert.Equal(16, story.Beats.Count);
             var firstBeat = story.Beats[0];
             Assert.Equal("66d04001a1b2c3d4e5f60001", firstBeat.Id);
             Assert.Equal("Kael - Campfire Greeting", firstBeat.Name);
@@ -59,7 +59,7 @@ namespace Poetix.Tests
             Assert.Equal(3, story.Characters.Count);
             Assert.Equal(7, story.Blackboard.Count);
             Assert.Equal(3, story.Scenes.Count);
-            Assert.Equal(13, story.Beats.Count);
+            Assert.Equal(16, story.Beats.Count);
         }
     }
 }

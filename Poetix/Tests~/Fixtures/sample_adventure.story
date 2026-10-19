@@ -245,13 +245,22 @@
           "conditions": [],
           "results": [],
           "order": "a1"
+        },
+        {
+          "id": "66d05001a1b2c3d4e5f60028",
+          "txt": "*The bitter mountain wind howls across the crags as Kael gazes toward the dark descent.*",
+          "characterId": "",
+          "logic": "&&",
+          "conditions": [],
+          "results": [],
+          "order": "a2"
         }
       ],
       "choices": [
         {
           "id": "66d06001a1b2c3d4e5f60004",
           "txt": "Thank you for the guidance.",
-          "nextBeatId": "",
+          "nextBeatId": "66d04001a1b2c3d4e5f60014",
           "logic": "&&",
           "conditions": [],
           "results": [],
@@ -472,7 +481,13 @@
           "characterId": "66d02001a1b2c3d4e5f60002",
           "logic": "&&",
           "conditions": [],
-          "results": [],
+          "results": [
+            {
+              "storyVarId": "66d03001a1b2c3d4e5f60004",
+              "action": "set",
+              "value": true
+            }
+          ],
           "order": "a1"
         },
         {
@@ -523,6 +538,26 @@
           "conditions": [],
           "results": [],
           "order": "a0"
+        },
+        {
+          "id": "66d05001a1b2c3d4e5f60027",
+          "txt": "I see the ancient relic at your hip and the kindness in your eyes. Legend says the Guardian yields willingly to such purity.",
+          "characterId": "66d02001a1b2c3d4e5f60002",
+          "logic": "&&",
+          "conditions": [
+            {
+              "storyVarId": "66d03001a1b2c3d4e5f60005",
+              "operator": ">=",
+              "value": 2
+            },
+            {
+              "storyVarId": "66d03001a1b2c3d4e5f60003",
+              "operator": "==",
+              "value": true
+            }
+          ],
+          "results": [],
+          "order": "a1"
         }
       ],
       "choices": [
@@ -619,6 +654,15 @@
           "conditions": [],
           "results": [],
           "order": "a2"
+        },
+        {
+          "id": "66d06001a1b2c3d4e5f60027",
+          "txt": "[Commune with the Spirits] Request the Ancient Spirits to judge your soul.",
+          "nextBeatId": "66d04001a1b2c3d4e5f60015",
+          "logic": "&&",
+          "conditions": [],
+          "results": [],
+          "order": "a3"
         }
       ],
       "createdAt": 1760211754127,
@@ -881,6 +925,167 @@
       "choices": [],
       "createdAt": 1760211754133,
       "updatedAt": 1762196990905,
+      "deletedAt": null
+    },
+    {
+      "_id": "66d04001a1b2c3d4e5f60014",
+      "name": "Kael - Path Guidance",
+      "autoChoice": false,
+      "storyId": "66d00001a1b2c3d4e5f60001",
+      "sceneId": "66d01001a1b2c3d4e5f60001",
+      "coords": {
+        "x": 360,
+        "y": 250
+      },
+      "size": {
+        "width": 220,
+        "height": 160
+      },
+      "lines": [],
+      "choices": [
+        {
+          "id": "66d06001a1b2c3d4e5f60019",
+          "txt": "Head down toward the Sunken Forge.",
+          "nextBeatId": "66d04001a1b2c3d4e5f60004",
+          "logic": "&&",
+          "conditions": [],
+          "results": [],
+          "order": "a0"
+        },
+        {
+          "id": "66d06001a1b2c3d4e5f60020",
+          "txt": "March directly toward the Catacombs Gate.",
+          "nextBeatId": "66d04001a1b2c3d4e5f60007",
+          "logic": "&&",
+          "conditions": [],
+          "results": [],
+          "order": "a1"
+        }
+      ],
+      "createdAt": 1760211754134,
+      "updatedAt": 1762196990906,
+      "deletedAt": null
+    },
+    {
+      "_id": "66d04001a1b2c3d4e5f60015",
+      "name": "Guardian - Trial Judgment",
+      "autoChoice": true,
+      "storyId": "66d00001a1b2c3d4e5f60001",
+      "sceneId": "66d01001a1b2c3d4e5f60003",
+      "coords": {
+        "x": 1440,
+        "y": -300
+      },
+      "size": {
+        "width": 220,
+        "height": 160
+      },
+      "lines": [
+        {
+          "id": "66d05001a1b2c3d4e5f60029",
+          "txt": "*The gate shimmers, weighing the compassion within your spirit...*",
+          "characterId": "66d02001a1b2c3d4e5f60003",
+          "logic": "&&",
+          "conditions": [],
+          "results": [],
+          "order": "a0"
+        }
+      ],
+      "choices": [
+        {
+          "id": "66d06001a1b2c3d4e5f60023",
+          "txt": "(Spirit Worthy)",
+          "nextBeatId": "66d04001a1b2c3d4e5f60016",
+          "logic": "&&",
+          "conditions": [
+            {
+              "storyVarId": "66d03001a1b2c3d4e5f60005",
+              "operator": ">=",
+              "value": 2
+            }
+          ],
+          "results": [],
+          "order": "a0"
+        },
+        {
+          "id": "66d06001a1b2c3d4e5f60024",
+          "txt": "(Spirit Unproven)",
+          "nextBeatId": "66d04001a1b2c3d4e5f60010",
+          "logic": "&&",
+          "conditions": [
+            {
+              "storyVarId": "66d03001a1b2c3d4e5f60005",
+              "operator": "<",
+              "value": 2
+            }
+          ],
+          "results": [],
+          "order": "a1"
+        }
+      ],
+      "createdAt": 1760211754135,
+      "updatedAt": 1762196990907,
+      "deletedAt": null
+    },
+    {
+      "_id": "66d04001a1b2c3d4e5f60016",
+      "name": "Guardian - Trial Ascendance",
+      "autoChoice": true,
+      "storyId": "66d00001a1b2c3d4e5f60001",
+      "sceneId": "66d01001a1b2c3d4e5f60003",
+      "coords": {
+        "x": 1680,
+        "y": -300
+      },
+      "size": {
+        "width": 220,
+        "height": 160
+      },
+      "lines": [
+        {
+          "id": "66d05001a1b2c3d4e5f60030",
+          "txt": "*A luminous beam bathes the archway as your artifacts resonate with the gate...*",
+          "characterId": "66d02001a1b2c3d4e5f60003",
+          "logic": "&&",
+          "conditions": [],
+          "results": [],
+          "order": "a0"
+        }
+      ],
+      "choices": [
+        {
+          "id": "66d06001a1b2c3d4e5f60025",
+          "txt": "(Ascended Light)",
+          "nextBeatId": "66d04001a1b2c3d4e5f60013",
+          "logic": "&&",
+          "conditions": [
+            {
+              "storyVarId": "66d03001a1b2c3d4e5f60003",
+              "operator": "==",
+              "value": true
+            }
+          ],
+          "results": [],
+          "order": "a0"
+        },
+        {
+          "id": "66d06001a1b2c3d4e5f60026",
+          "txt": "(Sanctified Resolve)",
+          "nextBeatId": "66d04001a1b2c3d4e5f60008",
+          "logic": "&&",
+          "conditions": [
+            {
+              "storyVarId": "66d03001a1b2c3d4e5f60003",
+              "operator": "==",
+              "value": false
+            }
+          ],
+          "results": [],
+          "order": "a1"
+        }
+      ],
+      "createdAt": 1760211754136,
+      "updatedAt": 1762196990908,
       "deletedAt": null
     }
   ]

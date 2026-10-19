@@ -290,5 +290,152 @@ namespace Poetix.Tests
             simulator.Blackboard.SetValue("Sword Upgraded", StoryValue.FromBool(true));
             Assert.True(simulator.Blackboard.GetValue("Sword Upgraded").BoolValue);
         }
+
+        [Fact]
+        public void NarratorLine_InKaelExplainingTheSeal_HasEmptyCharacterId_AndRendersAtmosphericDialogue()
+        {
+            var story = LoadSampleStory();
+            var simulator = new SceneSimulatorManager(story, "Kael - Explaining the Seal");
+
+            // Line 1: Spoken by Kael
+            var l1 = simulator.GetNextLineAndApplyResults();
+            Assert.Equal("66d02001a1b2c3d4e5f60001", l1.CharId);
+            Assert.False(l1.IsLastLine);
+
+            // Line 2: Spoken by Kael
+            var l2 = simulator.GetNextLineAndApplyResults();
+            Assert.Equal("66d02001a1b2c3d4e5f60001", l2.CharId);
+            Assert.False(l2.IsLastLine);
+
+            // Line 3: Narrator / Speakerless line
+            var l3 = simulator.GetNextLineAndApplyResults();
+            Assert.Equal(string.Empty, l3.CharId);
+            Assert.Contains("bitter mountain wind howls", l3.Text);
+            Assert.True(l3.IsLastLine);
+            Assert.Single(l3.Choices);
+            Assert.Equal("66d06001a1b2c3d4e5f60004", l3.Choices[0].Id);
+        }
+
+        [Fact]
+        public void LineLevelResult_InVarekReforged_MutatesBlackboardStateWhenDelivered()
+        {
+            var story = LoadSampleStory();
+            var simulator = new SceneSimulatorManager(story, "Varek - Blade Reforged");
+
+            // Initial state: Sword Upgraded is false
+            Assert.False(simulator.Blackboard.GetValue("66d03001a1b2c3d4e5f60004").BoolValue);
+
+            // Line 1 is silent ("") - fast-forwards directly to line 2, which has a line-level result: set Sword Upgraded = true
+            var line = simulator.GetNextLineAndApplyResults();
+            Assert.Contains("Tempered in dragon-oil", line.Text);
+
+            // Verify blackboard mutated immediately upon delivering line 2
+            Assert.True(simulator.Blackboard.GetValue("66d03001a1b2c3d4e5f60004").BoolValue);
+            Assert.True(simulator.Blackboard.GetValue("Sword Upgraded").BoolValue);
+        }
+
+        [Fact]
+        public void MultiConditionLine_InVarekCatacombsLore_EvaluatesConjunctiveConditions()
+        {
+            var story = LoadSampleStory();
+
+            // Case A: Karma = 0, Relic = false -> Line 2 skipped
+            var tracesA = new List<SimulatorTraceEvent>();
+            var simA = new SceneSimulatorManager(story, "Varek - Catacombs Lore");
+            simA.OnTrace += tracesA.Add;
+            var l1A = simA.GetNextLineAndApplyResults();
+            Assert.Contains("The Guardian is not evil", l1A.Text);
+            Assert.False(l1A.IsLastLine);
+
+            var l2A = simA.GetNextLineAndApplyResults();
+            Assert.Equal(string.Empty, l2A.Text);
+            Assert.True(l2A.IsLastLine);
+            Assert.Contains(tracesA, t => t.Type == SimulatorTraceType.LineSkipped);
+
+            // Case B: Karma = 2, Relic = false -> Line 2 skipped (only 1 condition met of &&)
+            var tracesB = new List<SimulatorTraceEvent>();
+            var simB = new SceneSimulatorManager(story, "Varek - Catacombs Lore");
+            simB.OnTrace += tracesB.Add;
+            simB.Blackboard.SetValue("66d03001a1b2c3d4e5f60005", StoryValue.FromNumber(2.0));
+            simB.GetNextLineAndApplyResults();
+            var l2B = simB.GetNextLineAndApplyResults();
+            Assert.Equal(string.Empty, l2B.Text);
+            Assert.True(l2B.IsLastLine);
+            Assert.Contains(tracesB, t => t.Type == SimulatorTraceType.LineSkipped);
+
+            // Case C: Karma = 2, Relic = true -> Both conditions met, Line 2 delivered!
+            var simC = new SceneSimulatorManager(story, "Varek - Catacombs Lore");
+            simC.Blackboard.SetValue("66d03001a1b2c3d4e5f60005", StoryValue.FromNumber(2.0));
+            simC.Blackboard.SetValue("66d03001a1b2c3d4e5f60003", StoryValue.FromBool(true));
+            var l1C = simC.GetNextLineAndApplyResults();
+            Assert.False(l1C.IsLastLine);
+            var l2C = simC.GetNextLineAndApplyResults();
+            Assert.Contains("I see the ancient relic at your hip and the kindness in your eyes", l2C.Text);
+            Assert.True(l2C.IsLastLine);
+        }
+
+        [Fact]
+        public void ZeroLineDecisionJunction_KaelPathGuidance_PresentsChoicesWithoutDialogueLines()
+        {
+            var story = LoadSampleStory();
+            var simulator = new SceneSimulatorManager(story, "Kael - Path Guidance");
+
+            // In a 0-line router beat, GetNextLine returns an empty line holding the choices
+            var line = simulator.GetNextLineAndApplyResults();
+            Assert.NotNull(line);
+            Assert.Equal(string.Empty, line.Text);
+            Assert.True(line.IsLastLine);
+            Assert.Equal(2, line.Choices.Count);
+            Assert.Equal("Head down toward the Sunken Forge.", line.Choices[0].Text);
+            Assert.Equal("March directly toward the Catacombs Gate.", line.Choices[1].Text);
+
+            // Route to Sunken Forge
+            simulator.GoToNextBeatAndApplyResults(line.Choices[0].Id);
+            Assert.Equal("66d04001a1b2c3d4e5f60004", simulator.CurrentBeat.Id);
+            Assert.Equal("Varek - Forge Greeting", simulator.CurrentBeat.Name);
+        }
+
+        [Fact]
+        public void ChainedAutoChoiceHops_FromCatacombsGate_TraversesMultipleAutoBeatsToVictory()
+        {
+            var story = LoadSampleStory();
+            var traces = new List<SimulatorTraceEvent>();
+            var simulator = new SceneSimulatorManager(story, "Guardian - The Catacombs Gate");
+            simulator.OnTrace += traces.Add;
+
+            // Set up worthy soul: Karma = 2, Relic = true
+            simulator.Blackboard.SetValue("66d03001a1b2c3d4e5f60005", StoryValue.FromNumber(2.0));
+            simulator.Blackboard.SetValue("66d03001a1b2c3d4e5f60003", StoryValue.FromBool(true));
+
+            // Line at Gate
+            simulator.GetNextLineAndApplyResults();
+
+            // Choose: [Commune with the Spirits]
+            simulator.GoToNextBeatAndApplyResults("66d06001a1b2c3d4e5f60027");
+            Assert.Equal("Guardian - Trial Judgment", simulator.CurrentBeat.Name);
+            Assert.True(simulator.CurrentBeatHasAutoChoice);
+
+            // Read Judgment line, then auto-hop 1
+            simulator.GetNextLineAndApplyResults();
+            simulator.GoToNextBeatAndApplyResults(null);
+
+            // Should have auto-hopped to Beat 16: Guardian - Trial Ascendance
+            Assert.Equal("Guardian - Trial Ascendance", simulator.CurrentBeat.Name);
+            Assert.True(simulator.CurrentBeatHasAutoChoice);
+
+            // Read Ascendance line, then auto-hop 2
+            simulator.GetNextLineAndApplyResults();
+            simulator.GoToNextBeatAndApplyResults(null);
+
+            // Should have chained directly into Ascended Light Victory!
+            Assert.Equal("66d04001a1b2c3d4e5f60013", simulator.CurrentBeat.Id);
+            Assert.Equal("Guardian - Ascended Light Victory", simulator.CurrentBeat.Name);
+
+            // Traces confirm both auto-choice selections were recorded
+            var autoTraces = traces.FindAll(t => t.Type == SimulatorTraceType.AutoChoiceSelected);
+            Assert.True(autoTraces.Count >= 2);
+            Assert.Contains(autoTraces, t => t.Message.Contains("Guardian - Trial Judgment"));
+            Assert.Contains(autoTraces, t => t.Message.Contains("Guardian - Trial Ascendance"));
+        }
     }
 }
