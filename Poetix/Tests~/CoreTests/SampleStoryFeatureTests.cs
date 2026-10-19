@@ -295,7 +295,8 @@ namespace Poetix.Tests
         public void NarratorLine_InKaelExplainingTheSeal_HasEmptyCharacterId_AndRendersAtmosphericDialogue()
         {
             var story = LoadSampleStory();
-            var simulator = new SceneSimulatorManager(story, "Kael - Explaining the Seal");
+            var options = new SimulatorOptions { AllowEmptyNextBeatIdToEndStory = true };
+            var simulator = new SceneSimulatorManager(story, "Kael - Explaining the Seal", options: options);
 
             // Line 1: Spoken by Kael
             var l1 = simulator.GetNextLineAndApplyResults();
@@ -310,10 +311,14 @@ namespace Poetix.Tests
             // Line 3: Narrator / Speakerless line
             var l3 = simulator.GetNextLineAndApplyResults();
             Assert.Equal(string.Empty, l3.CharId);
-            Assert.Contains("bitter mountain wind howls", l3.Text);
+            Assert.Contains("bitter mountain wind", l3.Text);
             Assert.True(l3.IsLastLine);
             Assert.Single(l3.Choices);
             Assert.Equal("66d06001a1b2c3d4e5f60004", l3.Choices[0].Id);
+
+            // Choice ends dialogue naturally, returning control to player in 2D world
+            simulator.GoToNextBeatAndApplyResults("66d06001a1b2c3d4e5f60004");
+            Assert.True(simulator.HasEnded);
         }
 
         [Fact]
@@ -375,24 +380,25 @@ namespace Poetix.Tests
         }
 
         [Fact]
-        public void ZeroLineDecisionJunction_KaelPathGuidance_PresentsChoicesWithoutDialogueLines()
+        public void ZeroLineDecisionJunction_GuardianGateRunes_PresentsChoicesWithoutDialogueLines()
         {
             var story = LoadSampleStory();
-            var simulator = new SceneSimulatorManager(story, "Kael - Path Guidance");
+            var simulator = new SceneSimulatorManager(story, "Guardian - Gate Runes Inspection");
 
             // In a 0-line router beat, GetNextLine returns an empty line holding the choices
             var line = simulator.GetNextLineAndApplyResults();
             Assert.NotNull(line);
             Assert.Equal(string.Empty, line.Text);
             Assert.True(line.IsLastLine);
-            Assert.Equal(2, line.Choices.Count);
-            Assert.Equal("Head down toward the Sunken Forge.", line.Choices[0].Text);
-            Assert.Equal("March directly toward the Catacombs Gate.", line.Choices[1].Text);
+            Assert.Equal(3, line.Choices.Count);
+            Assert.Equal("[Channel Steel] Test your tempered blade against the runic barrier.", line.Choices[0].Text);
+            Assert.Equal("[Channel Spirit] Petition the ancient spirits to weigh your soul.", line.Choices[1].Text);
+            Assert.Equal("[Step back from the archway]", line.Choices[2].Text);
 
-            // Route to Sunken Forge
+            // Route to Seal Assessment via Steel
             simulator.GoToNextBeatAndApplyResults(line.Choices[0].Id);
-            Assert.Equal("66d04001a1b2c3d4e5f60004", simulator.CurrentBeat.Id);
-            Assert.Equal("Varek - Forge Greeting", simulator.CurrentBeat.Name);
+            Assert.Equal("66d04001a1b2c3d4e5f60012", simulator.CurrentBeat.Id);
+            Assert.Equal("Guardian - Seal Assessment", simulator.CurrentBeat.Name);
         }
 
         [Fact]
@@ -410,8 +416,15 @@ namespace Poetix.Tests
             // Line at Gate
             simulator.GetNextLineAndApplyResults();
 
-            // Choose: [Commune with the Spirits]
+            // Choose: [Inspect Inscription] -> leads to Gate Runes Inspection
             simulator.GoToNextBeatAndApplyResults("66d06001a1b2c3d4e5f60027");
+            Assert.Equal("Guardian - Gate Runes Inspection", simulator.CurrentBeat.Name);
+
+            // Inspect runes (0-line junction) and choose [Channel Spirit]
+            var runesLine = simulator.GetNextLineAndApplyResults();
+            Assert.Equal(3, runesLine.Choices.Count);
+            simulator.GoToNextBeatAndApplyResults("66d06001a1b2c3d4e5f60020");
+
             Assert.Equal("Guardian - Trial Judgment", simulator.CurrentBeat.Name);
             Assert.True(simulator.CurrentBeatHasAutoChoice);
 

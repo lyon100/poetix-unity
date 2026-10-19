@@ -248,7 +248,7 @@
         },
         {
           "id": "66d05001a1b2c3d4e5f60028",
-          "txt": "*The bitter mountain wind howls across the crags as Kael gazes toward the dark descent.*",
+          "txt": "*Kael stirs the dying embers with a charred branch, watching sparks drift into the bitter mountain wind.*",
           "characterId": "",
           "logic": "&&",
           "conditions": [],
@@ -260,7 +260,7 @@
         {
           "id": "66d06001a1b2c3d4e5f60004",
           "txt": "Thank you for the guidance.",
-          "nextBeatId": "66d04001a1b2c3d4e5f60014",
+          "nextBeatId": "",
           "logic": "&&",
           "conditions": [],
           "results": [],
@@ -657,8 +657,8 @@
         },
         {
           "id": "66d06001a1b2c3d4e5f60027",
-          "txt": "[Commune with the Spirits] Request the Ancient Spirits to judge your soul.",
-          "nextBeatId": "66d04001a1b2c3d4e5f60015",
+          "txt": "[Inspect Inscription] Examine the ancient runes etched into the archway pillars.",
+          "nextBeatId": "66d04001a1b2c3d4e5f60014",
           "logic": "&&",
           "conditions": [],
           "results": [],
@@ -929,10 +929,10 @@
     },
     {
       "_id": "66d04001a1b2c3d4e5f60014",
-      "name": "Kael - Path Guidance",
+      "name": "Guardian - Gate Runes Inspection",
       "autoChoice": false,
       "storyId": "66d00001a1b2c3d4e5f60001",
-      "sceneId": "66d01001a1b2c3d4e5f60001",
+      "sceneId": "66d01001a1b2c3d4e5f60003",
       "coords": {
         "x": 360,
         "y": 250
@@ -945,8 +945,8 @@
       "choices": [
         {
           "id": "66d06001a1b2c3d4e5f60019",
-          "txt": "Head down toward the Sunken Forge.",
-          "nextBeatId": "66d04001a1b2c3d4e5f60004",
+          "txt": "[Channel Steel] Test your tempered blade against the runic barrier.",
+          "nextBeatId": "66d04001a1b2c3d4e5f60012",
           "logic": "&&",
           "conditions": [],
           "results": [],
@@ -954,12 +954,21 @@
         },
         {
           "id": "66d06001a1b2c3d4e5f60020",
-          "txt": "March directly toward the Catacombs Gate.",
-          "nextBeatId": "66d04001a1b2c3d4e5f60007",
+          "txt": "[Channel Spirit] Petition the ancient spirits to weigh your soul.",
+          "nextBeatId": "66d04001a1b2c3d4e5f60015",
           "logic": "&&",
           "conditions": [],
           "results": [],
           "order": "a1"
+        },
+        {
+          "id": "66d06001a1b2c3d4e5f60021",
+          "txt": "[Step back from the archway]",
+          "nextBeatId": "",
+          "logic": "&&",
+          "conditions": [],
+          "results": [],
+          "order": "a2"
         }
       ],
       "createdAt": 1760211754134,
