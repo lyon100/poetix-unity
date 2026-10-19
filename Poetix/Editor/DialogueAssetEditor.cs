@@ -259,7 +259,7 @@ namespace Poetix.Editor
         private static Texture2D? FindThumbnailTexture(string? thumbnail)
         {
             if (string.IsNullOrEmpty(thumbnail)) return null;
-            if (thumbnail.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+            if (thumbnail!.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
                 thumbnail.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
             {
                 return null;
