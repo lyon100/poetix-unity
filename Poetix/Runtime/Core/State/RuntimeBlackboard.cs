@@ -95,7 +95,7 @@ namespace Poetix.Core
                 }
 
                 StoryValue initialValue = v.Value;
-                if (v.HasInvalidRawValue || (v.HasExplicitValue && initialValue.Type != expectedType))
+                if (v.HasExplicitValue && initialValue.Type != expectedType)
                 {
                     var fallback = expectedType == StoryVarType.Number ? new StoryValue(0.0) :
                                    expectedType == StoryVarType.Boolean ? new StoryValue(false) :

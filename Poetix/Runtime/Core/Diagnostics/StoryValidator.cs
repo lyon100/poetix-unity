@@ -108,7 +108,7 @@ namespace Poetix.Core
                         if (EnumHelpers.TryParseStoryVarType(v.Type, out var expectedType))
                         {
                             varTypesById[v.Id] = expectedType;
-                            if (v.HasInvalidRawValue || (v.HasExplicitValue && v.Value.Type != expectedType))
+                            if (v.HasExplicitValue && v.Value.Type != expectedType)
                             {
                                 report.AddError($"Blackboard variable '{v.Id}' default value does not match declared type '{v.Type}'.", storyVarId: v.Id);
                             }

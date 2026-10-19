@@ -197,5 +197,13 @@ namespace Poetix.Tests
             Assert.Throws<FormatException>(() => EnumHelpers.ParseConditionLogic("XOR"));
             Assert.Throws<FormatException>(() => EnumHelpers.ParseConditionLogic(null));
         }
+
+        [Fact]
+        public void Symbol_InvalidResultAction_ThrowsArgumentOutOfRangeException()
+        {
+            var invalidAction = (ResultAction)999;
+            var ex = Assert.Throws<ArgumentOutOfRangeException>(() => invalidAction.Symbol());
+            Assert.Contains("Unsupported ResultAction", ex.Message);
+        }
     }
 }

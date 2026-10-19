@@ -70,7 +70,6 @@ namespace Poetix.Core
         }
 
         internal bool HasExplicitValue => _hasExplicitValue;
-        internal bool HasInvalidRawValue { get; set; }
     }
 
     /// <summary>
