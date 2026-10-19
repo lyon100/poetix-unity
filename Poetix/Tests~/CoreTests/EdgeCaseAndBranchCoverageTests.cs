@@ -616,5 +616,115 @@ namespace Poetix.Tests.CoreTests
             Assert.False(DebugModeResolver.IsDebugActive(invalidMode, isEditorOrDebugBuild: true));
             Assert.False(DebugModeResolver.ShouldShowLockedChoiceReasons(invalidMode, isEditorOrDebugBuild: true));
         }
+
+        [Fact]
+        public void GoToNextBeatAndApplyResults_NonStrict_EmptyNextBeatId_EndsSafelyWithDiagnostic()
+        {
+            var beat = new Beat
+            {
+                Id = "b1",
+                Name = "Kael - Explaining the Seal",
+                Lines = new List<Line> { new() { Id = "l1", Txt = "Exposition" } },
+                Choices = new List<Choice>
+                {
+                    new() { Id = "c1", Txt = "Thank you for the guidance.", NextBeatId = "" }
+                }
+            };
+            var story = new Story
+            {
+                Blackboard = new List<StoryVar>(),
+                Beats = new List<Beat> { beat }
+            };
+
+            var diagnostics = new List<SimulatorDiagnostic>();
+            var sim = new SceneSimulatorManager(
+                story,
+                "b1",
+                options: new SimulatorOptions
+                {
+                    StrictMode = false,
+                    AllowEmptyNextBeatIdToEndStory = false,
+                    DiagnosticLogger = d => diagnostics.Add(d)
+                });
+
+            sim.GetNextLineAndApplyResults();
+            sim.GoToNextBeatAndApplyResults("c1");
+
+            Assert.True(sim.HasEnded);
+            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("Destination beat with ID '' was not found. Ending dialogue safely."));
+        }
+
+        [Fact]
+        public void GoToNextBeatAndApplyResults_NonStrict_MissingTargetBeatId_EndsSafelyWithDiagnostic()
+        {
+            var beat = new Beat
+            {
+                Id = "b1",
+                Name = "Start",
+                Lines = new List<Line> { new() { Id = "l1", Txt = "Start line" } },
+                Choices = new List<Choice>
+                {
+                    new() { Id = "c1", Txt = "Go to nowhere", NextBeatId = "non_existent_beat" }
+                }
+            };
+            var story = new Story
+            {
+                Blackboard = new List<StoryVar>(),
+                Beats = new List<Beat> { beat }
+            };
+
+            var diagnostics = new List<SimulatorDiagnostic>();
+            var sim = new SceneSimulatorManager(
+                story,
+                "b1",
+                options: new SimulatorOptions
+                {
+                    StrictMode = false,
+                    DiagnosticLogger = d => diagnostics.Add(d)
+                });
+
+            sim.GetNextLineAndApplyResults();
+            sim.GoToNextBeatAndApplyResults("c1");
+
+            Assert.True(sim.HasEnded);
+            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("Couldn't find destination beat with ID 'non_existent_beat'"));
+        }
+
+        [Fact]
+        public void GoToNextBeatAndApplyResults_AllowEmptyNextBeatIdToEndStory_EndsWithoutDiagnostic()
+        {
+            var beat = new Beat
+            {
+                Id = "b1",
+                Name = "Kael - Explaining the Seal",
+                Lines = new List<Line> { new() { Id = "l1", Txt = "Exposition" } },
+                Choices = new List<Choice>
+                {
+                    new() { Id = "c1", Txt = "Thank you for the guidance.", NextBeatId = "" }
+                }
+            };
+            var story = new Story
+            {
+                Blackboard = new List<StoryVar>(),
+                Beats = new List<Beat> { beat }
+            };
+
+            var diagnostics = new List<SimulatorDiagnostic>();
+            var sim = new SceneSimulatorManager(
+                story,
+                "b1",
+                options: new SimulatorOptions
+                {
+                    StrictMode = true,
+                    AllowEmptyNextBeatIdToEndStory = true,
+                    DiagnosticLogger = d => diagnostics.Add(d)
+                });
+
+            sim.GetNextLineAndApplyResults();
+            sim.GoToNextBeatAndApplyResults("c1");
+
+            Assert.True(sim.HasEnded);
+            Assert.Empty(diagnostics);
+        }
     }
 }

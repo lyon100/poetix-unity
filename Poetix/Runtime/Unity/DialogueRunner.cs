@@ -129,6 +129,10 @@ namespace Poetix
         [Tooltip("When true, narrative errors (missing variables, choice starvation) throw exceptions immediately to catch bugs in development.\nWhen false, errors log to the Unity Console and use safe fallbacks so the game doesn't crash for players.")]
         public bool strictMode = false;
 
+        /// <summary>When true, selecting a choice with an empty nextBeatId ends dialogue gracefully. Recommended for Unity game dialogue.</summary>
+        [Tooltip("When true, selecting a choice with an empty nextBeatId ends dialogue gracefully.\nRecommended for Unity game dialogue where exit choices ('Goodbye', 'Leave') have no destination beat.")]
+        public bool allowEmptyNextBeatIdToEndStory = true;
+
         /// <summary>When true, logs all diagnostic warnings and errors emitted by the story simulator to the Unity Console.</summary>
         [Tooltip("When true, logs all diagnostic warnings and errors emitted by the story simulator to the Unity Console.")]
         public bool logDiagnosticsToConsole = true;
@@ -245,7 +249,11 @@ namespace Poetix
                 {
                     try
                     {
-                        var bb = new RuntimeBlackboard(story.Blackboard, new SimulatorOptions { StrictMode = strictMode });
+                        var bb = new RuntimeBlackboard(story.Blackboard, new SimulatorOptions
+                        {
+                            StrictMode = strictMode,
+                            AllowEmptyNextBeatIdToEndStory = allowEmptyNextBeatIdToEndStory
+                        });
                         _persistedBlackboard = bb.GetSnapshots();
                     }
                     catch (Exception ex)
@@ -361,6 +369,7 @@ namespace Poetix
             var options = new SimulatorOptions
             {
                 StrictMode = strictMode,
+                AllowEmptyNextBeatIdToEndStory = allowEmptyNextBeatIdToEndStory,
                 DiagnosticLogger = HandleDiagnostic
             };
 
@@ -433,6 +442,18 @@ namespace Poetix
 
                 Advance();
             }
+            catch (KeyNotFoundException ex)
+            {
+                var diag = new SimulatorDiagnostic(
+                    DiagnosticLevel.Error,
+                    $"DESTINATION_NOT_FOUND: {ex.Message}",
+                    beatName: _simulator?.CurrentBeat?.Name,
+                    choiceId: choiceId,
+                    beatId: _simulator?.CurrentBeat?.Id);
+                HandleDiagnostic(diag);
+                NotifyDialogueEnded();
+                if (strictMode) throw;
+            }
             catch (InvalidOperationException ex) when (ex.Message.Contains("CHOICE_STARVATION") || ex.Message.Contains("No more lines in the current beat"))
             {
                 var diag = new SimulatorDiagnostic(
@@ -473,6 +494,17 @@ namespace Poetix
                 }
 
                 Advance();
+            }
+            catch (KeyNotFoundException ex)
+            {
+                var diag = new SimulatorDiagnostic(
+                    DiagnosticLevel.Error,
+                    $"DESTINATION_NOT_FOUND: {ex.Message}",
+                    beatName: _simulator?.CurrentBeat?.Name,
+                    beatId: _simulator?.CurrentBeat?.Id);
+                HandleDiagnostic(diag);
+                NotifyDialogueEnded();
+                if (strictMode) throw;
             }
             catch (InvalidOperationException ex) when (ex.Message.Contains("CHOICE_STARVATION") || ex.Message.Contains("No more lines in the current beat"))
             {
@@ -845,6 +877,7 @@ namespace Poetix
                     var options = new SimulatorOptions
                     {
                         StrictMode = strictMode,
+                        AllowEmptyNextBeatIdToEndStory = allowEmptyNextBeatIdToEndStory,
                         DiagnosticLogger = HandleDiagnostic
                     };
                     _simulator = new SceneSimulatorManager(story, beatName, HandleVarChanged, options);
@@ -1004,6 +1037,17 @@ namespace Poetix
                     try
                     {
                         _simulator.GoToNextBeatAndApplyResults(null);
+                    }
+                    catch (KeyNotFoundException ex)
+                    {
+                        var diag = new SimulatorDiagnostic(
+                            DiagnosticLevel.Error,
+                            $"Destination beat not found during auto-choice transition in beat '{_simulator?.CurrentBeat?.Name}': {ex.Message}",
+                            beatName: _simulator?.CurrentBeat?.Name,
+                            beatId: _simulator?.CurrentBeat?.Id);
+                        HandleDiagnostic(diag);
+                        NotifyDialogueEnded();
+                        return;
                     }
                     catch (InvalidOperationException ex) when (ex.Message.Contains("CHOICE_STARVATION") || ex.Message.Contains("No more lines in the current beat"))
                     {

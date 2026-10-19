@@ -2,7 +2,7 @@
 
 [![Unity Version](https://img.shields.io/badge/Unity-2021.3%20%7C%202022.3%20%7C%20Unity%206-blue.svg)](https://unity.com/)
 [![Target Framework](https://img.shields.io/badge/.NET%20Standard-2.1-purple.svg)](https://dotnet.microsoft.com/)
-[![Tests](https://img.shields.io/badge/Tests-419%2F419%20Passed-brightgreen.svg)](Tests~)
+[![Tests](https://img.shields.io/badge/Tests-422%2F422%20Passed-brightgreen.svg)](Tests~)
 [![Coverage](https://img.shields.io/badge/Coverage-100.0%25%20Line%20(34%2F34%20Classes)%20%7C%2091.9%25%20Branch-success.svg)](Tests~)
 [![Code Style](https://img.shields.io/badge/Code%20Style-dotnet%20format%20verified-informational.svg)](../.editorconfig)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE.md)
@@ -178,7 +178,7 @@ dotnet test Poetix.sln
 ```
 
 ```text
-Passed!  - Failed: 0, Passed: 419, Skipped: 0, Total: 419, Duration: ~150 ms
+Passed!  - Failed: 0, Passed: 422, Skipped: 0, Total: 422, Duration: ~150 ms
 Statement Line Coverage: 100.0% (1,482 / 1,482 lines)
 Branch Coverage:         91.9% (720 / 784 branches)
 Fully Covered Classes:   34 / 34 classes (100.0%)

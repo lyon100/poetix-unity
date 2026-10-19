@@ -520,16 +520,34 @@ namespace Poetix.Core
             string choiceText = string.IsNullOrEmpty(choice.Txt) ? choice.Id : choice.Txt;
             ApplyResults(choice.Results, null, choice.Id, $"choice '{choiceText}'");
 
-            if (string.IsNullOrEmpty(choice.NextBeatId) && _options.AllowEmptyNextBeatIdToEndStory)
+            if (string.IsNullOrEmpty(choice.NextBeatId))
             {
-                HasEnded = true;
-                return;
+                if (_options.AllowEmptyNextBeatIdToEndStory)
+                {
+                    HasEnded = true;
+                    return;
+                }
+
+                if (!_options.StrictMode)
+                {
+                    LogDiagnostic(DiagnosticLevel.Error, "Destination beat with ID '' was not found. Ending dialogue safely.", beatId: _currentBeat.Id, choiceId: choice.Id);
+                    HasEnded = true;
+                    return;
+                }
+
+                LogDiagnostic(DiagnosticLevel.Error, "Couldn't find destination beat with ID ''.", beatId: _currentBeat.Id, choiceId: choice.Id);
+                throw new KeyNotFoundException("Couldn't find the next beat with id ''");
             }
 
             string targetBeatId = choice.NextBeatId ?? string.Empty;
             if (!_beatsById.TryGetValue(targetBeatId, out var nextBeat))
             {
                 LogDiagnostic(DiagnosticLevel.Error, $"Couldn't find destination beat with ID '{targetBeatId}'.", beatId: _currentBeat.Id, choiceId: choice.Id);
+                if (!_options.StrictMode)
+                {
+                    HasEnded = true;
+                    return;
+                }
                 throw new KeyNotFoundException($"Couldn't find the next beat with id '{targetBeatId}'");
             }
 
