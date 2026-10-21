@@ -279,9 +279,23 @@ namespace Poetix.Editor
                 problems.Add("The theme is not saved as an asset and will be lost when the scene reloads. Pick it again from Presets.");
             }
 
+            bool tmpReady = TmpEssentials.IsInstalled;
+            if (!tmpReady)
+            {
+                EditorGUILayout.HelpBox("TextMesh Pro Essential Resources are missing, so the dialogue box cannot show any text.",
+                    MessageType.Error);
+                using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+                {
+                    if (GUILayout.Button(EditorApplication.isPlaying ? "Import TMP Essentials (exit Play Mode first)" : "Import TMP Essentials"))
+                    {
+                        TmpEssentials.ImportIfMissing();
+                    }
+                }
+            }
+
             if (problems.Count == 0)
             {
-                EditorGUILayout.HelpBox("✓ Dialogue UI is set up correctly.", MessageType.Info);
+                if (tmpReady) EditorGUILayout.HelpBox("✓ Dialogue UI is set up correctly.", MessageType.Info);
             }
             else
             {

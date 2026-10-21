@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 * **Built-in UI prefabs**: `PoetixDialogueUI` and `PoetixChoiceButton` ship in `Runtime/UI/Prefabs`. **Standard Dialogue Canvas** now places a linked instance of `PoetixDialogueUI` instead of building loose objects, so the scene shows one object. The project-wide search for a `ChoiceButton` prefab is gone.
 * **Create Editable Copy** in the `StandardDialogueUI` Inspector saves the dialogue box as a prefab variant in `Assets/Poetix/UI/` that can be edited freely and still receives package updates.
+* **TextMesh Pro Essential Resources are handled in the editor.** Creating a dialogue canvas imports them when missing, and the `StandardDialogueUI` setup check shows an **Import TMP Essentials** button. Before, a new project only found out in Play Mode, where TMP's importer cannot run, and the dialogue box showed no text.
 * `DialoguePrefabBuilder` generates the built-in prefabs from code (**Tools > Poetix > Developer > Rebuild Built-in UI Prefabs**, for SDK maintainers).
 * `StandardDialogueUI` Inspector redesigned: a short main view (runner, theme, characters, typing speed), a setup check with **Repair References**, and collapsed sections for everything else. Theme presets are picked from a **Presets** menu and saved to `Assets/Poetix/Themes/`.
 * **High Contrast** theme preset. Retro 8-Bit, Cyber Gold, and Clean Minimal White are now listed as legacy.

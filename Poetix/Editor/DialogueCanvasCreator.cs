@@ -37,8 +37,9 @@ namespace Poetix.Editor
         /// <summary>Creates a fully wired Standard Dialogue Canvas with an optional visual theme preset applied.</summary>
         public static GameObject CreateStandardDialogueCanvas(DialogueTheme? theme)
         {
-            // 1. Ensure EventSystem exists in the scene
+            // 1. Ensure EventSystem exists in the scene, and the TMP font the dialogue text needs
             EnsureEventSystem();
+            TmpEssentials.ImportIfMissing();
 
             // 2. Ensure DialogueRunner exists in the scene
 #if UNITY_2023_1_OR_NEWER
