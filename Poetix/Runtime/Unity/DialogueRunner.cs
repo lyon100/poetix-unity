@@ -218,7 +218,9 @@ namespace Poetix
                 dialogueViews.AddRange(GetComponentsInChildren<DialogueViewBase>(true));
                 if (dialogueViews.Count == 0)
                 {
-#if UNITY_2023_1_OR_NEWER
+#if UNITY_6000_6_OR_NEWER
+                    var foundInScene = FindObjectsByType<DialogueViewBase>();
+#elif UNITY_2023_1_OR_NEWER
                     var foundInScene = FindObjectsByType<DialogueViewBase>(FindObjectsSortMode.None);
 #else
                     var foundInScene = FindObjectsOfType<DialogueViewBase>();

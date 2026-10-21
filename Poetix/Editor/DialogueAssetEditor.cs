@@ -159,7 +159,8 @@ namespace Poetix.Editor
                 EditorGUILayout.BeginVertical(EditorStyles.helpBox);
                 EditorGUILayout.LabelField("Synchronize this asset directly with a remote URL:", EditorStyles.wordWrappedMiniLabel);
 
-                string prefKey = $"Poetix_CloudSyncUrl_{asset.GetInstanceID()}";
+                // Keyed by asset GUID so the URL survives editor restarts (instance IDs change between sessions).
+                string prefKey = $"Poetix_CloudSyncUrl_{AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(asset))}";
                 string url = EditorPrefs.GetString(prefKey, "");
                 EditorGUI.BeginChangeCheck();
                 url = EditorGUILayout.TextField("URL / Story ID", url);

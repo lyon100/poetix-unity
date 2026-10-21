@@ -1,6 +1,6 @@
 # Poetix SDK (`com.poetix.sdk`)
 
-[![Unity Version](https://img.shields.io/badge/Unity-2021.3%20%7C%202022.3%20%7C%20Unity%206-blue.svg)](https://unity.com/)
+[![Unity Version](https://img.shields.io/badge/Unity-2021.3%20%E2%86%92%206.6-blue.svg)](https://unity.com/)
 [![Target Framework](https://img.shields.io/badge/.NET%20Standard-2.1-purple.svg)](https://dotnet.microsoft.com/)
 [![Tests](https://img.shields.io/badge/Tests-422%2F422%20Passed-brightgreen.svg)](Tests~)
 [![Coverage](https://img.shields.io/badge/Coverage-100.0%25%20Line%20(34%2F34%20Classes)%20%7C%2091.9%25%20Branch-success.svg)](Tests~)
@@ -54,7 +54,7 @@
 
 | Requirement | Minimum Supported |
 | :--- | :--- |
-| **Unity Version** | `2021.3 LTS`, `2022.3 LTS`, `Unity 6` |
+| **Unity Version** | `2021.3` or newer. Tested on `2021.3 LTS`, `2022.3 LTS`, `6.0 LTS`, `6.1`, `6.3 LTS` and `6.6` |
 | **API Compatibility** | `.NET Standard 2.1` |
 | **Render Pipelines** | Universal RP (URP), High Definition RP (HDRP), Built-in Render Pipeline |
 | **Dependencies** | `com.unity.ugui` (1.0.0+), `com.unity.inputsystem` (1.0.0+) |

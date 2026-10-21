@@ -100,10 +100,12 @@ namespace Poetix.Editor
 
                 Debug.Log($"[Poetix.PackageExporter] Exporting {assetPaths.Length} assets into {outputPath}...");
 
+#pragma warning disable CS0618 // Deprecated in Unity 6.6; still the only export API on older versions
                 AssetDatabase.ExportPackage(
                     assetPaths,
                     outputPath,
                     ExportPackageOptions.Default);
+#pragma warning restore CS0618
 
                 return File.Exists(outputPath);
             }

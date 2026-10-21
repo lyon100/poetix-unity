@@ -19,6 +19,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `DialogueRunner` closes the dialogue with a single error diagnostic when the story data is broken (missing or duplicated target beats, several matching auto choices, auto-choice cycles), and rethrows in `strictMode`. It no longer matches on exception message text.
 
 ### Fixed
+* **Unity 6.5+ compatibility:** the editor assembly no longer fails to compile on Unity 6.5 and newer. Those versions turned the obsolete instance-ID APIs into errors. `[OnOpenAsset]` now uses `EntityId` on 6.5+, and the beat picker cache and Cloud Sync URL preference are keyed by asset GUID. This also means the saved Cloud Sync URL now survives editor restarts.
+* Replaced `FindFirstObjectByType` (deprecated in Unity 6.6) with `FindAnyObjectByType`, and `FindObjectsByType` uses the overload without a sort mode on 6.6+.
+* **TextMeshPro dependency:** the package now declares `com.unity.textmeshpro`. On Unity 2021.3 and 2022.3, a project without TextMeshPro installed failed to compile the SDK. On Unity 6, this resolves to the empty `5.0.0` package that forwards to uGUI, so nothing extra is installed.
+* Unity 2021.3.0–2021.3.17 and 2022.1 compatibility: several `FindFirstObjectByType` calls were missing the `UNITY_2023_1_OR_NEWER` fallback to `FindObjectOfType`.
+* `DialogueTrigger`'s "Allow Gamepad Interact" option now also works with the legacy Input Manager (Joystick Button 0).
 * `StandardDialogueUI` no longer soft-locks when every choice is locked and locked choices are shown (in the editor or debug builds). Continuing now ends the path.
 * `DialogueRunner.Continue()` is ignored while valid choices are waiting for a pick, instead of ending the dialogue with an error.
 

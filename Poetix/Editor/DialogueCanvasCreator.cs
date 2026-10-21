@@ -41,7 +41,11 @@ namespace Poetix.Editor
             EnsureEventSystem();
 
             // 2. Ensure DialogueRunner exists in the scene
-            DialogueRunner runner = UnityEngine.Object.FindFirstObjectByType<DialogueRunner>();
+#if UNITY_2023_1_OR_NEWER
+            DialogueRunner runner = UnityEngine.Object.FindAnyObjectByType<DialogueRunner>();
+#else
+            DialogueRunner runner = UnityEngine.Object.FindObjectOfType<DialogueRunner>();
+#endif
             if (runner == null)
             {
                 var managerObj = new GameObject("DialogueManager");
@@ -312,7 +316,11 @@ namespace Poetix.Editor
 
         private static void EnsureEventSystem()
         {
-            if (Object.FindFirstObjectByType<EventSystem>() != null)
+#if UNITY_2023_1_OR_NEWER
+            if (Object.FindAnyObjectByType<EventSystem>() != null)
+#else
+            if (Object.FindObjectOfType<EventSystem>() != null)
+#endif
             {
                 return;
             }

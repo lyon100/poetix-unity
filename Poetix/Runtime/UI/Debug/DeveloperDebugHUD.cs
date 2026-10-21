@@ -61,7 +61,7 @@ namespace Poetix.UI
             if (dialogueRunner == null)
             {
 #if UNITY_2023_1_OR_NEWER
-                dialogueRunner = UnityEngine.Object.FindFirstObjectByType<DialogueRunner>();
+                dialogueRunner = UnityEngine.Object.FindAnyObjectByType<DialogueRunner>();
 #else
                 dialogueRunner = UnityEngine.Object.FindObjectOfType<DialogueRunner>();
 #endif
@@ -70,7 +70,7 @@ namespace Poetix.UI
             if (dialogueUI == null)
             {
 #if UNITY_2023_1_OR_NEWER
-                dialogueUI = UnityEngine.Object.FindFirstObjectByType<StandardDialogueUI>();
+                dialogueUI = UnityEngine.Object.FindAnyObjectByType<StandardDialogueUI>();
 #else
                 dialogueUI = UnityEngine.Object.FindObjectOfType<StandardDialogueUI>();
 #endif
@@ -193,8 +193,13 @@ namespace Poetix.UI
 
         private void Start()
         {
-            if (dialogueRunner == null) dialogueRunner = UnityEngine.Object.FindFirstObjectByType<DialogueRunner>();
-            if (dialogueUI == null) dialogueUI = UnityEngine.Object.FindFirstObjectByType<StandardDialogueUI>();
+#if UNITY_2023_1_OR_NEWER
+            if (dialogueRunner == null) dialogueRunner = UnityEngine.Object.FindAnyObjectByType<DialogueRunner>();
+            if (dialogueUI == null) dialogueUI = UnityEngine.Object.FindAnyObjectByType<StandardDialogueUI>();
+#else
+            if (dialogueRunner == null) dialogueRunner = UnityEngine.Object.FindObjectOfType<DialogueRunner>();
+            if (dialogueUI == null) dialogueUI = UnityEngine.Object.FindObjectOfType<StandardDialogueUI>();
+#endif
 
             if (dialogueRunner != null)
             {

@@ -11,7 +11,7 @@ Use the text, tags, and technical specs below when submitting **Poetix SDK** to 
   High-performance dialogue engine for Unity. Pure C# core, zero-code triggers, 5 visual themes, story inspector, cloud sync, typewriter cadence, skip mode, typed constants, rich conditions, and 1-line save/load persistence.
 - **Category:** Tools / Visual Scripting & Narrative
 - **Keywords / Tags:** `dialogue`, `narrative`, `story`, `rpg`, `branching`, `visual-novel`, `quest`, `typewriter`, `save-system`, `theming`, `fast-forward`, `poetix`
-- **Supported Unity Versions:** `2021.3.0` or higher (tested on `2021.3 LTS`, `2022.3 LTS`, and `Unity 6`)
+- **Supported Unity Versions:** `2021.3.0` or higher (tested on `2021.3 LTS`, `2022.3 LTS`, `6.0 LTS`, `6.1`, `6.3 LTS` and `6.6`)
 - **License:** Standard Unity Asset Store EULA / MIT
 
 ---
@@ -99,7 +99,7 @@ Whether you're developing branching NPC dialogue, complex quest condition trees,
 
 ## 📋 Publisher Submission Checklist
 
-- [x] Package compiles with **0 errors and 0 warnings** under Unity 2021.3 LTS, 2022.3 LTS, and Unity 6.
+- [x] Package compiles with **0 errors and 0 warnings** under Unity 2021.3 LTS, 2022.3 LTS, 6.0 LTS, 6.1, 6.3 LTS and 6.6, with both the legacy Input Manager and the Input System.
 - [x] No hardcoded third-party DLLs or unauthorized GPL dependencies.
 - [x] All public methods, properties, and fields have thorough XML doc comments (`/// <summary>`).
 - [x] Includes clean `.meta` files for all assets and scripts.

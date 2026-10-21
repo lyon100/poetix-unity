@@ -473,7 +473,11 @@ namespace Poetix.UI
 
         protected virtual void EnsureValidEventSystem()
         {
-            var eventSystem = UnityEngine.Object.FindFirstObjectByType<UnityEngine.EventSystems.EventSystem>();
+#if UNITY_2023_1_OR_NEWER
+            var eventSystem = UnityEngine.Object.FindAnyObjectByType<UnityEngine.EventSystems.EventSystem>();
+#else
+            var eventSystem = UnityEngine.Object.FindObjectOfType<UnityEngine.EventSystems.EventSystem>();
+#endif
             if (eventSystem == null)
             {
                 var esObj = new GameObject("EventSystem", typeof(UnityEngine.EventSystems.EventSystem));
@@ -513,7 +517,11 @@ namespace Poetix.UI
         {
             if (dialogueRunner == null)
             {
-                dialogueRunner = UnityEngine.Object.FindFirstObjectByType<DialogueRunner>();
+#if UNITY_2023_1_OR_NEWER
+                dialogueRunner = UnityEngine.Object.FindAnyObjectByType<DialogueRunner>();
+#else
+                dialogueRunner = UnityEngine.Object.FindObjectOfType<DialogueRunner>();
+#endif
             }
 
             if (dialogueRunner != null)

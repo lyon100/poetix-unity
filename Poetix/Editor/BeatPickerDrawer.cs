@@ -88,7 +88,9 @@ namespace Poetix.Editor
         {
             string payload = asset.JsonPayload;
             int hash = payload.GetHashCode();
-            string key = asset.GetInstanceID().ToString();
+            // Keyed by asset GUID: instance IDs are obsolete (errors from Unity 6.5) and change between sessions.
+            string assetPath = AssetDatabase.GetAssetPath(asset);
+            string key = string.IsNullOrEmpty(assetPath) ? asset.name : AssetDatabase.AssetPathToGUID(assetPath);
 
             if (Cache.TryGetValue(key, out var cached) && cached.Hash == hash)
             {

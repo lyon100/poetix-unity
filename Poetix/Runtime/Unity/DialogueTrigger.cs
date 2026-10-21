@@ -277,7 +277,7 @@ namespace Poetix
             }
 
 #if UNITY_2023_1_OR_NEWER
-            _cachedRunner = FindFirstObjectByType<DialogueRunner>();
+            _cachedRunner = FindAnyObjectByType<DialogueRunner>();
 #else
             _cachedRunner = FindObjectOfType<DialogueRunner>();
 #endif
@@ -309,6 +309,12 @@ namespace Poetix
             try
             {
                 if (Input.GetKeyDown(interactKey) || Input.GetKeyDown(secondaryInteractKey))
+                {
+                    return true;
+                }
+
+                // Gamepad South (A / Cross) on the legacy Input Manager
+                if (allowGamepadInteract && Input.GetKeyDown(KeyCode.JoystickButton0))
                 {
                     return true;
                 }

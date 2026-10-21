@@ -186,16 +186,25 @@ namespace Poetix.Editor
 
         /// <summary>Double-click hook opening the Story Inspector for .story or DialogueAsset assets.</summary>
         [UnityEditor.Callbacks.OnOpenAsset(1)]
+#if UNITY_6000_5_OR_NEWER
+        // Instance ID APIs are compile errors from Unity 6.5.
+        public static bool OnOpenAsset(EntityId entityId, int line)
+        {
+            var obj = EditorUtility.EntityIdToObject(entityId);
+#else
         public static bool OnOpenAsset(int instanceID, int line)
         {
+#pragma warning disable CS0618 // Deprecated in Unity 6.3 and 6.4 in favor of EntityId
             var obj = EditorUtility.InstanceIDToObject(instanceID);
+#pragma warning restore CS0618
+#endif
             if (obj is DialogueAsset da)
             {
                 OpenWithAsset(da);
                 return true;
             }
 
-            string path = AssetDatabase.GetAssetPath(instanceID);
+            string path = obj != null ? AssetDatabase.GetAssetPath(obj) : string.Empty;
             if (!string.IsNullOrEmpty(path) && path.EndsWith(".story", StringComparison.OrdinalIgnoreCase))
             {
                 OpenWithPath(path);

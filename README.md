@@ -1,6 +1,6 @@
 # ⚔️ Poetix SDK for Unity
 
-[![Unity Version](https://img.shields.io/badge/Unity-2021.3%20%7C%202022.3%20%7C%20Unity%206-blue.svg)](https://unity.com/)
+[![Unity Version](https://img.shields.io/badge/Unity-2021.3%20%E2%86%92%206.6-blue.svg)](https://unity.com/)
 [![Target Framework](https://img.shields.io/badge/.NET%20Standard-2.1-purple.svg)](https://dotnet.microsoft.com/)
 [![CI Build & Tests](https://img.shields.io/badge/CI-422%2F422%20Passed-brightgreen.svg)](.github/workflows/ci.yml)
 [![Coverage](https://img.shields.io/badge/Coverage-100.0%25%20Line%20(34%2F34%20Classes)%20%7C%2091.9%25%20Branch-success.svg)](Poetix/Tests~)
@@ -212,7 +212,7 @@ Fully Covered Classes:   34 / 34 classes (100.0%)
 | ├── [`Editor/`](Poetix/Editor/) | Custom property drawers, DialogueAsset inspector, code generator & package exporter. | Unity Editor |
 | ├── [`Samples~/`](Poetix/Samples~) | Self-contained Quickstart Demo imported via Package Manager. | Unity Runtime |
 | └── [`Tests~/`](Poetix/Tests~) | 422 automated unit and integration tests. | `.NET 8.0` / xUnit |
-| **[`PoetixDemo/`](PoetixDemo/)** | *The Forsaken Outpost* 2D top-down showcase game demonstrating the SDK. | Unity 2021.3+ |
+| **[`PoetixDemo/`](PoetixDemo/)** | *The Forsaken Outpost* 2D top-down showcase game demonstrating the SDK. | Unity 6.1+ (URP 17) |
 | **[`.github/`](.github/)** | GitHub Actions CI workflow, issue templates, and pull request configs. | GitHub |
 
 ---
