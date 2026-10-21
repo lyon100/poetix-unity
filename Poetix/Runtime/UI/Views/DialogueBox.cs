@@ -25,11 +25,11 @@ namespace Poetix.UI
     /// character portrait display, branching choices, keyboard/mouse controls, and audio playback.
     /// Inherits from <see cref="DialogueViewBase"/>.
     /// </summary>
-    [AddComponentMenu("Poetix/UI/Standard Dialogue UI")]
+    [AddComponentMenu("Poetix/Dialogue Box")]
     [DisallowMultipleComponent]
-    public class StandardDialogueUI : DialogueViewBase
+    public class DialogueBox : DialogueViewBase
     {
-        // Field groups are laid out by StandardDialogueUIEditor; keep its section lists in sync when adding fields.
+        // Field groups are laid out by DialogueBoxEditor; keep its section lists in sync when adding fields.
         [Tooltip("Runner that drives this view. If empty, the first DialogueRunner in the scene is used at play time.")]
         [SerializeField] protected DialogueRunner? dialogueRunner;
 
@@ -159,8 +159,8 @@ namespace Poetix.UI
         protected CharacterProfile? _currentLineProfile;
         protected Sprite? _activeCustomPortrait;
 
-        /// <summary>Singleton instance of the active StandardDialogueUI in the scene.</summary>
-        public static StandardDialogueUI? Instance { get; private set; }
+        /// <summary>Singleton instance of the active DialogueBox in the scene.</summary>
+        public static DialogueBox? Instance { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetDomainReload()
@@ -570,34 +570,59 @@ namespace Poetix.UI
             EnsureValidEventSystem();
         }
 
+        // EventSystem this box created because the scene had none. It is a child of the box so it stays with it (also
+        // when the box is kept between scenes), and it is switched off whenever the scene has an EventSystem of its own.
+        private GameObject? _ownEventSystem;
+
+        /// <summary>
+        /// Clicking and navigating choices needs an EventSystem. Uses the scene's own when there is one; otherwise
+        /// creates one at play time, so scenes do not need to contain one.
+        /// </summary>
         protected virtual void EnsureValidEventSystem()
         {
-#if UNITY_2023_1_OR_NEWER
-            var eventSystem = UnityEngine.Object.FindAnyObjectByType<UnityEngine.EventSystems.EventSystem>();
+            UnityEngine.EventSystems.EventSystem? sceneEventSystem = null;
+#if UNITY_6000_6_OR_NEWER
+            var active = UnityEngine.Object.FindObjectsByType<UnityEngine.EventSystems.EventSystem>();
+#elif UNITY_2023_1_OR_NEWER
+            var active = UnityEngine.Object.FindObjectsByType<UnityEngine.EventSystems.EventSystem>(FindObjectsSortMode.None);
 #else
-            var eventSystem = UnityEngine.Object.FindObjectOfType<UnityEngine.EventSystems.EventSystem>();
+            var active = UnityEngine.Object.FindObjectsOfType<UnityEngine.EventSystems.EventSystem>();
 #endif
-            if (eventSystem == null)
+            foreach (var candidate in active)
             {
-                var esObj = new GameObject("EventSystem", typeof(UnityEngine.EventSystems.EventSystem));
-#if ENABLE_INPUT_SYSTEM
-                var uiModule = esObj.AddComponent<InputSystemUIInputModule>();
-                uiModule.AssignDefaultActions();
-#else
-                esObj.AddComponent<UnityEngine.EventSystems.StandaloneInputModule>();
-#endif
-            }
-            else
-            {
-#if ENABLE_INPUT_SYSTEM
-                if (eventSystem.GetComponent<InputSystemUIInputModule>() == null &&
-                    eventSystem.GetComponent<UnityEngine.EventSystems.StandaloneInputModule>() == null)
+                if (candidate.gameObject != _ownEventSystem)
                 {
-                    var uiModule = eventSystem.gameObject.AddComponent<InputSystemUIInputModule>();
+                    sceneEventSystem = candidate;
+                    break;
+                }
+            }
+
+            if (sceneEventSystem != null)
+            {
+                if (_ownEventSystem != null) _ownEventSystem.SetActive(false);
+#if ENABLE_INPUT_SYSTEM
+                if (sceneEventSystem.GetComponent<InputSystemUIInputModule>() == null &&
+                    sceneEventSystem.GetComponent<UnityEngine.EventSystems.StandaloneInputModule>() == null)
+                {
+                    var uiModule = sceneEventSystem.gameObject.AddComponent<InputSystemUIInputModule>();
                     uiModule.AssignDefaultActions();
                 }
 #endif
+                return;
             }
+
+            if (_ownEventSystem == null)
+            {
+                _ownEventSystem = new GameObject("EventSystem", typeof(UnityEngine.EventSystems.EventSystem));
+                _ownEventSystem.transform.SetParent(transform, false);
+#if ENABLE_INPUT_SYSTEM
+                var uiModule = _ownEventSystem.AddComponent<InputSystemUIInputModule>();
+                uiModule.AssignDefaultActions();
+#else
+                _ownEventSystem.AddComponent<UnityEngine.EventSystems.StandaloneInputModule>();
+#endif
+            }
+            _ownEventSystem.SetActive(true);
         }
 
         protected virtual void OnDisable()
@@ -614,6 +639,9 @@ namespace Poetix.UI
 
         protected virtual void Start()
         {
+            if (dialogueRunner == null) dialogueRunner = GetComponent<DialogueRunner>();
+            // Follows the Dialogue Runner kept between scenes when this scene's own copy is being replaced.
+            dialogueRunner = DialogueRunner.Resolve(dialogueRunner);
             if (dialogueRunner == null)
             {
 #if UNITY_2023_1_OR_NEWER
@@ -634,9 +662,9 @@ namespace Poetix.UI
         {
             foreach (var view in runner.DialogueViews)
             {
-                if (view != null && view != this && view is StandardDialogueUI other && other.isActiveAndEnabled)
+                if (view != null && view != this && view is DialogueBox other && other.isActiveAndEnabled)
                 {
-                    Debug.LogWarning($"[StandardDialogueUI] '{name}' and '{other.name}' are both connected to the Dialogue Runner " +
+                    Debug.LogWarning($"[DialogueBox] '{name}' and '{other.name}' are both connected to the Dialogue Runner " +
                                      $"'{runner.name}', so every line is shown in two dialogue boxes. Remove or disable one of them.", this);
                     return;
                 }
@@ -982,13 +1010,13 @@ namespace Poetix.UI
 #endif
 
         /// <summary>
-        /// Starts or resumes conversation using the specified DialogueAsset and optional starting beat name.
+        /// Starts or resumes conversation using the specified StoryAsset and optional starting beat name.
         /// </summary>
-        public virtual void StartConversation(DialogueAsset story, string? startingBeatName = null, Sprite? customPortrait = null)
+        public virtual void StartConversation(StoryAsset story, string? startingBeatName = null, Sprite? customPortrait = null)
         {
             if (dialogueRunner == null)
             {
-                UnityEngine.Debug.LogError("[StandardDialogueUI] DialogueRunner is not assigned!");
+                UnityEngine.Debug.LogError("[DialogueBox] DialogueRunner is not assigned!");
                 return;
             }
 
@@ -1033,6 +1061,8 @@ namespace Poetix.UI
         {
             if (_isDialogueActive) return;
             _isDialogueActive = true;
+            // The scene may have changed since Awake (e.g. this box is kept between scenes).
+            EnsureValidEventSystem();
             _lastAdvanceFrame = Time.frameCount;
             IsFastForwarding = false;
             _fastForwardTimer = 0f;
@@ -1139,7 +1169,7 @@ namespace Poetix.UI
                     }
                     catch (Exception ex)
                     {
-                        Debug.LogWarning($"[StandardDialogueUI] Portrait resolver threw exception for CharId '{line.CharId}': {ex.Message}");
+                        Debug.LogWarning($"[DialogueBox] Portrait resolver threw exception for CharId '{line.CharId}': {ex.Message}");
                     }
 
                     if (p != null)

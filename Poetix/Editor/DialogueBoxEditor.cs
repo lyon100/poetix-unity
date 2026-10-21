@@ -13,12 +13,12 @@ using Object = UnityEngine.Object;
 namespace Poetix.Editor
 {
     /// <summary>
-    /// Custom Inspector for <see cref="StandardDialogueUI"/>. Shows the handful of settings most projects change,
+    /// Custom Inspector for <see cref="DialogueBox"/>. Shows the handful of settings most projects change,
     /// a setup health check, and groups everything else into collapsed sections.
     /// </summary>
-    [CustomEditor(typeof(StandardDialogueUI), true)]
+    [CustomEditor(typeof(DialogueBox), true)]
     [CanEditMultipleObjects]
-    public class StandardDialogueUIEditor : UnityEditor.Editor
+    public class DialogueBoxEditor : UnityEditor.Editor
     {
         private readonly struct ThemePreset
         {
@@ -108,7 +108,7 @@ namespace Poetix.Editor
         {
             serializedObject.Update();
 
-            DrawProperty("dialogueRunner");
+            DrawRunnerField();
             DrawThemeRow();
             DrawProperty("characterDatabase");
 
@@ -125,8 +125,8 @@ namespace Poetix.Editor
             EditorGUILayout.Space(8);
             if (targets.Length == 1)
             {
-                DrawHealthCheck((StandardDialogueUI)target);
-                DrawLayoutSource((StandardDialogueUI)target);
+                DrawHealthCheck((DialogueBox)target);
+                DrawLayoutSource((DialogueBox)target);
             }
 
             EditorGUILayout.Space(6);
@@ -145,6 +145,22 @@ namespace Poetix.Editor
             if (prop == null) return;
             if (label == null) EditorGUILayout.PropertyField(prop, true);
             else EditorGUILayout.PropertyField(prop, new GUIContent(label, prop.tooltip), true);
+        }
+
+        /// <summary>
+        /// The built-in Dialogue Box carries its own runner, shown just above in the Inspector, so the field is only
+        /// drawn when this box uses a runner elsewhere (or none).
+        /// </summary>
+        private void DrawRunnerField()
+        {
+            var prop = serializedObject.FindProperty("dialogueRunner");
+            if (prop == null) return;
+            if (!prop.hasMultipleDifferentValues && prop.objectReferenceValue is DialogueRunner runner &&
+                runner.gameObject == ((Component)target).gameObject)
+            {
+                return;
+            }
+            EditorGUILayout.PropertyField(prop);
         }
 
         private void DrawThemeRow()
@@ -169,7 +185,7 @@ namespace Poetix.Editor
 
         private void DrawSection(string title, string[] properties)
         {
-            string key = $"Poetix.StandardDialogueUI.{title}";
+            string key = $"Poetix.DialogueBox.{title}";
             bool expanded = SessionState.GetBool(key, false);
             bool newExpanded = EditorGUILayout.Foldout(expanded, title, true, EditorStyles.foldoutHeader);
             if (newExpanded != expanded) SessionState.SetBool(key, newExpanded);
@@ -210,7 +226,7 @@ namespace Poetix.Editor
 
             foreach (var targetObj in targets)
             {
-                var ui = (StandardDialogueUI)targetObj;
+                var ui = (DialogueBox)targetObj;
                 var existing = ui.GetComponent<DeveloperDebugHUD>();
                 if (enable && existing == null)
                 {
@@ -242,14 +258,40 @@ namespace Poetix.Editor
             if (extras.Count > 0) DrawSection("Additional Settings", extras.ToArray());
         }
 
-        private void DrawHealthCheck(StandardDialogueUI ui)
+        /// <summary>
+        /// A Dialogue Runner on its own object (e.g. a "DialogueManager" from an older setup) competes with the one in
+        /// this Dialogue Box: triggers may pick it, and it has no dialogue box of its own.
+        /// </summary>
+        private static void DrawStandaloneRunnerCheck(DialogueBox ui)
+        {
+            if (Application.isPlaying || EditorUtility.IsPersistent(ui)) return;
+            var ownRunner = ui.GetComponent<DialogueRunner>();
+            if (ownRunner == null) return;
+
+            var standalone = DialogueBoxCreator.FindStandaloneRunners();
+            if (standalone.Count == 0) return;
+
+            string names = string.Join(", ", standalone.ConvertAll(r => $"'{r.name}'"));
+            EditorGUILayout.HelpBox($"{names} has its own Dialogue Runner, but this Dialogue Box already includes one. " +
+                                    "Remove it so triggers use this one. Its story is moved here if this box has none.",
+                MessageType.Warning);
+            if (GUILayout.Button("Remove " + (standalone.Count == 1 ? standalone[0].name : "Other Runners")))
+            {
+                DialogueBoxCreator.RemoveStandaloneRunners(ownRunner, standalone);
+                GUIUtility.ExitGUI();
+            }
+        }
+
+        private void DrawHealthCheck(DialogueBox ui)
         {
             var problems = new List<string>();
 
             if (serializedObject.FindProperty("dialogueRunner")?.objectReferenceValue == null && FindRunnerInScene() == null)
             {
-                problems.Add("No Dialogue Runner in the scene. Add one, or create the UI from GameObject > UI > Poetix.");
+                problems.Add("No Dialogue Runner found. Use GameObject > Poetix > Dialogue Box, which includes one.");
             }
+
+            DrawStandaloneRunnerCheck(ui);
 
             var duplicate = FindOtherDialogueBoxOnSameRunner(ui);
             if (duplicate != null)
@@ -295,7 +337,7 @@ namespace Poetix.Editor
 
             if (problems.Count == 0)
             {
-                if (tmpReady) EditorGUILayout.HelpBox("✓ Dialogue UI is set up correctly.", MessageType.Info);
+                if (tmpReady) EditorGUILayout.HelpBox("✓ Dialogue Box is set up correctly.", MessageType.Info);
             }
             else
             {
@@ -307,7 +349,7 @@ namespace Poetix.Editor
                 }
                 if (GUILayout.Button("Show References"))
                 {
-                    SessionState.SetBool($"Poetix.StandardDialogueUI.{ReferencesTitle}", true);
+                    SessionState.SetBool($"Poetix.DialogueBox.{ReferencesTitle}", true);
                 }
                 EditorGUILayout.EndHorizontal();
             }
@@ -322,7 +364,7 @@ namespace Poetix.Editor
         /// When this dialogue box is linked directly to the built-in package prefab, offers to save it as the user's
         /// own prefab variant so the layout can be edited without touching package files.
         /// </summary>
-        private void DrawLayoutSource(StandardDialogueUI ui)
+        private void DrawLayoutSource(DialogueBox ui)
         {
             if (Application.isPlaying || EditorUtility.IsPersistent(ui)) return;
             if (PrefabUtility.GetOutermostPrefabInstanceRoot(ui.gameObject) != ui.gameObject) return;
@@ -341,12 +383,12 @@ namespace Poetix.Editor
             EditorGUILayout.EndVertical();
         }
 
-        private static void CreateEditableCopy(StandardDialogueUI ui)
+        private static void CreateEditableCopy(DialogueBox ui)
         {
             const string folder = "Assets/Poetix/UI";
             if (!AssetDatabase.IsValidFolder("Assets/Poetix")) AssetDatabase.CreateFolder("Assets", "Poetix");
             if (!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder("Assets/Poetix", "UI");
-            string path = AssetDatabase.GenerateUniqueAssetPath($"{folder}/DialogueUI.prefab");
+            string path = AssetDatabase.GenerateUniqueAssetPath($"{folder}/DialogueBox.prefab");
 
             // Scene objects cannot be stored in a prefab asset, so the runner link is restored on the instance afterwards.
             var uiSo = new SerializedObject(ui);
@@ -365,11 +407,11 @@ namespace Poetix.Editor
             uiSo.ApplyModifiedProperties();
 
             EditorGUIUtility.PingObject(variant);
-            Debug.Log($"[Poetix] Created editable dialogue UI at {path}. Double-click it to edit the layout.", variant);
+            Debug.Log($"[Poetix] Created an editable Dialogue Box at {path}. Double-click it to edit the layout.", variant);
         }
 
         /// <summary>Reconnects missing references to child objects with the standard names. Returns a summary.</summary>
-        private string RepairReferences(StandardDialogueUI ui)
+        private string RepairReferences(DialogueBox ui)
         {
             var children = ui.GetComponentsInChildren<Transform>(true);
             var fixedNames = new List<string>();
@@ -396,7 +438,8 @@ namespace Poetix.Editor
             var runnerProp = serializedObject.FindProperty("dialogueRunner");
             if (runnerProp != null && runnerProp.objectReferenceValue == null)
             {
-                var runner = FindRunnerInScene();
+                var runner = ui.GetComponent<DialogueRunner>();
+                if (runner == null) runner = FindRunnerInScene();
                 if (runner != null)
                 {
                     runnerProp.objectReferenceValue = runner;
@@ -417,16 +460,16 @@ namespace Poetix.Editor
             return message;
         }
 
-        private static StandardDialogueUI? FindOtherDialogueBoxOnSameRunner(StandardDialogueUI ui)
+        private static DialogueBox? FindOtherDialogueBoxOnSameRunner(DialogueBox ui)
         {
             if (!IsLive(ui)) return null;
             var runner = new SerializedObject(ui).FindProperty("dialogueRunner")?.objectReferenceValue ?? FindRunnerInScene();
             if (runner == null) return null;
 
 #if UNITY_2023_1_OR_NEWER
-            var all = Object.FindObjectsByType<StandardDialogueUI>(FindObjectsSortMode.None);
+            var all = Object.FindObjectsByType<DialogueBox>(FindObjectsSortMode.None);
 #else
-            var all = Object.FindObjectsOfType<StandardDialogueUI>();
+            var all = Object.FindObjectsOfType<DialogueBox>();
 #endif
             foreach (var other in all)
             {
@@ -452,13 +495,13 @@ namespace Poetix.Editor
 
         private void ApplyPreset(ThemePreset preset)
         {
-            var theme = DialogueCanvasCreator.GetOrCreateThemePresetAsset(preset.AssetName, preset.Factory);
+            var theme = DialogueBoxCreator.GetOrCreateThemePresetAsset(preset.AssetName, preset.Factory);
 
             // Record targeted components for clean Undo without capturing dynamic TextMeshPro submesh GameObjects
             var objectsToRecord = new HashSet<Object>();
             foreach (var targetObj in targets)
             {
-                if (targetObj is StandardDialogueUI ui)
+                if (targetObj is DialogueBox ui)
                 {
                     CollectObjectsToRecord(ui, objectsToRecord);
                 }
@@ -473,7 +516,7 @@ namespace Poetix.Editor
 
             foreach (var targetObj in targets)
             {
-                if (targetObj is StandardDialogueUI ui)
+                if (targetObj is DialogueBox ui)
                 {
                     ui.ActiveTheme = theme;
                     EditorUtility.SetDirty(ui);
@@ -486,7 +529,7 @@ namespace Poetix.Editor
             }
         }
 
-        private static void CollectObjectsToRecord(StandardDialogueUI ui, HashSet<Object> set)
+        private static void CollectObjectsToRecord(DialogueBox ui, HashSet<Object> set)
         {
             if (ui == null) return;
             set.Add(ui);

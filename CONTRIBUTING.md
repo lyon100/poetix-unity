@@ -20,7 +20,7 @@ Poetix is designed with a strict three-tier architecture:
    - Contains `DeveloperDebugHUD` for runtime diagnostic visualization.
 
 3. **`Poetix.Editor` (`Poetix/Editor/`)**:
-   - Custom PropertyDrawers, DialogueAsset inspectors, code generators, and menu commands.
+   - Custom PropertyDrawers, StoryAsset inspectors, code generators, and menu commands.
    - Must be wrapped in `#if UNITY_EDITOR` or isolated in editor assembly definitions.
 
 ---

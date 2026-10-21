@@ -11,7 +11,7 @@ sequenceDiagram
     autonumber
     actor Player
     participant Trigger as DialogueTrigger
-    participant UI as StandardDialogueUI
+    participant UI as DialogueBox
     participant Runner as DialogueRunner
     participant Sim as SceneSimulatorManager
     participant BB as RuntimeBlackboard
@@ -54,7 +54,7 @@ sequenceDiagram
 Generate strongly-typed C# constants with 1 click:
 * In the Unity menu bar, select: **`Tools > Poetix > Generate Story Constants`**
 * Or right-click any `.story` file in the Project view and select: **`Poetix > Generate Story Constants`**
-* Or click the **Generate Story Constants** button in the custom **DialogueAsset** Inspector!
+* Or click the **Generate Story Constants** button in the custom **StoryAsset** Inspector!
 
 This generates `Assets/Scripts/Generated/StoryConstants.cs`:
 ```csharp
@@ -97,19 +97,18 @@ Now your scripts have **100% compile-time autocomplete and safety**—typos in b
 
 ## 🚀 3-Minute Quickstart
 
-### Step 1: 1-Click Dialogue Canvas Setup
+### Step 1: 1-Click Dialogue Box Setup
 In the Unity Editor menu bar, select:
-> **`GameObject > UI > Poetix > Standard Dialogue Canvas`**  
-> *(or `Tools > Poetix > UI > Create Standard Dialogue Canvas`)*
+> **`Tools > Poetix > Create Dialogue Box`**  
+> *(or right-click in the Hierarchy: `Poetix > Dialogue Box`)*
 
-This places the built-in **`PoetixDialogueUI`** prefab, fully wired, plus a `DialogueManager` (with `DialogueRunner`) and an `EventSystem` if the scene has none. The prefab contains:
-- `StandardDialogueUI` window controller.
-- TextMesh Pro speaker name & dialogue body.
-- Speaker portrait box.
-- Choice container using the built-in `PoetixChoiceButton` prefab.
-- Continue indicator.
+This adds one object, **`DialogueBox`**, which is all a scene needs. Select it to set the **Story** at the top of the Inspector (assigned automatically when your project has only one). It holds:
+- **Dialogue Runner**: plays the story.
+- **Dialogue Box**: the on-screen dialogue window, with TextMesh Pro speaker name and dialogue body, a speaker portrait, a continue indicator, and choices using the built-in `ChoiceButton` prefab.
 
-The scene shows it as a single object. To change the layout (move, resize or restyle its parts), click **Create Editable Copy** in the `Standard Dialogue UI` Inspector. This saves your own prefab variant in `Assets/Poetix/UI/`. Edit that, never the package prefab: package updates still reach your copy.
+No `EventSystem` is needed in the scene: if there is none when the game runs, the Dialogue Box creates one for its choice buttons.
+
+To change the layout (move, resize or restyle its parts), click **Create Editable Copy** in the `Dialogue Box` Inspector. This saves your own prefab variant in `Assets/Poetix/UI/`. Edit that, never the package prefab: package updates still reach your copy.
 
 ### Step 2: Zero-Code NPC Interaction (`DialogueTrigger`)
 To make any 2D or 3D NPC interactive with zero code:
@@ -117,7 +116,7 @@ To make any 2D or 3D NPC interactive with zero code:
 2. Ensure it has a 2D or 3D collider with **`Is Trigger = true`** (e.g. `CircleCollider2D` or `SphereCollider`).
 3. Click **Add Component > Poetix > Dialogue Trigger**.
 4. Assign your compiled `.story` asset in the `Story Asset` field.
-5. Use the searchable `[BeatPicker]` dropdown to select the starting beat (e.g. `Kael - Campfire Greeting`).
+5. Use the searchable `[BeatPicker]` dropdown to select the starting beat (e.g. `Kael - Campfire Greeting`), or leave it on **Root Beat** to start from the beginning of the story.
 6. (Optional) Assign a floating child GameObject (e.g. `[E] Talk` prompt) to the `Interaction Prompt` slot.
 
 Press **Play** in Unity, walk up to your NPC, and press **[E]** (or **[Enter]** / **Gamepad South**). Your dialogue starts immediately!
@@ -160,7 +159,7 @@ using Poetix.Generated;
 
 public class QuestNPC : MonoBehaviour
 {
-    [SerializeField] private DialogueAsset storyAsset;
+    [SerializeField] private StoryAsset storyAsset;
     [SerializeField, BeatPicker("storyAsset")]
     private string defaultBeatName = StoryBeats.KaelCampfireGreeting;
     [SerializeField] private Sprite npcPortrait;
@@ -181,7 +180,7 @@ public class QuestNPC : MonoBehaviour
         }
 
         // Launch conversation with chosen starting beat and portrait
-        StandardDialogueUI.Instance.StartConversation(storyAsset, targetBeat, npcPortrait);
+        DialogueBox.Instance.StartConversation(storyAsset, targetBeat, npcPortrait);
     }
 }
 ```
@@ -199,14 +198,14 @@ public class PlayerController : MonoBehaviour
 
     private void OnEnable()
     {
-        StandardDialogueUI.OnAnyDialogueOpened += HandleDialogueOpened;
-        StandardDialogueUI.OnAnyDialogueClosed += HandleDialogueClosed;
+        DialogueBox.OnAnyDialogueOpened += HandleDialogueOpened;
+        DialogueBox.OnAnyDialogueClosed += HandleDialogueClosed;
     }
 
     private void OnDisable()
     {
-        StandardDialogueUI.OnAnyDialogueOpened -= HandleDialogueOpened;
-        StandardDialogueUI.OnAnyDialogueClosed -= HandleDialogueClosed;
+        DialogueBox.OnAnyDialogueOpened -= HandleDialogueOpened;
+        DialogueBox.OnAnyDialogueClosed -= HandleDialogueClosed;
     }
 
     private void HandleDialogueOpened() => CanMove = false;
@@ -233,7 +232,7 @@ Players can rapidly fast-forward through previously read dialogue while preservi
 - **Choice Decision Barrier Safety**: Fast-forwarding streams text at accelerated speeds (`fastForwardLineDelay`, default 0.12s) but **always halts immediately when reaching a choice beat or terminal node**, preventing accidental choice selection!
 - **Zero-GC Polling**: Uses caching to eliminate per-frame garbage generation.
 
-Configure on `StandardDialogueUI`:
+Configure on `DialogueBox`:
 ```csharp
 ui.enableFastForward = true;
 ui.fastForwardLineDelay = 0.08f; // Rapid line progression delay
@@ -247,7 +246,7 @@ Interrupt or terminate dialogue at any time (e.g. when an NPC is attacked or the
 DialogueRunner.Instance.StopDialogue();
 
 // Or close the UI window directly:
-StandardDialogueUI.Instance.CloseDialogue();
+DialogueBox.Instance.CloseDialogue();
 ```
 
 ---
@@ -264,7 +263,7 @@ Poetix features a dedicated, artist-friendly theming engine. Swap the complete v
 5. **Clean Minimal White ("Clean Day")**: Crisp modern daylight aesthetic (`#F8FAFC` clean white background, `#0F172A` midnight slate typography).
 
 ### Applying a Theme
-1. In the Unity Inspector on your `StandardDialogueUI`, drag any `DialogueTheme` asset into the **`Active Theme`** slot.
+1. In the Unity Inspector on your `DialogueBox`, drag any `DialogueTheme` asset into the **`Active Theme`** slot.
 2. The UI updates **instantly in the Scene view** thanks to editor preview!
 
 ### Applying Themes Dynamically at Runtime
@@ -274,7 +273,7 @@ Poetix features a dedicated, artist-friendly theming engine. Swap the complete v
 
 public void SwitchToFantasyTheme()
 {
-    StandardDialogueUI.Instance.ApplyTheme(fantasyTheme);
+    DialogueBox.Instance.ApplyTheme(fantasyTheme);
 }
 ```
 
@@ -304,8 +303,8 @@ When `useUnscaledTime = true` (default), the typewriter remains completely respo
 
 Map character IDs to display names, visual portraits, and distinct voice audio clips with zero code!
 
-### Option 1: Inspector List on `StandardDialogueUI`
-On the `StandardDialogueUI` component, add entries to the **Character Profiles** list:
+### Option 1: Inspector List on `DialogueBox`
+On the `DialogueBox` component, add entries to the **Character Profiles** list:
 - **Character ID**: Matches the story's character ID (e.g. `kael`, `merchant`, `varek`).
 - **Display Name**: Pretty name shown on the nameplate (e.g. `Old Hunter Kael`).
 - **Portrait**: Sprite displayed in the portrait frame.
@@ -316,7 +315,7 @@ On the `StandardDialogueUI` component, add entries to the **Character Profiles**
 For multi-scene games, create a centralized database asset:
 1. Right-click in the Project view: **`Create > Poetix > Character Database`**.
 2. Add all your game's characters and audio presets into the database.
-3. Assign the database asset to `StandardDialogueUI.characterDatabase`.
+3. Assign the database asset to `DialogueBox.characterDatabase`.
 
 ---
 
@@ -330,7 +329,7 @@ Connect dialogue progression directly to Cinemachine virtual cameras, Animator s
 - `onLineReady(SimLine)`: Raised when a new line is prepared.
 - `onChoiceSelected(string)`: Raised when a player selects a choice.
 
-### Available Inspector Events on `StandardDialogueUI`:
+### Available Inspector Events on `DialogueBox`:
 - `onDialogueOpened`: Raised when the dialogue window opens.
 - `onDialogueClosed`: Raised when the dialogue window closes.
 
@@ -370,23 +369,23 @@ Download and synchronize stories directly from web authoring tools, narrative CM
 
 ## 🔒 12. Debug Features (Off by Default)
 
-Both debug features are switched in the **Debugging** section of the `Standard Dialogue UI` Inspector. Both are off by default, and neither ever appears in release builds.
+Both debug features are switched in the **Debugging** section of the `Dialogue Box` Inspector. Both are off by default, and neither ever appears in release builds.
 
 | Switch | What it does |
 | :--- | :--- |
 | **Show Debug Info** | Shows choices whose conditions are not met, greyed out with the failed condition (e.g. `[Unmet: gold >= 50]`). When off, unmet choices are hidden. |
 | **Developer Debug Menu** | Adds the in-game `DeveloperDebugHUD` panel (see section 15). |
 
-From code: `StandardDialogueUI.ShowDebugInfo = true;`. The menu component keeps its own **Debug Mode** (`AutoDetect`, `AlwaysOn`, `AlwaysOff`); use `AlwaysOn` only for internal QA release builds.
+From code: `DialogueBox.ShowDebugInfo = true;`. The menu component keeps its own **Debug Mode** (`AutoDetect`, `AlwaysOn`, `AlwaysOff`); use `AlwaysOn` only for internal QA release builds.
 
 ---
 
 ## 💾 13. State Persistence & Cross-Scene Singleton
 
 ### Cross-Scene Persistence
-`DialogueRunner` includes `[SerializeField] private bool dontDestroyOnLoad = true;`. When enabled:
-- The `DialogueRunner` GameObject persists across `SceneManager.LoadScene()` calls.
-- Static blackboard variable cache preserves all narrative choices, gold, karma, and quest flags across scene transitions!
+Story variables (choices, gold, karma, quest flags) always carry over between conversations and scenes. To start a new game, call `DialogueRunner.Instance.ResetBlackboard()`.
+
+**Keep Between Scenes** (in the Dialogue Runner's **Advanced** section, off by default) keeps the Dialogue Box itself when a new scene loads, so one dialogue box serves the whole game. Each scene can still contain its own Dialogue Box for testing it on its own: when a kept box already exists, the new scene's box is removed and its triggers use the kept one. A conversation that is playing during the scene change continues where it was.
 
 ### 1-Line Save & Load Integration
 ```csharp
@@ -458,7 +457,7 @@ A beat flagged with `"autoChoice": true` functions as an automated state router:
 
 ## 🛠️ 15. In-Game Developer Debug Suite (`F1` / `Tab`)
 
-Turn on **Developer Debug Menu** in the Debugging section of `Standard Dialogue UI` (or add the `DeveloperDebugHUD` component yourself) for an instant diagnostic suite:
+Turn on **Developer Debug Menu** in the Debugging section of `Dialogue Box` (or add the `DeveloperDebugHUD` component yourself) for an instant diagnostic suite:
 * **Toggle Shortcut:** Press **`[F1]`**, **`[Tab]`**, or **`[~]`** anytime in Play Mode.
 * **Live Variable Editing:** Inspect all runtime variables and click `[-10]`, `[-1]`, `[+1]`, `[+10]`, or toggle booleans to test branching conditions on the fly.
 * **Instant Beat Jumping:** Teleport and test dialogue beats without walking across levels.
@@ -492,10 +491,10 @@ Turn on **Developer Debug Menu** in the Debugging section of `Standard Dialogue 
 | `OnDialogueStartedEvent` | `UnityEvent` | Serialized Inspector event fired when dialogue starts. |
 | `OnDialogueEndedEvent` | `UnityEvent` | Serialized Inspector event fired when dialogue ends. |
 
-### `StandardDialogueUI`
+### `DialogueBox`
 | Member | Type | Description |
 | :--- | :--- | :--- |
-| `Instance` | `static StandardDialogueUI` | Global singleton instance accessor. |
+| `Instance` | `static DialogueBox` | Global singleton instance accessor. |
 | `IsDialogueOpen` | `static bool` | True while the dialogue UI window is visible and active. |
 | `OnAnyDialogueOpened` | `static event Action` | Global hook fired when any dialogue UI opens. |
 | `OnAnyDialogueClosed` | `static event Action` | Global hook fired when any dialogue UI closes. |
@@ -511,7 +510,7 @@ Turn on **Developer Debug Menu** in the Debugging section of `Standard Dialogue 
 ### `DialogueTrigger`
 | Member | Type | Description |
 | :--- | :--- | :--- |
-| `StoryAsset` | `DialogueAsset` | The compiled story asset containing dialogue graphs. |
+| `StoryAsset` | `StoryAsset` | The compiled story asset containing dialogue graphs. |
 | `StartingBeatName` | `string` | Target starting beat name (supports `[BeatPicker]`). |
 | `TriggerOnEnter` | `bool` | When true, starts conversation immediately on volume entry. |
 | `InteractKey` | `KeyCode` | Primary keyboard interact key (default `E`). |

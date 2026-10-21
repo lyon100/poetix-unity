@@ -51,7 +51,7 @@ Whether you're developing branching NPC dialogue, complex quest condition trees,
 * **1-Line Save & Load Persistence**: Full serializable state snapshots (`ExportStateJson()` / `ImportStateJson()`) with cross-scene persistence and static blackboard caching.
 * **Dialogue Cancellation / Abort API**: Cancel or interrupt conversations cleanly with `StopDialogue()` and `CloseDialogue()`.
 * **Production Safety (`DialogueDebugMode`)**: `AutoDetect`, `AlwaysOn`, `AlwaysOff` automatically silences unmet condition reasons and dev HUD cheat keys in release builds.
-* **Out-of-the-Box Presentation UI**: Drop-in uGUI window (`StandardDialogueUI`) with customizable typewriter streaming, speaker portrait display, choice hotkeys (`1-9`), and click-anywhere advance.
+* **Out-of-the-Box Presentation UI**: Drop-in uGUI window (`DialogueBox`) with customizable typewriter streaming, speaker portrait display, choice hotkeys (`1-9`), and click-anywhere advance.
 * **Extensible View Abstraction (`DialogueViewBase`)**: Create custom 3D speech bubbles, visual novel panels, or UI Toolkit views by inheriting from one base class.
 * **`[BeatPicker]` Inspector Attribute**: Pick story beats directly from searchable dropdown menus in the Unity Inspector.
 * **Static Story Graph Validator**: Catches broken transitions, missing variables, and orphaned beats at design time.
@@ -68,8 +68,8 @@ Whether you're developing branching NPC dialogue, complex quest condition trees,
 5. **In-Engine Cloud Sync**: 1-click web narrative importer (`Tools > Poetix > Cloud Sync...`).
 6. **In-Game Developer Debug Suite (`DeveloperDebugHUD`)**: Live runtime debugger with production safety modes.
 7. **Editor Tools**:
-   * **1-Click Dialogue Canvas Creator** (`GameObject > UI > Poetix > Standard Dialogue Canvas`).
-   * Custom `DialogueAsset` Inspector with Story Graph statistics, cloud sync, and 1-click verification.
+   * **1-Click Dialogue Box** (`Tools > Poetix > Create Dialogue Box`).
+   * Custom `StoryAsset` Inspector with Story Graph statistics, cloud sync, and 1-click verification.
    * `[BeatPicker]` drawer.
    * C# Story Constants Generator menu.
    * 1-click `.unitypackage` Exporter.

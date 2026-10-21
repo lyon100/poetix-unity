@@ -18,7 +18,7 @@
 
 * **Pure C# Core Simulation**: Zero engine bloat. All dialogue progression, conditions, and state mutations run in headless CLI unit tests, cloud functions, or game servers.
 * **Universal Drop-In Interaction (`DialogueTrigger`)**: Zero-code drop-in component for 2D/3D trigger volumes, NPCs, and interactive objects with customizable interact keys (`E`, `Enter`, Gamepad South) and floating prompt support.
-* **1-Click Dialogue Canvas Spawner**: Create a complete, pre-configured dialogue system in any scene instantly via `GameObject > UI > Poetix > Standard Dialogue Canvas` or `Tools > Poetix > UI > Create Standard Dialogue Canvas`.
+* **1-Click Dialogue Box**: Create a complete, pre-configured dialogue system in any scene instantly via `Tools > Poetix > Create Dialogue Box` (or right-click in the Hierarchy: `Poetix > Dialogue Box`).
 * **ScriptableObject Theme Engine & 5 Built-in Presets**: Swap aesthetics instantly with `DialogueTheme` presets: *Modern Minimal Dark/Silver*, *Fantasy Parchment (Tree Brown)*, *Retro 8-Bit Pixel*, *Cyber Gold*, and *Clean Minimal White ("Clean Day")*.
 * **Fast-Forward / Skip Mode**: Hold `Ctrl`, `Tab`, or Gamepad Right Shoulder (`RB`/`R1`) to rapidly fast-forward through read dialogue with strict choice decision barrier safety.
 * **Visual Story Inspector Editor Window**: Full-featured in-engine visual browser (`Tools > Poetix > Story Inspector`) with search, beat explorer with interactive jump links, scenes, character portrait directory, blackboard variables, and real-time graph validation.
@@ -28,7 +28,7 @@
 * **In-Engine 1-Click Cloud Sync**: Asynchronously sync and download stories from web export URLs (`https://.../export/{hash}`) directly into local `.story` assets.
 * **Cross-Scene State Persistence & Singleton**: `DialogueRunner.Instance` with `dontDestroyOnLoad` and static blackboard caching across scene transitions.
 * **Dialogue Abort API**: Cancel or interrupt conversations cleanly with `StopDialogue()` and `CloseDialogue()`.
-* **Rich DialogueAsset Inspector**: Custom Inspector with story title banner, logline, stats breakdown (beats, variables, characters), 1-click Story Graph validation, and 1-click Story Constants generation.
+* **Rich StoryAsset Inspector**: Custom Inspector with story title banner, logline, stats breakdown (beats, variables, characters), 1-click Story Graph validation, and 1-click Story Constants generation.
 * **Strongly-Typed Code Generation (`StoryConstantsGenerator`)**: Generate compile-time C# constants for story beats, blackboard variables, characters, and scenes (`StoryScenes`). Eliminates magic strings completely.
 * **Human-Readable Semantic Identifiers**: Target dialogue beats and blackboard variables by semantic names (`"Kael - Campfire Greeting"`, `"Gold"`) instead of fragile hex GUIDs.
 * **Rich Condition & Result Evaluation**:
@@ -42,7 +42,7 @@
 * **Silent Lines & Fast-Forwarding**: Empty-text lines (`txt: ""`) execute results silently and fast-forward to subsequent lines or choices without interrupting gameplay.
 * **Dialogue History & Backlog**: Query conversation history or hook into `OnHistoryEntryAdded` to build visual novel log screens.
 * **1-Line Save & Load Persistence**: Export and restore all blackboard variables and the active story beat with `ExportStateJson()` and `ImportStateJson()`.
-* **Out-of-the-Box Presentation UI**: Complete uGUI window (`StandardDialogueUI`) with typewriter streaming, portrait display, click-anywhere advance, choice hotkeys (`1-9`), and gamepad navigation.
+* **Out-of-the-Box Presentation UI**: Complete uGUI window (`DialogueBox`) with typewriter streaming, portrait display, click-anywhere advance, choice hotkeys (`1-9`), and gamepad navigation.
 * **View Abstraction (`DialogueViewBase`)**: Connected to `DialogueRunner` with polymorphic dispatch for custom 3D floating speech bubbles or visual novel panels.
 * **`[BeatPicker]` Inspector Attribute**: Select story beats from a searchable Inspector dropdown populated directly from the `.story` asset.
 * **Debug Features, Off by Default**: Show unmet choices with their failed conditions, and add an in-game debug menu, each from one switch in the Inspector. Neither ever appears in release builds.
@@ -100,7 +100,7 @@ Poetix includes a self-contained **Quickstart Demo** directly inside the package
 ## 🛠️ Quick Integration (3 Steps)
 
 ### Step 1: Launch Dialogue via UI
-In your scene, select **GameObject > UI > Poetix > Standard Dialogue Canvas** (or attach `StandardDialogueUI` to an existing Canvas). Start a conversation with a single call:
+In your scene, select **Tools > Poetix > Create Dialogue Box** (or attach `DialogueBox` to an existing Canvas). Start a conversation with a single call:
 ```csharp
 using UnityEngine;
 using Poetix;
@@ -108,7 +108,7 @@ using Poetix.UI;
 
 public class QuestNPC : MonoBehaviour
 {
-    [SerializeField] private DialogueAsset storyAsset;
+    [SerializeField] private StoryAsset storyAsset;
     
     // Automatically generates an Inspector dropdown of all beats in storyAsset!
     [SerializeField, BeatPicker("storyAsset")]
@@ -119,7 +119,7 @@ public class QuestNPC : MonoBehaviour
     public void Talk()
     {
         // Opens dialogue window, sets speaker portrait, and begins typewriter playback
-        StandardDialogueUI.Instance.StartConversation(storyAsset, startingBeatName, npcPortrait);
+        DialogueBox.Instance.StartConversation(storyAsset, startingBeatName, npcPortrait);
     }
 }
 ```
@@ -136,14 +136,14 @@ public class PlayerMovement : MonoBehaviour
 
     private void OnEnable()
     {
-        StandardDialogueUI.OnAnyDialogueOpened += HandleDialogueOpened;
-        StandardDialogueUI.OnAnyDialogueClosed += HandleDialogueClosed;
+        DialogueBox.OnAnyDialogueOpened += HandleDialogueOpened;
+        DialogueBox.OnAnyDialogueClosed += HandleDialogueClosed;
     }
 
     private void OnDisable()
     {
-        StandardDialogueUI.OnAnyDialogueOpened -= HandleDialogueOpened;
-        StandardDialogueUI.OnAnyDialogueClosed -= HandleDialogueClosed;
+        DialogueBox.OnAnyDialogueOpened -= HandleDialogueOpened;
+        DialogueBox.OnAnyDialogueClosed -= HandleDialogueClosed;
     }
 
     private void HandleDialogueOpened() => _canMove = false;

@@ -578,10 +578,21 @@ namespace Poetix.Core
         /// Discovers all root beats within the story (beats that are not targeted by any choice's nextBeatId).
         /// </summary>
         /// <returns>A list of root beats.</returns>
-        public List<Beat> FindRootBeats()
+        public List<Beat> FindRootBeats() => FindRootBeats(_beats);
+
+        /// <summary>
+        /// Discovers the root beats of a beat collection (beats that no choice leads to), in story order.
+        /// Deleted beats are ignored. The first root is where playback starts when no beat is specified.
+        /// </summary>
+        /// <param name="beats">The story's beats; null entries are skipped.</param>
+        /// <returns>A list of root beats, empty when every beat is part of a loop.</returns>
+        public static List<Beat> FindRootBeats(IEnumerable<Beat?>? beats)
         {
             var nonRootBeatIds = new HashSet<string>(StringComparer.Ordinal);
-            var activeBeats = _beats.Where(beat => beat != null && beat.DeletedAt == null).ToList();
+            var activeBeats = (beats ?? Enumerable.Empty<Beat?>())
+                .Where(beat => beat != null && beat.DeletedAt == null)
+                .Select(beat => beat!)
+                .ToList();
             foreach (var beat in activeBeats)
             {
                 if (beat.Choices == null) continue;

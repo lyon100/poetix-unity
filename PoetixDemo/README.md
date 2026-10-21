@@ -62,14 +62,14 @@ This sample game demonstrates clean, decoupled architecture:
 ```text
 PoetixDemo/Assets/Scripts/
 ├── Gameplay/
-│   └── PlayerController2D.cs      <-- Listens to StandardDialogueUI.OnAnyDialogueOpened to freeze movement
+│   └── PlayerController2D.cs      <-- Listens to DialogueBox.OnAnyDialogueOpened to freeze movement
 ├── Interaction/
-│   ├── NPCInteractable2D.cs       <-- Displays floating prompt; triggers StandardDialogueUI.StartConversation
+│   ├── NPCInteractable2D.cs       <-- Displays floating prompt; triggers DialogueBox.StartConversation
 │   └── FloatingPrompt2D.cs        <-- World-space prompt hovering over NPCs
 ├── Audio/
 │   └── AudioSFXManager.cs         <-- Sound effects for footsteps, jump, dialogue open, and coin chimes
 └── UI/
-    ├── DialogueUI.cs              <-- Subclasses package StandardDialogueUI (preserves scene GUIDs)
+    ├── DialogueUI.cs              <-- Subclasses package DialogueBox (preserves scene GUIDs)
     ├── DeveloperDebugHUD.cs       <-- Subclasses package DeveloperDebugHUD (preserves scene GUIDs)
     ├── BlackboardHUD.cs           <-- On-screen HUD displaying live Gold, Blade, Relic, and Karma
     └── NotificationToastUI.cs     <-- Toast popups when quest variables change
@@ -81,8 +81,8 @@ In [`PlayerController2D.cs`](Assets/Scripts/Gameplay/PlayerController2D.cs), the
 ```csharp
 private void OnEnable()
 {
-    StandardDialogueUI.OnAnyDialogueOpened += () => CanMove = false;
-    StandardDialogueUI.OnAnyDialogueClosed += () => CanMove = true;
+    DialogueBox.OnAnyDialogueOpened += () => CanMove = false;
+    DialogueBox.OnAnyDialogueClosed += () => CanMove = true;
 }
 ```
 
@@ -90,7 +90,7 @@ private void OnEnable()
 In [`NPCInteractable2D.cs`](Assets/Scripts/Interaction/NPCInteractable2D.cs), starting dialogue is a single line with `[BeatPicker]` support and human-readable beat names:
 
 ```csharp
-StandardDialogueUI.Instance.StartConversation(storyAsset, startingBeatName, portraitSprite);
+DialogueBox.Instance.StartConversation(storyAsset, startingBeatName, portraitSprite);
 ```
 
 ### 3. Reactive HUD & Audio SFX

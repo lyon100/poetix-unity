@@ -16,8 +16,8 @@ namespace Poetix.Tests.CoreTests
         private static readonly string PrefabFolder = Path.Combine(PackageRoot, "Runtime", "UI", "Prefabs");
 
         [Theory]
-        [InlineData("DialogueUIPrefabGuid", "PoetixDialogueUI.prefab")]
-        [InlineData("ChoiceButtonPrefabGuid", "PoetixChoiceButton.prefab")]
+        [InlineData("DialogueBoxPrefabGuid", "DialogueBox.prefab")]
+        [InlineData("ChoiceButtonPrefabGuid", "ChoiceButton.prefab")]
         public void BuilderGuidConstants_MatchPrefabMetaFiles(string constantName, string prefabFile)
         {
             string builder = File.ReadAllText(Path.Combine(PackageRoot, "Editor", "DialoguePrefabBuilder.cs"));
@@ -30,8 +30,8 @@ namespace Poetix.Tests.CoreTests
         [Fact]
         public void DialogueUIPrefab_UsesBuiltInChoiceButton()
         {
-            string prefab = File.ReadAllText(Path.Combine(PrefabFolder, "PoetixDialogueUI.prefab"));
-            string choiceGuid = MetaGuid(Path.Combine(PrefabFolder, "PoetixChoiceButton.prefab"));
+            string prefab = File.ReadAllText(Path.Combine(PrefabFolder, "DialogueBox.prefab"));
+            string choiceGuid = MetaGuid(Path.Combine(PrefabFolder, "ChoiceButton.prefab"));
 
             Assert.Matches(@"choiceButtonPrefab: \{fileID: -?\d+, guid: " + choiceGuid, prefab);
         }
@@ -39,10 +39,32 @@ namespace Poetix.Tests.CoreTests
         [Fact]
         public void DialogueUIPrefab_DoesNotIncludeDebugMenu()
         {
-            string prefab = File.ReadAllText(Path.Combine(PrefabFolder, "PoetixDialogueUI.prefab"));
+            string prefab = File.ReadAllText(Path.Combine(PrefabFolder, "DialogueBox.prefab"));
             string hudGuid = MetaGuid(Path.Combine(PackageRoot, "Runtime", "UI", "Debug", "DeveloperDebugHUD.cs"));
 
             Assert.DoesNotContain(hudGuid, prefab);
+        }
+
+        [Fact]
+        public void DialogueBoxPrefab_IncludesItsOwnRunner_WithNoStoryAndNoPlayOnStart()
+        {
+            string prefab = File.ReadAllText(Path.Combine(PrefabFolder, "DialogueBox.prefab"));
+            string runnerGuid = MetaGuid(Path.Combine(PackageRoot, "Runtime", "Unity", "DialogueRunner.cs"));
+
+            Assert.Contains(runnerGuid, prefab);
+            // The package prefab must never point at a story from the project it was generated in.
+            Assert.Matches(@"storyAsset: \{fileID: 0\}", prefab);
+            Assert.Matches(@"playOnStart: 0", prefab);
+            // The dialogue box is wired to a component inside the same prefab (a local file ID, no external GUID).
+            Assert.Matches(@"dialogueRunner: \{fileID: -?[1-9]\d*\}", prefab);
+        }
+
+        [Fact]
+        public void DialogueBoxPrefab_DoesNotIncludeEventSystem()
+        {
+            string prefab = File.ReadAllText(Path.Combine(PrefabFolder, "DialogueBox.prefab"));
+
+            Assert.DoesNotContain("m_Name: EventSystem", prefab);
         }
 
         private static string MetaGuid(string assetPath)

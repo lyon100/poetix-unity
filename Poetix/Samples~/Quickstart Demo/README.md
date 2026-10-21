@@ -13,13 +13,13 @@ This sample demonstrates a clean, out-of-the-box integration of **Poetix SDK** i
      - Conditional choices (`Gold <= 100`)
      - Variable mutations (adding 25 gold on gift, setting boolean quest flags)
 2. **`QuickstartDialogueTrigger.cs`**:
-   - Demonstrates calling `StandardDialogueUI.Instance.StartConversation(storyAsset, startingBeat, portraitSprite)`
+   - Demonstrates calling `DialogueBox.Instance.StartConversation(storyAsset, startingBeat, portraitSprite)`
    - Uses the `[BeatPicker("storyAsset")]` attribute for Inspector beat selection
    - Triggers via `[E]` key or proximity trigger (or drop in `DialogueTrigger` for zero-code interaction)
 3. **`QuickstartPlayerMovement.cs`**:
    - Demonstrates freezing and unfreezing player movement during dialogue via static events:
-     - `StandardDialogueUI.OnAnyDialogueOpened`
-     - `StandardDialogueUI.OnAnyDialogueClosed`
+     - `DialogueBox.OnAnyDialogueOpened`
+     - `DialogueBox.OnAnyDialogueClosed`
 
 ---
 
@@ -43,7 +43,7 @@ If you imported this sample from the Unity Package Manager:
 ## 🛠️ Adding Dialogue to Your Own Scenes
 
 To add Poetix dialogue to your own custom scenes in seconds:
-1. Select **GameObject > UI > Poetix > Standard Dialogue Canvas** (or **Tools > Poetix > UI > Create Standard Dialogue Canvas**).
+1. Select **Tools > Poetix > Create Dialogue Box** (or right-click in the Hierarchy: **Poetix > Dialogue Box**).
 2. Attach a **`DialogueTrigger`** component to any NPC or trigger volume GameObject.
 3. Assign your `.story` asset and pick your starting beat from the dropdown.
-4. (Optional) Drag a `DialogueTheme` preset (Fantasy, Retro, Dark, Cyber Gold, Clean White) onto `StandardDialogueUI` to re-skin your UI instantly.
+4. (Optional) Drag a `DialogueTheme` preset (Fantasy, Retro, Dark, Cyber Gold, Clean White) onto `DialogueBox` to re-skin your UI instantly.

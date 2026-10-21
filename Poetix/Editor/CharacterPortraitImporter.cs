@@ -48,16 +48,16 @@ namespace Poetix.Editor
         [MenuItem("Assets/Poetix/Import Character Portraits", false, 20)]
         private static async void ImportSelected()
         {
-            if (Selection.activeObject is not DialogueAsset asset) return;
+            if (Selection.activeObject is not StoryAsset asset) return;
             var result = await ImportAsync(asset);
             ShowResultDialog(asset, result);
         }
 
         [MenuItem("Assets/Poetix/Import Character Portraits", true)]
-        private static bool ValidateImportSelected() => Selection.activeObject is DialogueAsset;
+        private static bool ValidateImportSelected() => Selection.activeObject is StoryAsset;
 
         /// <summary>Shows a summary of an import in a dialog.</summary>
-        public static void ShowResultDialog(DialogueAsset asset, CharacterPortraitImportResult result)
+        public static void ShowResultDialog(StoryAsset asset, CharacterPortraitImportResult result)
         {
             string message = $"Imported {result.Imported} portrait(s) from '{asset.name}' into {DatabasePath}.";
             if (result.KeptManual > 0) message += $"\nKept {result.KeptManual} portrait(s) assigned by hand.";
@@ -71,7 +71,7 @@ namespace Poetix.Editor
         /// Imports the portraits of every character in the story into the shared character database.
         /// A portrait assigned by hand in the database is never replaced.
         /// </summary>
-        public static async Task<CharacterPortraitImportResult> ImportAsync(DialogueAsset asset)
+        public static async Task<CharacterPortraitImportResult> ImportAsync(StoryAsset asset)
         {
             var result = new CharacterPortraitImportResult();
             if (asset == null) return result;
@@ -301,9 +301,9 @@ namespace Poetix.Editor
         {
             int linked = 0;
 #if UNITY_2023_1_OR_NEWER
-            var views = UnityEngine.Object.FindObjectsByType<StandardDialogueUI>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var views = UnityEngine.Object.FindObjectsByType<DialogueBox>(FindObjectsInactive.Include, FindObjectsSortMode.None);
 #else
-            var views = UnityEngine.Object.FindObjectsOfType<StandardDialogueUI>(true);
+            var views = UnityEngine.Object.FindObjectsOfType<DialogueBox>(true);
 #endif
             foreach (var view in views)
             {

@@ -10,7 +10,7 @@ using Poetix.Core;
 namespace Poetix.Editor
 {
     [ScriptedImporter(1, "story")]
-    public class DialogueImporter : ScriptedImporter
+    public class StoryImporter : ScriptedImporter
     {
         public override void OnImportAsset(AssetImportContext ctx)
         {
@@ -42,7 +42,7 @@ namespace Poetix.Editor
                 return;
             }
 
-            var asset = ScriptableObject.CreateInstance<DialogueAsset>();
+            var asset = ScriptableObject.CreateInstance<StoryAsset>();
             asset.SetPayload(json);
 
             string assetName = Path.GetFileNameWithoutExtension(ctx.assetPath);
@@ -103,7 +103,7 @@ namespace Poetix.Editor
 }";
             File.WriteAllText(templatePath, defaultJson);
             AssetDatabase.ImportAsset(templatePath);
-            var asset = AssetDatabase.LoadAssetAtPath<DialogueAsset>(templatePath);
+            var asset = AssetDatabase.LoadAssetAtPath<StoryAsset>(templatePath);
             if (asset != null)
             {
                 Selection.activeObject = asset;

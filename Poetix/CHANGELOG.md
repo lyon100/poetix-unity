@@ -10,22 +10,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-* **Built-in UI prefabs**: `PoetixDialogueUI` and `PoetixChoiceButton` ship in `Runtime/UI/Prefabs`. **Standard Dialogue Canvas** now places a linked instance of `PoetixDialogueUI` instead of building loose objects, so the scene shows one object. The project-wide search for a `ChoiceButton` prefab is gone.
-* **Create Editable Copy** in the `StandardDialogueUI` Inspector saves the dialogue box as a prefab variant in `Assets/Poetix/UI/` that can be edited freely and still receives package updates.
-* **TextMesh Pro Essential Resources are handled in the editor.** Creating a dialogue canvas imports them when missing, and the `StandardDialogueUI` setup check shows an **Import TMP Essentials** button. Before, a new project only found out in Play Mode, where TMP's importer cannot run, and the dialogue box showed no text.
+* **One object per scene.** **Tools > Poetix > Create Dialogue Box** (also right-click in the Hierarchy: **Poetix > Dialogue Box**) adds a linked instance of the built-in `DialogueBox` prefab, which holds both the Dialogue Runner and the dialogue UI. No separate `DialogueManager` and no `EventSystem` are created: the Dialogue Box creates an EventSystem at play time when the scene has none (as a child, so it follows the box between scenes, and switched off whenever the scene has its own). The built-in `DialogueBox` and `ChoiceButton` prefabs ship in `Runtime/UI/Prefabs`; the project-wide search for a `ChoiceButton` prefab is gone.
+* Creating a Dialogue Box in a scene that already has a standalone Dialogue Runner (e.g. an older `DialogueManager`) offers to remove it and moves its story into the box. The `DialogueBox` Inspector shows the same warning with a **Remove** button.
+* **Create Editable Copy** in the `DialogueBox` Inspector saves the dialogue box as a prefab variant in `Assets/Poetix/UI/` that can be edited freely and still receives package updates.
+* **TextMesh Pro Essential Resources are handled in the editor.** Creating a Dialogue Box imports them when missing, and the `DialogueBox` setup check shows an **Import TMP Essentials** button. Before, a new project only found out in Play Mode, where TMP's importer cannot run, and the dialogue box showed no text.
 * `DialoguePrefabBuilder` generates the built-in prefabs from code (**Tools > Poetix > Developer > Rebuild Built-in UI Prefabs**, for SDK maintainers).
-* `StandardDialogueUI` Inspector redesigned: a short main view (runner, theme, characters, typing speed), a setup check with **Repair References**, and collapsed sections for everything else. Theme presets are picked from a **Presets** menu and saved to `Assets/Poetix/Themes/`.
+* `DialogueBox` Inspector redesigned: a short main view (runner, theme, characters, typing speed), a setup check with **Repair References**, and collapsed sections for everything else. Theme presets are picked from a **Presets** menu and saved to `Assets/Poetix/Themes/`.
 * **High Contrast** theme preset. Retro 8-Bit, Cyber Gold, and Clean Minimal White are now listed as legacy.
 * **Import Character Portraits** button on story assets: character images from the Poetix app (URLs or sprite names) are saved into a shared `CharacterDatabase` at `Assets/Poetix/Characters/PoetixCharacters.asset`. Portraits assigned by hand are never replaced.
-* `StandardDialogueUI.ShowDebugInfo` and a **Developer Debug Menu** toggle in the Inspector's Debugging section.
-* `StandardDialogueUI` and its Inspector warn when two dialogue boxes are connected to the same Dialogue Runner.
+* `DialogueBox.ShowDebugInfo` and a **Developer Debug Menu** toggle in the Inspector's Debugging section.
+* `DialogueBox` and its Inspector warn when two dialogue boxes are connected to the same Dialogue Runner.
+* **`DialogueRunner` Inspector redesigned.** The main view shows the story, **Play When Scene Starts** (with **Start From**, shown only while it is ticked), and the dialogue boxes connected to the runner, with a warning and a **Create Dialogue Box** button when there are none. Events (with a count of connected listeners), Debugging and Advanced settings are in collapsed sections. A **Choose** menu lists every story in the project, and adding a runner to a project with a single story assigns it automatically.
+* The beat dropdown names the beat **Root Beat** will play (e.g. `★ Root Beat (Intro)`), warns when a story has several starting points, and shows an error when it has none.
+* `DialogueRunner.Resolve()` and `DialogueRunner.IsStrict`.
 
 ### Changed
+* **Renamed for one consistent vocabulary** (Story, Dialogue Box, Dialogue Runner, Dialogue Trigger). Scenes and assets keep working; code that uses the old names must be updated:
+  * `DialogueAsset` → `StoryAsset` (the imported `.story` file).
+  * `StandardDialogueUI` → `DialogueBox`; `StandardDialogueUIEditor` → `DialogueBoxEditor`.
+  * `DialogueCanvasCreator` → `DialogueBoxCreator`, `CreateStandardDialogueCanvas()` → `CreateDialogueBox()`. The per-theme shortcuts (`CreateFantasyParchmentCanvas()` etc.) were removed: pass a theme to `CreateDialogueBox(theme)`.
+  * `DialogueImporter` → `StoryImporter`, `DialogueAssetEditor` → `StoryAssetEditor`.
+  * Built-in prefabs `PoetixDialogueUI` → `DialogueBox`, `PoetixChoiceButton` → `ChoiceButton`; `DialoguePrefabBuilder.LoadBuiltInDialogueUI()` / `BuildDialogueUI()` → `LoadBuiltInDialogueBox()` / `BuildDialogueBox()`.
+* **Menus simplified.** **Create Dialogue Box** is the first item in **Tools > Poetix** (it was under **Tools > Poetix > UI**). **Create Theme Preset Assets** was removed: the Dialogue Box Inspector's **Presets** menu creates theme assets when picked.
+* **A Dialogue Trigger with no starting beat starts from the story's root beat**, as its tooltip always said. Before, it used the runner's starting beat when one was set. `DialogueRunner.StartDialogue()` with no beat now always means the root beat; the runner's `startingBeatName` is only used by **Play When Scene Starts**.
+* **`playOnStart` defaults to off** for newly added runners, matching the built-in Dialogue Box. Existing scenes keep their saved value.
+* **Story errors and warnings are always logged.** `logDiagnosticsToConsole` is `[Obsolete]`, hidden, and has no effect; subscribe to `OnDiagnostic` for custom handling.
+* **`strictMode` ("Stop on Story Errors") only applies in the Unity Editor.** Builds always log the error and close the dialogue, so players never hit an exception from story data.
+* **Keep Between Scenes (`dontDestroyOnLoad`) works with dialogue boxes in the next scene.** On a Dialogue Box this keeps the whole box; the next scene's own Dialogue Box is removed and its triggers use the kept one. Boxes, triggers and the debug menu that reference a runner being replaced now use the kept one, and the replaced copy no longer runs Play On Start. A dialogue box that connects while a conversation is playing is shown the current line and choices.
+* "Persist Blackboard State" is no longer shown in the Inspector (it stays on). It reappears under Advanced, with a warning, only on runners where it was turned off. To start a new game, call `ResetBlackboard()`.
+* The beat dropdown no longer lists deleted beats, and beat names containing `/` are no longer split into submenus.
 * **Lines without a character have no speaker.** The name and portrait are hidden instead of showing "Narrator". `DialogueRunner.GetCharacterName("")` returns an empty string, `TryGetCharacterName("")` returns `false`, and `DialogueHistoryEntry.SpeakerName` is empty for such lines. A character with the id `narrator` is now treated like any other character.
-* **Debug features are off by default.** Unmet choices are hidden unless **Show Debug Info** is on, and then only in the Editor and Development builds. `StandardDialogueUI.DebugMode` and `showLockedChoicesInDebug` are `[Obsolete]` and map onto `ShowDebugInfo`; their saved scene values are not carried over.
-* The canvas creator no longer adds `DeveloperDebugHUD` automatically, and its theme shortcuts (`CreateFantasyParchmentCanvas()` etc.) now use saved theme assets instead of temporary ones that were lost when the scene reloaded.
+* **Debug features are off by default.** Unmet choices are hidden unless **Show Debug Info** is on, and then only in the Editor and Development builds. `DialogueBox.DebugMode` and `showLockedChoicesInDebug` are `[Obsolete]` and map onto `ShowDebugInfo`; their saved scene values are not carried over.
+* Creating a Dialogue Box no longer adds `DeveloperDebugHUD` automatically.
 * Themes no longer modify the choice button prefab asset or the Inspector audio clips. Choice buttons are styled as they are spawned, and theme clips play on top of the configured ones. Switching or clearing a theme restores the original look.
-* The choice number prefix and the locked-choice labels are editable (`StandardDialogueUI.choiceNumberFormat`, `DialogueChoiceButton` locked formats); the defaults look the same as before.
+* The choice number prefix and the locked-choice labels are editable (`DialogueBox.choiceNumberFormat`, `DialogueChoiceButton` locked formats); the defaults look the same as before.
 * The continue and choice callbacks a `DialogueRunner` passes to views now work once per line or choice set, so two views answering the same line advance the story only once.
 * **Ending a dialogue path now matches the Poetix Web App** (`manager.ts:goToNextBeatAndApplyResults()`). One story holds many separate paths, so these endings are valid and are reported as warnings, not errors:
   * A choice with no target beat (manual or auto) always ends the path after applying its results. `SimulatorOptions.AllowEmptyNextBeatIdToEndStory` and `DialogueRunner.allowEmptyNextBeatIdToEndStory` no longer have any effect. The option is now `[Obsolete]` and the runner field has been removed.
@@ -41,7 +59,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * **TextMeshPro dependency:** the package now declares `com.unity.textmeshpro`. On Unity 2021.3 and 2022.3, a project without TextMeshPro installed failed to compile the SDK. On Unity 6, this resolves to the empty `5.0.0` package that forwards to uGUI, so nothing extra is installed.
 * Unity 2021.3.0–2021.3.17 and 2022.1 compatibility: several `FindFirstObjectByType` calls were missing the `UNITY_2023_1_OR_NEWER` fallback to `FindObjectOfType`.
 * `DialogueTrigger`'s "Allow Gamepad Interact" option now also works with the legacy Input Manager (Joystick Button 0).
-* `StandardDialogueUI` no longer soft-locks when every choice is locked and locked choices are shown (in the editor or debug builds). Continuing now ends the path.
+* `DialogueBox` no longer soft-locks when every choice is locked and locked choices are shown (in the editor or debug builds). Continuing now ends the path.
 * `DialogueRunner.Continue()` is ignored while valid choices are waiting for a pick, instead of ending the dialogue with an error.
 
 ## [2.0.0] - 2026-10-18

@@ -14,8 +14,8 @@ namespace Poetix
     {
         [Header("Story Reference")]
         /// <summary>Optional reference to the dialogue asset. Populates the BeatPicker dropdown in the Inspector.</summary>
-        [Tooltip("Optional reference to the DialogueAsset. Populates the BeatPicker dropdown in the Inspector.")]
-        public DialogueAsset? storyAsset;
+        [Tooltip("Optional reference to the StoryAsset. Populates the BeatPicker dropdown in the Inspector.")]
+        public StoryAsset? storyAsset;
 
         [Header("Starting Beat")]
         /// <summary>The human-readable name of the starting beat selected in the Inspector.</summary>

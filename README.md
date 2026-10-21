@@ -29,7 +29,7 @@
 | **Out-of-the-Box In-Game Debug HUD** | ✅ **Yes** (`[F1]`/`[Tab]` beat teleport & live vars) | ❌ Custom UI needed | ❌ Custom UI needed | ⚠️ Separate window |
 | **Fast-Forward & Typewriter Cadence** | ✅ **Yes** (Punctuation cadence + Ctrl/Tab skip) | ⚠️ Basic skip | ⚠️ Basic skip | ⚠️ Basic skip |
 | **Single-Line Save & Load** | ✅ **Yes** (`ExportStateJson` / `ImportStateJson`) | ⚠️ Manual variable storage | ⚠️ JSON snapshot string | ⚠️ Complex database system |
-| **1-Click Dialogue Canvas Setup** | ✅ **Yes** (`GameObject > UI > Poetix`) | ❌ Manual setup | ❌ Manual setup | ⚠️ Wizard menu |
+| **1-Click Dialogue Box Setup** | ✅ **Yes** (`Tools > Poetix > Create Dialogue Box`) | ❌ Manual setup | ❌ Manual setup | ⚠️ Wizard menu |
 | **Static Design-Time Graph Validation** | ✅ **Yes** (`StoryValidator` with error logs) | ⚠️ Compiler diagnostics | ⚠️ Inky compiler warnings | ⚠️ Inspector checks |
 | **Lightweight Footprint** | ✅ **Yes** (<250 KB runtime dll) | ⚠️ Medium | ⚠️ Medium | ❌ Heavy (100+ MB) |
 | **Architecture** | Clean MVC + Polymorphic Views | Node-based Script | Narrative Scripting Language | Database / Lua-driven Engine |
@@ -45,11 +45,11 @@ This repository is structured into three cleanly decoupled tiers:
 graph TD
     subgraph "Pillar 1: Core Engine SDK (UPM Package)"
         Core["<b>Poetix.Core (.NET 2.1)</b><br/>────────────────────────<br/>• Simulator Engine<br/>• Blackboard State<br/>• Condition Evaluator<br/>• Story Graph Validator<br/>• Code Constants Gen<br/>• Typewriter Cadence"]
-        UnityBridge["<b>Poetix.Runtime (Unity)</b><br/>────────────────────────<br/>• DialogueRunner (Mono)<br/>• Trigger (2D/3D/Keys)<br/>• DialogueAsset (SO)<br/>• BeatPicker Drawer"]
+        UnityBridge["<b>Poetix.Runtime (Unity)</b><br/>────────────────────────<br/>• DialogueRunner (Mono)<br/>• Trigger (2D/3D/Keys)<br/>• StoryAsset (SO)<br/>• BeatPicker Drawer"]
     end
 
     subgraph "Pillar 2: Adaptable Presentation, Theming & Tools"
-        UI["<b>Poetix.UI & Themes</b><br/>────────────────────────<br/>• Polymorphic Views<br/>• StandardDialogueUI<br/>• 5 Visual Theme Presets<br/>• Character Audio/Faces<br/>• Fast-Forward Skip<br/>• Choice Buttons & SFX"]
+        UI["<b>Poetix.UI & Themes</b><br/>────────────────────────<br/>• Polymorphic Views<br/>• DialogueBox<br/>• 5 Visual Theme Presets<br/>• Character Audio/Faces<br/>• Fast-Forward Skip<br/>• Choice Buttons & SFX"]
         DevTools["<b>Poetix.Editor & Tools</b><br/>────────────────────────<br/>• Visual Story Browser<br/>• Story Cloud Sync<br/>• Debug HUD (F1/Tab)<br/>• Live Execution Logger"]
     end
 
@@ -71,7 +71,7 @@ graph TD
 2. **[Adaptable UI, Theming & Developer Suite (`Poetix/Runtime/UI`)](Poetix/QUICKSTART.md#6-adaptable-ui--presentation-layer-poetixui)**:
    - Drop-in presentation layer with studio-grade typewriter streaming, natural punctuation cadence, unscaled time support, portrait presentation, character voices, and fast-forward skipping (`Ctrl`/`Tab`/Gamepad `RB`).
    - **5 Predefined Visual Themes**: Modern Minimal Dark/Silver, Fantasy Parchment, Retro 8-Bit Pixel, Cyber Gold, and Clean Minimal White.
-   - **1-Click Dialogue Canvas Spawner**: In any scene, select **GameObject > UI > Poetix > Standard Dialogue Canvas** to spawn a complete dialogue system instantly.
+   - **1-Click Dialogue Box**: In any scene, select **Tools > Poetix > Create Dialogue Box** to add a complete dialogue system as a single object.
    - Full diagnostic suite (`DeveloperDebugHUD`) toggled via `[F1]` or `[Tab]` with production safety modes (`DialogueDebugMode`).
 3. **[Showcase Sample Game (`PoetixDemo`)](PoetixDemo/README.md)**:
    - Playable 2D adventure: *The Forsaken Outpost*, demonstrating quests, karma mechanics, variable interpolation (`{{Gold}}`), sound effects, and NPC interactions.
@@ -132,8 +132,8 @@ Download the latest `Poetix-v1.1.0.unitypackage` from [GitHub Releases](https://
 
 ### 2. Scene Setup (1-Click)
 
-1. In your scene, select **GameObject > UI > Poetix > Standard Dialogue Canvas**.
-   - This automatically creates the Canvas, `StandardDialogueUI`, text components, choices container, EventSystem, and `DialogueRunner`!
+1. In your scene, select **Tools > Poetix > Create Dialogue Box**.
+   - This adds a single `DialogueBox` object holding the `DialogueRunner` and the dialogue UI (text, portrait, choices). No EventSystem is needed in the scene.
 2. Assign your `.story` asset (e.g. `sample_adventure.story`) to `DialogueRunner`.
 3. Trigger conversation from your NPC or quest script:
 
@@ -144,13 +144,13 @@ using Poetix.UI;
 
 public class QuestNPC : MonoBehaviour
 {
-    [SerializeField] private DialogueAsset storyAsset;
+    [SerializeField] private StoryAsset storyAsset;
     [SerializeField, BeatPicker("storyAsset")] private string startingBeat = "Greeting";
     [SerializeField] private Sprite npcPortrait;
 
     public void OnInteract()
     {
-        StandardDialogueUI.Instance.StartConversation(storyAsset, startingBeat, npcPortrait);
+        DialogueBox.Instance.StartConversation(storyAsset, startingBeat, npcPortrait);
     }
 }
 ```
@@ -160,14 +160,14 @@ public class QuestNPC : MonoBehaviour
 ```csharp
 private void OnEnable()
 {
-    StandardDialogueUI.OnAnyDialogueOpened += () => canMove = false;
-    StandardDialogueUI.OnAnyDialogueClosed += () => canMove = true;
+    DialogueBox.OnAnyDialogueOpened += () => canMove = false;
+    DialogueBox.OnAnyDialogueClosed += () => canMove = true;
 }
 
 private void OnDisable()
 {
-    StandardDialogueUI.OnAnyDialogueOpened -= () => canMove = false;
-    StandardDialogueUI.OnAnyDialogueClosed -= () => canMove = true;
+    DialogueBox.OnAnyDialogueOpened -= () => canMove = false;
+    DialogueBox.OnAnyDialogueClosed -= () => canMove = true;
 }
 ```
 
@@ -209,7 +209,7 @@ Fully Covered Classes:   34 / 34 classes (100.0%)
 | ├── [`Runtime/Core/`](Poetix/Runtime/Core/) | Pure C# simulation engine, blackboard state & code generator. | `.NET Standard 2.1` |
 | ├── [`Runtime/Unity/`](Poetix/Runtime/Unity/) | MonoBehaviour runner, ScriptableObject wrapper, and beat pickers. | Unity Runtime |
 | ├── [`Runtime/UI/`](Poetix/Runtime/UI/) | Adaptable presentation views, choice buttons, and Developer Suite. | Unity uGUI / TMP |
-| ├── [`Editor/`](Poetix/Editor/) | Custom property drawers, DialogueAsset inspector, code generator & package exporter. | Unity Editor |
+| ├── [`Editor/`](Poetix/Editor/) | Custom property drawers, StoryAsset inspector, code generator & package exporter. | Unity Editor |
 | ├── [`Samples~/`](Poetix/Samples~) | Self-contained Quickstart Demo imported via Package Manager. | Unity Runtime |
 | └── [`Tests~/`](Poetix/Tests~) | 422 automated unit and integration tests. | `.NET 8.0` / xUnit |
 | **[`PoetixDemo/`](PoetixDemo/)** | *The Forsaken Outpost* 2D top-down showcase game demonstrating the SDK. | Unity 6.1+ (URP 17) |

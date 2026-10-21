@@ -42,7 +42,7 @@ namespace Poetix.Editor
         public Story? ParsedStory { get; set; }
         public ValidationReport? ValidationReport { get; set; }
         public string? SavedFilePath { get; set; }
-        public DialogueAsset? DialogueAsset { get; set; }
+        public StoryAsset? StoryAsset { get; set; }
         public string? ConstantsFilePath { get; set; }
 
         public int BeatCount => ParsedStory?.Beats?.Count ?? 0;
@@ -235,7 +235,7 @@ namespace Poetix.Editor
                 };
             }
 
-            var importedAsset = AssetDatabase.LoadAssetAtPath<DialogueAsset>(fullFilePath);
+            var importedAsset = AssetDatabase.LoadAssetAtPath<StoryAsset>(fullFilePath);
 
             // 5. Auto-generate constants if requested
             string? constantsPath = null;
@@ -251,7 +251,7 @@ namespace Poetix.Editor
                 ParsedStory = story,
                 ValidationReport = report,
                 SavedFilePath = fullFilePath,
-                DialogueAsset = importedAsset,
+                StoryAsset = importedAsset,
                 ConstantsFilePath = constantsPath
             };
         }
@@ -265,13 +265,13 @@ namespace Poetix.Editor
         }
 
         /// <summary>
-        /// Asynchronously syncs directly into an existing DialogueAsset (.story file) located in the project.
+        /// Asynchronously syncs directly into an existing StoryAsset (.story file) located in the project.
         /// </summary>
-        public static async System.Threading.Tasks.Task<StoryCloudSyncResult> SyncToAssetAsync(string url, DialogueAsset existingAsset, bool autoGenerateConstants = true)
+        public static async System.Threading.Tasks.Task<StoryCloudSyncResult> SyncToAssetAsync(string url, StoryAsset existingAsset, bool autoGenerateConstants = true)
         {
             if (existingAsset == null)
             {
-                return new StoryCloudSyncResult { Success = false, ErrorMessage = "DialogueAsset reference cannot be null." };
+                return new StoryCloudSyncResult { Success = false, ErrorMessage = "StoryAsset reference cannot be null." };
             }
 
             string assetPath = AssetDatabase.GetAssetPath(existingAsset);
@@ -296,9 +296,9 @@ namespace Poetix.Editor
         }
 
         /// <summary>
-        /// Syncs directly into an existing DialogueAsset (.story file) located in the project.
+        /// Syncs directly into an existing StoryAsset (.story file) located in the project.
         /// </summary>
-        public static StoryCloudSyncResult SyncToAsset(string url, DialogueAsset existingAsset, bool autoGenerateConstants = true)
+        public static StoryCloudSyncResult SyncToAsset(string url, StoryAsset existingAsset, bool autoGenerateConstants = true)
         {
             return SyncToAssetAsync(url, existingAsset, autoGenerateConstants).GetAwaiter().GetResult();
         }

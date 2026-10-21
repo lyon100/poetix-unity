@@ -8,14 +8,14 @@ This guide details how to customize, skin, and create visual themes for dialogue
 
 The `DialogueTheme` engine decouples visual styling from UI logic:
 - **Zero-Code Customization**: Artists and UX designers can tweak colors, fonts, 9-slice borders, and audio SFX entirely in the Unity Inspector.
-- **Live Scene Preview**: Changes made to a `DialogueTheme` in the Inspector or swapped on `StandardDialogueUI.activeTheme` immediately update in the Unity Scene View without entering Play Mode.
+- **Live Scene Preview**: Changes made to a `DialogueTheme` in the Inspector or swapped on `DialogueBox.activeTheme` immediately update in the Unity Scene View without entering Play Mode.
 - **Dynamic Runtime Swapping**: Switch themes seamlessly during gameplay (e.g. swapping from *Modern Dark* to *Fantasy Parchment* when entering an ancient ruin, or providing Day/Night UI modes).
 
 ---
 
 ## 🏛️ Built-in Theme Presets
 
-Poetix ships with 6 theme presets. Pick one from the **Presets** button next to the Theme field on `StandardDialogueUI`; the preset is saved to `Assets/Poetix/Themes/` so you can edit it freely.
+Poetix ships with 6 theme presets. Pick one from the **Presets** button next to the Theme field on `DialogueBox`; the preset is saved to `Assets/Poetix/Themes/` so you can edit it freely.
 
 > **Recommended:** Modern Minimal, Fantasy Parchment, and High Contrast. Retro 8-Bit, Cyber Gold, and Clean Minimal White are listed under *Legacy* in the Presets menu and will be replaced by fully art-directed themes in a future release.
 
@@ -118,11 +118,11 @@ Poetix ships with 6 theme presets. Pick one from the **Presets** button next to 
        └─ Dialogue Advance SFX: [PageTurn (AudioClip)]
 ```
 
-### Step 3: Assign to StandardDialogueUI
-1. Select your Dialogue Canvas in the hierarchy.
-2. Locate the `StandardDialogueUI` component.
+### Step 3: Assign to DialogueBox
+1. Select your Dialogue Box in the hierarchy.
+2. Locate the `DialogueBox` component.
 3. Drag your `GothicHorrorTheme` into the **`Active Theme`** property slot.
-   *(Tip: You can also use the **Theme Preset Quick-Apply** dropdown at the bottom of the `StandardDialogueUI` inspector to preview and apply any built-in theme with 1 click without separate menu items!)*
+   *(Tip: You can also use the **Theme Preset Quick-Apply** dropdown at the bottom of the `DialogueBox` inspector to preview and apply any built-in theme with 1 click without separate menu items!)*
 4. The Canvas immediately reflects the new colors, fonts, and borders!
 
 ---
@@ -144,17 +144,17 @@ public class ThemeManager : MonoBehaviour
 
     public void SetDayMode()
     {
-        StandardDialogueUI.Instance.ApplyTheme(dayTheme);
+        DialogueBox.Instance.ApplyTheme(dayTheme);
     }
 
     public void SetNightMode()
     {
-        StandardDialogueUI.Instance.ApplyTheme(nightTheme);
+        DialogueBox.Instance.ApplyTheme(nightTheme);
     }
 
     public void SetHighContrastMode()
     {
-        StandardDialogueUI.Instance.ApplyTheme(highContrastTheme);
+        DialogueBox.Instance.ApplyTheme(highContrastTheme);
     }
 }
 ```
@@ -166,4 +166,4 @@ public class ThemeManager : MonoBehaviour
 1. **9-Sliced Sprites**: For both dialogue window backgrounds and choice buttons, configure Sprite borders in Unity's Sprite Editor to ensure sharp corners and clean scaling regardless of screen resolution.
 2. **TextMeshPro SDF Fonts**: Always generate TextMesh Pro Signed Distance Field (SDF) fonts for crisp typography at high display scaling (4K, Retina displays, Steam Deck).
 3. **Choice Color Feedback**: Ensure the `Choice Highlighted Color` has at least a **3:1 contrast ratio** against the `Choice Normal Color` so players navigating with Gamepad or Keyboard can easily tell which choice is currently focused.
-4. **Portrait Aspect Ratio**: In the Dialogue Canvas layout, the portrait box uses an `AspectRatioFitter` (1:1 square by default). You can adjust this to `3:4` or `9:16` for tall visual novel portraits.
+4. **Portrait Aspect Ratio**: In the Dialogue Box layout, the portrait box uses an `AspectRatioFitter` (1:1 square by default). You can adjust this to `3:4` or `9:16` for tall visual novel portraits.

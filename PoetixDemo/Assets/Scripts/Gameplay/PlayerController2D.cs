@@ -86,14 +86,14 @@ namespace PoetixDemo.Gameplay
 
         private void OnEnable()
         {
-            StandardDialogueUI.OnAnyDialogueOpened += HandleDialogueOpened;
-            StandardDialogueUI.OnAnyDialogueClosed += HandleDialogueClosed;
+            DialogueBox.OnAnyDialogueOpened += HandleDialogueOpened;
+            DialogueBox.OnAnyDialogueClosed += HandleDialogueClosed;
         }
 
         private void OnDisable()
         {
-            StandardDialogueUI.OnAnyDialogueOpened -= HandleDialogueOpened;
-            StandardDialogueUI.OnAnyDialogueClosed -= HandleDialogueClosed;
+            DialogueBox.OnAnyDialogueOpened -= HandleDialogueOpened;
+            DialogueBox.OnAnyDialogueClosed -= HandleDialogueClosed;
         }
 
         private void HandleDialogueOpened() => CanMove = false;

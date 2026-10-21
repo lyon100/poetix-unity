@@ -138,6 +138,36 @@ namespace Poetix.Tests
         }
 
         [Fact]
+        public void FindRootBeats_Static_KeepsStoryOrderAndSkipsDeletedAndNullBeats()
+        {
+            var beats = new List<Beat?>
+            {
+                new() { Id = "deleted", Name = "Deleted", DeletedAt = 1700000000000L, Choices = new List<Choice>() },
+                null,
+                new() { Id = "intro", Name = "Intro", Choices = new List<Choice> { new() { NextBeatId = "child" } } },
+                new() { Id = "child", Name = "Child", Choices = new List<Choice>() },
+                new() { Id = "tavern", Name = "Tavern", Choices = null! }
+            };
+
+            var roots = SceneSimulatorManager.FindRootBeats(beats);
+
+            Assert.Equal(new[] { "intro", "tavern" }, roots.ConvertAll(r => r.Id));
+        }
+
+        [Fact]
+        public void FindRootBeats_Static_EveryBeatInALoop_ReturnsEmpty()
+        {
+            var beats = new List<Beat>
+            {
+                new() { Id = "a", Name = "A", Choices = new List<Choice> { new() { NextBeatId = "b" } } },
+                new() { Id = "b", Name = "B", Choices = new List<Choice> { new() { NextBeatId = "a" } } }
+            };
+
+            Assert.Empty(SceneSimulatorManager.FindRootBeats(beats));
+            Assert.Empty(SceneSimulatorManager.FindRootBeats(null));
+        }
+
+        [Fact]
         public void StrictMode_LineOverflow_ThrowsInvalidOperationException()
         {
             var story = new Story();

@@ -4,9 +4,9 @@ namespace Poetix
 {
     /// <summary>
     /// Unity ScriptableObject container holding compiled story graphs, beats, and blackboard variables.
-    /// Created automatically by <see cref="Poetix.Editor.DialogueImporter"/> when importing .story JSON files.
+    /// Created automatically by <see cref="Poetix.Editor.StoryImporter"/> when importing .story JSON files.
     /// </summary>
-    public class DialogueAsset : ScriptableObject
+    public class StoryAsset : ScriptableObject
     {
         [SerializeField, HideInInspector]
         private string jsonPayload = string.Empty;

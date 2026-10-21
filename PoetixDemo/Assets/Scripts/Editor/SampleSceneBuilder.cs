@@ -60,12 +60,12 @@ namespace PoetixDemo.Editor
             var sfxItem = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/item_received.wav");
             var sfxBlip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/typewriter_blip.wav");
 
-            var storyAsset = AssetDatabase.LoadAssetAtPath<DialogueAsset>("Assets/Story/sample_adventure.story");
+            var storyAsset = AssetDatabase.LoadAssetAtPath<StoryAsset>("Assets/Story/sample_adventure.story");
 
             if (storyAsset == null)
             {
                 AssetDatabase.ImportAsset("Assets/Story/sample_adventure.story", ImportAssetOptions.ForceUpdate);
-                storyAsset = AssetDatabase.LoadAssetAtPath<DialogueAsset>("Assets/Story/sample_adventure.story");
+                storyAsset = AssetDatabase.LoadAssetAtPath<StoryAsset>("Assets/Story/sample_adventure.story");
             }
 
             // 1. Camera & Audio Listener
@@ -372,7 +372,7 @@ namespace PoetixDemo.Editor
             var buttonPrefab = CreateChoiceButtonPrefab();
 
             // DialogueUI Component
-            var dialUI = canvasObj.AddComponent<StandardDialogueUI>();
+            var dialUI = canvasObj.AddComponent<DialogueBox>();
             SerializedObject dialSo = new SerializedObject(dialUI);
             dialSo.FindProperty("dialogueRunner").objectReferenceValue = runner;
             dialSo.FindProperty("dialoguePanel").objectReferenceValue = dialPanel;
@@ -456,7 +456,7 @@ namespace PoetixDemo.Editor
         }
 
         private static GameObject CreateNPC(GameObject parent, string name, Vector3 pos, Sprite[] sprites, Sprite portrait,
-            DialogueAsset story, string startingBeatName, string npcName)
+            StoryAsset story, string startingBeatName, string npcName)
         {
             var npcObj = new GameObject(name);
             npcObj.transform.parent = parent.transform;

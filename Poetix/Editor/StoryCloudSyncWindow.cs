@@ -258,17 +258,17 @@ namespace Poetix.Editor
                 EditorGUILayout.Space(6);
                 EditorGUILayout.BeginHorizontal();
 
-                if (result.DialogueAsset != null)
+                if (result.StoryAsset != null)
                 {
                     if (GUILayout.Button("Ping Asset", GUILayout.Height(24)))
                     {
-                        EditorGUIUtility.PingObject(result.DialogueAsset);
-                        Selection.activeObject = result.DialogueAsset;
+                        EditorGUIUtility.PingObject(result.StoryAsset);
+                        Selection.activeObject = result.StoryAsset;
                     }
 
                     if (GUILayout.Button("Inspect in Story Inspector", GUILayout.Height(24)))
                     {
-                        StoryInspectorWindow.OpenWithAsset(result.DialogueAsset);
+                        StoryInspectorWindow.OpenWithAsset(result.StoryAsset);
                     }
                 }
 

@@ -19,7 +19,7 @@ namespace PoetixDemo.Interaction
     {
         [Header("Dialogue Configuration")]
         [Tooltip("The .story asset containing this NPC's dialogue.")]
-        [SerializeField] private DialogueAsset storyAsset;
+        [SerializeField] private StoryAsset storyAsset;
 
         [Tooltip("The human-readable starting beat name. Leave empty to use the root beat.")]
         [BeatPicker("storyAsset")]
@@ -91,12 +91,12 @@ namespace PoetixDemo.Interaction
 
         private void OnEnable()
         {
-            StandardDialogueUI.OnAnyDialogueClosed += HandleDialogueClosed;
+            DialogueBox.OnAnyDialogueClosed += HandleDialogueClosed;
         }
 
         private void OnDisable()
         {
-            StandardDialogueUI.OnAnyDialogueClosed -= HandleDialogueClosed;
+            DialogueBox.OnAnyDialogueClosed -= HandleDialogueClosed;
         }
 
         private void HandleDialogueClosed()
@@ -119,7 +119,7 @@ namespace PoetixDemo.Interaction
                 _isPlayerInRange = inRange;
                 if (floatingPrompt != null)
                 {
-                    floatingPrompt.SetVisible(_isPlayerInRange && !StandardDialogueUI.IsDialogueOpen && !DeveloperDebugHUD.IsEditingTextField);
+                    floatingPrompt.SetVisible(_isPlayerInRange && !DialogueBox.IsDialogueOpen && !DeveloperDebugHUD.IsEditingTextField);
                 }
             }
 
@@ -136,7 +136,7 @@ namespace PoetixDemo.Interaction
 #endif
 
             // If player is in range and presses E, trigger dialogue
-            if (_isPlayerInRange && !StandardDialogueUI.IsDialogueOpen && !DeveloperDebugHUD.IsEditingTextField && interactPressed)
+            if (_isPlayerInRange && !DialogueBox.IsDialogueOpen && !DeveloperDebugHUD.IsEditingTextField && interactPressed)
             {
                 Interact();
             }
@@ -154,13 +154,13 @@ namespace PoetixDemo.Interaction
 
             if (floatingPrompt != null) floatingPrompt.SetVisible(false);
 
-            if (StandardDialogueUI.Instance != null)
+            if (DialogueBox.Instance != null)
             {
-                StandardDialogueUI.Instance.StartConversation(storyAsset, startingBeatName, portraitSprite);
+                DialogueBox.Instance.StartConversation(storyAsset, startingBeatName, portraitSprite);
             }
             else
             {
-                Debug.LogWarning($"[NPCInteractable2D] No StandardDialogueUI instance found in scene for '{gameObject.name}'.", this);
+                Debug.LogWarning($"[NPCInteractable2D] No DialogueBox instance found in scene for '{gameObject.name}'.", this);
             }
         }
 

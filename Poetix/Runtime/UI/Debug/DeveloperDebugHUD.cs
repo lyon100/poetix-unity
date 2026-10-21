@@ -21,7 +21,7 @@ namespace Poetix.UI
     {
         [Header("References")]
         [SerializeField] private DialogueRunner? dialogueRunner;
-        [SerializeField] private StandardDialogueUI? dialogueUI;
+        [SerializeField] private DialogueBox? dialogueUI;
 
         [Header("Production Safety & Debug Mode")]
         [Tooltip("Governs whether the developer debug HUD and cheat hotkeys are active or suppressed.")]
@@ -70,9 +70,9 @@ namespace Poetix.UI
             if (dialogueUI == null)
             {
 #if UNITY_2023_1_OR_NEWER
-                dialogueUI = UnityEngine.Object.FindAnyObjectByType<StandardDialogueUI>();
+                dialogueUI = UnityEngine.Object.FindAnyObjectByType<DialogueBox>();
 #else
-                dialogueUI = UnityEngine.Object.FindObjectOfType<StandardDialogueUI>();
+                dialogueUI = UnityEngine.Object.FindObjectOfType<DialogueBox>();
 #endif
             }
         }
@@ -193,12 +193,14 @@ namespace Poetix.UI
 
         private void Start()
         {
+            // Follows the Dialogue Runner kept between scenes when this scene's own copy is being replaced.
+            dialogueRunner = DialogueRunner.Resolve(dialogueRunner);
 #if UNITY_2023_1_OR_NEWER
             if (dialogueRunner == null) dialogueRunner = UnityEngine.Object.FindAnyObjectByType<DialogueRunner>();
-            if (dialogueUI == null) dialogueUI = UnityEngine.Object.FindAnyObjectByType<StandardDialogueUI>();
+            if (dialogueUI == null) dialogueUI = UnityEngine.Object.FindAnyObjectByType<DialogueBox>();
 #else
             if (dialogueRunner == null) dialogueRunner = UnityEngine.Object.FindObjectOfType<DialogueRunner>();
-            if (dialogueUI == null) dialogueUI = UnityEngine.Object.FindObjectOfType<StandardDialogueUI>();
+            if (dialogueUI == null) dialogueUI = UnityEngine.Object.FindObjectOfType<DialogueBox>();
 #endif
 
             if (dialogueRunner != null)

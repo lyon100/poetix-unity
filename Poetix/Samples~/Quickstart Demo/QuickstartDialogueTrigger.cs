@@ -15,7 +15,7 @@ namespace Poetix.Samples.Quickstart
     {
         [Header("Story Narrative Asset")]
         [Tooltip("The .story asset containing dialogue beats, characters, and variables.")]
-        [SerializeField] private DialogueAsset storyAsset;
+        [SerializeField] private StoryAsset storyAsset;
 
         [Header("Dialogue Beat")]
         [Tooltip("The name of the story beat where conversation should begin.")]
@@ -55,23 +55,23 @@ namespace Poetix.Samples.Quickstart
         }
 
         /// <summary>
-        /// Initiates the dialogue through the active StandardDialogueUI view.
+        /// Initiates the dialogue through the active DialogueBox view.
         /// </summary>
         public void TriggerDialogue()
         {
-            if (StandardDialogueUI.Instance == null)
+            if (DialogueBox.Instance == null)
             {
-                Debug.LogWarning("[QuickstartDialogueTrigger] No StandardDialogueUI found in scene. Ensure a dialogue Canvas is present.");
+                Debug.LogWarning("[QuickstartDialogueTrigger] No DialogueBox found in scene. Ensure a dialogue Canvas is present.");
                 return;
             }
 
             if (storyAsset == null)
             {
-                Debug.LogWarning("[QuickstartDialogueTrigger] No DialogueAsset assigned. Please assign quickstart_adventure.story in the Inspector.");
+                Debug.LogWarning("[QuickstartDialogueTrigger] No StoryAsset assigned. Please assign quickstart_adventure.story in the Inspector.");
                 return;
             }
 
-            StandardDialogueUI.Instance.StartConversation(storyAsset, startingBeat, speakerPortrait);
+            DialogueBox.Instance.StartConversation(storyAsset, startingBeat, speakerPortrait);
         }
 
         private void OnTriggerEnter2D(Collider2D other)

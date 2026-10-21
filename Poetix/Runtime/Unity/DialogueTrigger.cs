@@ -19,10 +19,10 @@ namespace Poetix
     {
         [Header("Story Narrative Asset")]
         [Tooltip("The compiled story asset containing dialogue graphs.")]
-        [SerializeField] private DialogueAsset? storyAsset;
+        [SerializeField] private StoryAsset? storyAsset;
 
         [Header("Starting Beat")]
-        [Tooltip("The name of the story beat where conversation should begin. Leave empty for root beat.")]
+        [Tooltip("The story beat where this conversation begins. Leave empty to start from the story's root beat.")]
         [BeatPicker("storyAsset")]
         [SerializeField] private string startingBeatName = string.Empty;
 
@@ -85,7 +85,7 @@ namespace Poetix
         public event Action? OnDialogueEnded;
 
         /// <summary>Gets or sets the story asset assigned to this trigger.</summary>
-        public DialogueAsset? StoryAsset { get => storyAsset; set => storyAsset = value; }
+        public StoryAsset? StoryAsset { get => storyAsset; set => storyAsset = value; }
 
         /// <summary>Gets or sets the starting beat name.</summary>
         public string StartingBeatName { get => startingBeatName; set => startingBeatName = value; }
@@ -268,8 +268,17 @@ namespace Poetix
 
         private DialogueRunner? ResolveRunner()
         {
-            if (targetRunner != null) return targetRunner;
-            if (_cachedRunner != null) return _cachedRunner;
+            // Resolve() follows the Dialogue Runner kept between scenes when the referenced one was replaced.
+            if (targetRunner != null)
+            {
+                var resolvedTarget = DialogueRunner.Resolve(targetRunner);
+                if (resolvedTarget != null) return resolvedTarget;
+            }
+            if (_cachedRunner != null)
+            {
+                _cachedRunner = DialogueRunner.Resolve(_cachedRunner);
+                if (_cachedRunner != null) return _cachedRunner;
+            }
             if (DialogueRunner.Instance != null)
             {
                 _cachedRunner = DialogueRunner.Instance;

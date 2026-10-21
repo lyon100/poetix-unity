@@ -16,27 +16,34 @@ namespace Poetix
     public class DialogueRunner : MonoBehaviour
     {
         [Header("Story Configuration")]
-        /// <summary>The compiled story asset containing dialogue graphs and blackboard variables.</summary>
-        [Tooltip("The compiled story asset containing dialogue graphs and blackboard variables.")]
-        public DialogueAsset? storyAsset;
+        /// <summary>The story this runner plays. A Dialogue Trigger can name a different story, which takes priority.</summary>
+        [Tooltip("The story this runner plays. A Dialogue Trigger can name a different story, which takes priority.")]
+        public StoryAsset? storyAsset;
 
-        /// <summary>The human-readable name of the starting beat. Leave empty to use the story's root beat.</summary>
+        /// <summary>The beat that Play When Scene Starts begins from. Leave empty to use the story's root beat.</summary>
         [BeatPicker("storyAsset")]
         [UnityEngine.Serialization.FormerlySerializedAs("startingBeatId")]
-        [Tooltip("The human-readable name of the starting beat. Leave empty to use the story's root beat.")]
+        [Tooltip("The beat that Play When Scene Starts begins from. Leave empty to use the story's root beat.")]
         public string startingBeatName = "";
 
-        /// <summary>If true, automatically begins conversation playback when the GameObject starts.</summary>
-        [Tooltip("If true, automatically begins conversation playback when the GameObject starts.")]
-        public bool playOnStart = true;
+        /// <summary>If true, the story starts playing as soon as the scene loads, e.g. for an intro cutscene.</summary>
+        [Tooltip("Start the story as soon as the scene loads, e.g. for an intro cutscene. Leave off when conversations are started by Dialogue Triggers.")]
+        public bool playOnStart = false;
 
-        /// <summary>If true, preserves blackboard variable state across multiple conversations.</summary>
-        [Tooltip("If true, preserves blackboard variable state across multiple conversations.")]
+        /// <summary>
+        /// If true (the default), story variables carry over between conversations and scenes. To start a new game,
+        /// call <see cref="ResetBlackboard"/> instead of turning this off.
+        /// </summary>
+        [Tooltip("Story variables carry over between conversations and scenes. Use ResetBlackboard() to start a new game.")]
         public bool persistBlackboardState = true;
 
         [Header("Cross-Scene Persistence")]
-        [Tooltip("If true, this DialogueRunner persists across scene loads using DontDestroyOnLoad.")]
+        [Tooltip("Keep this object (and, on a Dialogue Box, the dialogue box itself) when a new scene loads. The new scene's " +
+                 "own Dialogue Box is removed and its triggers use this one. Story variables carry over between scenes either way.")]
         [SerializeField] private bool dontDestroyOnLoad = false;
+
+        // True when this runner is a copy in a newly loaded scene that is being replaced by a runner kept between scenes.
+        private bool _isReplaced;
 
         private static List<StoryVarSnapshot>? s_globalBlackboardCache;
 
@@ -131,18 +138,29 @@ namespace Poetix
         public UnityEvent<string> OnChoiceSelectedEvent => onChoiceSelected;
 
         [Header("Diagnostics & Quality Gates")]
-        /// <summary>When true, narrative errors throw exceptions immediately. When false, errors log and use safe fallbacks.</summary>
-        [Tooltip("When true, narrative errors (missing variables, missing target beats) throw exceptions immediately to catch bugs in development.\nWhen false, errors log to the Unity Console and use safe fallbacks so the game doesn't crash for players.\nValid path endings (a choice with no target beat, no matching auto choice, every choice disabled) are never errors.")]
+        /// <summary>
+        /// When true, story errors (missing variables, missing target beats) stop the game with an exception, so they are
+        /// caught while testing. Only applies in the Unity Editor: builds always log the error and close the dialogue.
+        /// </summary>
+        [Tooltip("Stop the game with an exception when the story has an error (missing variable, missing target beat), so it is caught while testing.\n" +
+                 "Editor only: builds always log the error and close the dialogue, so players never crash.\n" +
+                 "Valid path endings (a choice with no target beat, no matching auto choice, every choice disabled) are never errors.")]
         public bool strictMode = false;
 
-        /// <summary>When true, logs all diagnostic warnings and errors emitted by the story simulator to the Unity Console.</summary>
-        [Tooltip("When true, logs all diagnostic warnings and errors emitted by the story simulator to the Unity Console.")]
+        /// <summary>No longer used: story errors and warnings are always logged. Subscribe to <see cref="OnDiagnostic"/> for custom handling.</summary>
+        [Obsolete("Story errors and warnings are always logged. Subscribe to OnDiagnostic for custom handling.")]
+        [HideInInspector]
         public bool logDiagnosticsToConsole = true;
 
         [Header("History & Backlog")]
         /// <summary>Maximum number of dialogue turns retained in the rolling history backlog.</summary>
-        [Tooltip("Maximum number of dialogue turns retained in the rolling history backlog.")]
+        [Tooltip("How many past lines are kept for history and backlog screens (and the debug menu).")]
         public int maxHistoryCapacity = 100;
+
+        /// <summary>
+        /// Whether story errors throw. <see cref="strictMode"/> only takes effect in the Unity Editor.
+        /// </summary>
+        public bool IsStrict => strictMode && Application.isEditor;
 
         private readonly List<DialogueHistoryEntry> _history = new();
 
@@ -163,18 +181,54 @@ namespace Poetix
         public List<SimulatorTraceEvent> TraceHistory { get; } = new List<SimulatorTraceEvent>();
 
         [Header("Dialogue Presentation Views")]
-        [Tooltip("Registered dialogue presentation views (e.g. StandardDialogueUI, speech bubbles, VN overlay).")]
+        [Tooltip("Dialogue boxes that show this runner's lines. Dialogue boxes connect themselves, so this is normally left empty.")]
         [SerializeField] private List<DialogueViewBase> dialogueViews = new();
 
         /// <summary>Gets the list of registered dialogue views.</summary>
         public List<DialogueViewBase> DialogueViews => dialogueViews;
 
-        /// <summary>Registers a dialogue view for receiving line, choice, and lifecycle presentation events.</summary>
+        /// <summary>
+        /// Returns the runner a component should talk to: <paramref name="preferred"/> while it is usable, otherwise
+        /// <see cref="Instance"/>. A preferred runner is unusable once destroyed, or when it is the new scene's copy that is
+        /// being replaced by a runner kept between scenes.
+        /// </summary>
+        public static DialogueRunner? Resolve(DialogueRunner? preferred)
+        {
+            if (preferred != null && !preferred._isReplaced) return preferred;
+            return Instance != null ? Instance : null;
+        }
+
+        /// <summary>
+        /// Registers a dialogue view for receiving line, choice, and lifecycle presentation events. A view added while a
+        /// conversation is playing (e.g. a dialogue box in a newly loaded scene) is shown the current line and choices.
+        /// </summary>
         public void AddDialogueView(DialogueViewBase view)
         {
             if (view != null && !dialogueViews.Contains(view))
             {
                 dialogueViews.Add(view);
+                if (_isDialogueActive && Application.isPlaying)
+                {
+                    CatchUpView(view);
+                }
+            }
+        }
+
+        private void CatchUpView(DialogueViewBase view)
+        {
+            view.OnDialogueStarted();
+            if (_currentLine == null) return;
+
+            bool isSyntheticTransitionLine = string.IsNullOrEmpty(_currentLine.LineId) && string.IsNullOrWhiteSpace(_currentLine.Text);
+            if (!isSyntheticTransitionLine)
+            {
+                // Share the current line's callback so whichever view answers first advances the story.
+                view.PresentLine(_currentLine, LineContinueCallback(_lineVersion));
+            }
+
+            if (_currentLine.IsLastLine && _currentLine.Choices != null && _currentLine.Choices.Count > 0)
+            {
+                view.PresentChoices(_currentLine.Choices, ChoiceCallback(_choiceVersion));
             }
         }
 
@@ -201,6 +255,9 @@ namespace Poetix
             {
                 if (dontDestroyOnLoad || Instance.dontDestroyOnLoad)
                 {
+                    // Destroy is deferred to the end of the frame, so components in this scene could still pick this copy
+                    // up in Start; Resolve() redirects them to the runner that is kept.
+                    _isReplaced = true;
                     Destroy(gameObject);
                     return;
                 }
@@ -255,7 +312,7 @@ namespace Poetix
                     {
                         var bb = new RuntimeBlackboard(story.Blackboard, new SimulatorOptions
                         {
-                            StrictMode = strictMode
+                            StrictMode = IsStrict
                         });
                         _persistedBlackboard = bb.GetSnapshots();
                     }
@@ -269,6 +326,7 @@ namespace Poetix
 
         private void Start()
         {
+            if (_isReplaced) return;
             DiscoverDialogueViewsIfNeeded();
             if (playOnStart && storyAsset != null)
             {
@@ -307,7 +365,7 @@ namespace Poetix
         /// </summary>
         /// <param name="story">The compiled story asset containing dialogue graphs.</param>
         /// <param name="startingBeatName">Optional starting beat name. If null or empty, uses the story's root beat.</param>
-        public void StartDialogue(DialogueAsset story, string? startingBeatName = null)
+        public void StartDialogue(StoryAsset story, string? startingBeatName = null)
         {
             if (story == null) throw new ArgumentNullException(nameof(story));
             storyAsset = story;
@@ -327,7 +385,8 @@ namespace Poetix
         }
 
         /// <summary>
-        /// Starts or restarts dialogue from the specified beat name, or from the story's root beat.
+        /// Starts or restarts dialogue from the specified beat name, or from the story's root beat when none is given.
+        /// (<see cref="startingBeatName"/> is only used by Play When Scene Starts.)
         /// Preserves persisted blackboard variable state across conversations.
         /// </summary>
         public void StartDialogue(string? beatName = null)
@@ -351,12 +410,7 @@ namespace Poetix
 
             if (string.IsNullOrEmpty(beatName))
             {
-                beatName = startingBeatName;
-            }
-
-            if (string.IsNullOrEmpty(beatName))
-            {
-                var roots = FindRootBeats(story.Beats);
+                var roots = SceneSimulatorManager.FindRootBeats(story.Beats);
                 if (roots.Count > 0)
                 {
                     beatName = !string.IsNullOrWhiteSpace(roots[0].Id) ? roots[0].Id : roots[0].Name;
@@ -366,12 +420,12 @@ namespace Poetix
             if (string.IsNullOrWhiteSpace(beatName))
             {
                 string assetName = storyAsset != null ? storyAsset.name : "unassigned";
-                throw new InvalidOperationException($"Cannot start dialogue: No starting beat name was specified, and no root beat with a valid name could be found in story asset '{assetName}'. Please specify 'startingBeatName' in the DialogueRunner inspector or ensure the story has a root beat with a name.");
+                throw new InvalidOperationException($"Cannot start dialogue: no starting beat was specified, and story '{assetName}' has no root beat (every beat is reached by a choice, so the story has no clear beginning). Choose a starting beat on the Dialogue Trigger or Dialogue Runner.");
             }
 
             var options = new SimulatorOptions
             {
-                StrictMode = strictMode,
+                StrictMode = IsStrict,
                 DiagnosticLogger = HandleDiagnostic
             };
 
@@ -495,9 +549,10 @@ namespace Poetix
         }
 
         /// <summary>Creates a continue callback that only works once, and only while its line is still current.</summary>
-        private Action CreateLineContinueCallback()
+        private Action CreateLineContinueCallback() => LineContinueCallback(++_lineVersion);
+
+        private Action LineContinueCallback(int version)
         {
-            int version = ++_lineVersion;
             return () =>
             {
                 if (version != _lineVersion) return;
@@ -514,9 +569,10 @@ namespace Poetix
         }
 
         /// <summary>Creates a choice callback that only works once, and only while its choices are still current.</summary>
-        private Action<string> CreateChoiceCallback()
+        private Action<string> CreateChoiceCallback() => ChoiceCallback(++_choiceVersion);
+
+        private Action<string> ChoiceCallback(int version)
         {
-            int version = ++_choiceVersion;
             return choiceId =>
             {
                 if (version != _choiceVersion) return;
@@ -819,7 +875,7 @@ namespace Poetix
                     }
                     else if (string.IsNullOrEmpty(startingBeatName))
                     {
-                        var roots = FindRootBeats(story.Beats);
+                        var roots = SceneSimulatorManager.FindRootBeats(story.Beats);
                         if (roots.Count > 0) beatId = roots[0].Id;
                     }
                 }
@@ -861,13 +917,13 @@ namespace Poetix
                     string beatName = !string.IsNullOrEmpty(dto.CurrentBeatId) ? dto.CurrentBeatId : startingBeatName;
                     if (string.IsNullOrEmpty(beatName))
                     {
-                        var roots = FindRootBeats(story.Beats ?? new List<Beat>());
+                        var roots = SceneSimulatorManager.FindRootBeats(story.Beats);
                         if (roots.Count > 0) beatName = !string.IsNullOrWhiteSpace(roots[0].Id) ? roots[0].Id : roots[0].Name;
                     }
 
                     var options = new SimulatorOptions
                     {
-                        StrictMode = strictMode,
+                        StrictMode = IsStrict,
                         DiagnosticLogger = HandleDiagnostic
                     };
                     _simulator = new SceneSimulatorManager(story, beatName, HandleVarChanged, options);
@@ -1077,7 +1133,7 @@ namespace Poetix
 
         /// <summary>
         /// Runs a playback step, closing the dialogue instead of crashing the game when the story data is broken
-        /// (matching the Poetix Web App player). Rethrows in <see cref="strictMode"/>.
+        /// (matching the Poetix Web App player). Rethrows when <see cref="IsStrict"/>.
         /// </summary>
         private void RunGuarded(Action step, string? choiceId = null)
         {
@@ -1094,7 +1150,7 @@ namespace Poetix
                     choiceId: choiceId,
                     beatId: _simulator?.CurrentBeat?.Id));
                 NotifyDialogueEnded();
-                if (strictMode) throw;
+                if (IsStrict) throw;
             }
         }
 
@@ -1122,22 +1178,20 @@ namespace Poetix
             OnTrace?.Invoke(trace);
         }
 
+        // Story diagnostics are always logged: they are bugs in the story, and hiding them makes broken paths fail silently.
         private void HandleDiagnostic(SimulatorDiagnostic diagnostic)
         {
-            if (logDiagnosticsToConsole)
+            if (diagnostic.Level == DiagnosticLevel.Error)
             {
-                if (diagnostic.Level == DiagnosticLevel.Error)
-                {
-                    Debug.LogError($"[Poetix] {diagnostic}");
-                }
-                else if (diagnostic.Level == DiagnosticLevel.Warning)
-                {
-                    Debug.LogWarning($"[Poetix] {diagnostic}");
-                }
-                else
-                {
-                    Debug.Log($"[Poetix] {diagnostic}");
-                }
+                Debug.LogError($"[Poetix] {diagnostic}");
+            }
+            else if (diagnostic.Level == DiagnosticLevel.Warning)
+            {
+                Debug.LogWarning($"[Poetix] {diagnostic}");
+            }
+            else
+            {
+                Debug.Log($"[Poetix] {diagnostic}");
             }
 
             OnDiagnostic?.Invoke(diagnostic);
@@ -1148,25 +1202,17 @@ namespace Poetix
             return StoryValue.ConvertStoryValue<T>(sv, defaultValue);
         }
 
-        private List<Beat> FindRootBeats(List<Beat> beats)
+#if UNITY_EDITOR
+        // Called when the component is added in the Editor: a project with a single story gets it assigned automatically.
+        private void Reset()
         {
-            if (beats == null) return new List<Beat>();
-            var nonRootBeatIds = new HashSet<string>();
-            var activeBeats = beats.FindAll(b => b != null && b.DeletedAt == null);
-            foreach (var beat in activeBeats)
+            if (storyAsset != null) return;
+            string[] guids = UnityEditor.AssetDatabase.FindAssets("t:StoryAsset");
+            if (guids.Length == 1)
             {
-                if (beat.Choices == null) continue;
-                foreach (var choice in beat.Choices)
-                {
-                    if (choice != null && !string.IsNullOrEmpty(choice.NextBeatId)) nonRootBeatIds.Add(choice.NextBeatId);
-                }
+                storyAsset = UnityEditor.AssetDatabase.LoadAssetAtPath<StoryAsset>(UnityEditor.AssetDatabase.GUIDToAssetPath(guids[0]));
             }
-            var rootBeats = new List<Beat>();
-            foreach (var beat in activeBeats)
-            {
-                if (!nonRootBeatIds.Contains(beat.Id)) rootBeats.Add(beat);
-            }
-            return rootBeats;
         }
+#endif
     }
 }

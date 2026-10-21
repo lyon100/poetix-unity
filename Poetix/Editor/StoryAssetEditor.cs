@@ -7,11 +7,11 @@ using Poetix.Core;
 namespace Poetix.Editor
 {
     /// <summary>
-    /// Custom Inspector for DialogueAsset ScriptableObjects imported from Poetix .story files.
+    /// Custom Inspector for StoryAsset ScriptableObjects imported from Poetix .story files.
     /// Provides story metadata diagnostics, beat/variable stats, and 1-click validation and constants generation.
     /// </summary>
-    [CustomEditor(typeof(DialogueAsset))]
-    public class DialogueAssetEditor : UnityEditor.Editor
+    [CustomEditor(typeof(StoryAsset))]
+    public class StoryAssetEditor : UnityEditor.Editor
     {
         private Story? _cachedStory;
         private string? _cachedPayload;
@@ -23,10 +23,10 @@ namespace Poetix.Editor
 
         public override void OnInspectorGUI()
         {
-            var asset = (DialogueAsset)target;
+            var asset = (StoryAsset)target;
             if (asset == null || string.IsNullOrEmpty(asset.JsonPayload))
             {
-                EditorGUILayout.HelpBox("DialogueAsset payload is empty.", MessageType.Warning);
+                EditorGUILayout.HelpBox("StoryAsset payload is empty.", MessageType.Warning);
                 return;
             }
 
@@ -194,7 +194,7 @@ namespace Poetix.Editor
             }
         }
 
-        private static void GenerateConstantsForAsset(DialogueAsset asset, Story story)
+        private static void GenerateConstantsForAsset(StoryAsset asset, Story story)
         {
             try
             {
@@ -226,7 +226,7 @@ namespace Poetix.Editor
             }
         }
 
-        private async void ImportPortraits(DialogueAsset asset)
+        private async void ImportPortraits(StoryAsset asset)
         {
             if (_isImportingPortraits) return;
             _isImportingPortraits = true;
@@ -244,7 +244,7 @@ namespace Poetix.Editor
             }
         }
 
-        private async System.Threading.Tasks.Task PerformAssetSyncAsync(string url, DialogueAsset asset)
+        private async System.Threading.Tasks.Task PerformAssetSyncAsync(string url, StoryAsset asset)
         {
             if (_isSyncing) return;
             _isSyncing = true;

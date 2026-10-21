@@ -149,7 +149,7 @@ GameObject:
   - component: {fileID: 1282355853076984777}
   - component: {fileID: 3747050308740102500}
   m_Layer: 0
-  m_Name: PoetixChoiceButton
+  m_Name: ChoiceButton
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

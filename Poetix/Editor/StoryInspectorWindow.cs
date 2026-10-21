@@ -22,7 +22,7 @@ namespace Poetix.Editor
         {
             public string DisplayName;
             public string FilePath;
-            public DialogueAsset? Asset;
+            public StoryAsset? Asset;
             public string JsonPayload;
         }
 
@@ -161,7 +161,7 @@ namespace Poetix.Editor
         public static void InspectSelectedAsset()
         {
             var selected = Selection.activeObject;
-            if (selected is DialogueAsset da)
+            if (selected is StoryAsset da)
             {
                 OpenWithAsset(da);
                 return;
@@ -179,12 +179,12 @@ namespace Poetix.Editor
         {
             var selected = Selection.activeObject;
             if (selected == null) return false;
-            if (selected is DialogueAsset) return true;
+            if (selected is StoryAsset) return true;
             string path = AssetDatabase.GetAssetPath(selected);
             return !string.IsNullOrEmpty(path) && path.EndsWith(".story", StringComparison.OrdinalIgnoreCase);
         }
 
-        /// <summary>Double-click hook opening the Story Inspector for .story or DialogueAsset assets.</summary>
+        /// <summary>Double-click hook opening the Story Inspector for .story or StoryAsset assets.</summary>
         [UnityEditor.Callbacks.OnOpenAsset(1)]
 #if UNITY_6000_5_OR_NEWER
         // Instance ID APIs are compile errors from Unity 6.5.
@@ -198,7 +198,7 @@ namespace Poetix.Editor
             var obj = EditorUtility.InstanceIDToObject(instanceID);
 #pragma warning restore CS0618
 #endif
-            if (obj is DialogueAsset da)
+            if (obj is StoryAsset da)
             {
                 OpenWithAsset(da);
                 return true;
@@ -214,8 +214,8 @@ namespace Poetix.Editor
             return false;
         }
 
-        /// <summary>Opens the Story Inspector and immediately displays the given DialogueAsset.</summary>
-        public static void OpenWithAsset(DialogueAsset asset)
+        /// <summary>Opens the Story Inspector and immediately displays the given StoryAsset.</summary>
+        public static void OpenWithAsset(StoryAsset asset)
         {
             var window = GetWindow<StoryInspectorWindow>("Story Inspector");
             window.minSize = new Vector2(820, 520);
@@ -254,17 +254,17 @@ namespace Poetix.Editor
         {
             _discoveredStories.Clear();
 
-            // 1. Search for DialogueAsset assets
-            string[] daGuids = AssetDatabase.FindAssets("t:DialogueAsset");
+            // 1. Search for StoryAsset assets
+            string[] daGuids = AssetDatabase.FindAssets("t:StoryAsset");
             foreach (string guid in daGuids)
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
-                var asset = AssetDatabase.LoadAssetAtPath<DialogueAsset>(path);
+                var asset = AssetDatabase.LoadAssetAtPath<StoryAsset>(path);
                 if (asset != null && !string.IsNullOrEmpty(asset.JsonPayload))
                 {
                     _discoveredStories.Add(new DiscoveredStory
                     {
-                        DisplayName = $"{asset.name} (DialogueAsset)",
+                        DisplayName = $"{asset.name} (StoryAsset)",
                         FilePath = path,
                         Asset = asset,
                         JsonPayload = asset.JsonPayload

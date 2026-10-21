@@ -11,21 +11,21 @@ namespace Poetix.Editor
 {
     /// <summary>
     /// Single source of truth for the built-in dialogue UI layout. Builds the hierarchy in code and saves it as
-    /// the package prefabs that <see cref="DialogueCanvasCreator"/> places in scenes.
+    /// the package prefabs that <see cref="DialogueBoxCreator"/> places in scenes.
     /// </summary>
     public static class DialoguePrefabBuilder
     {
         /// <summary>Asset GUID of the built-in dialogue UI prefab shipped with the package.</summary>
-        public const string DialogueUIPrefabGuid = "28a916f4e7033d2498060b4bc04dba8e";
+        public const string DialogueBoxPrefabGuid = "28a916f4e7033d2498060b4bc04dba8e";
 
         /// <summary>Asset GUID of the built-in choice button prefab shipped with the package.</summary>
         public const string ChoiceButtonPrefabGuid = "86ad8df87d824f54ba8914d231a06857";
 
-        private const string DialogueUIPrefabName = "PoetixDialogueUI";
-        private const string ChoiceButtonPrefabName = "PoetixChoiceButton";
+        private const string DialogueBoxPrefabName = "DialogueBox";
+        private const string ChoiceButtonPrefabName = "ChoiceButton";
 
         /// <summary>Loads the built-in dialogue UI prefab, or null if it cannot be found.</summary>
-        public static GameObject? LoadBuiltInDialogueUI() => LoadPrefab(DialogueUIPrefabGuid, DialogueUIPrefabName);
+        public static GameObject? LoadBuiltInDialogueBox() => LoadPrefab(DialogueBoxPrefabGuid, DialogueBoxPrefabName);
 
         /// <summary>Loads the built-in choice button prefab, or null if it cannot be found.</summary>
         public static GameObject? LoadBuiltInChoiceButton() => LoadPrefab(ChoiceButtonPrefabGuid, ChoiceButtonPrefabName);
@@ -35,7 +35,7 @@ namespace Poetix.Editor
         {
             if (prefabAsset == null) return false;
             string guid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(prefabAsset));
-            return guid == DialogueUIPrefabGuid || guid == ChoiceButtonPrefabGuid;
+            return guid == DialogueBoxPrefabGuid || guid == ChoiceButtonPrefabGuid;
         }
 
         /// <summary>
@@ -53,8 +53,8 @@ namespace Poetix.Editor
             var choicePrefab = PrefabUtility.SaveAsPrefabAsset(choiceObj, $"{folder}/{ChoiceButtonPrefabName}.prefab");
             Object.DestroyImmediate(choiceObj);
 
-            var uiObj = BuildDialogueUI(choicePrefab);
-            PrefabUtility.SaveAsPrefabAsset(uiObj, $"{folder}/{DialogueUIPrefabName}.prefab");
+            var uiObj = BuildDialogueBox(choicePrefab);
+            PrefabUtility.SaveAsPrefabAsset(uiObj, $"{folder}/{DialogueBoxPrefabName}.prefab");
             Object.DestroyImmediate(uiObj);
 
             AssetDatabase.SaveAssets();
@@ -104,12 +104,19 @@ namespace Poetix.Editor
         }
 
         /// <summary>
-        /// Builds the complete dialogue UI hierarchy (not saved). The Dialogue Runner is left empty so it is found
-        /// at play time. When no choice button prefab is given, a hidden template child is created instead.
+        /// Builds the complete Dialogue Box (not saved): a Dialogue Runner and the dialogue UI on one object, so a scene
+        /// needs nothing else. When no choice button prefab is given, a hidden template child is created instead.
         /// </summary>
-        public static GameObject BuildDialogueUI(GameObject? choiceButtonPrefab)
+        public static GameObject BuildDialogueBox(GameObject? choiceButtonPrefab)
         {
-            var root = new GameObject(DialogueUIPrefabName, typeof(RectTransform));
+            var root = new GameObject(DialogueBoxPrefabName, typeof(RectTransform));
+
+            // Added first so the Story and Dialogue Box settings sit at the top of the Inspector, above the Canvas.
+            var runner = root.AddComponent<DialogueRunner>();
+            // Adding the component assigns the project's only story (DialogueRunner.Reset); the package prefab must not
+            // reference a project asset.
+            runner.storyAsset = null;
+            var dialogueUI = root.AddComponent<DialogueBox>();
 
             var canvas = root.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -200,7 +207,7 @@ namespace Poetix.Editor
             contRect.anchoredPosition = new Vector2(-20f, 15f);
             contRect.sizeDelta = new Vector2(40f, 30f);
             var contText = continueObj.AddComponent<TextMeshProUGUI>();
-            contText.text = StandardDialogueUI.ResolveSafeIndicatorText(contText, "▼");
+            contText.text = DialogueBox.ResolveSafeIndicatorText(contText, "▼");
             contText.fontSize = 18f;
             contText.alignment = TextAlignmentOptions.Center;
             contText.color = new Color(1f, 0.88f, 0.45f, 0.8f);
@@ -232,8 +239,8 @@ namespace Poetix.Editor
                 choiceButtonPrefab.SetActive(false);
             }
 
-            var dialogueUI = root.AddComponent<StandardDialogueUI>();
             var uiSo = new SerializedObject(dialogueUI);
+            uiSo.FindProperty("dialogueRunner").objectReferenceValue = runner;
             uiSo.FindProperty("dialoguePanel").objectReferenceValue = panelObj;
             uiSo.FindProperty("speakerNameText").objectReferenceValue = nameText;
             uiSo.FindProperty("dialogueBodyText").objectReferenceValue = bodyText;
