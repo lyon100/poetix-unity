@@ -71,8 +71,8 @@ namespace Poetix.Tests
             // 1. characterId null, speakerName null, text null, timestamp null
             var e1 = new DialogueHistoryEntry(null!, null!, null!, null);
             Assert.Equal(string.Empty, e1.CharacterId);
-            Assert.Equal("Narrator", e1.SpeakerName);
-            Assert.Equal("Narrator", e1.Speaker);
+            Assert.Equal(string.Empty, e1.SpeakerName);
+            Assert.Equal(string.Empty, e1.Speaker);
             Assert.Equal(string.Empty, e1.Text);
             Assert.True(e1.Timestamp <= DateTime.UtcNow);
 
@@ -261,7 +261,7 @@ namespace Poetix.Tests
             Assert.Equal("c1", l4.CharId);
 
             // Verify trace messages resolved the speakers correctly
-            Assert.Contains("Speaker: 'Narrator'", traces[0].Message);
+            Assert.Contains("Speaker: '(no speaker)'", traces[0].Message);
             Assert.Contains("Speaker: 'unknown_speaker'", traces[1].Message);
             Assert.Contains("Speaker: 'c2'", traces[2].Message);
             Assert.Contains("Speaker: 'Alex'", traces[3].Message);

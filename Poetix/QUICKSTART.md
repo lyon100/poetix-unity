@@ -102,13 +102,14 @@ In the Unity Editor menu bar, select:
 > **`GameObject > UI > Poetix > Standard Dialogue Canvas`**  
 > *(or `Tools > Poetix > UI > Create Standard Dialogue Canvas`)*
 
-This instantly instantiates an optimized, fully wired dialogue canvas with:
+This places the built-in **`PoetixDialogueUI`** prefab, fully wired, plus a `DialogueManager` (with `DialogueRunner`) and an `EventSystem` if the scene has none. The prefab contains:
 - `StandardDialogueUI` window controller.
-- TextMesh Pro speaker nameplate & dialogue body stream.
-- Speaker portrait preview box.
-- Dynamic choice button container and button template.
-- Continue indicator arrow.
-- Pre-wired `DialogueRunner` singleton.
+- TextMesh Pro speaker name & dialogue body.
+- Speaker portrait box.
+- Choice container using the built-in `PoetixChoiceButton` prefab.
+- Continue indicator.
+
+The scene shows it as a single object. To change the layout (move, resize or restyle its parts), click **Create Editable Copy** in the `Standard Dialogue UI` Inspector. This saves your own prefab variant in `Assets/Poetix/UI/`. Edit that, never the package prefab: package updates still reach your copy.
 
 ### Step 2: Zero-Code NPC Interaction (`DialogueTrigger`)
 To make any 2D or 3D NPC interactive with zero code:
@@ -367,15 +368,16 @@ Download and synchronize stories directly from web authoring tools, narrative CM
 
 ---
 
-## 🔒 12. Production Safety Modes (`DialogueDebugMode`)
+## 🔒 12. Debug Features (Off by Default)
 
-Protect your released builds from leaking internal diagnostic messages or developer cheats:
+Both debug features are switched in the **Debugging** section of the `Standard Dialogue UI` Inspector. Both are off by default, and neither ever appears in release builds.
 
-| Mode | Behavior in Editor / Development Build | Behavior in Release Builds |
-| :--- | :--- | :--- |
-| **`AutoDetect`** (Default) | Shows locked choice failure reasons; enables `DeveloperDebugHUD` hotkeys (`F1`/`Tab`). | Suppresses failure reasons; disables `DeveloperDebugHUD` cheat hotkeys entirely. |
-| **`AlwaysOn`** | Diagnostics and hotkeys always active. | Diagnostics and hotkeys active (useful for internal QA builds). |
-| **`AlwaysOff`** | Diagnostics and hotkeys completely disabled everywhere. | Diagnostics and hotkeys completely disabled everywhere. |
+| Switch | What it does |
+| :--- | :--- |
+| **Show Debug Info** | Shows choices whose conditions are not met, greyed out with the failed condition (e.g. `[Unmet: gold >= 50]`). When off, unmet choices are hidden. |
+| **Developer Debug Menu** | Adds the in-game `DeveloperDebugHUD` panel (see section 15). |
+
+From code: `StandardDialogueUI.ShowDebugInfo = true;`. The menu component keeps its own **Debug Mode** (`AutoDetect`, `AlwaysOn`, `AlwaysOff`); use `AlwaysOn` only for internal QA release builds.
 
 ---
 
@@ -456,7 +458,7 @@ A beat flagged with `"autoChoice": true` functions as an automated state router:
 
 ## 🛠️ 15. In-Game Developer Debug Suite (`F1` / `Tab`)
 
-Attach `DeveloperDebugHUD` to any scene for an instant diagnostic suite:
+Turn on **Developer Debug Menu** in the Debugging section of `Standard Dialogue UI` (or add the `DeveloperDebugHUD` component yourself) for an instant diagnostic suite:
 * **Toggle Shortcut:** Press **`[F1]`**, **`[Tab]`**, or **`[~]`** anytime in Play Mode.
 * **Live Variable Editing:** Inspect all runtime variables and click `[-10]`, `[-1]`, `[+1]`, `[+10]`, or toggle booleans to test branching conditions on the fly.
 * **Instant Beat Jumping:** Teleport and test dialogue beats without walking across levels.

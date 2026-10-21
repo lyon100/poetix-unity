@@ -24,12 +24,12 @@ namespace Poetix.Tests
         }
 
         [Fact]
-        public void DialogueHistoryEntry_EmptyCharacter_DefaultsToNarrator()
+        public void DialogueHistoryEntry_EmptyCharacter_HasNoSpeakerName()
         {
             var entry = new DialogueHistoryEntry("", null!, "A cold breeze sweeps across the courtyard.");
 
             Assert.Equal(string.Empty, entry.CharacterId);
-            Assert.Equal("Narrator", entry.SpeakerName);
+            Assert.Equal(string.Empty, entry.SpeakerName);
             Assert.Equal("A cold breeze sweeps across the courtyard.", entry.Text);
         }
 

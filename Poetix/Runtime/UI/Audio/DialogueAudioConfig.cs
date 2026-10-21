@@ -81,6 +81,32 @@ namespace Poetix.UI.Audio
             set => typewriterBlipClip = value;
         }
 
+        // Theme-supplied clips layered over the configured ones. Kept out of serialization so switching
+        // or clearing a theme never overwrites what was assigned in the Inspector.
+        [NonSerialized] private AudioClip? _themeOpenClip;
+        [NonSerialized] private AudioClip? _themeCloseClip;
+        [NonSerialized] private AudioClip? _themeNextClip;
+        [NonSerialized] private AudioClip? _themeChoiceHoverClip;
+        [NonSerialized] private AudioClip? _themeChoiceSelectClip;
+        [NonSerialized] private AudioClip? _themeTypewriterBlipClip;
+
+        /// <summary>
+        /// Sets theme clips that take precedence over the configured clips without replacing them.
+        /// Pass null for any clip to fall back to the configured one.
+        /// </summary>
+        public void SetThemeClips(AudioClip? open, AudioClip? close, AudioClip? next, AudioClip? choiceHover, AudioClip? choiceSelect, AudioClip? typewriterBlip)
+        {
+            _themeOpenClip = open;
+            _themeCloseClip = close;
+            _themeNextClip = next;
+            _themeChoiceHoverClip = choiceHover;
+            _themeChoiceSelectClip = choiceSelect;
+            _themeTypewriterBlipClip = typewriterBlip;
+        }
+
+        /// <summary>Removes all theme clips so playback uses the configured clips again.</summary>
+        public void ClearThemeClips() => SetThemeClips(null, null, null, null, null, null);
+
         /// <summary>Optional custom delegate to override open SFX playback.</summary>
         public Action? CustomPlayOpen { get; set; }
         /// <summary>Optional custom delegate to override close SFX playback.</summary>
@@ -116,35 +142,35 @@ namespace Poetix.UI.Audio
         public void PlayOpen()
         {
             if (CustomPlayOpen != null) { CustomPlayOpen.Invoke(); return; }
-            Play(dialogueOpenClip, 0.75f);
+            Play(Pick(_themeOpenClip, dialogueOpenClip), 0.75f);
         }
 
         /// <summary>Plays the dialogue close SFX.</summary>
         public void PlayClose()
         {
             if (CustomPlayClose != null) { CustomPlayClose.Invoke(); return; }
-            Play(dialogueCloseClip, 0.75f);
+            Play(Pick(_themeCloseClip, dialogueCloseClip), 0.75f);
         }
 
         /// <summary>Plays the dialogue line progression SFX.</summary>
         public void PlayNext()
         {
             if (CustomPlayNext != null) { CustomPlayNext.Invoke(); return; }
-            Play(dialogueNextClip, 0.65f);
+            Play(Pick(_themeNextClip, dialogueNextClip), 0.65f);
         }
 
         /// <summary>Plays the choice button hover SFX.</summary>
         public void PlayChoiceHover()
         {
             if (CustomPlayChoiceHover != null) { CustomPlayChoiceHover.Invoke(); return; }
-            Play(choiceHoverClip, 0.55f);
+            Play(Pick(_themeChoiceHoverClip, choiceHoverClip), 0.55f);
         }
 
         /// <summary>Plays the choice button confirmation SFX.</summary>
         public void PlayChoiceSelect()
         {
             if (CustomPlayChoiceSelect != null) { CustomPlayChoiceSelect.Invoke(); return; }
-            var clip = choiceSelectClip != null ? choiceSelectClip : dialogueNextClip;
+            var clip = Pick(_themeChoiceSelectClip, choiceSelectClip) ?? Pick(_themeNextClip, dialogueNextClip);
             Play(clip, 0.75f);
         }
 
@@ -157,7 +183,7 @@ namespace Poetix.UI.Audio
                 return;
             }
 
-            var clipToPlay = overrideClip != null ? overrideClip : typewriterBlipClip;
+            var clipToPlay = Pick(overrideClip, Pick(_themeTypewriterBlipClip, typewriterBlipClip));
             if (audioSource == null || clipToPlay == null) return;
 
             float originalPitch = audioSource.pitch;
@@ -173,6 +199,8 @@ namespace Poetix.UI.Audio
             audioSource.PlayOneShot(clipToPlay, masterVolume * 0.35f);
             audioSource.pitch = originalPitch;
         }
+
+        private static AudioClip? Pick(AudioClip? preferred, AudioClip? fallback) => preferred != null ? preferred : fallback;
 
         private void Play(AudioClip? clip, float volume = 1f)
         {

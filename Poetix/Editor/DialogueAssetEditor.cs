@@ -19,6 +19,7 @@ namespace Poetix.Editor
         private bool _showRawJson = false;
         private bool _showCloudSync = false;
         private bool _isSyncing = false;
+        private bool _isImportingPortraits = false;
 
         public override void OnInspectorGUI()
         {
@@ -113,6 +114,13 @@ namespace Poetix.Editor
             }
 
             EditorGUILayout.EndHorizontal();
+
+            EditorGUI.BeginDisabledGroup(_isImportingPortraits);
+            if (GUILayout.Button(_isImportingPortraits ? "Importing Character Portraits..." : "Import Character Portraits", GUILayout.Height(28)))
+            {
+                ImportPortraits(asset);
+            }
+            EditorGUI.EndDisabledGroup();
 
             // --- Validation Results Display ---
             if (_lastValidationReport != null)
@@ -215,6 +223,24 @@ namespace Poetix.Editor
             catch (Exception ex)
             {
                 EditorUtility.DisplayDialog("Poetix SDK", $"Failed to generate story constants: {ex.Message}", "OK");
+            }
+        }
+
+        private async void ImportPortraits(DialogueAsset asset)
+        {
+            if (_isImportingPortraits) return;
+            _isImportingPortraits = true;
+            Repaint();
+
+            try
+            {
+                var result = await CharacterPortraitImporter.ImportAsync(asset);
+                CharacterPortraitImporter.ShowResultDialog(asset, result);
+            }
+            finally
+            {
+                _isImportingPortraits = false;
+                Repaint();
             }
         }
 

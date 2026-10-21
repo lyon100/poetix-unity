@@ -2,6 +2,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using TMPro;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
@@ -12,87 +13,432 @@ using Object = UnityEngine.Object;
 namespace Poetix.Editor
 {
     /// <summary>
-    /// Custom Inspector for <see cref="StandardDialogueUI"/> components.
-    /// Provides 1-click visual theme preset preview and application directly from the inspector.
+    /// Custom Inspector for <see cref="StandardDialogueUI"/>. Shows the handful of settings most projects change,
+    /// a setup health check, and groups everything else into collapsed sections.
     /// </summary>
     [CustomEditor(typeof(StandardDialogueUI), true)]
     [CanEditMultipleObjects]
     public class StandardDialogueUIEditor : UnityEditor.Editor
     {
-        private enum ThemePresetOption
+        private readonly struct ThemePreset
         {
-            ModernMinimal,
-            FantasyParchment,
-            Retro8Bit,
-            CyberGold,
-            CleanMinimalWhite
+            public readonly string AssetName;
+            public readonly string MenuPath;
+            public readonly Func<DialogueTheme> Factory;
+
+            public ThemePreset(string assetName, string menuPath, Func<DialogueTheme> factory)
+            {
+                AssetName = assetName;
+                MenuPath = menuPath;
+                Factory = factory;
+            }
         }
 
-        private ThemePresetOption _selectedPreset = ThemePresetOption.ModernMinimal;
+        // Legacy presets are color-only variants kept so existing scenes keep working; they are slated for removal.
+        private static readonly ThemePreset[] Presets =
+        {
+            new("ModernMinimal", "Modern Minimal", DialogueTheme.CreateModernMinimal),
+            new("FantasyParchment", "Fantasy Parchment", DialogueTheme.CreateFantasyParchment),
+            new("HighContrast", "High Contrast", DialogueTheme.CreateHighContrast),
+            new("Retro8Bit", "Legacy/Retro 8-Bit", DialogueTheme.CreateRetro8Bit),
+            new("CyberGold", "Legacy/Cyber Gold", DialogueTheme.CreateCyberGold),
+            new("CleanMinimalWhite", "Legacy/Clean Minimal White", DialogueTheme.CreateMinimalWhite),
+        };
+
+        private sealed class Section
+        {
+            public readonly string Title;
+            public readonly string[] Properties;
+
+            public Section(string title, params string[] properties)
+            {
+                Title = title;
+                Properties = properties;
+            }
+        }
+
+        private static readonly string[] MainProperties =
+        {
+            "dialogueRunner", "activeTheme", "characterDatabase", "typingSpeed", "useTypewriter", "enableFastForward"
+        };
+
+        private const string ReferencesTitle = "UI References";
+        private const string DebuggingTitle = "Debugging";
+
+        private static readonly Section[] Sections =
+        {
+            new("Playback", "playTypewriterAudio", "blipCharacterFrequency", "usePunctuationPauses", "commaPauseMultiplier",
+                "sentencePauseMultiplier", "useUnscaledTime", "fastForwardLineDelay", "fastForwardKey"),
+            new("Input & Choices", "enableClickToAdvance", "enableKeyboardShortcuts", "autoFocusFirstChoice",
+                "allowSpaceToSubmitChoice", "requireNavigationBeforeSubmit", "choiceInputDelay", "choiceNumberFormat"),
+            new("Characters", "characterProfiles"),
+            new("Audio", "audioConfig"),
+            new("Events", "onDialogueOpened", "onDialogueClosed"),
+            new(DebuggingTitle, "showDebugInfo"),
+            new(ReferencesTitle, "dialoguePanel", "speakerNameText", "dialogueBodyText", "portraitImage",
+                "continueIndicator", "continueButton", "choicesContainer", "choiceButtonPrefab"),
+        };
+
+        // Child object names used by the canvas creator, used to reconnect missing references.
+        private static readonly (string Property, string ObjectName, Type? Component)[] RepairTargets =
+        {
+            ("dialoguePanel", "DialoguePanel", null),
+            ("speakerNameText", "SpeakerName", typeof(TMP_Text)),
+            ("dialogueBodyText", "DialogueBody", typeof(TMP_Text)),
+            ("portraitImage", "PortraitImage", typeof(Image)),
+            ("continueIndicator", "ContinueIndicator", null),
+            ("choicesContainer", "ChoicesContainer", typeof(Transform)),
+        };
+
+        private static readonly string[] RequiredReferences =
+        {
+            "dialoguePanel", "speakerNameText", "dialogueBodyText", "choicesContainer", "choiceButtonPrefab"
+        };
+
+        private readonly HashSet<string> _knownProperties = new() { "m_Script" };
+        private string? _repairMessage;
+
+        private void OnEnable()
+        {
+            _knownProperties.UnionWith(MainProperties);
+            foreach (var section in Sections) _knownProperties.UnionWith(section.Properties);
+        }
 
         public override void OnInspectorGUI()
         {
-            // Draw default StandardDialogueUI fields
-            DrawDefaultInspector();
+            serializedObject.Update();
 
-            EditorGUILayout.Space(12);
-
-            // --- Quick Theme Preset Applicator ---
-            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
-            EditorGUILayout.LabelField("Theme Preset Quick-Apply", EditorStyles.boldLabel);
-            EditorGUILayout.LabelField("Preview or swap visual themes across fonts, window frames, choice buttons, and continue indicator.", EditorStyles.wordWrappedMiniLabel);
-            EditorGUILayout.Space(4);
-
-            _selectedPreset = (ThemePresetOption)EditorGUILayout.EnumPopup("Preset", _selectedPreset);
+            DrawProperty("dialogueRunner");
+            DrawThemeRow();
+            DrawProperty("characterDatabase");
 
             EditorGUILayout.Space(4);
-            EditorGUILayout.BeginHorizontal();
-            if (GUILayout.Button("Apply Theme Preset", GUILayout.Height(28)))
+            var typingSpeed = serializedObject.FindProperty("typingSpeed");
+            if (typingSpeed != null)
             {
-                ApplyPresetToTargets(_selectedPreset);
+                EditorGUILayout.Slider(typingSpeed, 0f, 0.1f,
+                    new GUIContent("Typing Speed", "Seconds per character. Lower is faster; 0 shows each line instantly."));
             }
-            if (GUILayout.Button("Generate Preset Assets...", GUILayout.Height(28), GUILayout.Width(170)))
+            DrawProperty("useTypewriter");
+            DrawProperty("enableFastForward", "Allow Fast Forward");
+
+            EditorGUILayout.Space(8);
+            if (targets.Length == 1)
             {
-                DialogueCanvasCreator.CreateThemePresetAssets();
-                ApplyPresetToTargets(_selectedPreset);
+                DrawHealthCheck((StandardDialogueUI)target);
+                DrawLayoutSource((StandardDialogueUI)target);
+            }
+
+            EditorGUILayout.Space(6);
+            foreach (var section in Sections)
+            {
+                DrawSection(section.Title, section.Properties);
+            }
+            DrawExtraProperties();
+
+            serializedObject.ApplyModifiedProperties();
+        }
+
+        private void DrawProperty(string name, string? label = null)
+        {
+            var prop = serializedObject.FindProperty(name);
+            if (prop == null) return;
+            if (label == null) EditorGUILayout.PropertyField(prop, true);
+            else EditorGUILayout.PropertyField(prop, new GUIContent(label, prop.tooltip), true);
+        }
+
+        private void DrawThemeRow()
+        {
+            var themeProp = serializedObject.FindProperty("activeTheme");
+            if (themeProp == null) return;
+
+            EditorGUILayout.BeginHorizontal();
+            EditorGUILayout.PropertyField(themeProp, new GUIContent("Theme", themeProp.tooltip));
+            if (EditorGUILayout.DropdownButton(new GUIContent("Presets"), FocusType.Passive, GUILayout.Width(70)))
+            {
+                var menu = new GenericMenu();
+                foreach (var preset in Presets)
+                {
+                    var captured = preset;
+                    menu.AddItem(new GUIContent(captured.MenuPath), false, () => ApplyPreset(captured));
+                }
+                menu.ShowAsContext();
             }
             EditorGUILayout.EndHorizontal();
+        }
 
+        private void DrawSection(string title, string[] properties)
+        {
+            string key = $"Poetix.StandardDialogueUI.{title}";
+            bool expanded = SessionState.GetBool(key, false);
+            bool newExpanded = EditorGUILayout.Foldout(expanded, title, true, EditorStyles.foldoutHeader);
+            if (newExpanded != expanded) SessionState.SetBool(key, newExpanded);
+            if (!newExpanded) return;
+
+            EditorGUI.indentLevel++;
+            foreach (string name in properties)
+            {
+                DrawProperty(name);
+            }
+            if (title == DebuggingTitle) DrawDebugMenuToggle();
+            EditorGUI.indentLevel--;
+            EditorGUILayout.Space(4);
+        }
+
+        /// <summary>
+        /// The in-game debug menu is a separate component; this toggle adds or removes it so both debug
+        /// features are switched from the same place.
+        /// </summary>
+        private void DrawDebugMenuToggle()
+        {
+            bool allHaveMenu = true;
+            bool anyHasMenu = false;
+            foreach (var targetObj in targets)
+            {
+                bool has = ((Component)targetObj).GetComponent<DeveloperDebugHUD>() != null;
+                allHaveMenu &= has;
+                anyHasMenu |= has;
+            }
+
+            EditorGUI.showMixedValue = anyHasMenu && !allHaveMenu;
+            EditorGUI.BeginChangeCheck();
+            bool enable = EditorGUILayout.Toggle(new GUIContent("Developer Debug Menu",
+                "In-game panel (F1 or ~) for inspecting variables, history, and jumping between beats. " +
+                "Only active in the Editor and Development builds."), allHaveMenu);
+            EditorGUI.showMixedValue = false;
+            if (!EditorGUI.EndChangeCheck()) return;
+
+            foreach (var targetObj in targets)
+            {
+                var ui = (StandardDialogueUI)targetObj;
+                var existing = ui.GetComponent<DeveloperDebugHUD>();
+                if (enable && existing == null)
+                {
+                    var hud = Undo.AddComponent<DeveloperDebugHUD>(ui.gameObject);
+                    var hudSo = new SerializedObject(hud);
+                    hudSo.FindProperty("dialogueUI").objectReferenceValue = ui;
+                    hudSo.FindProperty("dialogueRunner").objectReferenceValue =
+                        serializedObject.FindProperty("dialogueRunner")?.objectReferenceValue;
+                    hudSo.ApplyModifiedProperties();
+                }
+                else if (!enable && existing != null)
+                {
+                    Undo.DestroyObjectImmediate(existing);
+                }
+            }
+            serializedObject.ApplyModifiedProperties();
+            GUIUtility.ExitGUI();
+        }
+
+        /// <summary>Draws serialized fields added by subclasses so they are never hidden by the grouped layout.</summary>
+        private void DrawExtraProperties()
+        {
+            var extras = new List<string>();
+            var iterator = serializedObject.GetIterator();
+            for (bool enter = true; iterator.NextVisible(enter); enter = false)
+            {
+                if (!_knownProperties.Contains(iterator.name)) extras.Add(iterator.name);
+            }
+            if (extras.Count > 0) DrawSection("Additional Settings", extras.ToArray());
+        }
+
+        private void DrawHealthCheck(StandardDialogueUI ui)
+        {
+            var problems = new List<string>();
+
+            if (serializedObject.FindProperty("dialogueRunner")?.objectReferenceValue == null && FindRunnerInScene() == null)
+            {
+                problems.Add("No Dialogue Runner in the scene. Add one, or create the UI from GameObject > UI > Poetix.");
+            }
+
+            var duplicate = FindOtherDialogueBoxOnSameRunner(ui);
+            if (duplicate != null)
+            {
+                problems.Add($"'{duplicate.name}' is another dialogue box using the same Dialogue Runner, so every line " +
+                             "would appear twice. Remove or disable one of them.");
+            }
+
+            foreach (string name in RequiredReferences)
+            {
+                var prop = serializedObject.FindProperty(name);
+                if (prop != null && prop.objectReferenceValue == null)
+                {
+                    problems.Add($"{prop.displayName} is not connected.");
+                }
+            }
+
+            if (serializedObject.FindProperty("choiceButtonPrefab")?.objectReferenceValue is GameObject choicePrefab &&
+                choicePrefab.GetComponent<DialogueChoiceButton>() == null)
+            {
+                problems.Add("Choice Button Prefab has no Dialogue Choice Button component, so choices will not work.");
+            }
+
+            var theme = serializedObject.FindProperty("activeTheme")?.objectReferenceValue;
+            if (theme != null && !EditorUtility.IsPersistent(theme))
+            {
+                problems.Add("The theme is not saved as an asset and will be lost when the scene reloads. Pick it again from Presets.");
+            }
+
+            if (problems.Count == 0)
+            {
+                EditorGUILayout.HelpBox("✓ Dialogue UI is set up correctly.", MessageType.Info);
+            }
+            else
+            {
+                EditorGUILayout.HelpBox(string.Join("\n", problems), MessageType.Warning);
+                EditorGUILayout.BeginHorizontal();
+                if (GUILayout.Button("Repair References"))
+                {
+                    _repairMessage = RepairReferences(ui);
+                }
+                if (GUILayout.Button("Show References"))
+                {
+                    SessionState.SetBool($"Poetix.StandardDialogueUI.{ReferencesTitle}", true);
+                }
+                EditorGUILayout.EndHorizontal();
+            }
+
+            if (!string.IsNullOrEmpty(_repairMessage))
+            {
+                EditorGUILayout.HelpBox(_repairMessage, MessageType.None);
+            }
+        }
+
+        /// <summary>
+        /// When this dialogue box is linked directly to the built-in package prefab, offers to save it as the user's
+        /// own prefab variant so the layout can be edited without touching package files.
+        /// </summary>
+        private void DrawLayoutSource(StandardDialogueUI ui)
+        {
+            if (Application.isPlaying || EditorUtility.IsPersistent(ui)) return;
+            if (PrefabUtility.GetOutermostPrefabInstanceRoot(ui.gameObject) != ui.gameObject) return;
+            var source = PrefabUtility.GetCorrespondingObjectFromSource(ui.gameObject);
+            if (!DialoguePrefabBuilder.IsBuiltInPrefab(source)) return;
+
+            EditorGUILayout.Space(2);
+            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            EditorGUILayout.LabelField("Uses the built-in Poetix layout. To move, resize or restyle its parts, " +
+                                       "create an editable copy first. Package updates still reach the copy.", EditorStyles.wordWrappedMiniLabel);
+            if (GUILayout.Button("Create Editable Copy"))
+            {
+                CreateEditableCopy(ui);
+                GUIUtility.ExitGUI();
+            }
             EditorGUILayout.EndVertical();
         }
 
-        private void ApplyPresetToTargets(ThemePresetOption preset)
+        private static void CreateEditableCopy(StandardDialogueUI ui)
         {
-            string assetName = preset switch
-            {
-                ThemePresetOption.ModernMinimal => "ModernMinimal",
-                ThemePresetOption.FantasyParchment => "FantasyParchment",
-                ThemePresetOption.Retro8Bit => "Retro8Bit",
-                ThemePresetOption.CyberGold => "CyberGold",
-                ThemePresetOption.CleanMinimalWhite => "CleanMinimalWhite",
-                _ => "ModernMinimal"
-            };
+            const string folder = "Assets/Poetix/UI";
+            if (!AssetDatabase.IsValidFolder("Assets/Poetix")) AssetDatabase.CreateFolder("Assets", "Poetix");
+            if (!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder("Assets/Poetix", "UI");
+            string path = AssetDatabase.GenerateUniqueAssetPath($"{folder}/DialogueUI.prefab");
 
-            DialogueTheme? theme = null;
-            string[] guids = AssetDatabase.FindAssets($"{assetName} t:DialogueTheme");
-            if (guids != null && guids.Length > 0)
+            // Scene objects cannot be stored in a prefab asset, so the runner link is restored on the instance afterwards.
+            var uiSo = new SerializedObject(ui);
+            var runner = uiSo.FindProperty("dialogueRunner").objectReferenceValue;
+
+            // Saving a prefab instance as a new asset creates a variant of the built-in prefab and links the instance to it.
+            var variant = PrefabUtility.SaveAsPrefabAssetAndConnect(ui.gameObject, path, InteractionMode.UserAction);
+            if (variant == null)
             {
-                string path = AssetDatabase.GUIDToAssetPath(guids[0]);
-                theme = AssetDatabase.LoadAssetAtPath<DialogueTheme>(path);
+                EditorUtility.DisplayDialog("Poetix", $"Could not create an editable copy at {path}.", "OK");
+                return;
             }
 
-            if (theme == null)
+            uiSo = new SerializedObject(ui);
+            uiSo.FindProperty("dialogueRunner").objectReferenceValue = runner;
+            uiSo.ApplyModifiedProperties();
+
+            EditorGUIUtility.PingObject(variant);
+            Debug.Log($"[Poetix] Created editable dialogue UI at {path}. Double-click it to edit the layout.", variant);
+        }
+
+        /// <summary>Reconnects missing references to child objects with the standard names. Returns a summary.</summary>
+        private string RepairReferences(StandardDialogueUI ui)
+        {
+            var children = ui.GetComponentsInChildren<Transform>(true);
+            var fixedNames = new List<string>();
+            var missingNames = new List<string>();
+
+            foreach (var (property, objectName, component) in RepairTargets)
             {
-                theme = preset switch
+                var prop = serializedObject.FindProperty(property);
+                if (prop == null || prop.objectReferenceValue != null) continue;
+
+                var match = Array.Find(children, t => t.name == objectName);
+                Object? value = match == null ? null : component == null ? match.gameObject : match.GetComponent(component);
+                if (value != null)
                 {
-                    ThemePresetOption.ModernMinimal => DialogueTheme.CreateModernMinimal(),
-                    ThemePresetOption.FantasyParchment => DialogueTheme.CreateFantasyParchment(),
-                    ThemePresetOption.Retro8Bit => DialogueTheme.CreateRetro8Bit(),
-                    ThemePresetOption.CyberGold => DialogueTheme.CreateCyberGold(),
-                    ThemePresetOption.CleanMinimalWhite => DialogueTheme.CreateMinimalWhite(),
-                    _ => DialogueTheme.CreateModernMinimal()
-                };
+                    prop.objectReferenceValue = value;
+                    fixedNames.Add(prop.displayName);
+                }
+                else
+                {
+                    missingNames.Add($"{prop.displayName} (no child named '{objectName}')");
+                }
             }
+
+            var runnerProp = serializedObject.FindProperty("dialogueRunner");
+            if (runnerProp != null && runnerProp.objectReferenceValue == null)
+            {
+                var runner = FindRunnerInScene();
+                if (runner != null)
+                {
+                    runnerProp.objectReferenceValue = runner;
+                    fixedNames.Add(runnerProp.displayName);
+                }
+            }
+
+            serializedObject.ApplyModifiedProperties();
+
+            var choicePrefab = serializedObject.FindProperty("choiceButtonPrefab");
+            if (choicePrefab != null && choicePrefab.objectReferenceValue == null)
+            {
+                missingNames.Add("Choice Button Prefab (assign it by hand)");
+            }
+
+            string message = fixedNames.Count > 0 ? "Connected: " + string.Join(", ", fixedNames) + "." : "Nothing could be connected automatically.";
+            if (missingNames.Count > 0) message += "\nStill missing: " + string.Join(", ", missingNames) + ".";
+            return message;
+        }
+
+        private static StandardDialogueUI? FindOtherDialogueBoxOnSameRunner(StandardDialogueUI ui)
+        {
+            if (!IsLive(ui)) return null;
+            var runner = new SerializedObject(ui).FindProperty("dialogueRunner")?.objectReferenceValue ?? FindRunnerInScene();
+            if (runner == null) return null;
+
+#if UNITY_2023_1_OR_NEWER
+            var all = Object.FindObjectsByType<StandardDialogueUI>(FindObjectsSortMode.None);
+#else
+            var all = Object.FindObjectsOfType<StandardDialogueUI>();
+#endif
+            foreach (var other in all)
+            {
+                if (other == ui || !IsLive(other) || other.gameObject.scene != ui.gameObject.scene) continue;
+                // An unassigned runner field resolves to the scene's runner at play time.
+                var otherRunner = new SerializedObject(other).FindProperty("dialogueRunner")?.objectReferenceValue ?? FindRunnerInScene();
+                if (otherRunner == runner) return other;
+            }
+            return null;
+        }
+
+        // isActiveAndEnabled is not reliable in edit mode for components that do not run in the editor.
+        private static bool IsLive(Behaviour behaviour) => behaviour.enabled && behaviour.gameObject.activeInHierarchy;
+
+        private static DialogueRunner? FindRunnerInScene()
+        {
+#if UNITY_2023_1_OR_NEWER
+            return Object.FindAnyObjectByType<DialogueRunner>();
+#else
+            return Object.FindObjectOfType<DialogueRunner>();
+#endif
+        }
+
+        private void ApplyPreset(ThemePreset preset)
+        {
+            var theme = DialogueCanvasCreator.GetOrCreateThemePresetAsset(preset.AssetName, preset.Factory);
 
             // Record targeted components for clean Undo without capturing dynamic TextMeshPro submesh GameObjects
             var objectsToRecord = new HashSet<Object>();
@@ -108,7 +454,7 @@ namespace Poetix.Editor
             {
                 var arr = new Object[objectsToRecord.Count];
                 objectsToRecord.CopyTo(arr);
-                Undo.RecordObjects(arr, $"Apply Theme Preset {preset}");
+                Undo.RecordObjects(arr, $"Apply Theme Preset {preset.AssetName}");
             }
 
             foreach (var targetObj in targets)
@@ -145,24 +491,7 @@ namespace Poetix.Editor
             {
                 if (selectable != null) set.Add(selectable);
             }
-
-            if (ui.ChoiceButtonPrefab != null)
-            {
-                set.Add(ui.ChoiceButtonPrefab);
-                var prefabGraphics = ui.ChoiceButtonPrefab.GetComponentsInChildren<Graphic>(true);
-                foreach (var g in prefabGraphics)
-                {
-                    if (g != null && g.GetType().Name.IndexOf("SubMesh", StringComparison.OrdinalIgnoreCase) < 0)
-                    {
-                        set.Add(g);
-                    }
-                }
-                var prefabSelectables = ui.ChoiceButtonPrefab.GetComponentsInChildren<Selectable>(true);
-                foreach (var s in prefabSelectables)
-                {
-                    if (s != null) set.Add(s);
-                }
-            }
+            // The choice button prefab is not recorded: themes style spawned choice instances, never the prefab.
         }
     }
 }

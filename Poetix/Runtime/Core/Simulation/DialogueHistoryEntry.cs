@@ -8,7 +8,7 @@ namespace Poetix.Core
     /// </summary>
     public class DialogueHistoryEntry
     {
-        /// <summary>Gets the unique ID of the character who spoke this line, or empty for narrator.</summary>
+        /// <summary>Gets the unique ID of the character who spoke this line, or empty for a line with no speaker.</summary>
         public string CharacterId { get; }
 
         /// <summary>Gets the resolved display name of the speaker.</summary>
@@ -33,7 +33,7 @@ namespace Poetix.Core
         public DialogueHistoryEntry(string characterId, string speakerName, string text, DateTime? timestamp = null)
         {
             CharacterId = characterId ?? string.Empty;
-            SpeakerName = speakerName ?? (string.IsNullOrEmpty(characterId) ? "Narrator" : characterId);
+            SpeakerName = speakerName ?? characterId ?? string.Empty;
             Text = text ?? string.Empty;
             Timestamp = timestamp ?? DateTime.UtcNow;
         }

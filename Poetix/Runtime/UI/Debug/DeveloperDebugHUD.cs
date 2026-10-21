@@ -690,7 +690,7 @@ namespace Poetix.UI
             if (dialogueUI != null)
             {
                 GUILayout.BeginVertical("box");
-                dialogueUI.showLockedChoicesInDebug = GUILayout.Toggle(dialogueUI.showLockedChoicesInDebug, "<b>Show Locked Choices with Unmet Reasons</b>");
+                dialogueUI.ShowDebugInfo = GUILayout.Toggle(dialogueUI.ShowDebugInfo, "<b>Show Locked Choices with Unmet Conditions</b>");
                 GUILayout.Label("<size=11><color=#AAAAAA>Displays unavailable choices in gray with their unmet condition expression.</color></size>");
                 GUILayout.EndVertical();
             }
@@ -750,8 +750,10 @@ namespace Poetix.UI
             foreach (var entry in history)
             {
                 GUILayout.BeginVertical("box");
-                string speaker = string.IsNullOrEmpty(entry.SpeakerName) ? "Narrator" : entry.SpeakerName;
-                GUILayout.Label($"<b><color=#FFD700>{speaker}</color></b> <size=10><color=#888888>[{entry.Timestamp:HH:mm:ss}]</color></size>");
+                string speaker = string.IsNullOrEmpty(entry.SpeakerName)
+                    ? "<color=#888888>(no speaker)</color>"
+                    : $"<color=#FFD700>{entry.SpeakerName}</color>";
+                GUILayout.Label($"<b>{speaker}</b> <size=10><color=#888888>[{entry.Timestamp:HH:mm:ss}]</color></size>");
                 GUILayout.Label(entry.Text);
                 GUILayout.EndVertical();
                 GUILayout.Space(2);

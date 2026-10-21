@@ -1,3 +1,4 @@
+using System;
 using Poetix.Core.Themes;
 
 using Xunit;
@@ -188,6 +189,31 @@ namespace Poetix.Tests.CoreTests
             Assert.Contains(cyber.ContinueIndicatorText, new[] { ">", "▼", "v" });
             Assert.DoesNotContain("▶", retro.ContinueIndicatorText);
             Assert.DoesNotContain("◆", cyber.ContinueIndicatorText);
+        }
+
+        [Fact]
+        public void CreateHighContrast_MeetsContrastExpectations()
+        {
+            var contrast = ThemeFallbackResolver.CreateHighContrast();
+
+            Assert.Equal("High Contrast", contrast.ThemeName);
+            Assert.Equal(1f, contrast.PanelTintColor.A, 2);
+            Assert.True(contrast.BodyTextSizeMultiplier > 1f);
+            // White labels must stay readable on every interactive choice state (WCAG AA: 4.5:1).
+            Assert.True(ContrastRatio(contrast.ChoiceTextColor, contrast.ChoiceNormalColor) >= 4.5);
+            Assert.True(ContrastRatio(contrast.ChoiceTextColor, contrast.ChoiceHighlightedColor) >= 4.5);
+            Assert.True(ContrastRatio(contrast.ChoiceTextColor, contrast.ChoicePressedColor) >= 4.5);
+            Assert.True(ContrastRatio(contrast.BodyTextColor, contrast.PanelTintColor) >= 7.0);
+            Assert.True(ContrastRatio(contrast.SpeakerNameColor, contrast.PanelTintColor) >= 7.0);
+            Assert.Equal(contrast.PanelTintColor, ThemeFallbackResolver.Resolve(contrast).PanelTintColor);
+        }
+
+        private static double ContrastRatio(ThemeColor a, ThemeColor b)
+        {
+            static double Channel(float c) => c <= 0.03928 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
+            static double Luminance(ThemeColor c) => 0.2126 * Channel(c.R) + 0.7152 * Channel(c.G) + 0.0722 * Channel(c.B);
+            double la = Luminance(a), lb = Luminance(b);
+            return (Math.Max(la, lb) + 0.05) / (Math.Min(la, lb) + 0.05);
         }
     }
 }

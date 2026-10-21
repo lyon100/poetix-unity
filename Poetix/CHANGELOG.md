@@ -9,7 +9,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+* **Built-in UI prefabs**: `PoetixDialogueUI` and `PoetixChoiceButton` ship in `Runtime/UI/Prefabs`. **Standard Dialogue Canvas** now places a linked instance of `PoetixDialogueUI` instead of building loose objects, so the scene shows one object. The project-wide search for a `ChoiceButton` prefab is gone.
+* **Create Editable Copy** in the `StandardDialogueUI` Inspector saves the dialogue box as a prefab variant in `Assets/Poetix/UI/` that can be edited freely and still receives package updates.
+* `DialoguePrefabBuilder` generates the built-in prefabs from code (**Tools > Poetix > Developer > Rebuild Built-in UI Prefabs**, for SDK maintainers).
+* `StandardDialogueUI` Inspector redesigned: a short main view (runner, theme, characters, typing speed), a setup check with **Repair References**, and collapsed sections for everything else. Theme presets are picked from a **Presets** menu and saved to `Assets/Poetix/Themes/`.
+* **High Contrast** theme preset. Retro 8-Bit, Cyber Gold, and Clean Minimal White are now listed as legacy.
+* **Import Character Portraits** button on story assets: character images from the Poetix app (URLs or sprite names) are saved into a shared `CharacterDatabase` at `Assets/Poetix/Characters/PoetixCharacters.asset`. Portraits assigned by hand are never replaced.
+* `StandardDialogueUI.ShowDebugInfo` and a **Developer Debug Menu** toggle in the Inspector's Debugging section.
+* `StandardDialogueUI` and its Inspector warn when two dialogue boxes are connected to the same Dialogue Runner.
+
 ### Changed
+* **Lines without a character have no speaker.** The name and portrait are hidden instead of showing "Narrator". `DialogueRunner.GetCharacterName("")` returns an empty string, `TryGetCharacterName("")` returns `false`, and `DialogueHistoryEntry.SpeakerName` is empty for such lines. A character with the id `narrator` is now treated like any other character.
+* **Debug features are off by default.** Unmet choices are hidden unless **Show Debug Info** is on, and then only in the Editor and Development builds. `StandardDialogueUI.DebugMode` and `showLockedChoicesInDebug` are `[Obsolete]` and map onto `ShowDebugInfo`; their saved scene values are not carried over.
+* The canvas creator no longer adds `DeveloperDebugHUD` automatically, and its theme shortcuts (`CreateFantasyParchmentCanvas()` etc.) now use saved theme assets instead of temporary ones that were lost when the scene reloaded.
+* Themes no longer modify the choice button prefab asset or the Inspector audio clips. Choice buttons are styled as they are spawned, and theme clips play on top of the configured ones. Switching or clearing a theme restores the original look.
+* The choice number prefix and the locked-choice labels are editable (`StandardDialogueUI.choiceNumberFormat`, `DialogueChoiceButton` locked formats); the defaults look the same as before.
+* The continue and choice callbacks a `DialogueRunner` passes to views now work once per line or choice set, so two views answering the same line advance the story only once.
 * **Ending a dialogue path now matches the Poetix Web App** (`manager.ts:goToNextBeatAndApplyResults()`). One story holds many separate paths, so these endings are valid and are reported as warnings, not errors:
   * A choice with no target beat (manual or auto) always ends the path after applying its results. `SimulatorOptions.AllowEmptyNextBeatIdToEndStory` and `DialogueRunner.allowEmptyNextBeatIdToEndStory` no longer have any effect. The option is now `[Obsolete]` and the runner field has been removed.
   * An auto-choice beat where no choice's condition passes ends the path without applying any results. It no longer throws `CHOICE_STARVATION`.

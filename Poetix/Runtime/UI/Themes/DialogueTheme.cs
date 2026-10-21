@@ -166,5 +166,13 @@ namespace Poetix.UI.Themes
 
         /// <summary>Alias for <see cref="CreateMinimalWhite"/>.</summary>
         public static DialogueTheme CreateCleanMinimalWhite() => CreateMinimalWhite();
+
+        /// <summary>Creates a transient DialogueTheme instance configured with the High Contrast accessibility preset.</summary>
+        public static DialogueTheme CreateHighContrast()
+        {
+            var theme = CreateInstance<DialogueTheme>();
+            theme.ApplyStyleData(ThemeFallbackResolver.CreateHighContrast());
+            return theme;
+        }
     }
 }

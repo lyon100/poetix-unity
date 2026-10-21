@@ -1137,7 +1137,7 @@ namespace Poetix.Core
 
         private string GetSpeakerName(string? charId)
         {
-            if (string.IsNullOrEmpty(charId)) return "Narrator";
+            if (string.IsNullOrEmpty(charId)) return "(no speaker)";
             var ch = _story.Characters?.Find(c => string.Equals(c.Id, charId, StringComparison.OrdinalIgnoreCase));
             return ch != null && !string.IsNullOrEmpty(ch.Name) ? ch.Name : charId;
         }

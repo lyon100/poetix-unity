@@ -15,7 +15,9 @@ The `DialogueTheme` engine decouples visual styling from UI logic:
 
 ## 🏛️ Built-in Theme Presets
 
-Poetix ships with 5 studio-crafted theme presets covering diverse game genres:
+Poetix ships with 6 theme presets. Pick one from the **Presets** button next to the Theme field on `StandardDialogueUI`; the preset is saved to `Assets/Poetix/Themes/` so you can edit it freely.
+
+> **Recommended:** Modern Minimal, Fantasy Parchment, and High Contrast. Retro 8-Bit, Cyber Gold, and Clean Minimal White are listed under *Legacy* in the Presets menu and will be replaced by fully art-directed themes in a future release.
 
 ### 1. Modern Minimal Dark / Silver
 - **Aesthetic**: Sleek obsidian dark-mode interface with icy silver and golden typography. Perfect for contemporary RPGs, narrative thrillers, and sci-fi adventures.
@@ -56,6 +58,14 @@ Poetix ships with 5 studio-crafted theme presets covering diverse game genres:
 - **Body Text**: `#0F172A` (Midnight Slate)
 - **Choice Buttons**: `#FFFFFF` normal, `#E2E8F0` hover highlight, `#0F172A` text
 - **Continue Indicator**: `▼` in `#0284C7` (Azure)
+
+### 6. High Contrast (Accessibility)
+- **Aesthetic**: Maximum legibility for players with low vision or in bright environments.
+- **Panel Background**: `#000000` (fully opaque)
+- **Speaker Name**: `#FFE600` (Yellow, 1.15x size)
+- **Body Text**: `#FFFFFF` (White, 1.15x size)
+- **Choice Buttons**: `#141414` normal, `#0045CC` highlight, white text (at least 4.5:1 contrast in every state)
+- **Continue Indicator**: `▼` in `#FFE600`
 
 ---
 

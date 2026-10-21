@@ -16,6 +16,12 @@ namespace Poetix.UI
         [SerializeField] private TMP_Text? choiceText;
         [SerializeField] private Button? button;
 
+        [Tooltip("Label for a locked choice (shown only while debug info is on). {0} is the choice text.")]
+        [SerializeField] private string lockedFormat = "<b><color=#888888>[LOCKED]</color></b> <color=#777777>{0}</color>";
+
+        [Tooltip("Appended to a locked choice's label when its failed condition is known. {0} is the condition.")]
+        [SerializeField] private string lockReasonFormat = "  <color=#FF7777><size=16>[Unmet: {0}]</size></color>";
+
         private string _choiceId = string.Empty;
         private Action<string>? _onSelectedCallback;
         private Action? _onHoverCallback;
@@ -69,14 +75,12 @@ namespace Poetix.UI
             {
                 if (isLocked)
                 {
-                    if (!string.IsNullOrEmpty(lockReason))
+                    string label = SafeFormat(lockedFormat, text);
+                    if (!string.IsNullOrEmpty(lockReason) && !string.IsNullOrEmpty(lockReasonFormat))
                     {
-                        choiceText.text = $"<b><color=#888888>[LOCKED]</color></b> <color=#777777>{text}</color>  <color=#FF7777><size=16>[Unmet: {lockReason}]</size></color>";
+                        label += SafeFormat(lockReasonFormat, lockReason!);
                     }
-                    else
-                    {
-                        choiceText.text = $"<b><color=#888888>[LOCKED]</color></b> <color=#777777>{text}</color>";
-                    }
+                    choiceText.text = label;
                 }
                 else
                 {
@@ -93,6 +97,20 @@ namespace Poetix.UI
                     colors.disabledColor = new Color(0.25f, 0.25f, 0.28f, 0.6f);
                     button.colors = colors;
                 }
+            }
+        }
+
+        // Formats are typed by users in the Inspector, so a malformed one falls back instead of throwing.
+        private static string SafeFormat(string format, string value)
+        {
+            if (string.IsNullOrEmpty(format)) return value;
+            try
+            {
+                return string.Format(format, value);
+            }
+            catch (FormatException)
+            {
+                return value;
             }
         }
 

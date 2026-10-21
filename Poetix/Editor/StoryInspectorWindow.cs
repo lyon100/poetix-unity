@@ -561,8 +561,10 @@ namespace Poetix.Editor
                 {
                     var line = beat.Lines[i];
                     EditorGUILayout.BeginVertical("box");
-                    string speaker = string.IsNullOrEmpty(line.CharacterId) ? "Narrator" : ResolveCharacterName(line.CharacterId);
-                    GUILayout.Label($"<b><color=#FFD700>{speaker}</color></b> <color=#888888>(#{i + 1})</color>:", s_RichLabel);
+                    string speaker = string.IsNullOrEmpty(line.CharacterId)
+                        ? "<color=#888888>(no speaker)</color>"
+                        : $"<color=#FFD700>{ResolveCharacterName(line.CharacterId)}</color>";
+                    GUILayout.Label($"<b>{speaker}</b> <color=#888888>(#{i + 1})</color>:", s_RichLabel);
                     GUILayout.Label($"\"{line.Txt}\"", s_RichWordWrappedLabel);
 
                     if (line.Conditions != null && line.Conditions.Count > 0)

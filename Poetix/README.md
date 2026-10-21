@@ -45,7 +45,7 @@
 * **Out-of-the-Box Presentation UI**: Complete uGUI window (`StandardDialogueUI`) with typewriter streaming, portrait display, click-anywhere advance, choice hotkeys (`1-9`), and gamepad navigation.
 * **View Abstraction (`DialogueViewBase`)**: Connected to `DialogueRunner` with polymorphic dispatch for custom 3D floating speech bubbles or visual novel panels.
 * **`[BeatPicker]` Inspector Attribute**: Select story beats from a searchable Inspector dropdown populated directly from the `.story` asset.
-* **Production Safety (`DialogueDebugMode`)**: `AutoDetect`, `AlwaysOn`, `AlwaysOff` automatically silences unmet condition reasons and dev HUD cheat keys in release builds.
+* **Debug Features, Off by Default**: Show unmet choices with their failed conditions, and add an in-game debug menu, each from one switch in the Inspector. Neither ever appears in release builds.
 * **In-Game Developer Debug Suite (`DeveloperDebugHUD`)**: Toggle live variable editing, beat jumping, and trace diagnostics with `[F1]` or `[Tab]`.
 
 ---

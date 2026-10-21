@@ -65,6 +65,12 @@ namespace Poetix
         private bool _pendingAutoChoiceTransition;
         private SimLine? _currentLine;
         private bool _isDialogueActive;
+
+        // Incremented each time a line or a set of choices is sent to the views. The callbacks handed to views
+        // capture the value, so when several views (or repeated input) answer the same line, only the first
+        // answer advances the story and the rest are ignored.
+        private int _lineVersion;
+        private int _choiceVersion;
         private Story? _cachedStory;
         private string? _cachedStoryPayload;
 
@@ -478,13 +484,50 @@ namespace Poetix
         /// </summary>
         public void PresentChoices(IReadOnlyList<SimChoice> choices)
         {
+            var onChoiceSelected = CreateChoiceCallback();
             for (int i = 0; i < dialogueViews.Count; i++)
             {
                 if (dialogueViews[i] != null)
                 {
-                    dialogueViews[i].PresentChoices(choices, SelectChoice);
+                    dialogueViews[i].PresentChoices(choices, onChoiceSelected);
                 }
             }
+        }
+
+        /// <summary>Creates a continue callback that only works once, and only while its line is still current.</summary>
+        private Action CreateLineContinueCallback()
+        {
+            int version = ++_lineVersion;
+            return () =>
+            {
+                if (version != _lineVersion) return;
+                // Invalidate before continuing so a second view answering the same line is ignored.
+                _lineVersion++;
+                var lineBefore = _currentLine;
+                Continue();
+                // Nothing happened (e.g. still waiting for a choice): keep this callback usable.
+                if (_isDialogueActive && ReferenceEquals(_currentLine, lineBefore) && _lineVersion == version + 1)
+                {
+                    _lineVersion = version;
+                }
+            };
+        }
+
+        /// <summary>Creates a choice callback that only works once, and only while its choices are still current.</summary>
+        private Action<string> CreateChoiceCallback()
+        {
+            int version = ++_choiceVersion;
+            return choiceId =>
+            {
+                if (version != _choiceVersion) return;
+                _choiceVersion++;
+                var lineBefore = _currentLine;
+                SelectChoice(choiceId);
+                if (_isDialogueActive && ReferenceEquals(_currentLine, lineBefore) && _choiceVersion == version + 1)
+                {
+                    _choiceVersion = version;
+                }
+            };
         }
 
         private void NotifyDialogueEnded()
@@ -669,23 +712,25 @@ namespace Poetix
 
         /// <summary>
         /// Resolves a character ID to their configured display Name in the story asset.
+        /// Returns an empty string for lines with no speaker.
         /// </summary>
         public string GetCharacterName(string charId)
         {
-            if (string.IsNullOrEmpty(charId)) return "Narrator";
+            if (string.IsNullOrEmpty(charId)) return string.Empty;
             if (TryGetCharacterName(charId, out var name)) return name;
             return charId;
         }
 
         /// <summary>
         /// Tries to resolve a character ID to their configured display Name.
+        /// Returns false for lines with no speaker.
         /// </summary>
         public bool TryGetCharacterName(string charId, out string displayName)
         {
             if (string.IsNullOrEmpty(charId))
             {
-                displayName = "Narrator";
-                return true;
+                displayName = string.Empty;
+                return false;
             }
 
             var story = GetOrParseStory();
@@ -867,11 +912,12 @@ namespace Poetix
                                 OnLineReady?.Invoke(restoredLine);
                                 onLineReady?.Invoke(restoredLine);
 
+                                var onRestoredContinue = CreateLineContinueCallback();
                                 for (int i = 0; i < dialogueViews.Count; i++)
                                 {
                                     if (dialogueViews[i] != null)
                                     {
-                                        dialogueViews[i].PresentLine(restoredLine, Continue);
+                                        dialogueViews[i].PresentLine(restoredLine, onRestoredContinue);
                                     }
                                 }
                             }
@@ -993,11 +1039,12 @@ namespace Poetix
                         OnLineReady?.Invoke(_currentLine);
                         onLineReady?.Invoke(_currentLine);
 
+                        var onContinue = CreateLineContinueCallback();
                         for (int i = 0; i < dialogueViews.Count; i++)
                         {
                             if (dialogueViews[i] != null)
                             {
-                                dialogueViews[i].PresentLine(_currentLine, Continue);
+                                dialogueViews[i].PresentLine(_currentLine, onContinue);
                             }
                         }
                     }

@@ -257,5 +257,30 @@ namespace Poetix.Core.Themes
 
         /// <summary>Alias for <see cref="CreateMinimalWhite"/>.</summary>
         public static ThemeStyleData CreateCleanMinimalWhite() => CreateMinimalWhite();
+
+        /// <summary>
+        /// Creates the built-in High Contrast accessibility preset: opaque black panel, white text,
+        /// larger body type, and a saturated blue choice highlight that keeps white labels readable.
+        /// </summary>
+        public static ThemeStyleData CreateHighContrast()
+        {
+            return new ThemeStyleData
+            {
+                ThemeName = "High Contrast",
+                SpeakerNameColor = new ThemeColor(1f, 0.90f, 0f, 1f),
+                SpeakerNameSizeMultiplier = 1.15f,
+                BodyTextColor = new ThemeColor(1f, 1f, 1f, 1f),
+                BodyTextSizeMultiplier = 1.15f,
+                PanelTintColor = new ThemeColor(0f, 0f, 0f, 1f),
+                PortraitFrameColor = new ThemeColor(1f, 1f, 1f, 1f),
+                ChoiceNormalColor = new ThemeColor(0.08f, 0.08f, 0.08f, 1f),
+                ChoiceHighlightedColor = new ThemeColor(0f, 0.27f, 0.80f, 1f),
+                ChoicePressedColor = new ThemeColor(0f, 0.20f, 0.60f, 1f),
+                ChoiceDisabledColor = new ThemeColor(0.25f, 0.25f, 0.25f, 0.8f),
+                ChoiceTextColor = new ThemeColor(1f, 1f, 1f, 1f),
+                ContinueIndicatorText = "▼",
+                ContinueIndicatorColor = new ThemeColor(1f, 0.90f, 0f, 1f)
+            };
+        }
     }
 }
