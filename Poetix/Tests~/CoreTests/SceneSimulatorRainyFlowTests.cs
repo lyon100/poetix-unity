@@ -498,7 +498,7 @@ namespace Poetix.Tests
         }
 
         [Fact]
-        public void ResolveNextChoice_ManualChoice_UnmetCondition_StrictMode_ThrowsChoiceStarvation()
+        public void ResolveNextChoice_ManualChoice_UnmetCondition_StrictMode_ThrowsNoValidChoice()
         {
             var story = CreateMultiBeatStory();
             story.Beats[0].Choices[0].Conditions = new List<Condition>
@@ -511,11 +511,11 @@ namespace Poetix.Tests
             sim.GetNextLineAndApplyResults();
 
             var ex = Assert.Throws<InvalidOperationException>(() => sim.GoToNextBeatAndApplyResults("c1"));
-            Assert.Equal("CHOICE_STARVATION", ex.Message);
+            Assert.Contains("has no valid choice with id 'c1'", ex.Message);
         }
 
         [Fact]
-        public void ResolveNextChoice_ManualChoice_UnmetCondition_NonStrictMode_ThrowsChoiceStarvationAndLogsError()
+        public void ResolveNextChoice_ManualChoice_UnmetCondition_NonStrictMode_ThrowsNoValidChoiceAndLogsError()
         {
             var story = CreateMultiBeatStory();
             story.Beats[0].Choices[0].Conditions = new List<Condition>
@@ -533,13 +533,13 @@ namespace Poetix.Tests
             sim.GetNextLineAndApplyResults();
             sim.GetNextLineAndApplyResults();
             var ex = Assert.Throws<InvalidOperationException>(() => sim.GoToNextBeatAndApplyResults("c1"));
-            Assert.Equal("CHOICE_STARVATION", ex.Message);
+            Assert.Contains("has no valid choice with id 'c1'", ex.Message);
 
-            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("no valid choice matching ID"));
+            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("has no valid choice with id 'c1'"));
         }
 
         [Fact]
-        public void ResolveNextChoice_ManualChoice_DuplicateChoiceIds_LogsWarning()
+        public void ResolveNextChoice_ManualChoice_DuplicateChoiceIds_NonStrict_LogsErrorAndUsesFirst()
         {
             var story = CreateMultiBeatStory();
             story.Beats[0].Choices.Add(new Choice { Id = "c1", Txt = "Duplicate C1", NextBeatId = "b2" });
@@ -555,7 +555,23 @@ namespace Poetix.Tests
             sim.GetNextLineAndApplyResults();
             sim.GoToNextBeatAndApplyResults("c1");
 
-            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Warning && d.Message.Contains("multiple choices matching ID"));
+            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("has more than 1 valid choices with id 'c1'"));
+            Assert.Equal("b2", sim.CurrentBeat.Id);
+        }
+
+        [Fact]
+        public void ResolveNextChoice_ManualChoice_DuplicateChoiceIds_StrictMode_Throws()
+        {
+            // Matches Web App manager.ts, which throws when more than one valid choice shares the id
+            var story = CreateMultiBeatStory();
+            story.Beats[0].Choices.Add(new Choice { Id = "c1", Txt = "Duplicate C1", NextBeatId = "b2" });
+
+            var sim = new SceneSimulatorManager(story, "Start", options: new SimulatorOptions { StrictMode = true });
+            sim.GetNextLineAndApplyResults();
+            sim.GetNextLineAndApplyResults();
+
+            var ex = Assert.Throws<InvalidOperationException>(() => sim.GoToNextBeatAndApplyResults("c1"));
+            Assert.Contains("has more than 1 valid choices with id 'c1'", ex.Message);
         }
 
         [Fact]
@@ -673,17 +689,20 @@ namespace Poetix.Tests
         }
 
         [Fact]
-        public void TerminalChoice_WithoutNextBeatId_SetsHasEndedWhenAllowed()
+        public void TerminalChoice_WithoutNextBeatId_EndsPath()
         {
             var story = CreateMultiBeatStory();
             story.Beats[0].Choices[0].NextBeatId = string.Empty;
 
-            var sim = new SceneSimulatorManager(story, "Start", options: new SimulatorOptions { AllowEmptyNextBeatIdToEndStory = true });
+            var sim = new SceneSimulatorManager(story, "Start");
             sim.GetNextLineAndApplyResults();
             sim.GetNextLineAndApplyResults();
-            sim.GoToNextBeatAndApplyResults("c1");
+            var endReason = sim.GoToNextBeatAndApplyResults("c1");
 
+            Assert.Equal(EndReason.ChoiceWithoutTarget, endReason);
+            Assert.Equal(EndReason.ChoiceWithoutTarget, sim.EndReason);
             Assert.True(sim.HasEnded);
+            Assert.Equal("b1", sim.CurrentBeat.Id);
         }
 
         [Fact]

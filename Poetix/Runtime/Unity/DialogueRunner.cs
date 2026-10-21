@@ -126,12 +126,8 @@ namespace Poetix
 
         [Header("Diagnostics & Quality Gates")]
         /// <summary>When true, narrative errors throw exceptions immediately. When false, errors log and use safe fallbacks.</summary>
-        [Tooltip("When true, narrative errors (missing variables, choice starvation) throw exceptions immediately to catch bugs in development.\nWhen false, errors log to the Unity Console and use safe fallbacks so the game doesn't crash for players.")]
+        [Tooltip("When true, narrative errors (missing variables, missing target beats) throw exceptions immediately to catch bugs in development.\nWhen false, errors log to the Unity Console and use safe fallbacks so the game doesn't crash for players.\nValid path endings (a choice with no target beat, no matching auto choice, every choice disabled) are never errors.")]
         public bool strictMode = false;
-
-        /// <summary>When true, selecting a choice with an empty nextBeatId ends dialogue gracefully. Recommended for Unity game dialogue.</summary>
-        [Tooltip("When true, selecting a choice with an empty nextBeatId ends dialogue gracefully.\nRecommended for Unity game dialogue where exit choices ('Goodbye', 'Leave') have no destination beat.")]
-        public bool allowEmptyNextBeatIdToEndStory = true;
 
         /// <summary>When true, logs all diagnostic warnings and errors emitted by the story simulator to the Unity Console.</summary>
         [Tooltip("When true, logs all diagnostic warnings and errors emitted by the story simulator to the Unity Console.")]
@@ -251,8 +247,7 @@ namespace Poetix
                     {
                         var bb = new RuntimeBlackboard(story.Blackboard, new SimulatorOptions
                         {
-                            StrictMode = strictMode,
-                            AllowEmptyNextBeatIdToEndStory = allowEmptyNextBeatIdToEndStory
+                            StrictMode = strictMode
                         });
                         _persistedBlackboard = bb.GetSnapshots();
                     }
@@ -369,7 +364,6 @@ namespace Poetix
             var options = new SimulatorOptions
             {
                 StrictMode = strictMode,
-                AllowEmptyNextBeatIdToEndStory = allowEmptyNextBeatIdToEndStory,
                 DiagnosticLogger = HandleDiagnostic
             };
 
@@ -404,20 +398,7 @@ namespace Poetix
             onDialogueStarted?.Invoke();
             OnDialogueStarted?.Invoke();
 
-            try
-            {
-                Advance();
-            }
-            catch (InvalidOperationException ex) when (ex.Message.Contains("CHOICE_STARVATION") || ex.Message.Contains("No more lines in the current beat"))
-            {
-                var diag = new SimulatorDiagnostic(
-                    DiagnosticLevel.Error,
-                    $"CHOICE_STARVATION encountered in beat '{_simulator?.CurrentBeat?.Name}'.",
-                    beatName: _simulator?.CurrentBeat?.Name,
-                    beatId: _simulator?.CurrentBeat?.Id);
-                HandleDiagnostic(diag);
-                NotifyDialogueEnded();
-            }
+            RunGuarded(Advance);
         }
 
         /// <summary>
@@ -430,41 +411,19 @@ namespace Poetix
             OnChoiceSelected?.Invoke(choiceId);
             onChoiceSelected?.Invoke(choiceId);
 
-            try
+            SceneSimulatorManager simulator = _simulator;
+            RunGuarded(() =>
             {
-                _simulator.GoToNextBeatAndApplyResults(choiceId);
-
-                if (_simulator.HasEnded)
+                // A choice with no target beat ends the path after applying its results.
+                simulator.GoToNextBeatAndApplyResults(choiceId);
+                if (simulator.HasEnded)
                 {
                     NotifyDialogueEnded();
                     return;
                 }
 
                 Advance();
-            }
-            catch (KeyNotFoundException ex)
-            {
-                var diag = new SimulatorDiagnostic(
-                    DiagnosticLevel.Error,
-                    $"DESTINATION_NOT_FOUND: {ex.Message}",
-                    beatName: _simulator?.CurrentBeat?.Name,
-                    choiceId: choiceId,
-                    beatId: _simulator?.CurrentBeat?.Id);
-                HandleDiagnostic(diag);
-                NotifyDialogueEnded();
-                if (strictMode) throw;
-            }
-            catch (InvalidOperationException ex) when (ex.Message.Contains("CHOICE_STARVATION") || ex.Message.Contains("No more lines in the current beat"))
-            {
-                var diag = new SimulatorDiagnostic(
-                    DiagnosticLevel.Error,
-                    $"CHOICE_STARVATION: Beat '{_simulator?.CurrentBeat?.Name}' encountered choice starvation on choice '{choiceId}'.",
-                    beatName: _simulator?.CurrentBeat?.Name,
-                    choiceId: choiceId,
-                    beatId: _simulator?.CurrentBeat?.Id);
-                HandleDiagnostic(diag);
-                NotifyDialogueEnded();
-            }
+            }, choiceId);
         }
 
         /// <summary>
@@ -480,7 +439,13 @@ namespace Poetix
                 return;
             }
 
-            try
+            // Waiting for the player to pick one of the presented choices.
+            if (!_pendingAutoChoiceTransition && _currentLine != null && _currentLine.IsLastLine && _currentLine.HasValidChoices)
+            {
+                return;
+            }
+
+            RunGuarded(() =>
             {
                 if (_pendingAutoChoiceTransition)
                 {
@@ -494,28 +459,7 @@ namespace Poetix
                 }
 
                 Advance();
-            }
-            catch (KeyNotFoundException ex)
-            {
-                var diag = new SimulatorDiagnostic(
-                    DiagnosticLevel.Error,
-                    $"DESTINATION_NOT_FOUND: {ex.Message}",
-                    beatName: _simulator?.CurrentBeat?.Name,
-                    beatId: _simulator?.CurrentBeat?.Id);
-                HandleDiagnostic(diag);
-                NotifyDialogueEnded();
-                if (strictMode) throw;
-            }
-            catch (InvalidOperationException ex) when (ex.Message.Contains("CHOICE_STARVATION") || ex.Message.Contains("No more lines in the current beat"))
-            {
-                var diag = new SimulatorDiagnostic(
-                    DiagnosticLevel.Error,
-                    $"Dialogue ended prematurely because choice requirements were not met or no further lines exist in beat '{_simulator?.CurrentBeat?.Name}'.",
-                    beatName: _simulator?.CurrentBeat?.Name,
-                    beatId: _simulator?.CurrentBeat?.Id);
-                HandleDiagnostic(diag);
-                NotifyDialogueEnded();
-            }
+            });
         }
 
         /// <summary>
@@ -877,7 +821,6 @@ namespace Poetix
                     var options = new SimulatorOptions
                     {
                         StrictMode = strictMode,
-                        AllowEmptyNextBeatIdToEndStory = allowEmptyNextBeatIdToEndStory,
                         DiagnosticLogger = HandleDiagnostic
                     };
                     _simulator = new SceneSimulatorManager(story, beatName, HandleVarChanged, options);
@@ -966,7 +909,7 @@ namespace Poetix
                         }
                         onDialogueStarted?.Invoke();
                         OnDialogueStarted?.Invoke();
-                        Advance();
+                        RunGuarded(Advance);
                     }
                 }
                 else if (dto.BlackboardState != null)
@@ -1020,47 +963,11 @@ namespace Poetix
                     autoChoiceHops++;
                     if (autoChoiceHops > maxAutoChoiceHops)
                     {
-                        var diag = new SimulatorDiagnostic(
-                            DiagnosticLevel.Error,
-                            "AUTO_CHOICE_CYCLE_DETECTED: Exceeded 50 automatic transitions in a single step.",
-                            beatName: _simulator.CurrentBeat?.Name,
-                            beatId: _simulator.CurrentBeat?.Id);
-                        HandleDiagnostic(diag);
-                        if (strictMode)
-                        {
-                            throw new InvalidOperationException("AUTO_CHOICE_CYCLE_DETECTED");
-                        }
-                        NotifyDialogueEnded();
-                        return;
+                        throw new InvalidOperationException($"AUTO_CHOICE_CYCLE_DETECTED: Exceeded {maxAutoChoiceHops} automatic transitions in a single step.");
                     }
 
-                    try
-                    {
-                        _simulator.GoToNextBeatAndApplyResults(null);
-                    }
-                    catch (KeyNotFoundException ex)
-                    {
-                        var diag = new SimulatorDiagnostic(
-                            DiagnosticLevel.Error,
-                            $"Destination beat not found during auto-choice transition in beat '{_simulator?.CurrentBeat?.Name}': {ex.Message}",
-                            beatName: _simulator?.CurrentBeat?.Name,
-                            beatId: _simulator?.CurrentBeat?.Id);
-                        HandleDiagnostic(diag);
-                        NotifyDialogueEnded();
-                        return;
-                    }
-                    catch (InvalidOperationException ex) when (ex.Message.Contains("CHOICE_STARVATION") || ex.Message.Contains("No more lines in the current beat"))
-                    {
-                        var diag = new SimulatorDiagnostic(
-                            DiagnosticLevel.Error,
-                            $"Dialogue ended in auto-choice beat '{_simulator?.CurrentBeat?.Name}': {ex.Message}",
-                            beatName: _simulator?.CurrentBeat?.Name,
-                            beatId: _simulator?.CurrentBeat?.Id);
-                        HandleDiagnostic(diag);
-                        NotifyDialogueEnded();
-                        return;
-                    }
-
+                    // An auto choice with no target, or no matching auto choice, ends the path.
+                    _simulator.GoToNextBeatAndApplyResults(null);
                     if (_simulator.HasEnded)
                     {
                         NotifyDialogueEnded();
@@ -1116,6 +1023,29 @@ namespace Poetix
                     }
                 }
                 break;
+            }
+        }
+
+        /// <summary>
+        /// Runs a playback step, closing the dialogue instead of crashing the game when the story data is broken
+        /// (matching the Poetix Web App player). Rethrows in <see cref="strictMode"/>.
+        /// </summary>
+        private void RunGuarded(Action step, string? choiceId = null)
+        {
+            try
+            {
+                step();
+            }
+            catch (Exception ex) when (ex is InvalidOperationException || ex is KeyNotFoundException || ex is ArgumentException || ex is FormatException)
+            {
+                HandleDiagnostic(new SimulatorDiagnostic(
+                    DiagnosticLevel.Error,
+                    $"Dialogue stopped because of an error: {ex.Message}",
+                    beatName: _simulator?.CurrentBeat?.Name,
+                    choiceId: choiceId,
+                    beatId: _simulator?.CurrentBeat?.Id));
+                NotifyDialogueEnded();
+                if (strictMode) throw;
             }
         }
 

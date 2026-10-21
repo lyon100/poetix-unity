@@ -38,12 +38,12 @@ namespace Poetix.Core
         }
 
         /// <summary>
-        /// When <see langword="false"/> (default, matching the Poetix Web App), selecting a choice with an empty
-        /// <see cref="Choice.NextBeatId"/> throws <see cref="System.Collections.Generic.KeyNotFoundException"/>.
-        /// Set to <see langword="true"/> to allow an empty <see cref="Choice.NextBeatId"/> to terminate the story
-        /// (<see cref="SceneSimulatorManager.HasEnded"/> = <see langword="true"/>).
+        /// No longer has any effect. A choice with an empty <see cref="Choice.NextBeatId"/> always ends the path
+        /// (matching the Poetix Web App) and <see cref="SceneSimulatorManager.GoToNextBeatAndApplyResults"/> returns
+        /// <see cref="EndReason.ChoiceWithoutTarget"/>.
         /// </summary>
-        public bool AllowEmptyNextBeatIdToEndStory { get; set; } = false;
+        [Obsolete("A choice with no target beat always ends the path now. This option has no effect and will be removed.")]
+        public bool AllowEmptyNextBeatIdToEndStory { get; set; } = true;
 
         /// <summary>
         /// Optional callback invoked whenever a <see cref="SimulatorDiagnostic"/> is emitted.

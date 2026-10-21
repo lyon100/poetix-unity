@@ -37,6 +37,9 @@ namespace Poetix.Generated
         public const string KaelNameRevealed = "Kael - Name Revealed";
         public const string GuardianSealAssessment = "Guardian - Seal Assessment";
         public const string GuardianAscendedLightVictory = "Guardian - Ascended Light Victory";
+        public const string GuardianGateRunesInspection = "Guardian - Gate Runes Inspection";
+        public const string GuardianTrialJudgment = "Guardian - Trial Judgment";
+        public const string GuardianTrialAscendance = "Guardian - Trial Ascendance";
     }
 
     /// <summary>

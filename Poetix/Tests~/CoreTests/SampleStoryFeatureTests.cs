@@ -295,8 +295,7 @@ namespace Poetix.Tests
         public void NarratorLine_InKaelExplainingTheSeal_HasEmptyCharacterId_AndRendersAtmosphericDialogue()
         {
             var story = LoadSampleStory();
-            var options = new SimulatorOptions { AllowEmptyNextBeatIdToEndStory = true };
-            var simulator = new SceneSimulatorManager(story, "Kael - Explaining the Seal", options: options);
+            var simulator = new SceneSimulatorManager(story, "Kael - Explaining the Seal");
 
             // Line 1: Spoken by Kael
             var l1 = simulator.GetNextLineAndApplyResults();

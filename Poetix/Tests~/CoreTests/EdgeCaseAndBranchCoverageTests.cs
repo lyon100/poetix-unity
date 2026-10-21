@@ -304,7 +304,7 @@ namespace Poetix.Tests.CoreTests
                 }
             };
 
-            var sim = new SceneSimulatorManager(story, "b1", options: new SimulatorOptions { AllowEmptyNextBeatIdToEndStory = true });
+            var sim = new SceneSimulatorManager(story, "b1");
             var line = sim.StepNextLineRaw();
             Assert.True(line.IsLastLine);
 
@@ -618,7 +618,7 @@ namespace Poetix.Tests.CoreTests
         }
 
         [Fact]
-        public void GoToNextBeatAndApplyResults_NonStrict_EmptyNextBeatId_EndsSafelyWithDiagnostic()
+        public void GoToNextBeatAndApplyResults_NonStrict_EmptyNextBeatId_EndsPathWithWarning()
         {
             var beat = new Beat
             {
@@ -643,15 +643,17 @@ namespace Poetix.Tests.CoreTests
                 options: new SimulatorOptions
                 {
                     StrictMode = false,
-                    AllowEmptyNextBeatIdToEndStory = false,
                     DiagnosticLogger = d => diagnostics.Add(d)
                 });
 
             sim.GetNextLineAndApplyResults();
-            sim.GoToNextBeatAndApplyResults("c1");
+            var endReason = sim.GoToNextBeatAndApplyResults("c1");
 
+            Assert.Equal(EndReason.ChoiceWithoutTarget, endReason);
             Assert.True(sim.HasEnded);
-            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("Destination beat with ID '' was not found. Ending dialogue safely."));
+            var diagnostic = Assert.Single(diagnostics);
+            Assert.Equal(DiagnosticLevel.Warning, diagnostic.Level);
+            Assert.Equal("The choice 'Thank you for the guidance.' in 'Kael - Explaining the Seal' has no target beat, so this path ends here.", diagnostic.Message);
         }
 
         [Fact]
@@ -691,7 +693,7 @@ namespace Poetix.Tests.CoreTests
         }
 
         [Fact]
-        public void GoToNextBeatAndApplyResults_AllowEmptyNextBeatIdToEndStory_EndsWithoutDiagnostic()
+        public void GoToNextBeatAndApplyResults_StrictMode_EmptyNextBeatId_EndsPathWithoutError()
         {
             var beat = new Beat
             {
@@ -716,15 +718,15 @@ namespace Poetix.Tests.CoreTests
                 options: new SimulatorOptions
                 {
                     StrictMode = true,
-                    AllowEmptyNextBeatIdToEndStory = true,
                     DiagnosticLogger = d => diagnostics.Add(d)
                 });
 
             sim.GetNextLineAndApplyResults();
-            sim.GoToNextBeatAndApplyResults("c1");
+            var endReason = sim.GoToNextBeatAndApplyResults("c1");
 
+            Assert.Equal(EndReason.ChoiceWithoutTarget, endReason);
             Assert.True(sim.HasEnded);
-            Assert.Empty(diagnostics);
+            Assert.DoesNotContain(diagnostics, d => d.Level == DiagnosticLevel.Error);
         }
     }
 }

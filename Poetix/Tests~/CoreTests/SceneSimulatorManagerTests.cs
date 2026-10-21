@@ -729,7 +729,7 @@ namespace Poetix.Tests
         }
 
         [Fact]
-        public void EmptyNextBeatId_ThrowsKeyNotFoundByDefault_AndEndsStoryWhenOptedIn()
+        public void EmptyNextBeatId_EndsPath_AndGuardsAgainstAdvancing()
         {
             var beat = new Beat
             {
@@ -747,17 +747,12 @@ namespace Poetix.Tests
                 Beats = new List<Beat> { beat }
             };
 
-            // Default (AllowEmptyNextBeatIdToEndStory = false): matches Web App manager.ts and throws KeyNotFoundException
-            var defaultSim = new SceneSimulatorManager(story, "Ending");
-            defaultSim.GetNextLineAndApplyResults();
-            var ex = Assert.Throws<KeyNotFoundException>(() => defaultSim.GoToNextBeatAndApplyResults("c_finish"));
-            Assert.Contains("Couldn't find the next beat with id ''", ex.Message);
-
-            // Opt-in (AllowEmptyNextBeatIdToEndStory = true): sets HasEnded = true and guards against advancing
-            var sim = new SceneSimulatorManager(story, "Ending", options: new SimulatorOptions { AllowEmptyNextBeatIdToEndStory = true });
+            // Matches Web App manager.ts: a choice with no target beat ends the path, it is not an error
+            var sim = new SceneSimulatorManager(story, "Ending");
             sim.GetNextLineAndApplyResults();
-            sim.GoToNextBeatAndApplyResults("c_finish");
+            var endReason = sim.GoToNextBeatAndApplyResults("c_finish");
 
+            Assert.Equal(EndReason.ChoiceWithoutTarget, endReason);
             Assert.True(sim.HasEnded);
             Assert.Throws<InvalidOperationException>(() => sim.GoToNextBeatAndApplyResults("c_finish"));
             Assert.Throws<InvalidOperationException>(() => sim.GetNextLineAndApplyResults());
@@ -1012,8 +1007,8 @@ namespace Poetix.Tests
             sim.GetNextLineAndApplyResults();
 
             var ex = Assert.Throws<InvalidOperationException>(() => sim.GoToNextBeatAndApplyResults("non_existent_choice"));
-            Assert.Equal("CHOICE_STARVATION", ex.Message);
-            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("no valid choice matching ID"));
+            Assert.Contains("has no valid choice with id 'non_existent_choice'", ex.Message);
+            Assert.Contains(diagnostics, d => d.Level == DiagnosticLevel.Error && d.Message.Contains("has no valid choice with id 'non_existent_choice'"));
         }
 
         [Fact]

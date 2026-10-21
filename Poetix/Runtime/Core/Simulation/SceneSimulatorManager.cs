@@ -199,6 +199,7 @@ namespace Poetix.Core
             _currentBeat = beat;
             _nextLine = state.NextLineIndex;
             HasEnded = false;
+            EndReason = null;
 
             if (state.BlackboardState != null)
             {
@@ -317,7 +318,7 @@ namespace Poetix.Core
             }
 
             var interpolated = _blackboard.InterpolateText(nextLine.Txt);
-            var choices = (IsAtLastLine() && !_currentBeat.AutoChoice) ? CollectSimChoices() : new List<SimChoice>();
+            var choices = IsAtLastLine() ? CollectLastLineChoices() : new List<SimChoice>();
 
             OnTrace?.Invoke(new SimulatorTraceEvent
             {
@@ -370,7 +371,7 @@ namespace Poetix.Core
                 }
 
                 _nextLine++;
-                var routerChoices = !_currentBeat.AutoChoice ? CollectSimChoices() : new List<SimChoice>();
+                var routerChoices = CollectLastLineChoices();
 
                 OnTrace?.Invoke(new SimulatorTraceEvent
                 {
@@ -473,7 +474,7 @@ namespace Poetix.Core
                 conditionEval = null;
             }
 
-            var choices = (IsAtLastLine() && !_currentBeat.AutoChoice) ? CollectSimChoices() : new List<SimChoice>();
+            var choices = IsAtLastLine() ? CollectLastLineChoices() : new List<SimChoice>();
 
             OnTrace?.Invoke(new SimulatorTraceEvent
             {
@@ -499,60 +500,78 @@ namespace Poetix.Core
             };
         }
 
-        /// <summary>Determines whether the current beat has no outgoing choices and terminates the story.</summary>
+        /// <summary>Determines whether the current beat has no outgoing choices, so the path ends after its lines.</summary>
         /// <returns>True if the beat is terminal; otherwise false.</returns>
         public bool IsLastBeat() => _currentBeat.Choices == null || _currentBeat.Choices.Count == 0;
 
-        /// <summary>Gets a value indicating whether the dialogue simulation has finished.</summary>
+        /// <summary>Gets a value indicating whether the current dialogue path has finished.</summary>
         public bool HasEnded { get; private set; }
 
         /// <summary>
-        /// Advances the simulation to the next beat via the selected choice or automatic progression.
+        /// Gets why <see cref="GoToNextBeatAndApplyResults"/> ended the current path, or <see langword="null"/>
+        /// if the path has not ended that way.
+        /// </summary>
+        public EndReason? EndReason { get; private set; }
+
+        /// <summary>
+        /// Advances the simulation to the next beat via the selected choice or automatic progression,
+        /// applying the choice's results (matching the Poetix Web App's <c>manager.ts:goToNextBeatAndApplyResults()</c>).
         /// </summary>
         /// <param name="choiceId">The ID of the branch choice to follow, or null if following an automatic transition.</param>
+        /// <returns>
+        /// <see langword="null"/> when it moved to a new beat, or why the path ended instead:
+        /// <see cref="Core.EndReason.ChoiceWithoutTarget"/> when the choice has no target beat (its results are still applied), or
+        /// <see cref="Core.EndReason.NoValidAutoChoice"/> when no auto choice condition passed (nothing is applied).
+        /// Both are valid endings and set <see cref="HasEnded"/>.
+        /// </returns>
         /// <exception cref="InvalidOperationException">Thrown if beat cannot be advanced in current state.</exception>
         /// <exception cref="KeyNotFoundException">Thrown if destination beat does not exist.</exception>
-        public void GoToNextBeatAndApplyResults(string? choiceId = null)
+        public EndReason? GoToNextBeatAndApplyResults(string? choiceId = null)
         {
             ValidateCanAdvanceBeat(choiceId);
 
-            Choice choice = ResolveNextChoice(choiceId);
+            Choice? choice = ResolveNextChoice(choiceId);
+            if (choice == null)
+            {
+                LogDiagnostic(DiagnosticLevel.Warning, $"No auto choice in '{CurrentBeatName}' matched, so this path ends here.", beatId: _currentBeat.Id);
+                return EndPath(Core.EndReason.NoValidAutoChoice);
+            }
+
             string choiceText = string.IsNullOrEmpty(choice.Txt) ? choice.Id : choice.Txt;
             ApplyResults(choice.Results, null, choice.Id, $"choice '{choiceText}'");
 
             if (string.IsNullOrEmpty(choice.NextBeatId))
             {
-                if (_options.AllowEmptyNextBeatIdToEndStory)
-                {
-                    HasEnded = true;
-                    return;
-                }
-
-                if (!_options.StrictMode)
-                {
-                    LogDiagnostic(DiagnosticLevel.Error, "Destination beat with ID '' was not found. Ending dialogue safely.", beatId: _currentBeat.Id, choiceId: choice.Id);
-                    HasEnded = true;
-                    return;
-                }
-
-                LogDiagnostic(DiagnosticLevel.Error, "Couldn't find destination beat with ID ''.", beatId: _currentBeat.Id, choiceId: choice.Id);
-                throw new KeyNotFoundException("Couldn't find the next beat with id ''");
+                string message = _currentBeat.AutoChoice
+                    ? $"The auto choice in '{CurrentBeatName}' has no target beat, so this path ends here."
+                    : $"The choice '{choiceText}' in '{CurrentBeatName}' has no target beat, so this path ends here.";
+                LogDiagnostic(DiagnosticLevel.Warning, message, beatId: _currentBeat.Id, choiceId: choice.Id);
+                return EndPath(Core.EndReason.ChoiceWithoutTarget);
             }
 
-            string targetBeatId = choice.NextBeatId ?? string.Empty;
+            string targetBeatId = choice.NextBeatId;
             if (!_beatsById.TryGetValue(targetBeatId, out var nextBeat))
             {
                 LogDiagnostic(DiagnosticLevel.Error, $"Couldn't find destination beat with ID '{targetBeatId}'.", beatId: _currentBeat.Id, choiceId: choice.Id);
                 if (!_options.StrictMode)
                 {
                     HasEnded = true;
-                    return;
+                    return null;
                 }
                 throw new KeyNotFoundException($"Couldn't find the next beat with id '{targetBeatId}'");
             }
 
             _currentBeat = nextBeat;
             _nextLine = 0;
+            return null;
+        }
+
+        // The current beat stays where it is, so the ending can still be inspected.
+        private EndReason EndPath(EndReason reason)
+        {
+            HasEnded = true;
+            EndReason = reason;
+            return reason;
         }
 
         /// <summary>
@@ -610,7 +629,7 @@ namespace Poetix.Core
                 throw new InvalidOperationException($"Beat '{_currentBeat.Name}' is not at its last line.");
             }
 
-            return !_currentBeat.AutoChoice ? CollectSimChoices() : new List<SimChoice>();
+            return CollectLastLineChoices();
         }
 
         private Dictionary<string, Beat> IndexBeats(List<Beat> beats)
@@ -640,6 +659,20 @@ namespace Poetix.Core
                 map[beat.Id] = beat;
             }
             return map;
+        }
+
+        // Choices shown once the beat's lines are done. Every manual choice being disabled is a valid
+        // ending (matching the Poetix Web App), but most likely a mistake, so it is reported.
+        private List<SimChoice> CollectLastLineChoices()
+        {
+            if (_currentBeat.AutoChoice) return new List<SimChoice>();
+
+            var choices = CollectSimChoices();
+            if (choices.Count > 0 && !choices.Exists(c => c.ConditionEval?.Result ?? true))
+            {
+                LogDiagnostic(DiagnosticLevel.Warning, $"None of the choices in '{CurrentBeatName}' are available, so this path ends here.", beatId: _currentBeat.Id);
+            }
+            return choices;
         }
 
         private List<SimChoice> CollectSimChoices()
@@ -692,7 +725,8 @@ namespace Poetix.Core
             }
         }
 
-        private Choice ResolveNextChoice(string? choiceId)
+        /// <summary>Returns the choice to follow, or <see langword="null"/> when no auto choice matched.</summary>
+        private Choice? ResolveNextChoice(string? choiceId)
         {
             if (_currentBeat.AutoChoice)
             {
@@ -702,8 +736,7 @@ namespace Poetix.Core
 
                 if (validChoices.Count == 0)
                 {
-                    LogDiagnostic(DiagnosticLevel.Error, $"Auto-choice beat '{_currentBeat.Name}' has no valid choices.", beatId: _currentBeat.Id);
-                    throw new InvalidOperationException("CHOICE_STARVATION"); // Trigger fallback/starvation gracefully
+                    return null;
                 }
                 if (validChoices.Count > 1)
                 {
@@ -744,13 +777,18 @@ namespace Poetix.Core
 
             if (matchingChoices.Count == 0)
             {
-                LogDiagnostic(DiagnosticLevel.Error, $"Beat '{_currentBeat.Name}' has no valid choice matching ID '{choiceId}'.", beatId: _currentBeat.Id, choiceId: choiceId);
-                throw new InvalidOperationException("CHOICE_STARVATION");
+                string noMatchMessage = $"Beat '{_currentBeat.Name}' has no valid choice with id '{choiceId}'.";
+                LogDiagnostic(DiagnosticLevel.Error, noMatchMessage, beatId: _currentBeat.Id, choiceId: choiceId);
+                throw new InvalidOperationException(noMatchMessage);
             }
 
             if (matchingChoices.Count > 1)
             {
-                LogDiagnostic(DiagnosticLevel.Warning, $"Beat '{_currentBeat.Name}' has multiple choices matching ID '{choiceId}'.", beatId: _currentBeat.Id, choiceId: choiceId);
+                ReportError(
+                    $"Beat '{_currentBeat.Name}' has more than 1 valid choices with id '{choiceId}'.",
+                    () => new InvalidOperationException($"Beat '{_currentBeat.Name}' has more than 1 valid choices with id '{choiceId}'."),
+                    beatId: _currentBeat.Id,
+                    choiceId: choiceId);
             }
 
             var chosen = matchingChoices[0];
@@ -1092,7 +1130,7 @@ namespace Poetix.Core
 
         private string GetBeatName(string? beatId)
         {
-            if (string.IsNullOrEmpty(beatId)) return "(End of Story)";
+            if (string.IsNullOrEmpty(beatId)) return "(End of Path)";
             if (_beatsById == null) return string.Empty;
             return _beatsById.TryGetValue(beatId, out var b) && !string.IsNullOrEmpty(b.Name) ? b.Name : string.Empty;
         }

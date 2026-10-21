@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Changed
+* **Ending a dialogue path now matches the Poetix Web App** (`manager.ts:goToNextBeatAndApplyResults()`). One story holds many separate paths, so these endings are valid and are reported as warnings, not errors:
+  * A choice with no target beat (manual or auto) always ends the path after applying its results. `SimulatorOptions.AllowEmptyNextBeatIdToEndStory` and `DialogueRunner.allowEmptyNextBeatIdToEndStory` no longer have any effect. The option is now `[Obsolete]` and the runner field has been removed.
+  * An auto-choice beat where no choice's condition passes ends the path without applying any results. It no longer throws `CHOICE_STARVATION`.
+  * A beat where every manual choice is disabled ends the path, including when the beat's last line is skipped by its condition.
+* `SceneSimulatorManager.GoToNextBeatAndApplyResults()` now returns `EndReason?`, which is `null` when it moves to a new beat. The reason is also exposed as `SceneSimulatorManager.EndReason` (`ChoiceWithoutTarget` or `NoValidAutoChoice`). The current beat stays where it is when the path ends.
+* Selecting a choice id with no valid match now throws `Beat '...' has no valid choice with id '...'` instead of `CHOICE_STARVATION`. More than one valid choice with the same id is now an error (it throws in strict mode, matching the Web App).
+* `DialogueRunner` closes the dialogue with a single error diagnostic when the story data is broken (missing or duplicated target beats, several matching auto choices, auto-choice cycles), and rethrows in `strictMode`. It no longer matches on exception message text.
+
+### Fixed
+* `StandardDialogueUI` no longer soft-locks when every choice is locked and locked choices are shown (in the editor or debug builds). Continuing now ends the path.
+* `DialogueRunner.Continue()` is ignored while valid choices are waiting for a pick, instead of ending the dialogue with an error.
+
 ## [2.0.0] - 2026-10-18
 
 ### Added

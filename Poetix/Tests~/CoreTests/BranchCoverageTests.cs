@@ -244,7 +244,7 @@ namespace Poetix.Tests
 
             var traces = new List<SimulatorTraceEvent>();
             var evals = new List<ConditionEval>();
-            var sim = new SceneSimulatorManager(story, "Intro", options: new SimulatorOptions { AllowEmptyNextBeatIdToEndStory = true });
+            var sim = new SceneSimulatorManager(story, "Intro");
             sim.OnTrace += traces.Add;
             sim.OnConditionEvaluated += evals.Add;
 
@@ -346,7 +346,7 @@ namespace Poetix.Tests
         }
 
         [Fact]
-        public void SceneSimulatorManager_ResolveNextChoice_NullFallback_ThrowsChoiceStarvation()
+        public void SceneSimulatorManager_ResolveNextChoice_UnknownChoiceId_ThrowsNoValidChoice()
         {
             var story = new Story
             {
@@ -359,7 +359,7 @@ namespace Poetix.Tests
             var method = typeof(SceneSimulatorManager).GetMethod("ResolveNextChoice", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
             var ex = Assert.Throws<System.Reflection.TargetInvocationException>(() => method.Invoke(sim, new object?[] { "c1" }));
             Assert.IsType<InvalidOperationException>(ex.InnerException);
-            Assert.Equal("CHOICE_STARVATION", ex.InnerException.Message);
+            Assert.Equal("Beat 'B1' has no valid choice with id 'c1'.", ex.InnerException.Message);
         }
     }
 }

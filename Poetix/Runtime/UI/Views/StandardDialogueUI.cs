@@ -139,6 +139,10 @@ namespace Poetix.UI
         protected readonly List<string> _activeChoiceIds = new();
         protected IReadOnlyList<SimChoice>? _pendingChoices;
 
+        // Locked choices can still be shown in debug builds. When every choice is locked the path ends,
+        // so continuing must stay possible instead of waiting for a pick that can never happen.
+        protected bool HasSelectableChoices => _activeChoiceIds.Count > 0;
+
         [SerializeField, HideInInspector] protected float _baseSpeakerFontSize = -1f;
         [SerializeField, HideInInspector] protected float _baseBodyFontSize = -1f;
         protected int _lastAdvanceFrame = -1;
@@ -573,7 +577,7 @@ namespace Poetix.UI
             }
 
             // 2. Choice display active: prevent clicks/keys from advancing text, and restore lost gamepad/keyboard focus
-            if (_activeChoiceButtons.Count > 0)
+            if (HasSelectableChoices)
             {
                 IsFastForwarding = false;
                 _fastForwardTimer = 0f;
@@ -686,7 +690,7 @@ namespace Poetix.UI
                     CompleteTypingImmediately();
                 }
 
-                if (_activeChoiceButtons.Count > 0)
+                if (HasSelectableChoices)
                 {
                     IsFastForwarding = false;
                     _fastForwardTimer = 0f;
@@ -1167,7 +1171,7 @@ namespace Poetix.UI
                 return;
             }
 
-            if (_activeChoiceButtons.Count > 0)
+            if (HasSelectableChoices)
             {
                 return;
             }
@@ -1310,7 +1314,7 @@ namespace Poetix.UI
                 }
             }
 
-            if (_activeChoiceButtons.Count == 0 && continueIndicator != null)
+            if (!HasSelectableChoices && continueIndicator != null)
             {
                 continueIndicator.SetActive(true);
             }
