@@ -14,7 +14,7 @@ namespace Poetix.Samples.Quickstart
     public class QuickstartDialogueTrigger : MonoBehaviour
     {
         [Header("Story Narrative Asset")]
-        [Tooltip("The .story asset containing dialogue beats, characters, and variables.")]
+        [Tooltip("The .poetix asset containing dialogue beats, characters, and variables.")]
         [SerializeField] private StoryAsset storyAsset;
 
         [Header("Dialogue Beat")]
@@ -67,7 +67,7 @@ namespace Poetix.Samples.Quickstart
 
             if (storyAsset == null)
             {
-                Debug.LogWarning("[QuickstartDialogueTrigger] No StoryAsset assigned. Please assign quickstart_adventure.story in the Inspector.");
+                Debug.LogWarning("[QuickstartDialogueTrigger] No StoryAsset assigned. Please assign quickstart_adventure.poetix in the Inspector.");
                 return;
             }
 

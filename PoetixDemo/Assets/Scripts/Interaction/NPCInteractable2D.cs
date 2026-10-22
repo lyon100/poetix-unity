@@ -18,7 +18,7 @@ namespace PoetixDemo.Interaction
     public class NPCInteractable2D : MonoBehaviour
     {
         [Header("Dialogue Configuration")]
-        [Tooltip("The .story asset containing this NPC's dialogue.")]
+        [Tooltip("The .poetix asset containing this NPC's dialogue.")]
         [SerializeField] private StoryAsset storyAsset;
 
         [Tooltip("The human-readable starting beat name. Leave empty to use the root beat.")]

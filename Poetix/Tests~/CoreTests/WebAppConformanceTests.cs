@@ -126,13 +126,13 @@ namespace Poetix.Tests
         [Fact]
         public void RubensDagger_ContractAndFullPlaythrough_ReachesTerminalBeat()
         {
-            string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Fixtures", "rubens_dagger.story"));
+            string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Fixtures", "rubens_dagger.poetix"));
             string json = File.ReadAllText(path);
 
             // 1. Parses and validates with 0 errors
             var story = JsonParser.ParseStory(json);
             var report = StoryValidator.Validate(story);
-            Assert.True(report.IsValid, $"Expected 0 errors on rubens_dagger.story, got: {string.Join("; ", report.Errors)}");
+            Assert.True(report.IsValid, $"Expected 0 errors on rubens_dagger.poetix, got: {string.Join("; ", report.Errors)}");
             Assert.Empty(report.Errors);
 
             // 2. Every variable keeps its declared type and starting value
@@ -205,7 +205,7 @@ namespace Poetix.Tests
                 }
             }
 
-            Assert.True(sim.IsLastBeat(), "Expected playthrough of rubens_dagger.story to reach a terminal beat with no choices.");
+            Assert.True(sim.IsLastBeat(), "Expected playthrough of rubens_dagger.poetix to reach a terminal beat with no choices.");
         }
 
         [Fact]

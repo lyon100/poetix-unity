@@ -168,7 +168,7 @@ namespace Poetix.Editor
             }
 
             string path = AssetDatabase.GetAssetPath(selected);
-            if (!string.IsNullOrEmpty(path) && path.EndsWith(".story", StringComparison.OrdinalIgnoreCase))
+            if (!string.IsNullOrEmpty(path) && path.EndsWith(".poetix", StringComparison.OrdinalIgnoreCase))
             {
                 OpenWithPath(path);
             }
@@ -181,10 +181,10 @@ namespace Poetix.Editor
             if (selected == null) return false;
             if (selected is StoryAsset) return true;
             string path = AssetDatabase.GetAssetPath(selected);
-            return !string.IsNullOrEmpty(path) && path.EndsWith(".story", StringComparison.OrdinalIgnoreCase);
+            return !string.IsNullOrEmpty(path) && path.EndsWith(".poetix", StringComparison.OrdinalIgnoreCase);
         }
 
-        /// <summary>Double-click hook opening the Story Inspector for .story or StoryAsset assets.</summary>
+        /// <summary>Double-click hook opening the Story Inspector for .poetix or StoryAsset assets.</summary>
         [UnityEditor.Callbacks.OnOpenAsset(1)]
 #if UNITY_6000_5_OR_NEWER
         // Instance ID APIs are compile errors from Unity 6.5.
@@ -205,7 +205,7 @@ namespace Poetix.Editor
             }
 
             string path = obj != null ? AssetDatabase.GetAssetPath(obj) : string.Empty;
-            if (!string.IsNullOrEmpty(path) && path.EndsWith(".story", StringComparison.OrdinalIgnoreCase))
+            if (!string.IsNullOrEmpty(path) && path.EndsWith(".poetix", StringComparison.OrdinalIgnoreCase))
             {
                 OpenWithPath(path);
                 return true;
@@ -272,10 +272,10 @@ namespace Poetix.Editor
                 }
             }
 
-            // 2. Search for loose .story files on disk
+            // 2. Search for loose .poetix files on disk
             if (Directory.Exists(Application.dataPath))
             {
-                string[] files = Directory.GetFiles(Application.dataPath, "*.story", SearchOption.AllDirectories);
+                string[] files = Directory.GetFiles(Application.dataPath, "*.poetix", SearchOption.AllDirectories);
                 foreach (string f in files)
                 {
                     string relPath = "Assets" + f.Substring(Application.dataPath.Length).Replace('\\', '/');
@@ -290,7 +290,7 @@ namespace Poetix.Editor
                         string fileName = Path.GetFileNameWithoutExtension(f);
                         _discoveredStories.Add(new DiscoveredStory
                         {
-                            DisplayName = $"{fileName} (.story)",
+                            DisplayName = $"{fileName} (.poetix)",
                             FilePath = relPath,
                             Asset = null,
                             JsonPayload = content
@@ -393,7 +393,7 @@ namespace Poetix.Editor
 
             if (_activeStory == null)
             {
-                EditorGUILayout.HelpBox("No valid story selected or loaded. Create or import a .story file to begin.", MessageType.Info);
+                EditorGUILayout.HelpBox("No valid story selected or loaded. Create or import a .poetix file to begin.", MessageType.Info);
                 return;
             }
 

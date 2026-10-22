@@ -8,7 +8,7 @@ using Poetix.Core;
 namespace Poetix.Editor
 {
     /// <summary>
-    /// Custom Inspector for StoryAsset ScriptableObjects imported from Poetix .story files.
+    /// Custom Inspector for StoryAsset ScriptableObjects imported from Poetix .poetix files.
     /// Provides story metadata diagnostics, beat/variable stats, and 1-click validation and constants generation.
     /// </summary>
     [CustomEditor(typeof(StoryAsset))]
@@ -197,7 +197,7 @@ namespace Poetix.Editor
 
         /// <summary>
         /// Lists the story's characters with their portraits. Portraits are saved in the story's import settings, so
-        /// they survive re-importing the .story file.
+        /// they survive re-importing the .poetix file.
         /// </summary>
         private void DrawCharacters(StoryAsset asset, Story story)
         {

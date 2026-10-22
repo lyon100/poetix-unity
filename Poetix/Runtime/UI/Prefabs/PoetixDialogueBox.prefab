@@ -114,7 +114,7 @@ GameObject:
   - component: {fileID: 1254891031221983787}
   - component: {fileID: 697038928635830012}
   m_Layer: 0
-  m_Name: DialogueBox
+  m_Name: PoetixDialogueBox
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -159,10 +159,10 @@ MonoBehaviour:
   onDialogueEnded:
     m_PersistentCalls:
       m_Calls: []
-  onLineReady:
+  onLineShown:
     m_PersistentCalls:
       m_Calls: []
-  onChoiceSelected:
+  onChoicePicked:
     m_PersistentCalls:
       m_Calls: []
   strictMode: 0
@@ -195,12 +195,6 @@ MonoBehaviour:
   playTypewriterAudio: 1
   blipCharacterFrequency: 2
   useUnscaledTime: 1
-  onDialogueOpened:
-    m_PersistentCalls:
-      m_Calls: []
-  onDialogueClosed:
-    m_PersistentCalls:
-      m_Calls: []
   usePunctuationPauses: 1
   commaPauseMultiplier: 4
   sentencePauseMultiplier: 8

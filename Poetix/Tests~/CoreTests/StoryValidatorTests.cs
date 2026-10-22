@@ -215,7 +215,7 @@ namespace Poetix.Tests
         [Fact]
         public void Validate_QuickstartAdventureStory_HasZeroErrorsAndWarnings()
         {
-            string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Samples~", "Quickstart Demo", "quickstart_adventure.story"));
+            string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Samples~", "Quickstart Demo", "quickstart_adventure.poetix"));
             Assert.True(System.IO.File.Exists(path), $"Story file must exist at {path}");
             string json = System.IO.File.ReadAllText(path);
             var story = JsonParser.ParseStory(json);
@@ -372,14 +372,14 @@ namespace Poetix.Tests
         [Fact]
         public void Validate_RubensDaggerStory_HasZeroErrors()
         {
-            string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Fixtures", "rubens_dagger.story"));
+            string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Fixtures", "rubens_dagger.poetix"));
             Assert.True(System.IO.File.Exists(path), $"Story file must exist at {path}");
             string json = System.IO.File.ReadAllText(path);
             var story = JsonParser.ParseStory(json);
             Assert.NotNull(story);
 
             var report = StoryValidator.Validate(story);
-            Assert.True(report.IsValid, $"rubens_dagger.story should have 0 validation errors. Errors: {string.Join("; ", report.Errors)}");
+            Assert.True(report.IsValid, $"rubens_dagger.poetix should have 0 validation errors. Errors: {string.Join("; ", report.Errors)}");
             Assert.Empty(report.Errors);
         }
 

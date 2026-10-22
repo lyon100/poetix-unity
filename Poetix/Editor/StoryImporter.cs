@@ -9,7 +9,7 @@ using Poetix.Core;
 
 namespace Poetix.Editor
 {
-    [ScriptedImporter(2, "story")]
+    [ScriptedImporter(3, "poetix")]
     public class StoryImporter : ScriptedImporter
     {
         /// <summary>A character's portrait, stored by asset GUID so it can be resolved safely during import.</summary>
@@ -21,7 +21,7 @@ namespace Poetix.Editor
             public string spriteName = string.Empty;
         }
 
-        // Kept in the .story file's import settings (its .meta), so the assignments survive re-importing an updated
+        // Kept in the .poetix file's import settings (its .meta), so the assignments survive re-importing an updated
         // story from the Poetix app. Edited from the story's Characters list in the Inspector.
         [SerializeField, HideInInspector]
         private List<PortraitAssignment> portraits = new();
@@ -104,9 +104,9 @@ namespace Poetix.Editor
 
         /// <summary>
         /// Assigns portraits to characters of a story and re-imports it. A null sprite removes the character's portrait.
-        /// The assignments are saved in the story's import settings, so they survive re-importing the .story file.
+        /// The assignments are saved in the story's import settings, so they survive re-importing the .poetix file.
         /// </summary>
-        /// <returns>False when the asset is not an imported .story file.</returns>
+        /// <returns>False when the asset is not an imported .poetix file.</returns>
         public static bool SetPortraits(StoryAsset story, IReadOnlyDictionary<string, Sprite?> changes)
         {
             string storyPath = AssetDatabase.GetAssetPath(story);
@@ -132,8 +132,8 @@ namespace Poetix.Editor
             return true;
         }
 
-        /// <summary>Creates a new template .story asset in the currently selected Assets directory.</summary>
-        [MenuItem("Assets/Create/Poetix/New Story Template (.story)", false, 11)]
+        /// <summary>Creates a new template .poetix asset in the currently selected Assets directory.</summary>
+        [MenuItem("Assets/Create/Poetix/New Story Template (.poetix)", false, 11)]
         public static void CreateNewStoryTemplate()
         {
             string folder = "Assets";
@@ -147,7 +147,7 @@ namespace Poetix.Editor
                 }
             }
 
-            string templatePath = AssetDatabase.GenerateUniqueAssetPath(Path.Combine(folder, "NewStory.story").Replace('\\', '/'));
+            string templatePath = AssetDatabase.GenerateUniqueAssetPath(Path.Combine(folder, "NewStory.poetix").Replace('\\', '/'));
             string defaultJson = @"{
   ""formatVersion"": 1,
   ""story"": {

@@ -506,7 +506,7 @@ namespace Poetix.Editor
             const string folder = "Assets/Poetix/UI";
             if (!AssetDatabase.IsValidFolder("Assets/Poetix")) AssetDatabase.CreateFolder("Assets", "Poetix");
             if (!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder("Assets/Poetix", "UI");
-            string path = AssetDatabase.GenerateUniqueAssetPath($"{folder}/DialogueBox.prefab");
+            string path = AssetDatabase.GenerateUniqueAssetPath($"{folder}/PoetixDialogueBox.prefab");
 
             // Scene objects cannot be stored in a prefab asset, so the runner link is restored on the instance afterwards.
             var uiSo = new SerializedObject(ui);

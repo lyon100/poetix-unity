@@ -278,7 +278,7 @@ namespace Poetix.Editor
 
             if (s_storyPaths.Length == 0)
             {
-                EditorGUILayout.HelpBox(message + " Import a .story file exported from the Poetix app.", type);
+                EditorGUILayout.HelpBox(message + " Import a .poetix file exported from the Poetix app.", type);
                 return;
             }
 

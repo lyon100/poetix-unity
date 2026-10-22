@@ -37,7 +37,7 @@ Whether you're developing branching NPC dialogue, complex quest condition trees,
 * **Studio-Grade Typewriter with Natural Cadence**: Automatic breathing pauses on commas/semicolons and sentence terminals (`.!?`), math/decimal preservation, and `useUnscaledTime` support so pausing gameplay never freezes dialogue.
 * **Inspector Character Profiles & Audio Voices**: Map Character IDs directly to display names, portraits, voice blip audio clips, and pitch offsets right inside the Inspector with zero code.
 * **Serialized `UnityEvent` Suite**: Rich Inspector event hooks (`onDialogueStarted`, `onDialogueEnded`, `onLineReady`, `onChoiceSelected`) for triggering Cinemachine cameras, character animations (`isTalking`), and audio stings without writing glue code.
-* **In-Engine 1-Click Cloud Sync**: Asynchronously sync and download stories from web export URLs (`https://.../export/{hash}`) directly into local `.story` assets with automatic C# constants generation.
+* **In-Engine 1-Click Cloud Sync**: Asynchronously sync and download stories from web export URLs (`https://.../export/{hash}`) directly into local `.poetix` assets with automatic C# constants generation.
 * **Compile-Time Code Generation (`StoryConstantsGenerator`)**: Say goodbye to fragile string IDs. 1-click generation creates strongly-typed C# constants for all story beats, scenes, characters, and blackboard variables.
 * **Rich Condition & Result Evaluator**:
   * Relational Operators: `==`, `!=`, `<`, `>`, `<=`, `>=`.

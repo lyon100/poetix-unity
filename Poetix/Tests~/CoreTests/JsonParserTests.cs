@@ -193,7 +193,7 @@ namespace Poetix.Tests
         [Fact]
         public void Parse_RubensDaggerFixture_LoadsAndValidatesWithZeroErrors()
         {
-            string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Fixtures", "rubens_dagger.story"));
+            string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Fixtures", "rubens_dagger.poetix"));
             Assert.True(File.Exists(path), $"Fixture must exist at {path}");
 
             Story story = JsonParser.ParseStory(File.ReadAllText(path));

@@ -21,7 +21,7 @@ namespace Poetix.Editor
         /// <summary>Asset GUID of the built-in choice button prefab shipped with the package.</summary>
         public const string ChoiceButtonPrefabGuid = "86ad8df87d824f54ba8914d231a06857";
 
-        private const string DialogueBoxPrefabName = "DialogueBox";
+        private const string DialogueBoxPrefabName = "PoetixDialogueBox";
         private const string ChoiceButtonPrefabName = "ChoiceButton";
 
         /// <summary>Loads the built-in dialogue UI prefab, or null if it cannot be found.</summary>

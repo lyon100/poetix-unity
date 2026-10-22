@@ -13,17 +13,17 @@ namespace Poetix.Editor
         public static void GenerateAllStoryConstants()
         {
             string[] storyGuids = AssetDatabase.FindAssets("t:StoryAsset");
-            string[] storyFilePaths = Directory.GetFiles(Application.dataPath, "*.story", SearchOption.AllDirectories);
+            string[] storyFilePaths = Directory.GetFiles(Application.dataPath, "*.poetix", SearchOption.AllDirectories);
 
             if (storyGuids.Length == 0 && storyFilePaths.Length == 0)
             {
-                EditorUtility.DisplayDialog("Story Constants Generator", "No .story files or StoryAsset objects found in project.", "OK");
+                EditorUtility.DisplayDialog("Story Constants Generator", "No .poetix files or StoryAsset objects found in project.", "OK");
                 return;
             }
 
             int generatedCount = 0;
 
-            // Generate for .story files on disk
+            // Generate for .poetix files on disk
             bool multipleFiles = storyFilePaths.Length > 1;
             foreach (string filePath in storyFilePaths)
             {
@@ -57,7 +57,7 @@ namespace Poetix.Editor
                 }
             }
 
-            // Fallback: If no loose .story files were found, inspect StoryAsset objects
+            // Fallback: If no loose .poetix files were found, inspect StoryAsset objects
             if (storyFilePaths.Length == 0 && storyGuids.Length > 0)
             {
                 bool multipleAssets = storyGuids.Length > 1;
@@ -112,7 +112,7 @@ namespace Poetix.Editor
             {
                 json = dialogueAsset.JsonPayload;
             }
-            else if (assetPath.EndsWith(".story", StringComparison.OrdinalIgnoreCase))
+            else if (assetPath.EndsWith(".poetix", StringComparison.OrdinalIgnoreCase))
             {
                 json = File.ReadAllText(assetPath);
             }
@@ -158,7 +158,7 @@ namespace Poetix.Editor
             if (selected is StoryAsset) return true;
 
             string assetPath = AssetDatabase.GetAssetPath(selected);
-            return !string.IsNullOrEmpty(assetPath) && assetPath.EndsWith(".story", StringComparison.OrdinalIgnoreCase);
+            return !string.IsNullOrEmpty(assetPath) && assetPath.EndsWith(".poetix", StringComparison.OrdinalIgnoreCase);
         }
 
         private static string DetermineGeneratedFolder()

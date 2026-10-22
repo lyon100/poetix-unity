@@ -53,7 +53,7 @@ sequenceDiagram
 ### 1. Compile-Time Story Constants Code Generator
 Generate strongly-typed C# constants with 1 click:
 * In the Unity menu bar, select: **`Tools > Poetix > Generate Story Constants`**
-* Or right-click any `.story` file in the Project view and select: **`Poetix > Generate Story Constants`**
+* Or right-click any `.poetix` file in the Project view and select: **`Poetix > Generate Story Constants`**
 * Or click the **Generate Story Constants** button in the custom **StoryAsset** Inspector!
 
 This generates `Assets/Scripts/Generated/StoryConstants.cs`:
@@ -102,7 +102,7 @@ In the Unity Editor menu bar, select:
 > **`Tools > Poetix > Create Dialogue Box`**  
 > *(or right-click in the Hierarchy: `Poetix > Dialogue Box`)*
 
-This adds one object, **`DialogueBox`**, which is all a scene needs. Select it to set the **Story** at the top of the Inspector (assigned automatically when your project has only one), the theme, and how text is revealed. It holds:
+This adds one object, **`PoetixDialogueBox`**, which is all a scene needs. Select it to set the **Story** at the top of the Inspector (assigned automatically when your project has only one), the theme, and how text is revealed. It holds:
 - **Dialogue Manager**: plays the story. Its settings appear inside the Dialogue Box Inspector, so the component itself is hidden there.
 - **Dialogue Box**: the on-screen dialogue window, with TextMesh Pro speaker name and dialogue body, a speaker portrait, a continue indicator, and choices using the built-in `ChoiceButton` prefab. The Canvas is on its child object.
 
@@ -115,7 +115,7 @@ To make any 2D or 3D NPC interactive with zero code:
 1. Select your NPC GameObject.
 2. Ensure it has a 2D or 3D collider with **`Is Trigger = true`** (e.g. `CircleCollider2D` or `SphereCollider`).
 3. Click **Add Component > Poetix > Dialogue Trigger**.
-4. Assign your compiled `.story` asset in the `Story Asset` field.
+4. Assign your compiled `.poetix` asset in the `Story Asset` field.
 5. Use the searchable `[BeatPicker]` dropdown to select the starting beat (e.g. `Kael - Campfire Greeting`), or leave it on **Root Beat** to start from the beginning of the story.
 6. (Optional) Assign a floating child GameObject (e.g. `[E] Talk` prompt) to the `Interaction Prompt` slot.
 
@@ -303,10 +303,10 @@ When `useUnscaledTime = true` (default), the typewriter remains completely respo
 
 Characters, their names and their images come from the Poetix app, and belong to a story. In Unity, each character's portrait is set on the story itself:
 
-1. Select your story (`.story` file) in the Project window. Its **Characters** list shows every character with a portrait slot.
+1. Select your story (`.poetix` file) in the Project window. Its **Characters** list shows every character with a portrait slot.
 2. Click **Import Portraits from Poetix** to download each character's image from the app (saved under `Assets/Poetix/Portraits/<story name>/`), or drag any sprite into a slot.
 
-Portraits you assign yourself are never replaced by an import, and all portraits are kept when you re-import an updated `.story` file. The Dialogue Box shows them automatically; selecting it shows how many characters have portraits, with **Edit** and **Import** shortcuts. From code, read one with `storyAsset.GetPortrait(characterId)`.
+Portraits you assign yourself are never replaced by an import, and all portraits are kept when you re-import an updated `.poetix` file. The Dialogue Box shows them automatically; selecting it shows how many characters have portraits, with **Edit** and **Import** shortcuts. From code, read one with `storyAsset.GetPortrait(characterId)`.
 
 A line with no character shows no name and no portrait.
 
@@ -334,10 +334,10 @@ Poetix provides an in-engine visual browser for inspecting your entire narrative
 
 ### How to Open:
 - In the Unity menu, select **`Tools > Poetix > Story Inspector`**
-- Or double-click any `.story` asset in your Project view!
+- Or double-click any `.poetix` asset in your Project view!
 
 ### Inspector Features & Tabs:
-1. **Story Selector & Global Search**: Dropdown of all `.story` files in the project and real-time search across beats, characters, variables, and line text.
+1. **Story Selector & Global Search**: Dropdown of all `.poetix` files in the project and real-time search across beats, characters, variables, and line text.
 2. **Beats Explorer**:
    - Lists all beats with root badges (`★ Root`) and auto-choice badges (`[Auto]`).
    - Detail view showing speaker names, spoken lines, conditions, and results.

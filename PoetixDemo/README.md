@@ -33,7 +33,7 @@ A complete 2D top-down / platformer showcase game built with Unity to demonstrat
 
 ---
 
-## 🗺️ The Story & Quests (`sample_adventure.story`)
+## 🗺️ The Story & Quests (`sample_adventure.poetix`)
 
 The sample game features a branching quest with state-tracking and secret endings:
 
@@ -113,7 +113,7 @@ private void Start()
 ```
 
 ### 4. Compile-Time Story Constants (`StoryConstants.cs`)
-Run **`Tools > Poetix > Generate Story Constants`** (or click the button in the `.story` Inspector) anytime your `.story` file is updated. This auto-generates `Assets/Scripts/Generated/StoryConstants.cs`:
+Run **`Tools > Poetix > Generate Story Constants`** (or click the button in the `.poetix` Inspector) anytime your `.poetix` file is updated. This auto-generates `Assets/Scripts/Generated/StoryConstants.cs`:
 * `StoryVariables`: `StoryVariables.Gold`, `StoryVariables.SwordUpgraded`, `StoryVariables.HasAncientRelic`, `StoryVariables.Karma`
 * `StoryBeats`: `StoryBeats.KaelCampfireGreeting`, `StoryBeats.VarekForgeGreeting`, `StoryBeats.GuardianTheCatacombsGate`
 * `StoryCharacters`: `StoryCharacters.OldHunterKael`, `StoryCharacters.BlacksmithVarek`, `StoryCharacters.GuardianSpirit`

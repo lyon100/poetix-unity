@@ -60,12 +60,12 @@ namespace PoetixDemo.Editor
             var sfxItem = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/item_received.wav");
             var sfxBlip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/typewriter_blip.wav");
 
-            var storyAsset = AssetDatabase.LoadAssetAtPath<StoryAsset>("Assets/Story/sample_adventure.story");
+            var storyAsset = AssetDatabase.LoadAssetAtPath<StoryAsset>("Assets/Story/sample_adventure.poetix");
 
             if (storyAsset == null)
             {
-                AssetDatabase.ImportAsset("Assets/Story/sample_adventure.story", ImportAssetOptions.ForceUpdate);
-                storyAsset = AssetDatabase.LoadAssetAtPath<StoryAsset>("Assets/Story/sample_adventure.story");
+                AssetDatabase.ImportAsset("Assets/Story/sample_adventure.poetix", ImportAssetOptions.ForceUpdate);
+                storyAsset = AssetDatabase.LoadAssetAtPath<StoryAsset>("Assets/Story/sample_adventure.poetix");
             }
 
             // 1. Camera & Audio Listener

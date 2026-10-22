@@ -85,7 +85,7 @@ Poetix bridges narrative design and game development into a streamlined 4-step p
 ```mermaid
 flowchart LR
     A["1. Design on poetix.app<br/>Visual Canvas & AI"] --> B["2. Test in Browser<br/>Zero-Code Simulator"]
-    B --> C["3. Export to Unity<br/>.story or Cloud Sync"]
+    B --> C["3. Export to Unity<br/>.poetix or Cloud Sync"]
     C --> D["4. Play in Engine<br/>DialogueTrigger & UI"]
 ```
 
@@ -96,7 +96,7 @@ flowchart LR
 2. **Instant Browser Playtesting**:
    * Step through your story in the built-in web simulator to verify branching paths, conditions, and variable mutations before touching code.
 3. **Export or 1-Click Cloud Sync**:
-   * Download the `.story` JSON file directly from the editor.
+   * Download the `.poetix` JSON file directly from the editor.
    * In Unity, paste a raw story export URL into **`Tools > Poetix > Cloud Sync`** to fetch your story with automatic type-safe C# constants.
 4. **Plug & Play in Unity**:
    * Drop a `DialogueTrigger` onto your 2D/3D NPC, select your starting beat from the `[BeatPicker]` dropdown, and press Play!
@@ -133,8 +133,8 @@ Download the latest `Poetix-v1.1.0.unitypackage` from [GitHub Releases](https://
 ### 2. Scene Setup (1-Click)
 
 1. In your scene, select **Tools > Poetix > Create Dialogue Box**.
-   - This adds a single `DialogueBox` object holding the `DialogueManager` and the dialogue UI (text, portrait, choices). No EventSystem is needed in the scene.
-2. Assign your `.story` asset (e.g. `sample_adventure.story`) to `DialogueManager`.
+   - This adds a single `PoetixDialogueBox` object holding the `DialogueManager` and the dialogue UI (text, portrait, choices). No EventSystem is needed in the scene.
+2. Assign your `.poetix` asset (e.g. `sample_adventure.poetix`) to `DialogueManager`.
 3. Trigger conversation from your NPC or quest script:
 
 ```csharp

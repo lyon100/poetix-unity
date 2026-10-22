@@ -11,7 +11,7 @@ The pure C# narrative simulation engine powering the Poetix SDK. Built with **ze
 2. **Authoritative Game Servers & Anti-Cheat**:
    - Run story simulation server-side in ASP.NET Core or dedicated server processes to prevent client-side choice or gold manipulation.
 3. **Standalone Authoring Tools & Linters**:
-   - Build desktop story graph editors (Avalonia, WPF) or CLI story linters that validate `.story` files before they are committed to version control.
+   - Build desktop story graph editors (Avalonia, WPF) or CLI story linters that validate `.poetix` files before they are committed to version control.
 4. **Cross-Engine Portability**:
    - Use the same narrative engine in Godot 4 (C#), MonoGame, or custom engines.
 
@@ -44,7 +44,7 @@ class Program
     static void Main()
     {
         // 1. Parse Story JSON
-        string json = File.ReadAllText("sample_adventure.story");
+        string json = File.ReadAllText("sample_adventure.poetix");
         Story story = JsonParser.ParseStory(json);
 
         // 2. Validate Story Integrity

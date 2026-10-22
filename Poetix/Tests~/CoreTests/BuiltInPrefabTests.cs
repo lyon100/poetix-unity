@@ -16,7 +16,7 @@ namespace Poetix.Tests.CoreTests
         private static readonly string PrefabFolder = Path.Combine(PackageRoot, "Runtime", "UI", "Prefabs");
 
         [Theory]
-        [InlineData("DialogueBoxPrefabGuid", "DialogueBox.prefab")]
+        [InlineData("DialogueBoxPrefabGuid", "PoetixDialogueBox.prefab")]
         [InlineData("ChoiceButtonPrefabGuid", "ChoiceButton.prefab")]
         public void BuilderGuidConstants_MatchPrefabMetaFiles(string constantName, string prefabFile)
         {
@@ -30,7 +30,7 @@ namespace Poetix.Tests.CoreTests
         [Fact]
         public void DialogueUIPrefab_UsesBuiltInChoiceButton()
         {
-            string prefab = File.ReadAllText(Path.Combine(PrefabFolder, "DialogueBox.prefab"));
+            string prefab = File.ReadAllText(Path.Combine(PrefabFolder, "PoetixDialogueBox.prefab"));
             string choiceGuid = MetaGuid(Path.Combine(PrefabFolder, "ChoiceButton.prefab"));
 
             Assert.Matches(@"choiceButtonPrefab: \{fileID: -?\d+, guid: " + choiceGuid, prefab);
@@ -39,7 +39,7 @@ namespace Poetix.Tests.CoreTests
         [Fact]
         public void DialogueUIPrefab_DoesNotIncludeDebugMenu()
         {
-            string prefab = File.ReadAllText(Path.Combine(PrefabFolder, "DialogueBox.prefab"));
+            string prefab = File.ReadAllText(Path.Combine(PrefabFolder, "PoetixDialogueBox.prefab"));
             string hudGuid = MetaGuid(Path.Combine(PackageRoot, "Runtime", "UI", "Debug", "DeveloperDebugHUD.cs"));
 
             Assert.DoesNotContain(hudGuid, prefab);
@@ -48,7 +48,7 @@ namespace Poetix.Tests.CoreTests
         [Fact]
         public void DialogueBoxPrefab_IncludesItsOwnRunner_WithNoStoryAndNoPlayOnStart()
         {
-            string prefab = File.ReadAllText(Path.Combine(PrefabFolder, "DialogueBox.prefab"));
+            string prefab = File.ReadAllText(Path.Combine(PrefabFolder, "PoetixDialogueBox.prefab"));
             string runnerGuid = MetaGuid(Path.Combine(PackageRoot, "Runtime", "Unity", "DialogueManager.cs"));
 
             Assert.Contains(runnerGuid, prefab);
@@ -62,7 +62,7 @@ namespace Poetix.Tests.CoreTests
         [Fact]
         public void DialogueBoxPrefab_HidesItsManager_BecauseTheBoxInspectorShowsItsSettings()
         {
-            string prefab = File.ReadAllText(Path.Combine(PrefabFolder, "DialogueBox.prefab"));
+            string prefab = File.ReadAllText(Path.Combine(PrefabFolder, "PoetixDialogueBox.prefab"));
             string managerGuid = MetaGuid(Path.Combine(PackageRoot, "Runtime", "Unity", "DialogueManager.cs"));
 
             // HideFlags.HideInInspector == 2, stored on the manager's MonoBehaviour block.
@@ -72,12 +72,12 @@ namespace Poetix.Tests.CoreTests
         [Fact]
         public void DialogueBoxPrefab_RootIsPlain_WithTheCanvasOnAChild()
         {
-            string prefab = File.ReadAllText(Path.Combine(PrefabFolder, "DialogueBox.prefab"));
+            string prefab = File.ReadAllText(Path.Combine(PrefabFolder, "PoetixDialogueBox.prefab"));
 
             // Class 4 is Transform, 224 RectTransform: the root (named DialogueBox) must use a plain Transform.
             var root = System.Text.RegularExpressions.Regex.Match(prefab,
-                @"--- !u!1 &(\d+)\r?\nGameObject:(?:\r?\n  .*)*?\r?\n  m_Name: DialogueBox\r?\n");
-            Assert.True(root.Success, "no root GameObject named DialogueBox");
+                @"--- !u!1 &(\d+)\r?\nGameObject:(?:\r?\n  .*)*?\r?\n  m_Name: PoetixDialogueBox\r?\n");
+            Assert.True(root.Success, "no root GameObject named PoetixDialogueBox");
             Assert.Matches(@"--- !u!4 &\d+\r?\nTransform:(?:\r?\n  .*)*?\r?\n  m_GameObject: \{fileID: " + root.Groups[1].Value + @"\}", prefab);
             Assert.Contains("m_Name: Canvas", prefab);
         }
@@ -85,7 +85,7 @@ namespace Poetix.Tests.CoreTests
         [Fact]
         public void DialogueBoxPrefab_DoesNotIncludeEventSystem()
         {
-            string prefab = File.ReadAllText(Path.Combine(PrefabFolder, "DialogueBox.prefab"));
+            string prefab = File.ReadAllText(Path.Combine(PrefabFolder, "PoetixDialogueBox.prefab"));
 
             Assert.DoesNotContain("m_Name: EventSystem", prefab);
         }

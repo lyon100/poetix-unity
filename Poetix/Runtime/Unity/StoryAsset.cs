@@ -18,14 +18,14 @@ namespace Poetix
     /// <summary>
     /// Unity ScriptableObject container holding compiled story graphs, beats, and blackboard variables, plus the
     /// character portraits assigned in Unity. Created automatically by <see cref="Poetix.Editor.StoryImporter"/>
-    /// when importing .story JSON files.
+    /// when importing .poetix JSON files.
     /// </summary>
     public class StoryAsset : ScriptableObject
     {
         [SerializeField, HideInInspector]
         private string jsonPayload = string.Empty;
 
-        // Filled from the story's import settings on every import, so assignments survive re-importing the .story file.
+        // Filled from the story's import settings on every import, so assignments survive re-importing the .poetix file.
         [SerializeField, HideInInspector]
         private List<CharacterPortrait> characterPortraits = new();
 

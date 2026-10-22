@@ -15,7 +15,7 @@ namespace Poetix.Editor
     /// </summary>
     public class StoryCloudSyncOptions
     {
-        /// <summary>Target project directory to save the imported .story asset (e.g., Assets/Stories).</summary>
+        /// <summary>Target project directory to save the imported .poetix asset (e.g., Assets/Stories).</summary>
         public string TargetFolderPath { get; set; } = "Assets/Stories";
 
         /// <summary>Optional filename override (e.g. MyStory). If blank, inferred from Story title or URL.</summary>
@@ -27,7 +27,7 @@ namespace Poetix.Editor
         /// <summary>Whether to validate the story graph before saving.</summary>
         public bool ValidateStory { get; set; } = true;
 
-        /// <summary>Whether to overwrite an existing .story asset if one already exists at the target path.</summary>
+        /// <summary>Whether to overwrite an existing .poetix asset if one already exists at the target path.</summary>
         public bool OverwriteExisting { get; set; } = true;
     }
 
@@ -60,7 +60,7 @@ namespace Poetix.Editor
 
         /// <summary>
         /// Asynchronously downloads a story JSON payload from a cloud URL or raw export endpoint,
-        /// parses and validates it, writes it to disk as a .story asset, and triggers Unity re-import.
+        /// parses and validates it, writes it to disk as a .poetix asset, and triggers Unity re-import.
         /// </summary>
         public static async System.Threading.Tasks.Task<StoryCloudSyncResult> SyncFromUrlAsync(string url, StoryCloudSyncOptions? options = null)
         {
@@ -196,11 +196,11 @@ namespace Poetix.Editor
 
             if (string.IsNullOrWhiteSpace(fileName))
             {
-                fileName = "SyncedStory.story";
+                fileName = "SyncedStory.poetix";
             }
-            else if (!fileName.EndsWith(".story", StringComparison.OrdinalIgnoreCase))
+            else if (!fileName.EndsWith(".poetix", StringComparison.OrdinalIgnoreCase))
             {
-                fileName += ".story";
+                fileName += ".poetix";
             }
 
             string fullFilePath = Path.Combine(targetFolder, fileName).Replace('\\', '/');
@@ -265,7 +265,7 @@ namespace Poetix.Editor
         }
 
         /// <summary>
-        /// Asynchronously syncs directly into an existing StoryAsset (.story file) located in the project.
+        /// Asynchronously syncs directly into an existing StoryAsset (.poetix file) located in the project.
         /// </summary>
         public static async System.Threading.Tasks.Task<StoryCloudSyncResult> SyncToAssetAsync(string url, StoryAsset existingAsset, bool autoGenerateConstants = true)
         {
@@ -275,9 +275,9 @@ namespace Poetix.Editor
             }
 
             string assetPath = AssetDatabase.GetAssetPath(existingAsset);
-            if (string.IsNullOrEmpty(assetPath) || !assetPath.EndsWith(".story", StringComparison.OrdinalIgnoreCase))
+            if (string.IsNullOrEmpty(assetPath) || !assetPath.EndsWith(".poetix", StringComparison.OrdinalIgnoreCase))
             {
-                return new StoryCloudSyncResult { Success = false, ErrorMessage = $"Asset '{existingAsset.name}' is not backed by a .story file on disk ({assetPath})." };
+                return new StoryCloudSyncResult { Success = false, ErrorMessage = $"Asset '{existingAsset.name}' is not backed by a .poetix file on disk ({assetPath})." };
             }
 
             string folder = Path.GetDirectoryName(assetPath)?.Replace('\\', '/') ?? "Assets";
@@ -296,7 +296,7 @@ namespace Poetix.Editor
         }
 
         /// <summary>
-        /// Syncs directly into an existing StoryAsset (.story file) located in the project.
+        /// Syncs directly into an existing StoryAsset (.poetix file) located in the project.
         /// </summary>
         public static StoryCloudSyncResult SyncToAsset(string url, StoryAsset existingAsset, bool autoGenerateConstants = true)
         {
