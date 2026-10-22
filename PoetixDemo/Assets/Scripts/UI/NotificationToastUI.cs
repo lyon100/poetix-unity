@@ -17,8 +17,8 @@ namespace PoetixDemo.UI
     /// </summary>
     public class NotificationToastUI : MonoBehaviour
     {
-        [Header("Dialogue Runner")]
-        [SerializeField] private DialogueRunner dialogueRunner;
+        [Header("Dialogue Manager")]
+        [SerializeField] private DialogueManager dialogueRunner;
 
         [Header("uGUI Canvas Banner Elements")]
         [SerializeField] private GameObject toastBanner;
@@ -59,7 +59,7 @@ namespace PoetixDemo.UI
 
         private void Start()
         {
-            if (dialogueRunner == null) dialogueRunner = FindFirstObjectByType<DialogueRunner>();
+            if (dialogueRunner == null) dialogueRunner = FindFirstObjectByType<DialogueManager>();
 
             if (dialogueRunner != null)
             {

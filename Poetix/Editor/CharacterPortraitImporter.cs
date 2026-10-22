@@ -3,11 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
 using Poetix.Core;
-using Poetix.UI;
-using Poetix.UI.Characters;
 
 namespace Poetix.Editor
 {
@@ -17,14 +14,11 @@ namespace Poetix.Editor
         /// <summary>Characters whose portrait was set from the story.</summary>
         public int Imported { get; set; }
 
-        /// <summary>Characters that keep a portrait assigned by hand in the database.</summary>
+        /// <summary>Characters that keep a portrait assigned by hand.</summary>
         public int KeptManual { get; set; }
 
         /// <summary>Characters with no image in the story.</summary>
         public int WithoutImage { get; set; }
-
-        /// <summary>Dialogue UIs in open scenes that had no character database and were linked to it.</summary>
-        public int LinkedDialogueUIs { get; set; }
 
         /// <summary>Per-character problems, e.g. failed downloads or unsupported image formats.</summary>
         public List<string> Errors { get; } = new();
@@ -33,15 +27,12 @@ namespace Poetix.Editor
     /// <summary>
     /// Brings the character images set in the Poetix app into Unity. Images given as URLs are downloaded once
     /// and saved as sprites; images given as names are matched to existing sprites in the project. The results
-    /// are stored in a shared <see cref="CharacterDatabase"/> that dialogue UIs use for portraits.
+    /// are assigned to the story's characters (see <see cref="StoryImporter.SetPortraits"/>).
     /// </summary>
     public static class CharacterPortraitImporter
     {
-        /// <summary>Project path of the shared character database populated by the importer.</summary>
-        public const string DatabasePath = "Assets/Poetix/Characters/PoetixCharacters.asset";
-
-        /// <summary>Project folder where downloaded portraits are saved.</summary>
-        public const string PortraitFolder = "Assets/Poetix/Characters/Portraits";
+        /// <summary>Project folder under which downloaded portraits are saved, one subfolder per story.</summary>
+        public const string PortraitRoot = "Assets/Poetix/Portraits";
 
         private const int DownloadTimeoutSeconds = 30;
 
@@ -59,17 +50,16 @@ namespace Poetix.Editor
         /// <summary>Shows a summary of an import in a dialog.</summary>
         public static void ShowResultDialog(StoryAsset asset, CharacterPortraitImportResult result)
         {
-            string message = $"Imported {result.Imported} portrait(s) from '{asset.name}' into {DatabasePath}.";
+            string message = $"Imported {result.Imported} portrait(s) for '{asset.name}'.";
             if (result.KeptManual > 0) message += $"\nKept {result.KeptManual} portrait(s) assigned by hand.";
             if (result.WithoutImage > 0) message += $"\n{result.WithoutImage} character(s) have no image in the story.";
-            if (result.LinkedDialogueUIs > 0) message += $"\nLinked the database to {result.LinkedDialogueUIs} dialogue UI(s) in open scenes.";
             if (result.Errors.Count > 0) message += "\n\nProblems:\n• " + string.Join("\n• ", result.Errors);
             EditorUtility.DisplayDialog("Poetix Character Portraits", message, "OK");
         }
 
         /// <summary>
-        /// Imports the portraits of every character in the story into the shared character database.
-        /// A portrait assigned by hand in the database is never replaced.
+        /// Imports the portraits of every character in the story and assigns them to the story.
+        /// A portrait assigned by hand is never replaced.
         /// </summary>
         public static async Task<CharacterPortraitImportResult> ImportAsync(StoryAsset asset)
         {
@@ -88,7 +78,8 @@ namespace Poetix.Editor
             }
 
             var characters = story.Characters ?? new List<Character>();
-            var database = LoadOrCreateDatabase();
+            string folder = PortraitFolderFor(asset);
+            var changes = new Dictionary<string, Sprite?>(StringComparer.OrdinalIgnoreCase);
 
             try
             {
@@ -106,8 +97,8 @@ namespace Poetix.Editor
                         continue;
                     }
 
-                    var profile = database.GetProfile(character.Id);
-                    if (profile != null && profile.portrait != null && !IsImportedPortrait(profile.portrait))
+                    var current = asset.GetPortrait(character.Id);
+                    if (current != null && !IsImportedPortrait(current, folder))
                     {
                         result.KeptManual++;
                         continue;
@@ -116,7 +107,7 @@ namespace Poetix.Editor
                     Sprite? sprite;
                     try
                     {
-                        sprite = await ResolvePortraitAsync(character.Id, character.Img.Trim());
+                        sprite = await ResolvePortraitAsync(folder, character.Id, character.Img.Trim());
                     }
                     catch (Exception ex)
                     {
@@ -130,13 +121,7 @@ namespace Poetix.Editor
                         continue;
                     }
 
-                    if (profile == null)
-                    {
-                        // Display name is left empty on purpose so the name from the story stays the source of truth.
-                        profile = new CharacterProfile { characterId = character.Id };
-                        database.Profiles.Add(profile);
-                    }
-                    profile.portrait = sprite;
+                    changes[character.Id] = sprite;
                     result.Imported++;
                 }
             }
@@ -145,18 +130,19 @@ namespace Poetix.Editor
                 EditorUtility.ClearProgressBar();
             }
 
-            EditorUtility.SetDirty(database);
-            AssetDatabase.SaveAssets();
-            result.LinkedDialogueUIs = LinkDatabaseToOpenScenes(database);
+            if (changes.Count > 0) StoryImporter.SetPortraits(asset, changes);
             return result;
         }
 
-        private static async Task<Sprite?> ResolvePortraitAsync(string characterId, string img)
+        /// <summary>The folder that holds the downloaded portraits of one story.</summary>
+        public static string PortraitFolderFor(StoryAsset asset) => $"{PortraitRoot}/{SanitizeFileName(asset.name)}";
+
+        private static async Task<Sprite?> ResolvePortraitAsync(string folder, string characterId, string img)
         {
             if (img.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
                 img.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
             {
-                string? cachedPath = FindImportedPortraitPath(characterId);
+                string? cachedPath = FindImportedPortraitPath(folder, characterId);
                 if (cachedPath != null && AssetImporter.GetAtPath(cachedPath)?.userData == img)
                 {
                     var cached = AssetDatabase.LoadAssetAtPath<Sprite>(cachedPath);
@@ -164,7 +150,7 @@ namespace Poetix.Editor
                 }
 
                 byte[] bytes = await DownloadAsync(img);
-                return SavePortrait(characterId, bytes, img);
+                return SavePortrait(folder, characterId, bytes, img);
             }
 
             if (img.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
@@ -176,7 +162,7 @@ namespace Poetix.Editor
                 }
                 byte[] bytes = Convert.FromBase64String(img.Substring(comma + 1));
                 // Data URIs can be long; a hash is enough to tell whether the image changed.
-                return SavePortrait(characterId, bytes, "data:" + Hash128.Compute(img));
+                return SavePortrait(folder, characterId, bytes, "data:" + Hash128.Compute(img));
             }
 
             return FindProjectSprite(img);
@@ -193,14 +179,14 @@ namespace Poetix.Editor
             return await response.Content.ReadAsByteArrayAsync();
         }
 
-        private static Sprite? SavePortrait(string characterId, byte[] bytes, string source)
+        private static Sprite? SavePortrait(string folder, string characterId, byte[] bytes, string source)
         {
             string extension = DetectImageExtension(bytes)
                 ?? throw new InvalidOperationException("the image is not PNG or JPEG, which Unity cannot import.");
 
-            EnsureFolder(PortraitFolder);
-            string? previousPath = FindImportedPortraitPath(characterId);
-            string path = $"{PortraitFolder}/{SanitizeFileName(characterId)}{extension}";
+            EnsureFolder(folder);
+            string? previousPath = FindImportedPortraitPath(folder, characterId);
+            string path = $"{folder}/{SanitizeFileName(characterId)}{extension}";
             if (previousPath != null && previousPath != path)
             {
                 AssetDatabase.DeleteAsset(previousPath);
@@ -246,11 +232,11 @@ namespace Poetix.Editor
             return partialMatch;
         }
 
-        private static string? FindImportedPortraitPath(string characterId)
+        private static string? FindImportedPortraitPath(string folder, string characterId)
         {
-            if (!AssetDatabase.IsValidFolder(PortraitFolder)) return null;
+            if (!AssetDatabase.IsValidFolder(folder)) return null;
             string fileName = SanitizeFileName(characterId);
-            foreach (string guid in AssetDatabase.FindAssets(fileName, new[] { PortraitFolder }))
+            foreach (string guid in AssetDatabase.FindAssets(fileName, new[] { folder }))
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 if (string.Equals(Path.GetFileNameWithoutExtension(path), fileName, StringComparison.Ordinal))
@@ -261,10 +247,10 @@ namespace Poetix.Editor
             return null;
         }
 
-        private static bool IsImportedPortrait(Sprite sprite)
+        private static bool IsImportedPortrait(Sprite sprite, string folder)
         {
             string path = AssetDatabase.GetAssetPath(sprite);
-            return !string.IsNullOrEmpty(path) && path.StartsWith(PortraitFolder + "/", StringComparison.Ordinal);
+            return !string.IsNullOrEmpty(path) && path.StartsWith(folder + "/", StringComparison.Ordinal);
         }
 
         private static string? DetectImageExtension(byte[] bytes)
@@ -283,42 +269,6 @@ namespace Poetix.Editor
                 if (Array.IndexOf(invalid, chars[i]) >= 0 || chars[i] == ' ') chars[i] = '_';
             }
             return new string(chars);
-        }
-
-        private static CharacterDatabase LoadOrCreateDatabase()
-        {
-            var database = AssetDatabase.LoadAssetAtPath<CharacterDatabase>(DatabasePath);
-            if (database != null) return database;
-
-            EnsureFolder(Path.GetDirectoryName(DatabasePath)!.Replace('\\', '/'));
-            database = ScriptableObject.CreateInstance<CharacterDatabase>();
-            AssetDatabase.CreateAsset(database, DatabasePath);
-            return database;
-        }
-
-        /// <summary>Assigns the database to dialogue UIs in open scenes that have none. Returns how many were linked.</summary>
-        private static int LinkDatabaseToOpenScenes(CharacterDatabase database)
-        {
-            int linked = 0;
-#if UNITY_2023_1_OR_NEWER
-            var views = UnityEngine.Object.FindObjectsByType<DialogueBox>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-#else
-            var views = UnityEngine.Object.FindObjectsOfType<DialogueBox>(true);
-#endif
-            foreach (var view in views)
-            {
-                if (view.CharacterDatabase != null) continue;
-                Undo.RecordObject(view, "Link Poetix Character Database");
-                view.CharacterDatabase = database;
-                EditorUtility.SetDirty(view);
-                if (PrefabUtility.IsPartOfPrefabInstance(view))
-                {
-                    PrefabUtility.RecordPrefabInstancePropertyModifications(view);
-                }
-                EditorSceneManager.MarkSceneDirty(view.gameObject.scene);
-                linked++;
-            }
-            return linked;
         }
 
         private static void EnsureFolder(string folder)

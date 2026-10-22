@@ -26,9 +26,10 @@ namespace Poetix
         [BeatPicker("storyAsset")]
         [SerializeField] private string startingBeatName = string.Empty;
 
-        [Header("Target Runner (Optional)")]
-        [Tooltip("Explicit DialogueRunner target. If null, DialogueRunner.Instance or scene search is used.")]
-        [SerializeField] private DialogueRunner? targetRunner;
+        [Header("Dialogue Manager (Optional)")]
+        [Tooltip("The Dialogue Manager that plays this conversation. Leave empty to use the one in the scene (normally the Dialogue Box).")]
+        [UnityEngine.Serialization.FormerlySerializedAs("targetRunner")]
+        [SerializeField] private DialogueManager? targetManager;
 
         [Header("Trigger Mode & Input")]
         [Tooltip("When true, conversation starts immediately upon entering the trigger. When false, player must press interact key.")]
@@ -69,8 +70,8 @@ namespace Poetix
         private bool _isPlayerInRange;
         private bool _hasCollider;
         private GameObject? _playerObject;
-        private DialogueRunner? _activeSubscribedRunner;
-        private DialogueRunner? _cachedRunner;
+        private DialogueManager? _activeSubscribedRunner;
+        private DialogueManager? _cachedRunner;
 
         /// <summary>Fired when an eligible collider enters the trigger volume.</summary>
         public event Action? OnTriggerEntered;
@@ -90,8 +91,8 @@ namespace Poetix
         /// <summary>Gets or sets the starting beat name.</summary>
         public string StartingBeatName { get => startingBeatName; set => startingBeatName = value; }
 
-        /// <summary>Gets or sets the explicit target DialogueRunner.</summary>
-        public DialogueRunner? TargetRunner { get => targetRunner; set { targetRunner = value; _cachedRunner = value; } }
+        /// <summary>Gets or sets the explicit target DialogueManager.</summary>
+        public DialogueManager? TargetManager { get => targetManager; set { targetManager = value; _cachedRunner = value; } }
 
         /// <summary>Gets or sets whether entering the trigger volume immediately starts dialogue.</summary>
         public bool TriggerOnEnter { get => triggerOnEnter; set => triggerOnEnter = value; }
@@ -205,21 +206,21 @@ namespace Poetix
         }
 
         /// <summary>
-        /// Initiates the dialogue conversation on the resolved DialogueRunner.
+        /// Initiates the dialogue conversation on the resolved DialogueManager.
         /// </summary>
         public void TriggerDialogue()
         {
             var runner = ResolveRunner();
             if (runner == null)
             {
-                Debug.LogWarning($"[DialogueTrigger] No DialogueRunner found in scene for trigger '{gameObject.name}'.", this);
+                Debug.LogWarning($"[DialogueTrigger] No DialogueManager found in scene for trigger '{gameObject.name}'.", this);
                 return;
             }
 
             var assetToUse = storyAsset != null ? storyAsset : runner.storyAsset;
             if (assetToUse == null)
             {
-                Debug.LogWarning($"[DialogueTrigger] Cannot start dialogue on '{gameObject.name}': No storyAsset assigned on trigger or runner.", this);
+                Debug.LogWarning($"[DialogueTrigger] Cannot start dialogue on '{gameObject.name}': No story assigned on the trigger or the Dialogue Manager.", this);
                 return;
             }
 
@@ -266,29 +267,29 @@ namespace Poetix
             OnDialogueEnded?.Invoke();
         }
 
-        private DialogueRunner? ResolveRunner()
+        private DialogueManager? ResolveRunner()
         {
-            // Resolve() follows the Dialogue Runner kept between scenes when the referenced one was replaced.
-            if (targetRunner != null)
+            // Resolve() follows the Dialogue Manager kept between scenes when the referenced one was replaced.
+            if (targetManager != null)
             {
-                var resolvedTarget = DialogueRunner.Resolve(targetRunner);
+                var resolvedTarget = DialogueManager.Resolve(targetManager);
                 if (resolvedTarget != null) return resolvedTarget;
             }
             if (_cachedRunner != null)
             {
-                _cachedRunner = DialogueRunner.Resolve(_cachedRunner);
+                _cachedRunner = DialogueManager.Resolve(_cachedRunner);
                 if (_cachedRunner != null) return _cachedRunner;
             }
-            if (DialogueRunner.Instance != null)
+            if (DialogueManager.Instance != null)
             {
-                _cachedRunner = DialogueRunner.Instance;
+                _cachedRunner = DialogueManager.Instance;
                 return _cachedRunner;
             }
 
 #if UNITY_2023_1_OR_NEWER
-            _cachedRunner = FindAnyObjectByType<DialogueRunner>();
+            _cachedRunner = FindAnyObjectByType<DialogueManager>();
 #else
-            _cachedRunner = FindObjectOfType<DialogueRunner>();
+            _cachedRunner = FindObjectOfType<DialogueManager>();
 #endif
             return _cachedRunner;
         }

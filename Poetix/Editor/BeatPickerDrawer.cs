@@ -216,7 +216,7 @@ namespace Poetix.Editor
         private static StoryAsset? FindStoryAsset(SerializedProperty property, string fieldName)
         {
             var target = property.serializedObject.targetObject;
-            if (target is DialogueRunner runner && runner.storyAsset != null)
+            if (target is DialogueManager runner && runner.storyAsset != null)
             {
                 return runner.storyAsset;
             }
@@ -237,10 +237,10 @@ namespace Poetix.Editor
                 }
             }
 
-            // Check if there is a DialogueRunner on the same GameObject
+            // Check if there is a DialogueManager on the same GameObject
             if (target is Component comp)
             {
-                var localRunner = comp.GetComponent<DialogueRunner>();
+                var localRunner = comp.GetComponent<DialogueManager>();
                 if (localRunner != null && localRunner.storyAsset != null)
                 {
                     return localRunner.storyAsset;
@@ -248,9 +248,9 @@ namespace Poetix.Editor
 
                 // A trigger without its own story plays the scene runner's story.
 #if UNITY_2023_1_OR_NEWER
-                var sceneRunner = UnityEngine.Object.FindAnyObjectByType<DialogueRunner>();
+                var sceneRunner = UnityEngine.Object.FindAnyObjectByType<DialogueManager>();
 #else
-                var sceneRunner = UnityEngine.Object.FindObjectOfType<DialogueRunner>();
+                var sceneRunner = UnityEngine.Object.FindObjectOfType<DialogueManager>();
 #endif
                 if (sceneRunner != null && sceneRunner.storyAsset != null)
                 {

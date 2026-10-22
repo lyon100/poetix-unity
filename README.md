@@ -45,7 +45,7 @@ This repository is structured into three cleanly decoupled tiers:
 graph TD
     subgraph "Pillar 1: Core Engine SDK (UPM Package)"
         Core["<b>Poetix.Core (.NET 2.1)</b><br/>────────────────────────<br/>• Simulator Engine<br/>• Blackboard State<br/>• Condition Evaluator<br/>• Story Graph Validator<br/>• Code Constants Gen<br/>• Typewriter Cadence"]
-        UnityBridge["<b>Poetix.Runtime (Unity)</b><br/>────────────────────────<br/>• DialogueRunner (Mono)<br/>• Trigger (2D/3D/Keys)<br/>• StoryAsset (SO)<br/>• BeatPicker Drawer"]
+        UnityBridge["<b>Poetix.Runtime (Unity)</b><br/>────────────────────────<br/>• DialogueManager (Mono)<br/>• Trigger (2D/3D/Keys)<br/>• StoryAsset (SO)<br/>• BeatPicker Drawer"]
     end
 
     subgraph "Pillar 2: Adaptable Presentation, Theming & Tools"
@@ -133,8 +133,8 @@ Download the latest `Poetix-v1.1.0.unitypackage` from [GitHub Releases](https://
 ### 2. Scene Setup (1-Click)
 
 1. In your scene, select **Tools > Poetix > Create Dialogue Box**.
-   - This adds a single `DialogueBox` object holding the `DialogueRunner` and the dialogue UI (text, portrait, choices). No EventSystem is needed in the scene.
-2. Assign your `.story` asset (e.g. `sample_adventure.story`) to `DialogueRunner`.
+   - This adds a single `DialogueBox` object holding the `DialogueManager` and the dialogue UI (text, portrait, choices). No EventSystem is needed in the scene.
+2. Assign your `.story` asset (e.g. `sample_adventure.story`) to `DialogueManager`.
 3. Trigger conversation from your NPC or quest script:
 
 ```csharp

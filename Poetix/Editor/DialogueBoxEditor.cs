@@ -59,25 +59,30 @@ namespace Poetix.Editor
 
         private static readonly string[] MainProperties =
         {
-            "dialogueRunner", "activeTheme", "characterDatabase", "typingSpeed", "useTypewriter", "enableFastForward"
+            "dialogueManager", "activeTheme", "typingSpeed", "useTypewriter", "enableFastForward"
         };
 
         private const string ReferencesTitle = "UI References";
         private const string DebuggingTitle = "Debugging";
+        private const string EventsTitle = "Events";
+        private const string AdvancedTitle = "Advanced";
 
+        // Events, Debugging and Advanced also show the settings of the Dialogue Manager on the same object.
         private static readonly Section[] Sections =
         {
             new("Playback", "playTypewriterAudio", "blipCharacterFrequency", "usePunctuationPauses", "commaPauseMultiplier",
                 "sentencePauseMultiplier", "useUnscaledTime", "fastForwardLineDelay", "fastForwardKey"),
             new("Input & Choices", "enableClickToAdvance", "enableKeyboardShortcuts", "autoFocusFirstChoice",
                 "allowSpaceToSubmitChoice", "requireNavigationBeforeSubmit", "choiceInputDelay", "choiceNumberFormat"),
-            new("Characters", "characterProfiles"),
             new("Audio", "audioConfig"),
-            new("Events", "onDialogueOpened", "onDialogueClosed"),
+            new(EventsTitle, "onDialogueOpened", "onDialogueClosed"),
             new(DebuggingTitle, "showDebugInfo"),
+            new(AdvancedTitle),
             new(ReferencesTitle, "dialoguePanel", "speakerNameText", "dialogueBodyText", "portraitImage",
                 "continueIndicator", "continueButton", "choicesContainer", "choiceButtonPrefab"),
         };
+
+        private static readonly GUIContent[] RevealOptions = { new("Typewriter"), new("Instant") };
 
         // Child object names used by the canvas creator, used to reconnect missing references.
         private static readonly (string Property, string ObjectName, Type? Component)[] RepairTargets =
@@ -98,33 +103,53 @@ namespace Poetix.Editor
         private readonly HashSet<string> _knownProperties = new() { "m_Script" };
         private string? _repairMessage;
 
+        // The Dialogue Manager on the same object (the built-in Dialogue Box has one); its settings are drawn here
+        // because the manager component itself is hidden.
+        private SerializedObject? _managerSo;
+
+        // Characters of the current story, cached by payload so the JSON is not parsed on every repaint.
+        private string? _charactersPayload;
+        private List<Poetix.Core.Character> _characters = new();
+        private bool _isImportingPortraits;
+
         private void OnEnable()
         {
             _knownProperties.UnionWith(MainProperties);
             foreach (var section in Sections) _knownProperties.UnionWith(section.Properties);
+            DialogueManagerGUI.RefreshStoryPaths();
         }
 
         public override void OnInspectorGUI()
         {
             serializedObject.Update();
-
-            DrawRunnerField();
-            DrawThemeRow();
-            DrawProperty("characterDatabase");
-
-            EditorGUILayout.Space(4);
-            var typingSpeed = serializedObject.FindProperty("typingSpeed");
-            if (typingSpeed != null)
+            var manager = targets.Length == 1 ? ((Component)target).GetComponent<DialogueManager>() : null;
+            if (manager == null) _managerSo = null;
+            else
             {
-                EditorGUILayout.Slider(typingSpeed, 0f, 0.1f,
-                    new GUIContent("Typing Speed", "Seconds per character. Lower is faster; 0 shows each line instantly."));
+                if (_managerSo == null || _managerSo.targetObject != manager) _managerSo = new SerializedObject(manager);
+                _managerSo.Update();
             }
-            DrawProperty("useTypewriter");
+
+            if (_managerSo != null)
+            {
+                DialogueManagerGUI.DrawStoryRow(_managerSo);
+                DialogueManagerGUI.DrawPlayOnStart(_managerSo);
+                EditorGUILayout.Space(4);
+            }
+            else
+            {
+                DrawProperty("dialogueManager");
+            }
+
+            DrawThemeRow();
+            DrawTextReveal();
             DrawProperty("enableFastForward", "Allow Fast Forward");
+            if (manager != null) DrawCharacters(manager);
 
             EditorGUILayout.Space(8);
             if (targets.Length == 1)
             {
+                if (_managerSo != null) DialogueManagerGUI.DrawStoryCheck(_managerSo);
                 DrawHealthCheck((DialogueBox)target);
                 DrawLayoutSource((DialogueBox)target);
             }
@@ -132,11 +157,100 @@ namespace Poetix.Editor
             EditorGUILayout.Space(6);
             foreach (var section in Sections)
             {
+                if (section.Title == AdvancedTitle && _managerSo == null) continue;
                 DrawSection(section.Title, section.Properties);
             }
             DrawExtraProperties();
 
             serializedObject.ApplyModifiedProperties();
+            _managerSo?.ApplyModifiedProperties();
+        }
+
+        /// <summary>Typewriter or instant text, with the speed shown only for the typewriter.</summary>
+        private void DrawTextReveal()
+        {
+            var useTypewriter = serializedObject.FindProperty("useTypewriter");
+            var typingSpeed = serializedObject.FindProperty("typingSpeed");
+            if (useTypewriter == null || typingSpeed == null) return;
+
+            EditorGUI.showMixedValue = useTypewriter.hasMultipleDifferentValues;
+            EditorGUI.BeginChangeCheck();
+            int choice = EditorGUILayout.Popup(new GUIContent("Text Reveal", "Typewriter reveals each line letter by letter; Instant shows it in full."),
+                useTypewriter.boolValue ? 0 : 1, RevealOptions);
+            if (EditorGUI.EndChangeCheck()) useTypewriter.boolValue = choice == 0;
+            EditorGUI.showMixedValue = false;
+
+            if (useTypewriter.boolValue || useTypewriter.hasMultipleDifferentValues)
+            {
+                EditorGUI.indentLevel++;
+                EditorGUILayout.Slider(typingSpeed, 0.005f, 0.1f, new GUIContent("Speed", "Seconds per letter. Lower is faster."));
+                EditorGUI.indentLevel--;
+            }
+        }
+
+        /// <summary>
+        /// One line summarising the story's portraits. Portraits are set on the story asset (they belong to its
+        /// characters), so this links there instead of editing them here.
+        /// </summary>
+        private void DrawCharacters(DialogueManager manager)
+        {
+            var story = manager.storyAsset;
+            if (story == null) return;
+
+            if (!ReferenceEquals(_charactersPayload, story.JsonPayload))
+            {
+                _charactersPayload = story.JsonPayload;
+                try
+                {
+                    _characters = Poetix.Core.JsonParser.ParseStory(story.JsonPayload).Characters ?? new List<Poetix.Core.Character>();
+                }
+                catch (Exception)
+                {
+                    _characters = new List<Poetix.Core.Character>();
+                }
+            }
+            if (_characters.Count == 0) return;
+
+            int withPortrait = 0;
+            foreach (var character in _characters)
+            {
+                if (character != null && story.GetPortrait(character.Id) != null) withPortrait++;
+            }
+
+            EditorGUILayout.BeginHorizontal();
+            EditorGUILayout.PrefixLabel(new GUIContent("Characters", "Portraits are set on the story asset, one per character."));
+            EditorGUILayout.LabelField($"{withPortrait} of {_characters.Count} with portraits", GUILayout.MinWidth(60));
+            if (GUILayout.Button(new GUIContent("Edit", "Select the story to set portraits."), EditorStyles.miniButton, GUILayout.Width(40)))
+            {
+                Selection.activeObject = story;
+                EditorGUIUtility.PingObject(story);
+            }
+            using (new EditorGUI.DisabledScope(_isImportingPortraits))
+            {
+                if (GUILayout.Button(new GUIContent(_isImportingPortraits ? "Importing..." : "Import",
+                        "Download each character's image from the Poetix app. Portraits you assigned yourself are kept."),
+                        EditorStyles.miniButton, GUILayout.Width(70)))
+                {
+                    ImportPortraits(story);
+                }
+            }
+            EditorGUILayout.EndHorizontal();
+        }
+
+        private async void ImportPortraits(StoryAsset story)
+        {
+            _isImportingPortraits = true;
+            try
+            {
+                var result = await CharacterPortraitImporter.ImportAsync(story);
+                CharacterPortraitImporter.ShowResultDialog(story, result);
+            }
+            finally
+            {
+                _isImportingPortraits = false;
+                _charactersPayload = null;
+                Repaint();
+            }
         }
 
         private void DrawProperty(string name, string? label = null)
@@ -145,22 +259,6 @@ namespace Poetix.Editor
             if (prop == null) return;
             if (label == null) EditorGUILayout.PropertyField(prop, true);
             else EditorGUILayout.PropertyField(prop, new GUIContent(label, prop.tooltip), true);
-        }
-
-        /// <summary>
-        /// The built-in Dialogue Box carries its own runner, shown just above in the Inspector, so the field is only
-        /// drawn when this box uses a runner elsewhere (or none).
-        /// </summary>
-        private void DrawRunnerField()
-        {
-            var prop = serializedObject.FindProperty("dialogueRunner");
-            if (prop == null) return;
-            if (!prop.hasMultipleDifferentValues && prop.objectReferenceValue is DialogueRunner runner &&
-                runner.gameObject == ((Component)target).gameObject)
-            {
-                return;
-            }
-            EditorGUILayout.PropertyField(prop);
         }
 
         private void DrawThemeRow()
@@ -183,18 +281,40 @@ namespace Poetix.Editor
             EditorGUILayout.EndHorizontal();
         }
 
+        /// <summary>"Events", with the number of connected listeners when there are any.</summary>
+        private string EventsLabel()
+        {
+            if (targets.Length != 1) return EventsTitle;
+            var box = (DialogueBox)target;
+            int count = box.OnDialogueOpenedEvent.GetPersistentEventCount() + box.OnDialogueClosedEvent.GetPersistentEventCount();
+            if (_managerSo != null) count += DialogueManagerGUI.CountEventListeners((DialogueManager)_managerSo.targetObject);
+            return count > 0 ? $"{EventsTitle} ({count})" : EventsTitle;
+        }
+
         private void DrawSection(string title, string[] properties)
         {
             string key = $"Poetix.DialogueBox.{title}";
+            string label = title == EventsTitle ? EventsLabel() : title;
             bool expanded = SessionState.GetBool(key, false);
-            bool newExpanded = EditorGUILayout.Foldout(expanded, title, true, EditorStyles.foldoutHeader);
+            bool newExpanded = EditorGUILayout.Foldout(expanded, label, true, EditorStyles.foldoutHeader);
             if (newExpanded != expanded) SessionState.SetBool(key, newExpanded);
             if (!newExpanded) return;
 
             EditorGUI.indentLevel++;
+            if (title == EventsTitle)
+            {
+                EditorGUILayout.LabelField("React to conversations without code, e.g. pause player movement while one is open.",
+                    EditorStyles.wordWrappedMiniLabel);
+            }
             foreach (string name in properties)
             {
                 DrawProperty(name);
+            }
+            if (_managerSo != null)
+            {
+                if (title == EventsTitle) DialogueManagerGUI.DrawEventFields(_managerSo);
+                if (title == DebuggingTitle) DialogueManagerGUI.DrawDebuggingFields(_managerSo);
+                if (title == AdvancedTitle) DialogueManagerGUI.DrawAdvancedFields(_managerSo);
             }
             if (title == DebuggingTitle) DrawDebugMenuToggle();
             EditorGUI.indentLevel--;
@@ -233,8 +353,8 @@ namespace Poetix.Editor
                     var hud = Undo.AddComponent<DeveloperDebugHUD>(ui.gameObject);
                     var hudSo = new SerializedObject(hud);
                     hudSo.FindProperty("dialogueUI").objectReferenceValue = ui;
-                    hudSo.FindProperty("dialogueRunner").objectReferenceValue =
-                        serializedObject.FindProperty("dialogueRunner")?.objectReferenceValue;
+                    hudSo.FindProperty("dialogueManager").objectReferenceValue =
+                        serializedObject.FindProperty("dialogueManager")?.objectReferenceValue;
                     hudSo.ApplyModifiedProperties();
                 }
                 else if (!enable && existing != null)
@@ -259,25 +379,25 @@ namespace Poetix.Editor
         }
 
         /// <summary>
-        /// A Dialogue Runner on its own object (e.g. a "DialogueManager" from an older setup) competes with the one in
+        /// A Dialogue Manager on its own object (e.g. a "DialogueManager" from an older setup) competes with the one in
         /// this Dialogue Box: triggers may pick it, and it has no dialogue box of its own.
         /// </summary>
-        private static void DrawStandaloneRunnerCheck(DialogueBox ui)
+        private static void DrawStandaloneManagerCheck(DialogueBox ui)
         {
             if (Application.isPlaying || EditorUtility.IsPersistent(ui)) return;
-            var ownRunner = ui.GetComponent<DialogueRunner>();
-            if (ownRunner == null) return;
+            var ownManager = ui.GetComponent<DialogueManager>();
+            if (ownManager == null) return;
 
-            var standalone = DialogueBoxCreator.FindStandaloneRunners();
+            var standalone = DialogueBoxCreator.FindStandaloneManagers();
             if (standalone.Count == 0) return;
 
             string names = string.Join(", ", standalone.ConvertAll(r => $"'{r.name}'"));
-            EditorGUILayout.HelpBox($"{names} has its own Dialogue Runner, but this Dialogue Box already includes one. " +
+            EditorGUILayout.HelpBox($"{names} has its own Dialogue Manager, but this Dialogue Box already includes one. " +
                                     "Remove it so triggers use this one. Its story is moved here if this box has none.",
                 MessageType.Warning);
-            if (GUILayout.Button("Remove " + (standalone.Count == 1 ? standalone[0].name : "Other Runners")))
+            if (GUILayout.Button("Remove " + (standalone.Count == 1 ? standalone[0].name : "Other Managers")))
             {
-                DialogueBoxCreator.RemoveStandaloneRunners(ownRunner, standalone);
+                DialogueBoxCreator.RemoveStandaloneManagers(ownManager, standalone);
                 GUIUtility.ExitGUI();
             }
         }
@@ -286,17 +406,17 @@ namespace Poetix.Editor
         {
             var problems = new List<string>();
 
-            if (serializedObject.FindProperty("dialogueRunner")?.objectReferenceValue == null && FindRunnerInScene() == null)
+            if (serializedObject.FindProperty("dialogueManager")?.objectReferenceValue == null && FindManagerInScene() == null)
             {
-                problems.Add("No Dialogue Runner found. Use GameObject > Poetix > Dialogue Box, which includes one.");
+                problems.Add("No Dialogue Manager found. Use GameObject > Poetix > Dialogue Box, which includes one.");
             }
 
-            DrawStandaloneRunnerCheck(ui);
+            DrawStandaloneManagerCheck(ui);
 
-            var duplicate = FindOtherDialogueBoxOnSameRunner(ui);
+            var duplicate = FindOtherDialogueBoxOnSameManager(ui);
             if (duplicate != null)
             {
-                problems.Add($"'{duplicate.name}' is another dialogue box using the same Dialogue Runner, so every line " +
+                problems.Add($"'{duplicate.name}' is another dialogue box using the same Dialogue Manager, so every line " +
                              "would appear twice. Remove or disable one of them.");
             }
 
@@ -392,7 +512,7 @@ namespace Poetix.Editor
 
             // Scene objects cannot be stored in a prefab asset, so the runner link is restored on the instance afterwards.
             var uiSo = new SerializedObject(ui);
-            var runner = uiSo.FindProperty("dialogueRunner").objectReferenceValue;
+            var runner = uiSo.FindProperty("dialogueManager").objectReferenceValue;
 
             // Saving a prefab instance as a new asset creates a variant of the built-in prefab and links the instance to it.
             var variant = PrefabUtility.SaveAsPrefabAssetAndConnect(ui.gameObject, path, InteractionMode.UserAction);
@@ -403,7 +523,7 @@ namespace Poetix.Editor
             }
 
             uiSo = new SerializedObject(ui);
-            uiSo.FindProperty("dialogueRunner").objectReferenceValue = runner;
+            uiSo.FindProperty("dialogueManager").objectReferenceValue = runner;
             uiSo.ApplyModifiedProperties();
 
             EditorGUIUtility.PingObject(variant);
@@ -435,11 +555,11 @@ namespace Poetix.Editor
                 }
             }
 
-            var runnerProp = serializedObject.FindProperty("dialogueRunner");
+            var runnerProp = serializedObject.FindProperty("dialogueManager");
             if (runnerProp != null && runnerProp.objectReferenceValue == null)
             {
-                var runner = ui.GetComponent<DialogueRunner>();
-                if (runner == null) runner = FindRunnerInScene();
+                var runner = ui.GetComponent<DialogueManager>();
+                if (runner == null) runner = FindManagerInScene();
                 if (runner != null)
                 {
                     runnerProp.objectReferenceValue = runner;
@@ -460,10 +580,10 @@ namespace Poetix.Editor
             return message;
         }
 
-        private static DialogueBox? FindOtherDialogueBoxOnSameRunner(DialogueBox ui)
+        private static DialogueBox? FindOtherDialogueBoxOnSameManager(DialogueBox ui)
         {
             if (!IsLive(ui)) return null;
-            var runner = new SerializedObject(ui).FindProperty("dialogueRunner")?.objectReferenceValue ?? FindRunnerInScene();
+            var runner = new SerializedObject(ui).FindProperty("dialogueManager")?.objectReferenceValue ?? FindManagerInScene();
             if (runner == null) return null;
 
 #if UNITY_2023_1_OR_NEWER
@@ -475,8 +595,8 @@ namespace Poetix.Editor
             {
                 if (other == ui || !IsLive(other) || other.gameObject.scene != ui.gameObject.scene) continue;
                 // An unassigned runner field resolves to the scene's runner at play time.
-                var otherRunner = new SerializedObject(other).FindProperty("dialogueRunner")?.objectReferenceValue ?? FindRunnerInScene();
-                if (otherRunner == runner) return other;
+                var otherManager = new SerializedObject(other).FindProperty("dialogueManager")?.objectReferenceValue ?? FindManagerInScene();
+                if (otherManager == runner) return other;
             }
             return null;
         }
@@ -484,12 +604,12 @@ namespace Poetix.Editor
         // isActiveAndEnabled is not reliable in edit mode for components that do not run in the editor.
         private static bool IsLive(Behaviour behaviour) => behaviour.enabled && behaviour.gameObject.activeInHierarchy;
 
-        private static DialogueRunner? FindRunnerInScene()
+        private static DialogueManager? FindManagerInScene()
         {
 #if UNITY_2023_1_OR_NEWER
-            return Object.FindAnyObjectByType<DialogueRunner>();
+            return Object.FindAnyObjectByType<DialogueManager>();
 #else
-            return Object.FindObjectOfType<DialogueRunner>();
+            return Object.FindObjectOfType<DialogueManager>();
 #endif
         }
 

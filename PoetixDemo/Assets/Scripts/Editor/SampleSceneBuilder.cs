@@ -193,7 +193,7 @@ namespace PoetixDemo.Editor
 
             // 5. Dialogue System Manager
             var managerObj = new GameObject("DialogueManager");
-            var runner = managerObj.AddComponent<DialogueRunner>();
+            var runner = managerObj.AddComponent<DialogueManager>();
             runner.storyAsset = storyAsset;
             runner.playOnStart = false;
 

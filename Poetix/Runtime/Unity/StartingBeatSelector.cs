@@ -36,8 +36,8 @@ namespace Poetix
         /// <summary>
         /// Convenience helper to start dialogue on the given runner using this selector's resolved beat.
         /// </summary>
-        /// <param name="runner">The target dialogue runner.</param>
-        public void StartDialogue(DialogueRunner runner)
+        /// <param name="runner">The target Dialogue Manager.</param>
+        public void StartDialogue(DialogueManager runner)
         {
             if (runner == null) throw new ArgumentNullException(nameof(runner));
             if (this.storyAsset != null)

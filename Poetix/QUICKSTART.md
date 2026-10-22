@@ -12,7 +12,7 @@ sequenceDiagram
     actor Player
     participant Trigger as DialogueTrigger
     participant UI as DialogueBox
-    participant Runner as DialogueRunner
+    participant Runner as DialogueManager
     participant Sim as SceneSimulatorManager
     participant BB as RuntimeBlackboard
 
@@ -102,9 +102,9 @@ In the Unity Editor menu bar, select:
 > **`Tools > Poetix > Create Dialogue Box`**  
 > *(or right-click in the Hierarchy: `Poetix > Dialogue Box`)*
 
-This adds one object, **`DialogueBox`**, which is all a scene needs. Select it to set the **Story** at the top of the Inspector (assigned automatically when your project has only one). It holds:
-- **Dialogue Runner**: plays the story.
-- **Dialogue Box**: the on-screen dialogue window, with TextMesh Pro speaker name and dialogue body, a speaker portrait, a continue indicator, and choices using the built-in `ChoiceButton` prefab.
+This adds one object, **`DialogueBox`**, which is all a scene needs. Select it to set the **Story** at the top of the Inspector (assigned automatically when your project has only one), the theme, and how text is revealed. It holds:
+- **Dialogue Manager**: plays the story. Its settings appear inside the Dialogue Box Inspector, so the component itself is hidden there.
+- **Dialogue Box**: the on-screen dialogue window, with TextMesh Pro speaker name and dialogue body, a speaker portrait, a continue indicator, and choices using the built-in `ChoiceButton` prefab. The Canvas is on its child object.
 
 No `EventSystem` is needed in the scene: if there is none when the game runs, the Dialogue Box creates one for its choice buttons.
 
@@ -166,7 +166,7 @@ public class QuestNPC : MonoBehaviour
 
     public void Talk()
     {
-        var runner = DialogueRunner.Instance;
+        var runner = DialogueManager.Instance;
         string targetBeat = defaultBeatName;
 
         // Dynamic quest stage routing:
@@ -243,7 +243,7 @@ ui.fastForwardKey = KeyCode.LeftControl;
 Interrupt or terminate dialogue at any time (e.g. when an NPC is attacked or the player walks away):
 ```csharp
 // Halts dialogue simulation, closes presentation views, and fires OnDialogueEnded
-DialogueRunner.Instance.StopDialogue();
+DialogueManager.Instance.StopDialogue();
 
 // Or close the UI window directly:
 DialogueBox.Instance.CloseDialogue();
@@ -299,23 +299,16 @@ When `useUnscaledTime = true` (default), the typewriter remains completely respo
 
 ---
 
-## 👤 8. Character Profiles & Voice Audio System
+## 👤 8. Character Portraits
 
-Map character IDs to display names, visual portraits, and distinct voice audio clips with zero code!
+Characters, their names and their images come from the Poetix app, and belong to a story. In Unity, each character's portrait is set on the story itself:
 
-### Option 1: Inspector List on `DialogueBox`
-On the `DialogueBox` component, add entries to the **Character Profiles** list:
-- **Character ID**: Matches the story's character ID (e.g. `kael`, `merchant`, `varek`).
-- **Display Name**: Pretty name shown on the nameplate (e.g. `Old Hunter Kael`).
-- **Portrait**: Sprite displayed in the portrait frame.
-- **Voice Blip Clip**: Audio clip played while this character's text is streaming.
-- **Voice Pitch**: Custom pitch multiplier (e.g. `0.85` for deep voices, `1.2` for cheerful companions).
+1. Select your story (`.story` file) in the Project window. Its **Characters** list shows every character with a portrait slot.
+2. Click **Import Portraits from Poetix** to download each character's image from the app (saved under `Assets/Poetix/Portraits/<story name>/`), or drag any sprite into a slot.
 
-### Option 2: Central `CharacterDatabase` ScriptableObject
-For multi-scene games, create a centralized database asset:
-1. Right-click in the Project view: **`Create > Poetix > Character Database`**.
-2. Add all your game's characters and audio presets into the database.
-3. Assign the database asset to `DialogueBox.characterDatabase`.
+Portraits you assign yourself are never replaced by an import, and all portraits are kept when you re-import an updated `.story` file. The Dialogue Box shows them automatically; selecting it shows how many characters have portraits, with **Edit** and **Import** shortcuts. From code, read one with `storyAsset.GetPortrait(characterId)`.
+
+A line with no character shows no name and no portrait.
 
 ---
 
@@ -323,7 +316,7 @@ For multi-scene games, create a centralized database asset:
 
 Connect dialogue progression directly to Cinemachine virtual cameras, Animator states, and audio stings without writing glue code!
 
-### Available Inspector Events on `DialogueRunner`:
+### Available Inspector Events on `DialogueManager`:
 - `onDialogueStarted`: Raised when dialogue starts. Connect to camera switching or HUD fade-outs.
 - `onDialogueEnded`: Raised when dialogue concludes. Connect to quest progress triggers or resuming player input.
 - `onLineReady(SimLine)`: Raised when a new line is prepared.
@@ -383,20 +376,20 @@ From code: `DialogueBox.ShowDebugInfo = true;`. The menu component keeps its own
 ## 💾 13. State Persistence & Cross-Scene Singleton
 
 ### Cross-Scene Persistence
-Story variables (choices, gold, karma, quest flags) always carry over between conversations and scenes. To start a new game, call `DialogueRunner.Instance.ResetBlackboard()`.
+Story variables (choices, gold, karma, quest flags) always carry over between conversations and scenes. To start a new game, call `DialogueManager.Instance.ResetBlackboard()`.
 
-**Keep Between Scenes** (in the Dialogue Runner's **Advanced** section, off by default) keeps the Dialogue Box itself when a new scene loads, so one dialogue box serves the whole game. Each scene can still contain its own Dialogue Box for testing it on its own: when a kept box already exists, the new scene's box is removed and its triggers use the kept one. A conversation that is playing during the scene change continues where it was.
+**Keep Between Scenes** (in the Dialogue Manager's **Advanced** section, off by default) keeps the Dialogue Box itself when a new scene loads, so one dialogue box serves the whole game. Each scene can still contain its own Dialogue Box for testing it on its own: when a kept box already exists, the new scene's box is removed and its triggers use the kept one. A conversation that is playing during the scene change continues where it was.
 
 ### 1-Line Save & Load Integration
 ```csharp
 // Save Game: Export all variables and active beat as JSON
-string saveStateJson = DialogueRunner.Instance.ExportStateJson();
+string saveStateJson = DialogueManager.Instance.ExportStateJson();
 PlayerPrefs.SetString("SaveGame_Dialogue", saveStateJson);
 PlayerPrefs.Save();
 
 // Load Game: Restore dialogue state and variables instantly
 string loadedJson = PlayerPrefs.GetString("SaveGame_Dialogue");
-DialogueRunner.Instance.ImportStateJson(loadedJson);
+DialogueManager.Instance.ImportStateJson(loadedJson);
 ```
 
 ---
@@ -468,10 +461,10 @@ Turn on **Developer Debug Menu** in the Debugging section of `Dialogue Box` (or 
 
 ## 📋 16. Comprehensive API Reference Tables
 
-### `DialogueRunner`
+### `DialogueManager`
 | Member | Type | Description |
 | :--- | :--- | :--- |
-| `Instance` | `static DialogueRunner` | Global singleton accessor. |
+| `Instance` | `static DialogueManager` | Global singleton accessor. |
 | `IsDialogueActive` | `bool` | True while a conversation is currently in progress. |
 | `CurrentLine` | `SimLine` | The currently active line being presented (includes `LineId`). |
 | `StartingBeatName` | `string` | Human-readable name of the beat to start playback from. |

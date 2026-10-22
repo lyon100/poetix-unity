@@ -11,13 +11,13 @@ namespace Poetix
     /// Unity MonoBehaviour wrapper orchestrating dialogue simulation, event routing,
     /// type-safe blackboard variable access, and 1-line save/load persistence.
     /// </summary>
-    [AddComponentMenu("Poetix/Dialogue Runner")]
+    [AddComponentMenu("Poetix/Dialogue Manager")]
     [DisallowMultipleComponent]
-    public class DialogueRunner : MonoBehaviour
+    public class DialogueManager : MonoBehaviour
     {
         [Header("Story Configuration")]
         /// <summary>The story this runner plays. A Dialogue Trigger can name a different story, which takes priority.</summary>
-        [Tooltip("The story this runner plays. A Dialogue Trigger can name a different story, which takes priority.")]
+        [Tooltip("The story this Dialogue Manager plays. A Dialogue Trigger can name a different story, which takes priority.")]
         public StoryAsset? storyAsset;
 
         /// <summary>The beat that Play When Scene Starts begins from. Leave empty to use the story's root beat.</summary>
@@ -54,8 +54,8 @@ namespace Poetix
             s_globalBlackboardCache = null;
         }
 
-        /// <summary>Singleton instance of the active DialogueRunner in the scene.</summary>
-        public static DialogueRunner? Instance { get; private set; }
+        /// <summary>Singleton instance of the active DialogueManager in the scene.</summary>
+        public static DialogueManager? Instance { get; private set; }
 
         /// <summary>Gets the static global blackboard variable snapshot cache preserved across scene changes.</summary>
         public static IReadOnlyList<StoryVarSnapshot>? GlobalBlackboardCache => s_globalBlackboardCache;
@@ -181,7 +181,7 @@ namespace Poetix
         public List<SimulatorTraceEvent> TraceHistory { get; } = new List<SimulatorTraceEvent>();
 
         [Header("Dialogue Presentation Views")]
-        [Tooltip("Dialogue boxes that show this runner's lines. Dialogue boxes connect themselves, so this is normally left empty.")]
+        [Tooltip("Dialogue boxes that show this story's lines. Dialogue boxes connect themselves, so this is normally left empty.")]
         [SerializeField] private List<DialogueViewBase> dialogueViews = new();
 
         /// <summary>Gets the list of registered dialogue views.</summary>
@@ -192,7 +192,7 @@ namespace Poetix
         /// <see cref="Instance"/>. A preferred runner is unusable once destroyed, or when it is the new scene's copy that is
         /// being replaced by a runner kept between scenes.
         /// </summary>
-        public static DialogueRunner? Resolve(DialogueRunner? preferred)
+        public static DialogueManager? Resolve(DialogueManager? preferred)
         {
             if (preferred != null && !preferred._isReplaced) return preferred;
             return Instance != null ? Instance : null;
@@ -318,7 +318,7 @@ namespace Poetix
                     }
                     catch (Exception ex)
                     {
-                        Debug.LogWarning($"[DialogueRunner] Failed to initialize blackboard from story asset: {ex.Message}");
+                        Debug.LogWarning($"[DialogueManager] Failed to initialize blackboard from story asset: {ex.Message}");
                     }
                 }
             }
@@ -420,7 +420,7 @@ namespace Poetix
             if (string.IsNullOrWhiteSpace(beatName))
             {
                 string assetName = storyAsset != null ? storyAsset.name : "unassigned";
-                throw new InvalidOperationException($"Cannot start dialogue: no starting beat was specified, and story '{assetName}' has no root beat (every beat is reached by a choice, so the story has no clear beginning). Choose a starting beat on the Dialogue Trigger or Dialogue Runner.");
+                throw new InvalidOperationException($"Cannot start dialogue: no starting beat was specified, and story '{assetName}' has no root beat (every beat is reached by a choice, so the story has no clear beginning). Choose a starting beat on the Dialogue Trigger or Dialogue Manager.");
             }
 
             var options = new SimulatorOptions
@@ -739,7 +739,7 @@ namespace Poetix
                 }
             }
 
-            Debug.LogWarning($"[DialogueRunner] SetVar failed: Variable '{varName}' was not found in the blackboard.");
+            Debug.LogWarning($"[DialogueManager] SetVar failed: Variable '{varName}' was not found in the blackboard.");
         }
 
         /// <summary>
@@ -760,7 +760,7 @@ namespace Poetix
                 }
                 catch (Exception ex)
                 {
-                    Debug.LogWarning($"[DialogueRunner] Failed to read variables from story blackboard: {ex.Message}");
+                    Debug.LogWarning($"[DialogueManager] Failed to read variables from story blackboard: {ex.Message}");
                 }
             }
             return new List<StoryVarSnapshot>();
@@ -829,7 +829,7 @@ namespace Poetix
             }
             catch (Exception ex)
             {
-                Debug.LogWarning($"[DialogueRunner] Failed to parse story JSON payload: {ex.Message}");
+                Debug.LogWarning($"[DialogueManager] Failed to parse story JSON payload: {ex.Message}");
                 _cachedStory = null;
                 _cachedStoryPayload = null;
                 return null;
@@ -1212,6 +1212,14 @@ namespace Poetix
             {
                 storyAsset = UnityEditor.AssetDatabase.LoadAssetAtPath<StoryAsset>(UnityEditor.AssetDatabase.GUIDToAssetPath(guids[0]));
             }
+        }
+
+        // On a Dialogue Box, the box's Inspector shows these settings, so this component is hidden to avoid showing them twice.
+        private void OnValidate()
+        {
+            bool hide = GetComponent<DialogueBox>() != null;
+            var flags = hide ? hideFlags | HideFlags.HideInInspector : hideFlags & ~HideFlags.HideInInspector;
+            if (flags != hideFlags) hideFlags = flags;
         }
 #endif
     }

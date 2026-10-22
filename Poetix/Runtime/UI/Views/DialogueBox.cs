@@ -15,7 +15,6 @@ using Poetix.Core.Diagnostics;
 using Poetix.Core.Input;
 using Poetix.Core.Typewriter;
 using Poetix.UI.Audio;
-using Poetix.UI.Characters;
 using Poetix.UI.Themes;
 
 namespace Poetix.UI
@@ -30,8 +29,9 @@ namespace Poetix.UI
     public class DialogueBox : DialogueViewBase
     {
         // Field groups are laid out by DialogueBoxEditor; keep its section lists in sync when adding fields.
-        [Tooltip("Runner that drives this view. If empty, the first DialogueRunner in the scene is used at play time.")]
-        [SerializeField] protected DialogueRunner? dialogueRunner;
+        [Tooltip("The Dialogue Manager whose story this box shows. Leave empty to use the one on this object, or else the one in the scene.")]
+        [UnityEngine.Serialization.FormerlySerializedAs("dialogueRunner")]
+        [SerializeField] protected DialogueManager? dialogueManager;
 
         // UI references
         [SerializeField] protected GameObject? dialoguePanel;
@@ -57,11 +57,6 @@ namespace Poetix.UI
         [SerializeField] protected int blipCharacterFrequency = 2;
         [Tooltip("When true, typewriter uses unscaled time so pausing the game (Time.timeScale = 0) does not freeze dialogue.")]
         [SerializeField] protected bool useUnscaledTime = true;
-
-        [Tooltip("Inspector-configured character profiles mapping character IDs to names, portraits, and audio blips.")]
-        [SerializeField] protected List<CharacterProfile> characterProfiles = new();
-        [Tooltip("Optional ScriptableObject character database for centralized character management.")]
-        [SerializeField] protected CharacterDatabase? characterDatabase;
 
         [Tooltip("Invoked when this dialogue UI opens.")]
         [SerializeField] private UnityEvent onDialogueOpened = new();
@@ -156,7 +151,6 @@ namespace Poetix.UI
 
         protected readonly Dictionary<string, string> _characterNames = new(StringComparer.OrdinalIgnoreCase);
         protected Func<string, Sprite?>? _portraitResolver;
-        protected CharacterProfile? _currentLineProfile;
         protected Sprite? _activeCustomPortrait;
 
         /// <summary>Singleton instance of the active DialogueBox in the scene.</summary>
@@ -196,30 +190,14 @@ namespace Poetix.UI
         /// <summary>Gets or sets whether the typewriter uses unscaled time to remain responsive during game pauses.</summary>
         public bool UseUnscaledTime { get => useUnscaledTime; set => useUnscaledTime = value; }
 
-        /// <summary>Gets the list of inspector-configured character profiles.</summary>
-        public List<CharacterProfile> CharacterProfiles => characterProfiles;
-
-        /// <summary>Gets or sets the optional central character database.</summary>
-        public CharacterDatabase? CharacterDatabase { get => characterDatabase; set => characterDatabase = value; }
-
         /// <summary>
-        /// Finds a CharacterProfile matching the character ID, checking the local inspector list first, then characterDatabase.
+        /// Returns the portrait for a character from the story being played (set on the story asset's Characters list),
+        /// or null when it has none.
         /// </summary>
-        public virtual CharacterProfile? FindCharacterProfile(string characterId)
+        public virtual Sprite? FindPortrait(string characterId)
         {
-            if (string.IsNullOrEmpty(characterId)) return null;
-            if (characterProfiles != null)
-            {
-                var match = characterProfiles.Find(p =>
-                    string.Equals(p.characterId, characterId, StringComparison.OrdinalIgnoreCase) ||
-                    (!string.IsNullOrEmpty(p.displayName) && string.Equals(p.displayName, characterId, StringComparison.OrdinalIgnoreCase)));
-                if (match != null) return match;
-            }
-            if (characterDatabase != null)
-            {
-                return characterDatabase.GetProfile(characterId);
-            }
-            return null;
+            if (string.IsNullOrEmpty(characterId) || dialogueManager == null || dialogueManager.storyAsset == null) return null;
+            return dialogueManager.storyAsset.GetPortrait(characterId);
         }
 
         /// <summary>Gets the audio effects configuration for dialogue transitions and typewriter sounds.</summary>
@@ -639,32 +617,32 @@ namespace Poetix.UI
 
         protected virtual void Start()
         {
-            if (dialogueRunner == null) dialogueRunner = GetComponent<DialogueRunner>();
-            // Follows the Dialogue Runner kept between scenes when this scene's own copy is being replaced.
-            dialogueRunner = DialogueRunner.Resolve(dialogueRunner);
-            if (dialogueRunner == null)
+            if (dialogueManager == null) dialogueManager = GetComponent<DialogueManager>();
+            // Follows the Dialogue Manager kept between scenes when this scene's own copy is being replaced.
+            dialogueManager = DialogueManager.Resolve(dialogueManager);
+            if (dialogueManager == null)
             {
 #if UNITY_2023_1_OR_NEWER
-                dialogueRunner = UnityEngine.Object.FindAnyObjectByType<DialogueRunner>();
+                dialogueManager = UnityEngine.Object.FindAnyObjectByType<DialogueManager>();
 #else
-                dialogueRunner = UnityEngine.Object.FindObjectOfType<DialogueRunner>();
+                dialogueManager = UnityEngine.Object.FindObjectOfType<DialogueManager>();
 #endif
             }
 
-            if (dialogueRunner != null)
+            if (dialogueManager != null)
             {
-                dialogueRunner.AddDialogueView(this);
-                WarnIfRunnerHasOtherDialogueBox(dialogueRunner);
+                dialogueManager.AddDialogueView(this);
+                WarnIfRunnerHasOtherDialogueBox(dialogueManager);
             }
         }
 
-        private void WarnIfRunnerHasOtherDialogueBox(DialogueRunner runner)
+        private void WarnIfRunnerHasOtherDialogueBox(DialogueManager runner)
         {
             foreach (var view in runner.DialogueViews)
             {
                 if (view != null && view != this && view is DialogueBox other && other.isActiveAndEnabled)
                 {
-                    Debug.LogWarning($"[DialogueBox] '{name}' and '{other.name}' are both connected to the Dialogue Runner " +
+                    Debug.LogWarning($"[DialogueBox] '{name}' and '{other.name}' are both connected to the Dialogue Manager " +
                                      $"'{runner.name}', so every line is shown in two dialogue boxes. Remove or disable one of them.", this);
                     return;
                 }
@@ -673,9 +651,9 @@ namespace Poetix.UI
 
         protected virtual void OnDestroy()
         {
-            if (dialogueRunner != null)
+            if (dialogueManager != null)
             {
-                dialogueRunner.RemoveDialogueView(this);
+                dialogueManager.RemoveDialogueView(this);
             }
 
             if (Instance == this)
@@ -1014,19 +992,19 @@ namespace Poetix.UI
         /// </summary>
         public virtual void StartConversation(StoryAsset story, string? startingBeatName = null, Sprite? customPortrait = null)
         {
-            if (dialogueRunner == null)
+            if (dialogueManager == null)
             {
-                UnityEngine.Debug.LogError("[DialogueBox] DialogueRunner is not assigned!");
+                UnityEngine.Debug.LogError("[DialogueBox] DialogueManager is not assigned!");
                 return;
             }
 
             if (story != null)
             {
-                dialogueRunner.storyAsset = story;
+                dialogueManager.storyAsset = story;
             }
 
             _characterNames.Clear();
-            var parsedStory = dialogueRunner.GetOrParseStory();
+            var parsedStory = dialogueManager.GetOrParseStory();
             if (parsedStory?.Characters != null)
             {
                 foreach (var c in parsedStory.Characters)
@@ -1045,8 +1023,8 @@ namespace Poetix.UI
                 portraitImage.gameObject.SetActive(customPortrait != null);
             }
 
-            dialogueRunner.AddDialogueView(this);
-            dialogueRunner.StartDialogue(string.IsNullOrEmpty(startingBeatName) ? null : startingBeatName);
+            dialogueManager.AddDialogueView(this);
+            dialogueManager.StartDialogue(string.IsNullOrEmpty(startingBeatName) ? null : startingBeatName);
         }
 
         public virtual void SetPortrait(Sprite? portrait)
@@ -1066,9 +1044,9 @@ namespace Poetix.UI
             _lastAdvanceFrame = Time.frameCount;
             IsFastForwarding = false;
             _fastForwardTimer = 0f;
-            if (_characterNames.Count == 0 && dialogueRunner != null)
+            if (_characterNames.Count == 0 && dialogueManager != null)
             {
-                var parsedStory = dialogueRunner.GetOrParseStory();
+                var parsedStory = dialogueManager.GetOrParseStory();
                 if (parsedStory?.Characters != null)
                 {
                     foreach (var c in parsedStory.Characters)
@@ -1128,9 +1106,9 @@ namespace Poetix.UI
         /// </summary>
         public virtual void StopDialogue()
         {
-            if (dialogueRunner != null && dialogueRunner.IsDialogueActive)
+            if (dialogueManager != null && dialogueManager.IsDialogueActive)
             {
-                dialogueRunner.StopDialogue();
+                dialogueManager.StopDialogue();
             }
             else
             {
@@ -1145,8 +1123,7 @@ namespace Poetix.UI
 
             // A line without a character has no speaker: no name and no portrait are shown.
             bool hasSpeaker = !string.IsNullOrWhiteSpace(line.CharId);
-            CharacterProfile? profile = hasSpeaker ? FindCharacterProfile(line.CharId) : null;
-            _currentLineProfile = profile;
+            Sprite? storyPortrait = hasSpeaker ? FindPortrait(line.CharId) : null;
 
             if (portraitImage != null)
             {
@@ -1155,9 +1132,9 @@ namespace Poetix.UI
                     portraitImage.gameObject.SetActive(false);
                     portraitImage.sprite = null;
                 }
-                else if (profile != null && profile.portrait != null)
+                else if (storyPortrait != null)
                 {
-                    portraitImage.sprite = profile.portrait;
+                    portraitImage.sprite = storyPortrait;
                     portraitImage.gameObject.SetActive(true);
                 }
                 else if (_portraitResolver != null)
@@ -1207,15 +1184,11 @@ namespace Poetix.UI
                 {
                     speakerNameText.text = string.Empty;
                 }
-                else if (profile != null && !string.IsNullOrEmpty(profile.displayName))
-                {
-                    speakerNameText.text = profile.displayName;
-                }
                 else if (_characterNames.TryGetValue(line.CharId, out string? charName))
                 {
                     speakerNameText.text = charName;
                 }
-                else if (dialogueRunner != null && dialogueRunner.TryGetCharacterName(line.CharId, out string runnerCharName))
+                else if (dialogueManager != null && dialogueManager.TryGetCharacterName(line.CharId, out string runnerCharName))
                 {
                     _characterNames[line.CharId] = runnerCharName;
                     speakerNameText.text = runnerCharName;
@@ -1274,14 +1247,7 @@ namespace Poetix.UI
 
                         if (playTypewriterAudio && (i % blipCharacterFrequency == 0) && !char.IsWhiteSpace(currentChar))
                         {
-                            if (_currentLineProfile != null)
-                            {
-                                audioConfig.PlayTypewriterBlip(_currentLineProfile.voiceBlipClip, _currentLineProfile.voicePitch);
-                            }
-                            else
-                            {
-                                audioConfig.PlayTypewriterBlip();
-                            }
+                            audioConfig.PlayTypewriterBlip();
                         }
                     }
 
@@ -1330,9 +1296,9 @@ namespace Poetix.UI
             {
                 _onContinueCallback.Invoke();
             }
-            else if (dialogueRunner != null)
+            else if (dialogueManager != null)
             {
-                dialogueRunner.Continue();
+                dialogueManager.Continue();
             }
         }
 
@@ -1503,9 +1469,9 @@ namespace Poetix.UI
             {
                 callback.Invoke(choiceId);
             }
-            else if (dialogueRunner != null)
+            else if (dialogueManager != null)
             {
-                dialogueRunner.SelectChoice(choiceId);
+                dialogueManager.SelectChoice(choiceId);
             }
         }
 

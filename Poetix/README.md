@@ -26,7 +26,7 @@
 * **Inspector Character Profiles & Audio Voices**: Map Character IDs directly to display names, portraits, voice blip audio clips, and pitch offsets right inside the Inspector with zero code.
 * **Serialized `UnityEvent` Suite**: Rich Inspector event hooks (`onDialogueStarted`, `onDialogueEnded`, `onLineReady`, `onChoiceSelected`) for triggering Cinemachine cameras, character animations (`isTalking`), and audio stings without writing glue code.
 * **In-Engine 1-Click Cloud Sync**: Asynchronously sync and download stories from web export URLs (`https://.../export/{hash}`) directly into local `.story` assets.
-* **Cross-Scene State Persistence & Singleton**: `DialogueRunner.Instance` with `dontDestroyOnLoad` and static blackboard caching across scene transitions.
+* **Cross-Scene State Persistence & Singleton**: `DialogueManager.Instance` with `dontDestroyOnLoad` and static blackboard caching across scene transitions.
 * **Dialogue Abort API**: Cancel or interrupt conversations cleanly with `StopDialogue()` and `CloseDialogue()`.
 * **Rich StoryAsset Inspector**: Custom Inspector with story title banner, logline, stats breakdown (beats, variables, characters), 1-click Story Graph validation, and 1-click Story Constants generation.
 * **Strongly-Typed Code Generation (`StoryConstantsGenerator`)**: Generate compile-time C# constants for story beats, blackboard variables, characters, and scenes (`StoryScenes`). Eliminates magic strings completely.
@@ -43,7 +43,7 @@
 * **Dialogue History & Backlog**: Query conversation history or hook into `OnHistoryEntryAdded` to build visual novel log screens.
 * **1-Line Save & Load Persistence**: Export and restore all blackboard variables and the active story beat with `ExportStateJson()` and `ImportStateJson()`.
 * **Out-of-the-Box Presentation UI**: Complete uGUI window (`DialogueBox`) with typewriter streaming, portrait display, click-anywhere advance, choice hotkeys (`1-9`), and gamepad navigation.
-* **View Abstraction (`DialogueViewBase`)**: Connected to `DialogueRunner` with polymorphic dispatch for custom 3D floating speech bubbles or visual novel panels.
+* **View Abstraction (`DialogueViewBase`)**: Connected to `DialogueManager` with polymorphic dispatch for custom 3D floating speech bubbles or visual novel panels.
 * **`[BeatPicker]` Inspector Attribute**: Select story beats from a searchable Inspector dropdown populated directly from the `.story` asset.
 * **Debug Features, Off by Default**: Show unmet choices with their failed conditions, and add an in-game debug menu, each from one switch in the Inspector. Neither ever appears in release builds.
 * **In-Game Developer Debug Suite (`DeveloperDebugHUD`)**: Toggle live variable editing, beat jumping, and trace diagnostics with `[F1]` or `[Tab]`.
@@ -156,8 +156,8 @@ public class PlayerMovement : MonoBehaviour
 using Poetix;
 using Poetix.Generated;
 
-// Access DialogueRunner in your scene
-DialogueRunner runner = FindFirstObjectByType<DialogueRunner>();
+// Access DialogueManager in your scene
+DialogueManager runner = FindFirstObjectByType<DialogueManager>();
 
 // Read with type safety and fallback (using generated constants or string names)
 int gold = runner.GetVar<int>(StoryVariables.Gold, defaultValue: 0);

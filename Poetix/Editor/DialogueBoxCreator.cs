@@ -12,7 +12,7 @@ namespace Poetix.Editor
 {
     /// <summary>
     /// Adds the built-in Dialogue Box to the open scene. The Dialogue Box is a single object that holds both the
-    /// Dialogue Runner (plays the story) and the dialogue UI, so nothing else needs to be set up.
+    /// Dialogue Manager (plays the story) and the dialogue UI, so nothing else needs to be set up.
     /// </summary>
     public static class DialogueBoxCreator
     {
@@ -32,7 +32,7 @@ namespace Poetix.Editor
             }
 
             var box = CreateDialogueBox();
-            OfferToRemoveStandaloneRunners(box.GetComponent<DialogueRunner>());
+            OfferToRemoveStandaloneManagers(box.GetComponent<DialogueManager>());
         }
 
         /// <summary>Creates a fully wired Dialogue Box, with an optional theme, and selects it.</summary>
@@ -56,7 +56,7 @@ namespace Poetix.Editor
             Undo.RegisterCreatedObjectUndo(boxObj, "Create Dialogue Box");
 
             // Scene-specific settings are stored as overrides on the instance.
-            var runner = boxObj.GetComponent<DialogueRunner>();
+            var runner = boxObj.GetComponent<DialogueManager>();
             if (runner != null && runner.storyAsset == null)
             {
                 var story = FindOnlyStory();
@@ -69,20 +69,11 @@ namespace Poetix.Editor
             }
 
             var dialogueBox = boxObj.GetComponent<DialogueBox>();
-            var boxSo = new SerializedObject(dialogueBox);
             if (theme != null)
             {
+                var boxSo = new SerializedObject(dialogueBox);
                 boxSo.FindProperty("activeTheme").objectReferenceValue = theme;
-            }
-            var characterDatabase = AssetDatabase.LoadAssetAtPath<Poetix.UI.Characters.CharacterDatabase>(CharacterPortraitImporter.DatabasePath);
-            if (characterDatabase != null)
-            {
-                boxSo.FindProperty("characterDatabase").objectReferenceValue = characterDatabase;
-            }
-            boxSo.ApplyModifiedProperties();
-
-            if (theme != null)
-            {
+                boxSo.ApplyModifiedProperties();
                 dialogueBox.ApplyTheme(theme);
             }
 
@@ -91,31 +82,31 @@ namespace Poetix.Editor
         }
 
         /// <summary>
-        /// Dialogue Runners on their own objects (e.g. a "DialogueManager" from an older setup) compete with the one
+        /// Dialogue Managers on their own objects (e.g. a "DialogueManager" from an older setup) compete with the one
         /// inside the Dialogue Box. Offers to move their story into the new box and remove them.
         /// </summary>
-        private static void OfferToRemoveStandaloneRunners(DialogueRunner? keep)
+        private static void OfferToRemoveStandaloneManagers(DialogueManager? keep)
         {
             if (keep == null) return;
-            var standalone = FindStandaloneRunners();
+            var standalone = FindStandaloneManagers();
             if (standalone.Count == 0) return;
 
             string names = string.Join(", ", standalone.ConvertAll(r => $"'{r.name}'"));
             if (!EditorUtility.DisplayDialog("Poetix",
-                    $"The new Dialogue Box includes its own Dialogue Runner, so {names} is no longer needed and would " +
+                    $"The new Dialogue Box includes its own Dialogue Manager, so {names} is no longer needed and would " +
                     "compete with it. Remove it?", "Remove", "Keep"))
             {
                 return;
             }
 
-            RemoveStandaloneRunners(keep, standalone);
+            RemoveStandaloneManagers(keep, standalone);
         }
 
         /// <summary>
         /// Removes the given standalone runners, first copying the story of the first one into
         /// <paramref name="keep"/> when it has none. Objects that hold nothing else are deleted.
         /// </summary>
-        public static void RemoveStandaloneRunners(DialogueRunner keep, List<DialogueRunner> standalone)
+        public static void RemoveStandaloneManagers(DialogueManager keep, List<DialogueManager> standalone)
         {
             var keepSo = new SerializedObject(keep);
             var storyProp = keepSo.FindProperty("storyAsset");
@@ -132,10 +123,10 @@ namespace Poetix.Editor
             foreach (var box in FindDialogueBoxes())
             {
                 var boxSo = new SerializedObject(box);
-                var runnerProp = boxSo.FindProperty("dialogueRunner");
-                if (runnerProp.objectReferenceValue is DialogueRunner referenced && standalone.Contains(referenced))
+                var runnerProp = boxSo.FindProperty("dialogueManager");
+                if (runnerProp.objectReferenceValue is DialogueManager referenced && standalone.Contains(referenced))
                 {
-                    var own = box.GetComponent<DialogueRunner>();
+                    var own = box.GetComponent<DialogueManager>();
                     runnerProp.objectReferenceValue = own != null ? own : keep;
                     boxSo.ApplyModifiedProperties();
                 }
@@ -146,17 +137,17 @@ namespace Poetix.Editor
                 if (runner == null) continue;
                 var go = runner.gameObject;
                 // Just a Transform and the runner means the object exists only for the runner.
-                bool onlyRunner = go.transform.childCount == 0 && go.GetComponents<Component>().Length <= 2;
-                if (onlyRunner) Undo.DestroyObjectImmediate(go);
+                bool onlyManager = go.transform.childCount == 0 && go.GetComponents<Component>().Length <= 2;
+                if (onlyManager) Undo.DestroyObjectImmediate(go);
                 else Undo.DestroyObjectImmediate(runner);
             }
         }
 
-        /// <summary>Dialogue Runners in the open scenes that are not part of a Dialogue Box.</summary>
-        public static List<DialogueRunner> FindStandaloneRunners()
+        /// <summary>Dialogue Managers in the open scenes that are not part of a Dialogue Box.</summary>
+        public static List<DialogueManager> FindStandaloneManagers()
         {
-            var result = new List<DialogueRunner>();
-            foreach (var runner in FindAll<DialogueRunner>())
+            var result = new List<DialogueManager>();
+            foreach (var runner in FindAll<DialogueManager>())
             {
                 if (runner.GetComponent<DialogueBox>() == null && !EditorUtility.IsPersistent(runner)) result.Add(runner);
             }

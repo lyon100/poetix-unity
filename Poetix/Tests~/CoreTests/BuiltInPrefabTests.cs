@@ -49,14 +49,37 @@ namespace Poetix.Tests.CoreTests
         public void DialogueBoxPrefab_IncludesItsOwnRunner_WithNoStoryAndNoPlayOnStart()
         {
             string prefab = File.ReadAllText(Path.Combine(PrefabFolder, "DialogueBox.prefab"));
-            string runnerGuid = MetaGuid(Path.Combine(PackageRoot, "Runtime", "Unity", "DialogueRunner.cs"));
+            string runnerGuid = MetaGuid(Path.Combine(PackageRoot, "Runtime", "Unity", "DialogueManager.cs"));
 
             Assert.Contains(runnerGuid, prefab);
             // The package prefab must never point at a story from the project it was generated in.
             Assert.Matches(@"storyAsset: \{fileID: 0\}", prefab);
             Assert.Matches(@"playOnStart: 0", prefab);
             // The dialogue box is wired to a component inside the same prefab (a local file ID, no external GUID).
-            Assert.Matches(@"dialogueRunner: \{fileID: -?[1-9]\d*\}", prefab);
+            Assert.Matches(@"dialogueManager: \{fileID: -?[1-9]\d*\}", prefab);
+        }
+
+        [Fact]
+        public void DialogueBoxPrefab_HidesItsManager_BecauseTheBoxInspectorShowsItsSettings()
+        {
+            string prefab = File.ReadAllText(Path.Combine(PrefabFolder, "DialogueBox.prefab"));
+            string managerGuid = MetaGuid(Path.Combine(PackageRoot, "Runtime", "Unity", "DialogueManager.cs"));
+
+            // HideFlags.HideInInspector == 2, stored on the manager's MonoBehaviour block.
+            Assert.Matches(@"MonoBehaviour:\r?\n  m_ObjectHideFlags: 2\r?\n(?:  .*\r?\n){0,8}?  m_Script: \{fileID: 11500000, guid: " + managerGuid, prefab);
+        }
+
+        [Fact]
+        public void DialogueBoxPrefab_RootIsPlain_WithTheCanvasOnAChild()
+        {
+            string prefab = File.ReadAllText(Path.Combine(PrefabFolder, "DialogueBox.prefab"));
+
+            // Class 4 is Transform, 224 RectTransform: the root (named DialogueBox) must use a plain Transform.
+            var root = System.Text.RegularExpressions.Regex.Match(prefab,
+                @"--- !u!1 &(\d+)\r?\nGameObject:(?:\r?\n  .*)*?\r?\n  m_Name: DialogueBox\r?\n");
+            Assert.True(root.Success, "no root GameObject named DialogueBox");
+            Assert.Matches(@"--- !u!4 &\d+\r?\nTransform:(?:\r?\n  .*)*?\r?\n  m_GameObject: \{fileID: " + root.Groups[1].Value + @"\}", prefab);
+            Assert.Contains("m_Name: Canvas", prefab);
         }
 
         [Fact]

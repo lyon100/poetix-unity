@@ -104,33 +104,38 @@ namespace Poetix.Editor
         }
 
         /// <summary>
-        /// Builds the complete Dialogue Box (not saved): a Dialogue Runner and the dialogue UI on one object, so a scene
+        /// Builds the complete Dialogue Box (not saved): a Dialogue Manager and the dialogue UI on one object, so a scene
         /// needs nothing else. When no choice button prefab is given, a hidden template child is created instead.
         /// </summary>
         public static GameObject BuildDialogueBox(GameObject? choiceButtonPrefab)
         {
-            var root = new GameObject(DialogueBoxPrefabName, typeof(RectTransform));
+            // The root holds only the settings users change; the Canvas lives on a child so its components (and the
+            // canvas-driven Rect Transform) stay out of the root's Inspector.
+            var root = new GameObject(DialogueBoxPrefabName);
 
-            // Added first so the Story and Dialogue Box settings sit at the top of the Inspector, above the Canvas.
-            var runner = root.AddComponent<DialogueRunner>();
-            // Adding the component assigns the project's only story (DialogueRunner.Reset); the package prefab must not
+            var manager = root.AddComponent<DialogueManager>();
+            // Adding the component assigns the project's only story (DialogueManager.Reset); the package prefab must not
             // reference a project asset.
-            runner.storyAsset = null;
+            manager.storyAsset = null;
+            // The Dialogue Box Inspector shows the manager's settings, so the manager component itself stays hidden.
+            manager.hideFlags = HideFlags.HideInInspector;
             var dialogueUI = root.AddComponent<DialogueBox>();
 
-            var canvas = root.AddComponent<Canvas>();
+            var canvasObj = new GameObject("Canvas", typeof(RectTransform));
+            canvasObj.transform.SetParent(root.transform, false);
+            var canvas = canvasObj.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 100;
 
-            var scaler = root.AddComponent<CanvasScaler>();
+            var scaler = canvasObj.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);
             scaler.matchWidthOrHeight = 0.5f;
 
-            root.AddComponent<GraphicRaycaster>();
+            canvasObj.AddComponent<GraphicRaycaster>();
 
             // Bottom dialogue panel; clicking anywhere on it advances.
-            var panelObj = CreateChild("DialoguePanel", root.transform);
+            var panelObj = CreateChild("DialoguePanel", canvasObj.transform);
             var panelRect = (RectTransform)panelObj.transform;
             panelRect.anchorMin = new Vector2(0.5f, 0f);
             panelRect.anchorMax = new Vector2(0.5f, 0f);
@@ -240,7 +245,7 @@ namespace Poetix.Editor
             }
 
             var uiSo = new SerializedObject(dialogueUI);
-            uiSo.FindProperty("dialogueRunner").objectReferenceValue = runner;
+            uiSo.FindProperty("dialogueManager").objectReferenceValue = manager;
             uiSo.FindProperty("dialoguePanel").objectReferenceValue = panelObj;
             uiSo.FindProperty("speakerNameText").objectReferenceValue = nameText;
             uiSo.FindProperty("dialogueBodyText").objectReferenceValue = bodyText;

@@ -20,7 +20,8 @@ namespace Poetix.UI
     public class DeveloperDebugHUD : MonoBehaviour
     {
         [Header("References")]
-        [SerializeField] private DialogueRunner? dialogueRunner;
+        [UnityEngine.Serialization.FormerlySerializedAs("dialogueRunner")]
+        [SerializeField] private DialogueManager? dialogueManager;
         [SerializeField] private DialogueBox? dialogueUI;
 
         [Header("Production Safety & Debug Mode")]
@@ -58,12 +59,12 @@ namespace Poetix.UI
         {
             Instance = this;
 
-            if (dialogueRunner == null)
+            if (dialogueManager == null)
             {
 #if UNITY_2023_1_OR_NEWER
-                dialogueRunner = UnityEngine.Object.FindAnyObjectByType<DialogueRunner>();
+                dialogueManager = UnityEngine.Object.FindAnyObjectByType<DialogueManager>();
 #else
-                dialogueRunner = UnityEngine.Object.FindObjectOfType<DialogueRunner>();
+                dialogueManager = UnityEngine.Object.FindObjectOfType<DialogueManager>();
 #endif
             }
 
@@ -193,20 +194,20 @@ namespace Poetix.UI
 
         private void Start()
         {
-            // Follows the Dialogue Runner kept between scenes when this scene's own copy is being replaced.
-            dialogueRunner = DialogueRunner.Resolve(dialogueRunner);
+            // Follows the Dialogue Manager kept between scenes when this scene's own copy is being replaced.
+            dialogueManager = DialogueManager.Resolve(dialogueManager);
 #if UNITY_2023_1_OR_NEWER
-            if (dialogueRunner == null) dialogueRunner = UnityEngine.Object.FindAnyObjectByType<DialogueRunner>();
+            if (dialogueManager == null) dialogueManager = UnityEngine.Object.FindAnyObjectByType<DialogueManager>();
             if (dialogueUI == null) dialogueUI = UnityEngine.Object.FindAnyObjectByType<DialogueBox>();
 #else
-            if (dialogueRunner == null) dialogueRunner = UnityEngine.Object.FindObjectOfType<DialogueRunner>();
+            if (dialogueManager == null) dialogueManager = UnityEngine.Object.FindObjectOfType<DialogueManager>();
             if (dialogueUI == null) dialogueUI = UnityEngine.Object.FindObjectOfType<DialogueBox>();
 #endif
 
-            if (dialogueRunner != null)
+            if (dialogueManager != null)
             {
-                dialogueRunner.OnTrace += HandleTraceReceived;
-                foreach (var t in dialogueRunner.TraceHistory)
+                dialogueManager.OnTrace += HandleTraceReceived;
+                foreach (var t in dialogueManager.TraceHistory)
                 {
                     _liveTraces.Add(t);
                 }
@@ -216,9 +217,9 @@ namespace Poetix.UI
         private void OnDestroy()
         {
             if (isOpen) isOpen = false;
-            if (dialogueRunner != null)
+            if (dialogueManager != null)
             {
-                dialogueRunner.OnTrace -= HandleTraceReceived;
+                dialogueManager.OnTrace -= HandleTraceReceived;
             }
         }
 
@@ -300,9 +301,9 @@ namespace Poetix.UI
 
         public void QuickSave()
         {
-            if (dialogueRunner != null)
+            if (dialogueManager != null)
             {
-                string json = dialogueRunner.ExportStateJson();
+                string json = dialogueManager.ExportStateJson();
                 PlayerPrefs.SetString("Poetix_Generic_SaveState", json);
                 PlayerPrefs.Save();
                 ShowNotification("<color=#88FF88>✔ State QuickSaved (F5)</color>");
@@ -311,10 +312,10 @@ namespace Poetix.UI
 
         public void QuickLoad()
         {
-            if (dialogueRunner != null && PlayerPrefs.HasKey("Poetix_Generic_SaveState"))
+            if (dialogueManager != null && PlayerPrefs.HasKey("Poetix_Generic_SaveState"))
             {
                 string json = PlayerPrefs.GetString("Poetix_Generic_SaveState");
-                dialogueRunner.ImportStateJson(json);
+                dialogueManager.ImportStateJson(json);
                 ShowNotification("<color=#00FFFF>✔ State QuickLoaded (F9)</color>");
             }
             else
@@ -331,8 +332,8 @@ namespace Poetix.UI
 
         private Story? GetOrParseStory()
         {
-            if (dialogueRunner == null || dialogueRunner.storyAsset == null) return null;
-            string payload = dialogueRunner.storyAsset.JsonPayload;
+            if (dialogueManager == null || dialogueManager.storyAsset == null) return null;
+            string payload = dialogueManager.storyAsset.JsonPayload;
             if (_cachedStory == null || !string.Equals(_cachedStoryPayload, payload, StringComparison.Ordinal))
             {
                 try
@@ -413,9 +414,9 @@ namespace Poetix.UI
         {
             GUILayout.Label("<b>📊 Live Blackboard Variables:</b>");
 
-            if (dialogueRunner == null)
+            if (dialogueManager == null)
             {
-                GUILayout.Label("<color=#FF8888>DialogueRunner not found in scene.</color>");
+                GUILayout.Label("<color=#FF8888>DialogueManager not found in scene.</color>");
                 return;
             }
 
@@ -445,17 +446,17 @@ namespace Poetix.UI
                 {
                     if (_newVarTypeIndex == 0 && double.TryParse(_newVarValue, out double d))
                     {
-                        dialogueRunner.SetVar(_newVarName.Trim(), d);
+                        dialogueManager.SetVar(_newVarName.Trim(), d);
                         ShowNotification($"Injected number '{_newVarName}' = {d}");
                     }
                     else if (_newVarTypeIndex == 1 && bool.TryParse(_newVarValue, out bool b))
                     {
-                        dialogueRunner.SetVar(_newVarName.Trim(), b);
+                        dialogueManager.SetVar(_newVarName.Trim(), b);
                         ShowNotification($"Injected bool '{_newVarName}' = {b}");
                     }
                     else
                     {
-                        dialogueRunner.SetVar(_newVarName.Trim(), _newVarValue);
+                        dialogueManager.SetVar(_newVarName.Trim(), _newVarValue);
                         ShowNotification($"Injected string '{_newVarName}' = \"{_newVarValue}\"");
                     }
                 }
@@ -468,7 +469,7 @@ namespace Poetix.UI
             // Scrollable list of variables, sorted alphabetically (A-Z) and filtered
             _scrollPos = GUILayout.BeginScrollView(_scrollPos);
 
-            var vars = dialogueRunner.GetAllVariables();
+            var vars = dialogueManager.GetAllVariables();
             var filteredVars = vars
                 .OrderBy(v => v.Name, StringComparer.OrdinalIgnoreCase)
                 .Where(v => string.IsNullOrEmpty(_varSearchFilter) ||
@@ -495,10 +496,10 @@ namespace Poetix.UI
                     GUILayout.EndHorizontal();
 
                     GUILayout.BeginHorizontal();
-                    if (GUILayout.Button("-10", GUILayout.Width(45))) dialogueRunner.SetVar(v.Name, numVal - 10);
-                    if (GUILayout.Button("-1", GUILayout.Width(40))) dialogueRunner.SetVar(v.Name, numVal - 1);
-                    if (GUILayout.Button("+1", GUILayout.Width(40))) dialogueRunner.SetVar(v.Name, numVal + 1);
-                    if (GUILayout.Button("+10", GUILayout.Width(45))) dialogueRunner.SetVar(v.Name, numVal + 10);
+                    if (GUILayout.Button("-10", GUILayout.Width(45))) dialogueManager.SetVar(v.Name, numVal - 10);
+                    if (GUILayout.Button("-1", GUILayout.Width(40))) dialogueManager.SetVar(v.Name, numVal - 1);
+                    if (GUILayout.Button("+1", GUILayout.Width(40))) dialogueManager.SetVar(v.Name, numVal + 1);
+                    if (GUILayout.Button("+10", GUILayout.Width(45))) dialogueManager.SetVar(v.Name, numVal + 10);
 
                     if (!_numberEditBuffers.ContainsKey(v.Name)) _numberEditBuffers[v.Name] = numVal.ToString();
                     _numberEditBuffers[v.Name] = GUILayout.TextField(_numberEditBuffers[v.Name], GUILayout.Width(60));
@@ -506,7 +507,7 @@ namespace Poetix.UI
                     {
                         if (double.TryParse(_numberEditBuffers[v.Name], out double parsed))
                         {
-                            dialogueRunner.SetVar(v.Name, parsed);
+                            dialogueManager.SetVar(v.Name, parsed);
                         }
                     }
                     GUILayout.EndHorizontal();
@@ -520,7 +521,7 @@ namespace Poetix.UI
 
                     if (GUILayout.Button(bVal ? "Toggle to FALSE" : "Toggle to TRUE"))
                     {
-                        dialogueRunner.SetVar(v.Name, !bVal);
+                        dialogueManager.SetVar(v.Name, !bVal);
                     }
                 }
                 else
@@ -534,7 +535,7 @@ namespace Poetix.UI
                     _stringEditBuffers[v.Name] = GUILayout.TextField(_stringEditBuffers[v.Name]);
                     if (GUILayout.Button("Apply", GUILayout.Width(55)))
                     {
-                        dialogueRunner.SetVar(v.Name, _stringEditBuffers[v.Name]);
+                        dialogueManager.SetVar(v.Name, _stringEditBuffers[v.Name]);
                     }
                     GUILayout.EndHorizontal();
                 }
@@ -574,8 +575,8 @@ namespace Poetix.UI
 
             foreach (var beat in filteredBeats)
             {
-                bool isCurrent = dialogueRunner != null && dialogueRunner.Simulator != null &&
-                                 string.Equals(dialogueRunner.Simulator.CurrentBeat?.Id, beat.Id, StringComparison.OrdinalIgnoreCase);
+                bool isCurrent = dialogueManager != null && dialogueManager.Simulator != null &&
+                                 string.Equals(dialogueManager.Simulator.CurrentBeat?.Id, beat.Id, StringComparison.OrdinalIgnoreCase);
 
                 var prevBg = GUI.backgroundColor;
                 if (isCurrent) GUI.backgroundColor = new Color(0.2f, 0.85f, 0.45f, 1f);
@@ -615,13 +616,13 @@ namespace Poetix.UI
         private void JumpToBeat(string beatNameOrId)
         {
             GUIUtility.keyboardControl = 0;
-            if (dialogueUI != null && dialogueRunner != null && dialogueRunner.storyAsset != null)
+            if (dialogueUI != null && dialogueManager != null && dialogueManager.storyAsset != null)
             {
-                dialogueUI.StartConversation(dialogueRunner.storyAsset, beatNameOrId);
+                dialogueUI.StartConversation(dialogueManager.storyAsset, beatNameOrId);
             }
-            else if (dialogueRunner != null)
+            else if (dialogueManager != null)
             {
-                dialogueRunner.StartDialogue(beatNameOrId);
+                dialogueManager.StartDialogue(beatNameOrId);
             }
         }
 
@@ -707,9 +708,9 @@ namespace Poetix.UI
 
             if (GUILayout.Button("Reset State to Initial Defaults"))
             {
-                if (dialogueRunner != null)
+                if (dialogueManager != null)
                 {
-                    dialogueRunner.ResetState();
+                    dialogueManager.ResetState();
                     PlayerPrefs.DeleteKey("Poetix_Generic_SaveState");
                     ShowNotification("<color=#FF8888>State Reset to Defaults</color>");
                 }
@@ -718,9 +719,9 @@ namespace Poetix.UI
             GUILayout.Space(10);
 
             GUILayout.Label("<b>📋 Raw Save State JSON:</b>");
-            if (dialogueRunner != null)
+            if (dialogueManager != null)
             {
-                string json = dialogueRunner.ExportStateJson();
+                string json = dialogueManager.ExportStateJson();
                 GUILayout.TextArea(json, GUILayout.Height(120));
                 if (GUILayout.Button("Copy JSON to Clipboard"))
                 {
@@ -735,13 +736,13 @@ namespace Poetix.UI
         private void DrawGenericHistoryTab()
         {
             GUILayout.Label("<b>📜 Dialogue Backlog & History:</b>");
-            if (dialogueRunner == null)
+            if (dialogueManager == null)
             {
-                GUILayout.Label("<color=#FF8888>No DialogueRunner attached.</color>");
+                GUILayout.Label("<color=#FF8888>No DialogueManager attached.</color>");
                 return;
             }
 
-            var history = dialogueRunner.GetHistory();
+            var history = dialogueManager.GetHistory();
             if (history.Count == 0)
             {
                 GUILayout.Label("<color=#888888>Backlog is currently empty. Spoken lines will appear here.</color>");
@@ -764,7 +765,7 @@ namespace Poetix.UI
 
             if (GUILayout.Button("Clear History Backlog"))
             {
-                dialogueRunner.ClearHistory();
+                dialogueManager.ClearHistory();
             }
         }
     }

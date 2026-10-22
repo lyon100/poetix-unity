@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -45,6 +46,9 @@ namespace Poetix.Editor
                 }
             }
 
+            // Imported assets are drawn read-only; these controls edit the story's import settings instead.
+            GUI.enabled = true;
+
             // --- Header Banner ---
             EditorGUILayout.Space(6);
             var titleStyle = new GUIStyle(EditorStyles.boldLabel)
@@ -90,6 +94,10 @@ namespace Poetix.Editor
 
             EditorGUILayout.Space(6);
 
+            DrawCharacters(asset, _cachedStory);
+
+            EditorGUILayout.Space(6);
+
             // --- Stats Card ---
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
             EditorGUILayout.LabelField("Story Statistics", EditorStyles.boldLabel);
@@ -114,13 +122,6 @@ namespace Poetix.Editor
             }
 
             EditorGUILayout.EndHorizontal();
-
-            EditorGUI.BeginDisabledGroup(_isImportingPortraits);
-            if (GUILayout.Button(_isImportingPortraits ? "Importing Character Portraits..." : "Import Character Portraits", GUILayout.Height(28)))
-            {
-                ImportPortraits(asset);
-            }
-            EditorGUI.EndDisabledGroup();
 
             // --- Validation Results Display ---
             if (_lastValidationReport != null)
@@ -191,6 +192,61 @@ namespace Poetix.Editor
                 }
                 EditorGUILayout.EndHorizontal();
                 EditorGUILayout.EndVertical();
+            }
+        }
+
+        /// <summary>
+        /// Lists the story's characters with their portraits. Portraits are saved in the story's import settings, so
+        /// they survive re-importing the .story file.
+        /// </summary>
+        private void DrawCharacters(StoryAsset asset, Story story)
+        {
+            var characters = story.Characters;
+            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            EditorGUILayout.LabelField("Characters", EditorStyles.boldLabel);
+
+            if (characters == null || characters.Count == 0)
+            {
+                EditorGUILayout.LabelField("This story has no characters.", EditorStyles.miniLabel);
+                EditorGUILayout.EndVertical();
+                return;
+            }
+
+            Dictionary<string, Sprite?>? changes = null;
+            foreach (var character in characters)
+            {
+                if (character == null || string.IsNullOrEmpty(character.Id)) continue;
+                string label = string.IsNullOrEmpty(character.Name) ? character.Id : character.Name;
+                var current = asset.GetPortrait(character.Id);
+
+                EditorGUI.BeginChangeCheck();
+                var picked = (Sprite?)EditorGUILayout.ObjectField(new GUIContent(label, $"Character ID: {character.Id}"),
+                    current, typeof(Sprite), false);
+                if (EditorGUI.EndChangeCheck())
+                {
+                    changes ??= new Dictionary<string, Sprite?>(StringComparer.OrdinalIgnoreCase);
+                    changes[character.Id] = picked;
+                }
+            }
+
+            EditorGUILayout.Space(2);
+            EditorGUI.BeginDisabledGroup(_isImportingPortraits);
+            if (GUILayout.Button(new GUIContent(_isImportingPortraits ? "Importing Portraits..." : "Import Portraits from Poetix",
+                    "Downloads each character's image from the Poetix app. Portraits you assigned yourself are kept.")))
+            {
+                ImportPortraits(asset);
+            }
+            EditorGUI.EndDisabledGroup();
+            EditorGUILayout.EndVertical();
+
+            if (changes != null)
+            {
+                // Re-importing replaces this Inspector's target, so it runs after this GUI pass.
+                var pending = changes;
+                EditorApplication.delayCall += () =>
+                {
+                    if (asset != null) StoryImporter.SetPortraits(asset, pending);
+                };
             }
         }
 
