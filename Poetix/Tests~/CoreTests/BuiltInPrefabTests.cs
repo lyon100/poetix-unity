@@ -90,6 +90,29 @@ namespace Poetix.Tests.CoreTests
             Assert.DoesNotContain("m_Name: EventSystem", prefab);
         }
 
+        [Theory]
+        [InlineData("Runtime/UI/Views/DialogueBox.cs")]
+        [InlineData("Runtime/Unity/DialogueManager.cs")]
+        [InlineData("Runtime/Unity/DialogueTrigger.cs")]
+        [InlineData("Runtime/Unity/StoryAsset.cs")]
+        public void MainScripts_UseThePoetixBadgeIcon(string script)
+        {
+            string badgeGuid = MetaGuid(Path.Combine(PackageRoot, "Editor", "Icons", "poetix-with-bg.png"));
+            string meta = File.ReadAllText(Path.Combine(PackageRoot, script) + ".meta");
+
+            Assert.Contains($"icon: {{fileID: 2800000, guid: {badgeGuid}, type: 3}}", meta);
+        }
+
+        [Fact]
+        public void HierarchyIconGuidConstant_MatchesTheBadgeMeta()
+        {
+            string code = File.ReadAllText(Path.Combine(PackageRoot, "Editor", "PoetixHierarchyIcons.cs"));
+            var constant = Regex.Match(code, @"BadgeGuid\s*=\s*""([0-9a-f]{32})""");
+
+            Assert.True(constant.Success);
+            Assert.Equal(MetaGuid(Path.Combine(PackageRoot, "Editor", "Icons", "poetix-with-bg.png")), constant.Groups[1].Value);
+        }
+
         private static string MetaGuid(string assetPath)
         {
             var match = Regex.Match(File.ReadAllText(assetPath + ".meta"), @"guid:\s*([0-9a-f]{32})");
