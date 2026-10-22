@@ -24,7 +24,7 @@
 * **Visual Story Inspector Editor Window**: Full-featured in-engine visual browser (`Tools > Poetix > Story Inspector`) with search, beat explorer with interactive jump links, scenes, character portrait directory, blackboard variables, and real-time graph validation.
 * **Studio-Grade Typewriter with Natural Cadence**: Automatic breathing pauses on commas/semicolons and sentence terminals (`.!?`), math/decimal preservation, and `useUnscaledTime` support so pausing gameplay never freezes dialogue.
 * **Inspector Character Profiles & Audio Voices**: Map Character IDs directly to display names, portraits, voice blip audio clips, and pitch offsets right inside the Inspector with zero code.
-* **Serialized `UnityEvent` Suite**: Rich Inspector event hooks (`onDialogueStarted`, `onDialogueEnded`, `onLineReady`, `onChoiceSelected`) for triggering Cinemachine cameras, character animations (`isTalking`), and audio stings without writing glue code.
+* **Serialized `UnityEvent` Suite**: Rich Inspector event hooks (`onDialogueStarted`, `onDialogueEnded`, `onLineShown` with the line text, `onChoicePicked` with the choice text) for triggering Cinemachine cameras, character animations (`isTalking`), and audio stings without writing glue code.
 * **In-Engine 1-Click Cloud Sync**: Asynchronously sync and download stories from web export URLs (`https://.../export/{hash}`) directly into local `.story` assets.
 * **Cross-Scene State Persistence & Singleton**: `DialogueManager.Instance` with `dontDestroyOnLoad` and static blackboard caching across scene transitions.
 * **Dialogue Abort API**: Cancel or interrupt conversations cleanly with `StopDialogue()` and `CloseDialogue()`.

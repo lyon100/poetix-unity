@@ -113,17 +113,17 @@ namespace Poetix
         public event Action? OnStateRestored;
 
         [Header("Inspector Events")]
-        [Tooltip("Invoked when a dialogue conversation begins.")]
+        [Tooltip("Invoked when a conversation begins.")]
         [SerializeField] private UnityEvent onDialogueStarted = new();
 
-        [Tooltip("Invoked when a dialogue conversation concludes.")]
+        [Tooltip("Invoked when a conversation ends.")]
         [SerializeField] private UnityEvent onDialogueEnded = new();
 
-        [Tooltip("Invoked when a new dialogue line is prepared for presentation.")]
-        [SerializeField] private UnityEvent<SimLine> onLineReady = new();
+        [Tooltip("Invoked for every line shown, with the line's text. Methods that take no value (e.g. AudioSource.Play) work too.")]
+        [SerializeField] private UnityEvent<string> onLineShown = new();
 
-        [Tooltip("Invoked when a dialogue choice is selected by ID.")]
-        [SerializeField] private UnityEvent<string> onChoiceSelected = new();
+        [Tooltip("Invoked when the player picks a choice, with the choice's text as shown. Methods that take no value work too.")]
+        [SerializeField] private UnityEvent<string> onChoicePicked = new();
 
         /// <summary>Inspector UnityEvent fired when dialogue starts.</summary>
         public UnityEvent OnDialogueStartedEvent => onDialogueStarted;
@@ -131,11 +131,11 @@ namespace Poetix
         /// <summary>Inspector UnityEvent fired when dialogue ends.</summary>
         public UnityEvent OnDialogueEndedEvent => onDialogueEnded;
 
-        /// <summary>Inspector UnityEvent fired when a line is ready.</summary>
-        public UnityEvent<SimLine> OnLineReadyEvent => onLineReady;
+        /// <summary>Inspector UnityEvent fired for every line shown, with the line's text. Code can use <see cref="OnLineReady"/> for the full line.</summary>
+        public UnityEvent<string> OnLineShownEvent => onLineShown;
 
-        /// <summary>Inspector UnityEvent fired when a choice is selected.</summary>
-        public UnityEvent<string> OnChoiceSelectedEvent => onChoiceSelected;
+        /// <summary>Inspector UnityEvent fired when a choice is picked, with the choice's text. Code can use <see cref="OnChoiceSelected"/> for its ID.</summary>
+        public UnityEvent<string> OnChoicePickedEvent => onChoicePicked;
 
         [Header("Diagnostics & Quality Gates")]
         /// <summary>
@@ -471,7 +471,7 @@ namespace Poetix
             if (!_isDialogueActive || _simulator == null || _pendingAutoChoiceTransition || _pendingDialogueEnd) return;
 
             OnChoiceSelected?.Invoke(choiceId);
-            onChoiceSelected?.Invoke(choiceId);
+            onChoicePicked?.Invoke(FindChoiceText(choiceId));
 
             SceneSimulatorManager simulator = _simulator;
             RunGuarded(() =>
@@ -486,6 +486,17 @@ namespace Poetix
 
                 Advance();
             }, choiceId);
+        }
+
+        private string FindChoiceText(string choiceId)
+        {
+            var choices = _currentLine?.Choices;
+            if (choices == null) return string.Empty;
+            foreach (var choice in choices)
+            {
+                if (choice != null && string.Equals(choice.Id, choiceId, StringComparison.Ordinal)) return choice.Text;
+            }
+            return string.Empty;
         }
 
         /// <summary>
@@ -966,7 +977,7 @@ namespace Poetix
                                 }
 
                                 OnLineReady?.Invoke(restoredLine);
-                                onLineReady?.Invoke(restoredLine);
+                                onLineShown?.Invoke(restoredLine.Text);
 
                                 var onRestoredContinue = CreateLineContinueCallback();
                                 for (int i = 0; i < dialogueViews.Count; i++)
@@ -1093,7 +1104,7 @@ namespace Poetix
                         }
 
                         OnLineReady?.Invoke(_currentLine);
-                        onLineReady?.Invoke(_currentLine);
+                        onLineShown?.Invoke(_currentLine.Text);
 
                         var onContinue = CreateLineContinueCallback();
                         for (int i = 0; i < dialogueViews.Count; i++)

@@ -75,7 +75,7 @@ namespace Poetix.Editor
             new("Input & Choices", "enableClickToAdvance", "enableKeyboardShortcuts", "autoFocusFirstChoice",
                 "allowSpaceToSubmitChoice", "requireNavigationBeforeSubmit", "choiceInputDelay", "choiceNumberFormat"),
             new("Audio", "audioConfig"),
-            new(EventsTitle, "onDialogueOpened", "onDialogueClosed"),
+            new(EventsTitle),
             new(DebuggingTitle, "showDebugInfo"),
             new(AdvancedTitle),
             new(ReferencesTitle, "dialoguePanel", "speakerNameText", "dialogueBodyText", "portraitImage",
@@ -285,9 +285,7 @@ namespace Poetix.Editor
         private string EventsLabel()
         {
             if (targets.Length != 1) return EventsTitle;
-            var box = (DialogueBox)target;
-            int count = box.OnDialogueOpenedEvent.GetPersistentEventCount() + box.OnDialogueClosedEvent.GetPersistentEventCount();
-            if (_managerSo != null) count += DialogueManagerGUI.CountEventListeners((DialogueManager)_managerSo.targetObject);
+            int count = _managerSo != null ? DialogueManagerGUI.CountEventListeners((DialogueManager)_managerSo.targetObject) : 0;
             return count > 0 ? $"{EventsTitle} ({count})" : EventsTitle;
         }
 

@@ -62,10 +62,12 @@ namespace Poetix
         [SerializeField] private UnityEvent onTriggerExit = new();
 
         [Tooltip("Invoked when dialogue conversation begins.")]
-        [SerializeField] private UnityEvent onDialogueStart = new();
+        [UnityEngine.Serialization.FormerlySerializedAs("onDialogueStart")]
+        [SerializeField] private UnityEvent onDialogueStarted = new();
 
         [Tooltip("Invoked when dialogue conversation concludes.")]
-        [SerializeField] private UnityEvent onDialogueEnd = new();
+        [UnityEngine.Serialization.FormerlySerializedAs("onDialogueEnd")]
+        [SerializeField] private UnityEvent onDialogueEnded = new();
 
         private bool _isPlayerInRange;
         private bool _hasCollider;
@@ -113,10 +115,10 @@ namespace Poetix
         public UnityEvent OnTriggerExitEvent => onTriggerExit;
 
         /// <summary>UnityEvent raised when dialogue begins.</summary>
-        public UnityEvent OnDialogueStartEvent => onDialogueStart;
+        public UnityEvent OnDialogueStartedEvent => onDialogueStarted;
 
         /// <summary>UnityEvent raised when dialogue concludes.</summary>
-        public UnityEvent OnDialogueEndEvent => onDialogueEnd;
+        public UnityEvent OnDialogueEndedEvent => onDialogueEnded;
 
         private void Awake()
         {
@@ -229,7 +231,7 @@ namespace Poetix
                 interactionPrompt.SetActive(false);
             }
 
-            // Hook into runner completion event to fire onDialogueEnd
+            // Hook into the manager's completion event to fire onDialogueEnded
             if (_activeSubscribedRunner != null)
             {
                 _activeSubscribedRunner.OnDialogueEnded -= HandleDialogueEnded;
@@ -237,7 +239,7 @@ namespace Poetix
             _activeSubscribedRunner = runner;
             runner.OnDialogueEnded += HandleDialogueEnded;
 
-            onDialogueStart?.Invoke();
+            onDialogueStarted?.Invoke();
             OnDialogueStarted?.Invoke();
 
             if (storyAsset != null)
@@ -263,7 +265,7 @@ namespace Poetix
                 interactionPrompt.SetActive(true);
             }
 
-            onDialogueEnd?.Invoke();
+            onDialogueEnded?.Invoke();
             OnDialogueEnded?.Invoke();
         }
 

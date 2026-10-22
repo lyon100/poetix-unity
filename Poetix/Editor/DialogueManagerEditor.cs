@@ -201,14 +201,14 @@ namespace Poetix.Editor
     {
         private static readonly string[] EventProperties =
         {
-            "onDialogueStarted", "onDialogueEnded", "onLineReady", "onChoiceSelected"
+            "onDialogueStarted", "onDialogueEnded", "onLineShown", "onChoicePicked"
         };
 
         // Drawn by hand or deliberately hidden (persistBlackboardState only appears once it has been turned off).
         public static readonly HashSet<string> KnownProperties = new()
         {
             "m_Script", "storyAsset", "startingBeatName", "playOnStart", "persistBlackboardState", "dontDestroyOnLoad",
-            "onDialogueStarted", "onDialogueEnded", "onLineReady", "onChoiceSelected", "strictMode",
+            "onDialogueStarted", "onDialogueEnded", "onLineShown", "onChoicePicked", "strictMode",
             "logDiagnosticsToConsole", "maxHistoryCapacity", "dialogueViews"
         };
 

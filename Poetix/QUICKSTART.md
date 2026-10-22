@@ -144,7 +144,7 @@ trigger.TriggerOnEnter = false; // Player must press E / Gamepad South
 - **Interaction Prompt**: Automatically turns on/off a floating billboard or world-space indicator when entering/exiting range.
 - **Inspector UnityEvents**:
   - `onTriggerEnter` / `onTriggerExit`: Trigger highlight effects or sound effects.
-  - `onDialogueStart` / `onDialogueEnd`: Hook up Cinemachine virtual cameras, pause player controllers, or trigger NPC talking animations.
+  - `onDialogueStarted` / `onDialogueEnded`: Hook up Cinemachine virtual cameras, pause player controllers, or trigger NPC talking animations.
 
 ---
 
@@ -316,15 +316,15 @@ A line with no character shows no name and no portrait.
 
 Connect dialogue progression directly to Cinemachine virtual cameras, Animator states, and audio stings without writing glue code!
 
-### Available Inspector Events on `DialogueManager`:
-- `onDialogueStarted`: Raised when dialogue starts. Connect to camera switching or HUD fade-outs.
-- `onDialogueEnded`: Raised when dialogue concludes. Connect to quest progress triggers or resuming player input.
-- `onLineReady(SimLine)`: Raised when a new line is prepared.
-- `onChoiceSelected(string)`: Raised when a player selects a choice.
+### Inspector Events (Dialogue Box > Events)
+- **On Dialogue Started**: a conversation begins. Connect to camera switching or HUD fade-outs.
+- **On Dialogue Ended**: a conversation ends. Connect to quest progress or resuming player input.
+- **On Line Shown (text)**: every line shown, with its text. Bind it to a text field (e.g. a subtitle log), or to a method that takes no value, such as `AudioSource.Play()` for a page-turn sound.
+- **On Choice Picked (text)**: the player picks a choice, with the choice's text as shown.
 
-### Available Inspector Events on `DialogueBox`:
-- `onDialogueOpened`: Raised when the dialogue window opens.
-- `onDialogueClosed`: Raised when the dialogue window closes.
+The same events exist in code with full details: `OnLineReady` passes the whole `SimLine` (speaker, choices, IDs) and `OnChoiceSelected` passes the choice ID. To react to the dialogue window from code (e.g. to freeze the player), use the static `DialogueBox.OnAnyDialogueOpened` / `OnAnyDialogueClosed`.
+
+Each **Dialogue Trigger** also has **On Dialogue Started** / **On Dialogue Ended** for that NPC's conversation, plus **On Trigger Enter** / **On Trigger Exit** when the player comes in or out of range.
 
 ---
 

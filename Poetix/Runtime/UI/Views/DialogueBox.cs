@@ -3,7 +3,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Events;
 using UnityEngine.UI;
 using TMPro;
 #if ENABLE_INPUT_SYSTEM
@@ -57,11 +56,6 @@ namespace Poetix.UI
         [SerializeField] protected int blipCharacterFrequency = 2;
         [Tooltip("When true, typewriter uses unscaled time so pausing the game (Time.timeScale = 0) does not freeze dialogue.")]
         [SerializeField] protected bool useUnscaledTime = true;
-
-        [Tooltip("Invoked when this dialogue UI opens.")]
-        [SerializeField] private UnityEvent onDialogueOpened = new();
-        [Tooltip("Invoked when this dialogue UI closes.")]
-        [SerializeField] private UnityEvent onDialogueClosed = new();
 
         [Tooltip("When enabled, typewriter adds natural breathing pauses after punctuation marks.")]
         [SerializeField] protected bool usePunctuationPauses = true;
@@ -180,12 +174,6 @@ namespace Poetix.UI
 
         /// <summary>Global static event fired when any dialogue window closes across the game.</summary>
         public static event Action? OnAnyDialogueClosed;
-
-        /// <summary>Inspector UnityEvent fired when this dialogue UI instance opens.</summary>
-        public UnityEvent OnDialogueOpenedEvent => onDialogueOpened;
-
-        /// <summary>Inspector UnityEvent fired when this dialogue UI instance closes.</summary>
-        public UnityEvent OnDialogueClosedEvent => onDialogueClosed;
 
         /// <summary>Gets or sets whether the typewriter uses unscaled time to remain responsive during game pauses.</summary>
         public bool UseUnscaledTime { get => useUnscaledTime; set => useUnscaledTime = value; }
@@ -1064,7 +1052,6 @@ namespace Poetix.UI
             audioConfig.PlayOpen();
             OnDialogueOpened?.Invoke();
             OnAnyDialogueOpened?.Invoke();
-            onDialogueOpened?.Invoke();
         }
 
         public override void PresentLine(SimLine line, Action onContinue)
@@ -1515,7 +1502,6 @@ namespace Poetix.UI
             audioConfig.PlayClose();
             OnDialogueClosed?.Invoke();
             OnAnyDialogueClosed?.Invoke();
-            onDialogueClosed?.Invoke();
         }
     }
 }
