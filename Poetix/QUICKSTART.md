@@ -362,7 +362,7 @@ A theme decides how the dialogue box looks; the **Layout** decides where its par
 | **Visual Novel** | A large standing portrait in front of a tall full-width box, with the name and line beside it; choices in the middle of the screen. |
 | **Subtitles** | A small box without a portrait, with centered text. |
 
-The settings: **Box Position** (bottom, top, center), **Box Width** (wide, compact, full), **Box Height**, **Choices** (above the box, side list, inside the box in place of the line, center of the screen), **Portrait** (left, right, none, large left, large right), **Speaker Name** (inside, on the edge at the left, centered on the edge) and **Line Alignment**. **Manual** turns layouts off and keeps the layout prefab's own arrangement (for an editable copy arranged by hand).
+The settings: **Box Position** (bottom, top, center), **Box Width** (wide, compact, full), **Box Height**, **Choices** (above the box, side list, inside the box in place of the line, center of the screen), **Portrait** (left, right, none, large left, large right), **Speaker Name** (inside, on the edge at the left, centered on the edge) and **Line Alignment**. **Arrange Pieces by Hand** turns the layout off, so pieces you drag in the Scene view (or in an editable copy of the prefab) stay where you put them; the theme still styles them. Turning it off puts them back where the settings say. From code this is `LayoutPreset.Manual`.
 
 Each theme names a layout it is designed for (Fantasy Parchment: Storybook; Retro Pixel: JRPG; Sci-Fi HUD and Comic Pop: Side Choices). When the box uses another one, a **Use It** button appears under the Theme menu. The **Preview** foldout on the Dialogue Box shows the box with its theme and layout.
 

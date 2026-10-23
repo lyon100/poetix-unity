@@ -13,7 +13,7 @@ namespace Poetix.UI.Layout
     [Serializable]
     public class DialogueLayoutSettings
     {
-        [Tooltip("A starting point for the settings below. Custom: changed by hand. Manual: layouts off, keep the layout prefab's own arrangement.")]
+        [Tooltip("A starting point for the settings below. Custom: settings changed by hand. Manual (Arrange Pieces by Hand): the layout is off and pieces stay where they were placed.")]
         public LayoutPreset preset = LayoutPreset.Classic;
 
         [Tooltip("Where the box sits on the screen.")]

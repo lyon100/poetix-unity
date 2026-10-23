@@ -39,7 +39,7 @@ namespace Poetix.Editor
         };
 
         private const string LayoutTitle = "Layout";
-        private const string PartsKey = "Poetix.DialogueBox.LayoutParts";
+        private const string ReferencesTitle = "UI References";
         private const string DebuggingTitle = "Debugging";
         private const string EventsTitle = "Events";
         private const string AdvancedTitle = "Advanced";
@@ -48,9 +48,8 @@ namespace Poetix.Editor
         // Events, Debugging and Advanced also show the settings of the Dialogue Manager on the same object.
         private static readonly Section[] Sections =
         {
-            // Drawn by DrawLayoutSection: the layout settings, then the layout's parts (UI references) under Advanced.
-            new(LayoutTitle, "layout", "dialoguePanel", "speakerNameText", "dialogueBodyText", "portraitImage",
-                "continueIndicator", "continueButton", "choicesContainer", "choiceButtonPrefab"),
+            // Drawn by DrawLayoutSection: the preset, the settings and the Arrange Pieces by Hand toggle.
+            new(LayoutTitle, "layout"),
             new("Playback", "usePunctuationPauses", "commaPauseMultiplier",
                 "sentencePauseMultiplier", "useUnscaledTime", "fastForwardLineDelay", "autoAdvance", "autoAdvanceDelay",
                 "autoAdvancePerCharacter"),
@@ -64,6 +63,17 @@ namespace Poetix.Editor
             new(EventsTitle),
             new(DebuggingTitle, "showDebugInfo"),
             new(AdvancedTitle),
+            // The objects the script drives; already connected in the built-in box, so last and collapsed.
+            new(ReferencesTitle, "dialoguePanel", "speakerNameText", "dialogueBodyText", "portraitImage",
+                "continueIndicator", "continueButton", "choicesContainer", "choiceButtonPrefab"),
+        };
+
+        // The presets offered in the menu; Custom is shown only while the settings match no preset, and Manual is the
+        // Arrange Pieces by Hand toggle.
+        private static readonly LayoutPreset[] MenuPresets =
+        {
+            LayoutPreset.Classic, LayoutPreset.SideChoices, LayoutPreset.Storybook, LayoutPreset.JRPG, LayoutPreset.VisualNovel,
+            LayoutPreset.Subtitles,
         };
 
         private static readonly (string Property, string Label)[] LayoutSettings =
@@ -344,7 +354,8 @@ namespace Poetix.Editor
         {
             if (theme == null || targets.Length != 1) return;
             var preset = serializedObject.FindProperty("layout.preset");
-            if (preset == null || preset.enumValueIndex == (int)theme.suggestedLayout) return;
+            // Not offered while the pieces are arranged by hand (using it would move them).
+            if (preset == null || preset.enumValueIndex == (int)theme.suggestedLayout || preset.enumValueIndex == (int)LayoutPreset.Manual) return;
 
             EditorGUILayout.BeginHorizontal();
             EditorGUILayout.PrefixLabel(" ");
@@ -352,7 +363,8 @@ namespace Poetix.Editor
                 EditorStyles.wordWrappedMiniLabel);
             if (GUILayout.Button("Use It", EditorStyles.miniButton, GUILayout.Width(72)))
             {
-                SetLayoutPreset(theme.suggestedLayout);
+                var suggested = theme.suggestedLayout;
+                SetLayout("Use Layout " + ObjectNames.NicifyVariableName(suggested.ToString()), box => box.ApplyLayout(suggested));
             }
             EditorGUILayout.EndHorizontal();
         }
@@ -422,13 +434,20 @@ namespace Poetix.Editor
                 EditorGUILayout.LabelField("React to conversations without code, e.g. pause player movement while one is open.",
                     EditorStyles.wordWrappedMiniLabel);
             }
+            if (title == ReferencesTitle)
+            {
+                EditorGUILayout.LabelField("The objects this script fills in: where the name and line are written, where choices " +
+                                           "go, and so on. The built-in dialogue box connects them already; they only matter after " +
+                                           "changing an editable copy (Repair References reconnects them). Choice Button Prefab " +
+                                           "can be replaced with your own button.", EditorStyles.wordWrappedMiniLabel);
+            }
             if (title == InputTitle)
             {
                 DrawInputSection();
             }
             else if (title == LayoutTitle)
             {
-                DrawLayoutSection(properties);
+                DrawLayoutSection();
             }
             else
             {
@@ -458,49 +477,65 @@ namespace Poetix.Editor
         }
 
         /// <summary>
-        /// The layout preset and settings, and the layout's parts (UI references) under an Advanced foldout.
+        /// The layout preset and its settings, and the Arrange Pieces by Hand toggle (the Manual preset), which turns the
+        /// layout off so pieces moved by hand stay where they are.
         /// </summary>
-        private void DrawLayoutSection(string[] properties)
+        private void DrawLayoutSection()
         {
             var preset = serializedObject.FindProperty("layout.preset");
-            if (preset != null)
+            if (preset == null) return;
+            bool mixed = preset.hasMultipleDifferentValues;
+            bool byHand = !mixed && preset.enumValueIndex == (int)LayoutPreset.Manual;
+
+            if (!byHand)
             {
-                EditorGUI.showMixedValue = preset.hasMultipleDifferentValues;
+                var current = (LayoutPreset)preset.enumValueIndex;
+                var options = new List<LayoutPreset>(MenuPresets);
+                if (current == LayoutPreset.Custom) options.Add(LayoutPreset.Custom);
+                var labels = options.ConvertAll(p => new GUIContent(ObjectNames.NicifyVariableName(p.ToString()))).ToArray();
+                EditorGUI.showMixedValue = mixed;
                 EditorGUI.BeginChangeCheck();
-                var chosen = (LayoutPreset)EditorGUILayout.EnumPopup(new GUIContent("Preset", preset.tooltip), (LayoutPreset)preset.enumValueIndex);
+                int chosen = EditorGUILayout.Popup(new GUIContent("Preset", preset.tooltip), options.IndexOf(current), labels);
                 EditorGUI.showMixedValue = false;
-                if (EditorGUI.EndChangeCheck()) SetLayoutPreset(chosen);
-
-                if (!preset.hasMultipleDifferentValues && preset.enumValueIndex == (int)LayoutPreset.Manual)
+                if (EditorGUI.EndChangeCheck() && chosen >= 0 && options[chosen] != LayoutPreset.Custom)
                 {
-                    EditorGUILayout.HelpBox("Layouts are off: the parts stay where the layout prefab puts them. Use an editable copy " +
-                                            "(see above) to arrange them by hand.", MessageType.None);
+                    SetLayout("Use Layout " + labels[chosen].text, box => box.ApplyLayout(options[chosen]));
                 }
-                else
+
+                foreach (var (property, label) in LayoutSettings)
                 {
-                    foreach (var (property, label) in LayoutSettings)
-                    {
-                        var prop = serializedObject.FindProperty("layout." + property);
-                        if (prop != null) EditorGUILayout.PropertyField(prop, new GUIContent(label, prop.tooltip));
-                    }
+                    var prop = serializedObject.FindProperty("layout." + property);
+                    if (prop != null) EditorGUILayout.PropertyField(prop, new GUIContent(label, prop.tooltip));
                 }
             }
 
-            EditorGUILayout.Space(2);
-            bool expanded = SessionState.GetBool(PartsKey, false);
-            bool newExpanded = EditorGUILayout.Foldout(expanded, new GUIContent("Advanced: Layout Parts",
-                "The objects that make up the dialogue box. Only needed for your own layouts; Repair References reconnects them."), true);
-            if (newExpanded != expanded) SessionState.SetBool(PartsKey, newExpanded);
-            if (!newExpanded) return;
-            EditorGUI.indentLevel++;
-            foreach (string name in properties)
+            EditorGUI.showMixedValue = mixed;
+            EditorGUI.BeginChangeCheck();
+            bool newByHand = EditorGUILayout.Toggle(new GUIContent("Arrange Pieces by Hand",
+                "Turns the layout off: pieces you move in the Scene view (or in an editable copy of the prefab) stay where you put " +
+                "them. The theme still styles them."), byHand);
+            EditorGUI.showMixedValue = false;
+            if (EditorGUI.EndChangeCheck())
             {
-                if (name != "layout") DrawProperty(name);
+                if (newByHand) SetLayout("Arrange Pieces by Hand", box => box.ApplyLayout(LayoutPreset.Manual));
+                else SetLayout("Use Layout Settings", box =>
+                {
+                    // Back to the layout settings kept from before (the matching preset, or Custom).
+                    box.Layout.preset = LayoutPreset.Custom;
+                    box.Layout.UpdatePresetFromSettings();
+                    box.RefreshLayout();
+                });
             }
-            EditorGUI.indentLevel--;
+            if (byHand)
+            {
+                EditorGUILayout.HelpBox("The layout no longer moves the pieces: drag them in the Scene view (or in your editable " +
+                                        "copy of the prefab). Turning this off puts them back where the layout settings say.",
+                    MessageType.None);
+            }
         }
 
-        private void SetLayoutPreset(LayoutPreset preset)
+        // Changes the layout of every selected box with undo, then shows it with the theme.
+        private void SetLayout(string undoName, Action<DialogueBox> change)
         {
             serializedObject.ApplyModifiedProperties();
             foreach (var targetObj in targets)
@@ -510,8 +545,8 @@ namespace Poetix.Editor
                 CollectObjectsToRecord(box, record);
                 var arr = new Object[record.Count];
                 record.CopyTo(arr);
-                Undo.RecordObjects(arr, "Use Layout " + preset);
-                box.ApplyLayout(preset);
+                Undo.RecordObjects(arr, undoName);
+                change(box);
                 box.RefreshThemePreview();
             }
             serializedObject.Update();
@@ -771,8 +806,7 @@ namespace Poetix.Editor
                 }
                 if (GUILayout.Button("Show References"))
                 {
-                    SessionState.SetBool($"Poetix.DialogueBox.{LayoutTitle}", true);
-                    SessionState.SetBool(PartsKey, true);
+                    SessionState.SetBool($"Poetix.DialogueBox.{ReferencesTitle}", true);
                 }
                 EditorGUILayout.EndHorizontal();
             }

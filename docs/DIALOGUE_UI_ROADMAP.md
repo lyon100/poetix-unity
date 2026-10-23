@@ -129,7 +129,7 @@ Themes still only change colors, one font, a few sprites and audio clips (`Dialo
 
 ## Phase 5: Layouts (incl. Visual Novel) — **5a and 5b done (2026-10-23)**
 
-Replaced the "second prefab" plan below with layout settings on the one prefab (plan: `.claude/plans/adaptive-coalescing-widget.md`). Done: `DialogueLayoutCalculator` + presets in Core (Classic, Side Choices, Storybook, JRPG, Visual Novel, Subtitles; Custom; Manual) with tests; `DialogueLayoutSettings` on the box and `DialogueLayoutApplier`; ApplyStyle pipeline restore → layout → theme → text scale; prefab: ChoicesContainer next to the panel, LargePortrait, InlineChoices; editor Layout section with UI References under "Advanced: Layout Parts", theme Suggested Layout + **Use It**, box Preview; play-mode tests. Next: Phase 6 (theme details from the mockups, Sci-Fi HUD and Comic Pop).
+Replaced the "second prefab" plan below with layout settings on the one prefab (plan: `.claude/plans/adaptive-coalescing-widget.md`). Done: `DialogueLayoutCalculator` + presets in Core (Classic, Side Choices, Storybook, JRPG, Visual Novel, Subtitles; Custom; Manual) with tests; `DialogueLayoutSettings` on the box and `DialogueLayoutApplier`; ApplyStyle pipeline restore → layout → theme → text scale; prefab: ChoicesContainer next to the panel, LargePortrait, InlineChoices; editor Layout section (Manual shown as an **Arrange Pieces by Hand** toggle; UI References in their own collapsed section at the bottom of the Inspector), theme Suggested Layout + **Use It**, box Preview; play-mode tests. Next: Phase 6 (theme details from the mockups, Sci-Fi HUD and Comic Pop).
 
 ### Original Phase 5 plan (superseded)
 
