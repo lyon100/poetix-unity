@@ -239,6 +239,18 @@ ui.fastForwardLineDelay = 0.08f; // Rapid line progression delay
 ui.fastForwardKey = KeyCode.LeftControl;
 ```
 
+### Blocking Dialogue Input (Pause Menus, Text Fields)
+The Dialogue Box and Dialogue Trigger ignore keys and clicks while the player is typing in a UI text field (TextMesh Pro or legacy) or in the Debug Menu. No setup is needed for that.
+
+To block dialogue input yourself, for example while a pause menu is open, block it with any owner object and unblock it with the same one:
+```csharp
+using Poetix;
+
+void OpenPauseMenu()  => DialogueInput.Block(this);
+void ClosePauseMenu() => DialogueInput.Unblock(this);
+```
+A destroyed owner stops blocking on its own. `DialogueInput.IsBlocked` tells your own scripts whether dialogue input is blocked right now.
+
 ### Dialogue Cancellation & Abort API
 Interrupt or terminate dialogue at any time (e.g. when an NPC is attacked or the player walks away):
 ```csharp

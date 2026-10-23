@@ -186,7 +186,7 @@ namespace Poetix
                 }
             }
 
-            if (triggerOnEnter || !_isPlayerInRange || DeveloperDebugHUD.IsEditingTextField) return;
+            if (triggerOnEnter || !_isPlayerInRange || DialogueInput.IsBlocked) return;
 
             var runner = ResolveRunner();
             if (runner != null && runner.IsDialogueActive) return;

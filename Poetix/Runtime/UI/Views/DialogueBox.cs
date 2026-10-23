@@ -652,9 +652,7 @@ namespace Poetix.UI
 
         protected virtual void Update()
         {
-            if (DeveloperDebugHUD.IsEditingTextField) return;
-
-            if (!_isDialogueActive)
+            if (!_isDialogueActive || DialogueInput.IsBlocked)
             {
                 IsFastForwarding = false;
                 _fastForwardTimer = 0f;
@@ -847,9 +845,9 @@ namespace Poetix.UI
             {
                 bool pointerOverUI = UnityEngine.EventSystems.EventSystem.current != null &&
                                      UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject();
-                bool overDebugHUD = DeveloperDebugHUD.IsPointerOverDebugHUD();
+                bool overOverlay = DialogueInput.IsPointerOverOverlay;
 
-                if (!pointerOverUI && !overDebugHUD && GUIUtility.hotControl == 0)
+                if (!pointerOverUI && !overOverlay && GUIUtility.hotControl == 0)
                 {
                     var mouse = Mouse.current;
                     if (mouse != null && mouse.leftButton.wasPressedThisFrame)
@@ -870,9 +868,9 @@ namespace Poetix.UI
                 bool pointerOverUI = UnityEngine.EventSystems.EventSystem.current != null &&
                                      (UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject() ||
                                       (Input.touchCount > 0 && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject(Input.GetTouch(0).fingerId)));
-                bool overDebugHUD = DeveloperDebugHUD.IsPointerOverDebugHUD();
+                bool overOverlay = DialogueInput.IsPointerOverOverlay;
 
-                if (!pointerOverUI && !overDebugHUD && GUIUtility.hotControl == 0)
+                if (!pointerOverUI && !overOverlay && GUIUtility.hotControl == 0)
                 {
                     if (Input.GetMouseButtonDown(0) || (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began))
                     {

@@ -81,7 +81,11 @@ namespace Poetix.UI
         private void OnEnable()
         {
             Instance = this;
+            // Typing in the menu or clicking on it must not advance the dialogue.
+            DialogueInput.AddOverlay(HasKeyboardFocus, IsPointerOverDebugHUD);
         }
+
+        private static bool HasKeyboardFocus() => IsEditingTextField;
 
         private void OnDisable()
         {
@@ -94,6 +98,7 @@ namespace Poetix.UI
             if (Instance == this)
             {
                 Instance = null;
+                DialogueInput.RemoveOverlay(HasKeyboardFocus, IsPointerOverDebugHUD);
             }
         }
 
