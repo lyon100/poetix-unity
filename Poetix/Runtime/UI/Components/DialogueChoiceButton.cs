@@ -29,6 +29,17 @@ namespace Poetix.UI
         [Tooltip("Optional image shown on locked choices when the theme has a lock icon.")]
         [SerializeField] private Image? lockIcon;
 
+        [Tooltip("Optional badge before the text holding the choice's number, shown when the theme's numbers are badges.")]
+        [SerializeField] private Image? numberBadge;
+
+        [Tooltip("The number inside the badge.")]
+        [SerializeField] private TMP_Text? numberBadgeText;
+
+        [Tooltip("Optional images on the left and right ends, showing the theme's marker on both ends of the highlighted choice.")]
+        [SerializeField] private Image? ornamentLeft;
+
+        [SerializeField] private Image? ornamentRight;
+
         [Tooltip("Label for a locked choice while debug info is on. {0} is the choice text.")]
         [SerializeField] private string lockedFormat = "<b><color=#888888>[LOCKED]</color></b> <color=#777777>{0}</color>";
 
@@ -42,6 +53,10 @@ namespace Poetix.UI
         private bool _isLocked;
         private bool _wasPicked;
         private bool _showLockIcon;
+        private bool _showLockDetails;
+        private string? _lockReason;
+        private int _number;
+        private Shadow? _shadow;
 
         private DialogueChoiceStyle? _style;
         private bool _hovered;
@@ -61,10 +76,28 @@ namespace Poetix.UI
         /// <summary>True while the choice is hovered or selected (and not locked).</summary>
         public bool IsHighlighted => (_hovered || _selected) && !_isLocked;
 
+        // The button's own look (from its prefab), restored when a theme's style is removed.
+        private bool _defaultsCaptured;
+        private Sprite? _defaultSprite;
+        private Image.Type _defaultImageType;
+        private Color _defaultImageColor = Color.white;
+        private float _defaultPixelsPerUnit = 1f;
+        private TMP_FontAsset? _defaultFont;
+        private Material? _defaultFontMaterial;
+        private Color _defaultTextColor = Color.white;
+        private float _defaultFontSize;
+        private FontStyles _defaultFontStyle;
+        private float _defaultCharacterSpacing;
+        private Vector2 _defaultSize;
+        private float _defaultTextInset;
+        private float _defaultMarkerIconX;
+        private float _defaultMarkerTextX;
+
         private void Awake()
         {
             if (button == null) button = GetComponent<Button>();
             if (choiceText == null) choiceText = GetComponentInChildren<TMP_Text>();
+            CaptureDefaults();
 
             if (button != null)
             {
@@ -85,6 +118,7 @@ namespace Poetix.UI
             // Reused buttons start the next choice set un-highlighted.
             _hovered = _selected = _pressed = false;
             transform.localScale = Vector3.one;
+            transform.localRotation = Quaternion.identity;
         }
 
         /// <summary>
@@ -95,9 +129,11 @@ namespace Poetix.UI
         {
             _style = style;
             if (button == null) button = GetComponent<Button>();
+            CaptureDefaults();
             if (style == null)
             {
-                if (button != null) button.transition = Selectable.Transition.ColorTint;
+                RestoreDefaults();
+                RefreshVisuals(instant: true);
                 return;
             }
 
@@ -117,24 +153,143 @@ namespace Poetix.UI
                 choiceText.fontSize = style.FontSize;
                 choiceText.characterSpacing = style.CharacterSpacing;
                 choiceText.fontStyle = style.FontStyle;
-                choiceText.rectTransform.offsetMin = new Vector2(style.TextInset, choiceText.rectTransform.offsetMin.y);
             }
+            // A trailing marker sits at the right end, where the lock icon goes (a locked choice is never highlighted).
+            bool trailing = style.MarkerPosition == ChoiceMarkerPosition.After;
             if (markerText != null)
             {
                 if (style.Font != null) markerText.font = style.Font;
                 markerText.fontSize = style.FontSize;
                 markerText.text = style.MarkerText;
+                PlaceAtEnd(markerText.rectTransform, trailing, _defaultMarkerTextX);
             }
             if (markerIcon != null)
             {
                 markerIcon.sprite = style.MarkerSprite;
                 markerIcon.preserveAspect = true;
+                PlaceAtEnd(markerIcon.rectTransform, trailing, _defaultMarkerIconX);
+            }
+            foreach (var ornament in new[] { ornamentLeft, ornamentRight })
+            {
+                if (ornament == null) continue;
+                ornament.sprite = style.MarkerSprite;
+                ornament.preserveAspect = true;
             }
             if (lockIcon != null)
             {
                 lockIcon.sprite = style.LockIcon;
                 lockIcon.preserveAspect = true;
             }
+            if (numberBadge != null)
+            {
+                numberBadge.sprite = style.BadgeSprite;
+                numberBadge.type = style.BadgeSprite != null && style.BadgeSprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+                numberBadge.pixelsPerUnitMultiplier = 1f / Mathf.Max(0.05f, style.BadgeBorderScale);
+                numberBadge.rectTransform.sizeDelta = style.BadgeSize;
+            }
+            if (numberBadgeText != null)
+            {
+                if (style.Font != null) numberBadgeText.font = style.Font;
+                numberBadgeText.fontSize = style.FontSize * 0.85f;
+                // Without a visible badge the numbers form a column, so they line up on the left.
+                bool visibleBadge = style.BadgeColor.a > 0.001f || style.BadgeHighlightedColor.a > 0.001f;
+                numberBadgeText.alignment = visibleBadge ? TextAlignmentOptions.Center : TextAlignmentOptions.MidlineLeft;
+            }
+            if (_shadow == null) _shadow = GetComponent<Shadow>();
+            if (_shadow != null)
+            {
+                _shadow.enabled = style.Shadow;
+                _shadow.effectColor = style.ShadowColor;
+                _shadow.effectDistance = style.ShadowOffset;
+            }
+            PlaceText();
+            // Also restyles a button that is already on screen (the theme changed while choices were shown).
+            RefreshVisuals(instant: true);
+        }
+
+        private void CaptureDefaults()
+        {
+            if (_defaultsCaptured) return;
+            _defaultsCaptured = true;
+            var image = button != null ? button.targetGraphic as Image : null;
+            if (image != null)
+            {
+                _defaultSprite = image.sprite;
+                _defaultImageType = image.type;
+                _defaultImageColor = image.color;
+                _defaultPixelsPerUnit = image.pixelsPerUnitMultiplier;
+            }
+            if (choiceText != null)
+            {
+                _defaultFont = choiceText.font;
+                _defaultFontMaterial = choiceText.fontSharedMaterial;
+                _defaultTextColor = choiceText.color;
+                _defaultFontSize = choiceText.fontSize;
+                _defaultFontStyle = choiceText.fontStyle;
+                _defaultCharacterSpacing = choiceText.characterSpacing;
+                _defaultTextInset = choiceText.rectTransform.offsetMin.x;
+            }
+            if (markerIcon != null) _defaultMarkerIconX = markerIcon.rectTransform.anchoredPosition.x;
+            if (markerText != null) _defaultMarkerTextX = markerText.rectTransform.anchoredPosition.x;
+            _defaultSize = ((RectTransform)transform).sizeDelta;
+        }
+
+        // A marker before the text keeps its prefab position; a trailing one is mirrored to the right end.
+        private static void PlaceAtEnd(RectTransform rect, bool trailing, float defaultX)
+        {
+            float side = trailing ? 1f : 0f;
+            rect.anchorMin = new Vector2(side, rect.anchorMin.y);
+            rect.anchorMax = new Vector2(side, rect.anchorMax.y);
+            rect.pivot = new Vector2(side, rect.pivot.y);
+            rect.anchoredPosition = new Vector2(trailing ? -defaultX : defaultX, rect.anchoredPosition.y);
+        }
+
+        private bool ShowsBadge => _style != null && _style.NumberStyle == ChoiceNumberStyle.Badge && _number > 0 && numberBadge != null;
+
+        // The text starts after the badge when there is one.
+        private void PlaceText()
+        {
+            if (choiceText == null) return;
+            float inset = _style != null ? _style.TextInset : _defaultTextInset;
+            if (ShowsBadge)
+            {
+                var badgeRect = numberBadge!.rectTransform;
+                badgeRect.anchoredPosition = new Vector2(inset, badgeRect.anchoredPosition.y);
+                inset += badgeRect.sizeDelta.x + 10f;
+            }
+            choiceText.rectTransform.offsetMin = new Vector2(inset, choiceText.rectTransform.offsetMin.y);
+        }
+
+        private void RestoreDefaults()
+        {
+            if (button != null)
+            {
+                button.transition = Selectable.Transition.ColorTint;
+                if (button.targetGraphic is Image image)
+                {
+                    image.sprite = _defaultSprite;
+                    image.type = _defaultImageType;
+                    image.color = _defaultImageColor;
+                    image.pixelsPerUnitMultiplier = _defaultPixelsPerUnit;
+                }
+            }
+            if (choiceText != null)
+            {
+                if (_defaultFont != null) choiceText.font = _defaultFont;
+                if (_defaultFontMaterial != null) choiceText.fontSharedMaterial = _defaultFontMaterial;
+                choiceText.color = _defaultTextColor;
+                choiceText.fontSize = _defaultFontSize;
+                choiceText.fontStyle = _defaultFontStyle;
+                choiceText.characterSpacing = _defaultCharacterSpacing;
+                choiceText.rectTransform.offsetMin = new Vector2(_defaultTextInset, choiceText.rectTransform.offsetMin.y);
+            }
+            if (markerIcon != null) PlaceAtEnd(markerIcon.rectTransform, false, _defaultMarkerIconX);
+            if (markerText != null) PlaceAtEnd(markerText.rectTransform, false, _defaultMarkerTextX);
+            if (_shadow == null) _shadow = GetComponent<Shadow>();
+            if (_shadow != null) _shadow.enabled = false;
+            ((RectTransform)transform).sizeDelta = _defaultSize;
+            transform.localScale = Vector3.one;
+            transform.localRotation = Quaternion.identity;
         }
 
         /// <summary>
@@ -149,8 +304,9 @@ namespace Poetix.UI
         /// <param name="canSelect">Optional check run before each press; a press it rejects is ignored and the button stays usable.</param>
         /// <param name="showLockDetails">Show a locked choice as "[LOCKED] text [Unmet: condition]" (debug info); otherwise as plain text.</param>
         /// <param name="showLockIcon">Show the style's lock icon on a locked choice.</param>
+        /// <param name="number">The choice's number key (1-9), shown in the badge when the theme uses badges; 0 for none.</param>
         public void Setup(string choiceId, string text, Action<string> onSelected, bool isLocked = false, string? lockReason = null, Action? onHover = null,
-            Func<bool>? canSelect = null, bool showLockDetails = true, bool showLockIcon = false)
+            Func<bool>? canSelect = null, bool showLockDetails = true, bool showLockIcon = false, int number = 0)
         {
             _choiceId = choiceId;
             _onSelectedCallback = onSelected;
@@ -159,23 +315,10 @@ namespace Poetix.UI
             _isLocked = isLocked;
             _wasPicked = false;
             _showLockIcon = showLockIcon;
+            _showLockDetails = showLockDetails;
+            _lockReason = lockReason;
 
-            if (choiceText != null)
-            {
-                if (isLocked && showLockDetails)
-                {
-                    string label = SafeFormat(lockedFormat, text);
-                    if (!string.IsNullOrEmpty(lockReason) && !string.IsNullOrEmpty(lockReasonFormat))
-                    {
-                        label += SafeFormat(lockReasonFormat, lockReason!);
-                    }
-                    choiceText.text = label;
-                }
-                else
-                {
-                    choiceText.text = text;
-                }
-            }
+            SetLabel(text, number);
 
             if (button != null)
             {
@@ -187,6 +330,30 @@ namespace Poetix.UI
                     button.colors = colors;
                 }
             }
+            RefreshVisuals(instant: true);
+        }
+
+        /// <summary>Changes the label and number of a choice already on screen (the theme's number style changed).</summary>
+        public void SetLabel(string text, int number)
+        {
+            _number = number;
+            if (choiceText != null)
+            {
+                if (_isLocked && _showLockDetails)
+                {
+                    string label = SafeFormat(lockedFormat, text);
+                    if (!string.IsNullOrEmpty(_lockReason) && !string.IsNullOrEmpty(lockReasonFormat))
+                    {
+                        label += SafeFormat(lockReasonFormat, _lockReason!);
+                    }
+                    choiceText.text = label;
+                }
+                else
+                {
+                    choiceText.text = text;
+                }
+            }
+            if (_style != null) PlaceText();
             RefreshVisuals(instant: true);
         }
 
@@ -270,39 +437,77 @@ namespace Poetix.UI
             {
                 if (markerIcon != null) markerIcon.gameObject.SetActive(false);
                 if (markerText != null) markerText.gameObject.SetActive(false);
+                if (numberBadge != null) numberBadge.gameObject.SetActive(false);
+                if (ornamentLeft != null) ornamentLeft.gameObject.SetActive(false);
+                if (ornamentRight != null) ornamentRight.gameObject.SetActive(false);
                 return;
             }
 
             var image = button != null ? button.targetGraphic as Image : null;
             if (image != null)
             {
-                Sprite? sprite = _isLocked ? style.NormalSprite
+                Sprite? sprite = _isLocked ? (style.LockedSprite != null ? style.LockedSprite : style.NormalSprite)
                     : _pressed ? style.PressedSprite
                     : highlighted ? style.HighlightedSprite
                     : style.NormalSprite;
                 image.sprite = sprite;
-                image.type = sprite != null && sprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+                // A locked sprite is tiled, so patterns along its edges (dashes, stripes) repeat instead of stretching.
+                bool lockedPattern = _isLocked && sprite != null && sprite == style.LockedSprite;
+                image.type = lockedPattern ? Image.Type.Tiled
+                    : sprite != null && sprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
                 image.pixelsPerUnitMultiplier = 1f / Mathf.Max(0.05f, style.BorderScale);
                 image.color = _isLocked ? style.LockedColor : _pressed ? style.PressedColor : highlighted ? style.HighlightedColor : style.NormalColor;
             }
 
-            Color textColor = _isLocked ? style.LockedTextColor : highlighted || _pressed ? style.HighlightedTextColor : style.TextColor;
-            if (choiceText != null) choiceText.color = textColor;
+            bool lit = highlighted || _pressed;
+            Color textColor = _isLocked ? style.LockedTextColor : lit ? style.HighlightedTextColor : style.TextColor;
+            if (choiceText != null)
+            {
+                choiceText.color = textColor;
+                choiceText.fontStyle = lit ? style.FontStyle | style.HighlightedFontStyle : style.FontStyle;
+            }
 
-            bool showMarker = highlighted || _pressed;
+            // Both Ends draws the marker sprite on the two ornaments; otherwise one marker before or after the text.
+            bool bothEnds = style.MarkerPosition == ChoiceMarkerPosition.BothEnds && style.MarkerSprite != null
+                && ornamentLeft != null && ornamentRight != null;
             bool useMarkerSprite = style.MarkerSprite != null && markerIcon != null;
+            Color markerColor = style.MarkerColor.a > 0.001f ? style.MarkerColor : textColor;
             if (markerIcon != null)
             {
-                markerIcon.gameObject.SetActive(showMarker && useMarkerSprite);
-                markerIcon.color = textColor;
+                markerIcon.gameObject.SetActive(lit && useMarkerSprite && !bothEnds);
+                markerIcon.color = markerColor;
             }
             if (markerText != null)
             {
-                markerText.gameObject.SetActive(showMarker && !useMarkerSprite && !string.IsNullOrEmpty(style.MarkerText));
-                markerText.color = textColor;
+                markerText.gameObject.SetActive(lit && !useMarkerSprite && !bothEnds && !string.IsNullOrEmpty(style.MarkerText));
+                markerText.color = markerColor;
+            }
+            foreach (var ornament in new[] { ornamentLeft, ornamentRight })
+            {
+                if (ornament == null) continue;
+                ornament.gameObject.SetActive(lit && bothEnds);
+                ornament.color = markerColor;
             }
             if (lockIcon != null) lockIcon.color = textColor;
 
+            if (numberBadge != null)
+            {
+                bool badge = ShowsBadge;
+                numberBadge.gameObject.SetActive(badge);
+                if (badge)
+                {
+                    numberBadge.color = lit && style.BadgeHighlightedColor.a > 0.001f ? style.BadgeHighlightedColor : style.BadgeColor;
+                    if (numberBadgeText != null)
+                    {
+                        string numeral = Poetix.Core.ChoiceDisplayBuilder.Numeral(_number, style.Numerals);
+                        numberBadgeText.text = string.IsNullOrEmpty(style.NumberFormat) ? numeral : SafeFormat(style.NumberFormat, numeral);
+                        Color numberColor = lit ? style.NumberHighlightedColor : style.NumberColor;
+                        numberBadgeText.color = numberColor.a > 0.001f ? numberColor : textColor;
+                    }
+                }
+            }
+
+            transform.localRotation = Quaternion.Euler(0f, 0f, lit && !_isLocked ? style.HighlightRotation : 0f);
             _targetScale = highlighted && !DialogueBox.ReduceMotion ? style.HighlightScale : 1f;
             if (instant || DialogueBox.ReduceMotion) transform.localScale = new Vector3(_targetScale, _targetScale, 1f);
         }

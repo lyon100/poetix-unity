@@ -48,7 +48,7 @@ namespace Poetix.Tests.CoreTests
     {
         private static readonly string PackageRoot = FindPackageRoot();
         private static readonly string BuiltIn = Path.Combine(PackageRoot, "Runtime", "UI", "Themes", "BuiltIn");
-        private static readonly string[] Themes = { "ModernMinimal", "FantasyParchment", "RetroPixel", "HighContrast" };
+        private static readonly string[] Themes = { "ModernMinimal", "FantasyParchment", "RetroPixel", "SciFiHud", "ComicPop", "HighContrast" };
 
         [Fact]
         public void BuilderThemeList_MatchesTheThemeAssets()
@@ -66,6 +66,8 @@ namespace Poetix.Tests.CoreTests
         [InlineData("ModernMinimal")]
         [InlineData("FantasyParchment")]
         [InlineData("RetroPixel")]
+        [InlineData("SciFiHud")]
+        [InlineData("ComicPop")]
         [InlineData("HighContrast")]
         public void EveryThemeFont_IsAShippedFontFile(string theme)
         {
@@ -93,10 +95,10 @@ namespace Poetix.Tests.CoreTests
         }
 
         [Fact]
-        public void EveryLibrarySprite_HasImportSettingsInTheBuilder()
+        public void EveryThemeSprite_HasImportSettingsInTheBuilder()
         {
             string builder = File.ReadAllText(Path.Combine(PackageRoot, "Editor", "DialogueThemeBuilder.cs"));
-            var sprites = Directory.GetFiles(Path.Combine(BuiltIn, "Library"), "*.png", SearchOption.AllDirectories)
+            var sprites = Directory.GetFiles(BuiltIn, "*.png", SearchOption.AllDirectories)
                 .Select(path => Path.GetRelativePath(BuiltIn, path).Replace('\\', '/'))
                 .ToList();
             Assert.NotEmpty(sprites);
@@ -126,6 +128,8 @@ namespace Poetix.Tests.CoreTests
         [InlineData("ModernMinimal")]
         [InlineData("FantasyParchment")]
         [InlineData("RetroPixel")]
+        [InlineData("SciFiHud")]
+        [InlineData("ComicPop")]
         [InlineData("HighContrast")]
         public void EveryThemeSound_IsSet(string theme)
         {
@@ -164,17 +168,28 @@ namespace Poetix.Tests.CoreTests
         }
 
         [Theory]
-        [InlineData("Inter")]
-        [InlineData("Cinzel")]
-        [InlineData("Alegreya")]
-        [InlineData("PixelifySans")]
-        [InlineData("AtkinsonHyperlegible")]
-        public void EveryFont_ShipsItsLicense_AndIsListedInTheNotices(string family)
+        [InlineData("Inter", "Inter")]
+        [InlineData("Cinzel", "Cinzel")]
+        [InlineData("Alegreya", "Alegreya")]
+        [InlineData("PixelifySans", "Pixelify Sans")]
+        [InlineData("AtkinsonHyperlegible", "Atkinson Hyperlegible")]
+        [InlineData("ChakraPetch", "Chakra Petch")]
+        [InlineData("IBMPlexSans", "IBM Plex Sans")]
+        [InlineData("Bangers", "Bangers")]
+        [InlineData("Archivo", "Archivo")]
+        public void EveryFont_ShipsItsLicense_AndIsListedInTheNotices(string family, string displayName)
         {
             Assert.True(File.Exists(Path.Combine(BuiltIn, "Fonts", family, "OFL.txt")), $"{family}/OFL.txt is missing");
             string notices = File.ReadAllText(Path.Combine(PackageRoot, "Third Party Notices.md"));
-            string displayName = Regex.Replace(family, "(?<=[a-z])(?=[A-Z])", " ");
             Assert.Contains(displayName, notices);
+        }
+
+        [Fact]
+        public void EveryShippedFontFamily_IsTested()
+        {
+            var families = Directory.GetDirectories(Path.Combine(BuiltIn, "Fonts")).Select(Path.GetFileName).OrderBy(n => n).ToList();
+            Assert.Equal(new[] { "Alegreya", "Archivo", "AtkinsonHyperlegible", "Bangers", "ChakraPetch", "Cinzel", "IBMPlexSans", "Inter", "PixelifySans" },
+                families);
         }
 
         private static string ReadTheme(string theme) => File.ReadAllText(Path.Combine(BuiltIn, theme, theme + ".asset"));

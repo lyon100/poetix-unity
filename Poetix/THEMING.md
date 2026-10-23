@@ -10,10 +10,12 @@ A theme only styles the parts of a layout; it never moves them. Where things are
 
 | Theme | Fonts | Look | Motion | Sounds |
 |---|---|---|---|---|
-| **Modern Minimal** (default) | Inter | Dark rounded panel, accent-blue name pill, round portrait, gradient behind the box, rounded choices that fill with the accent color | Slides up and fades; chevron bounces; choices appear one by one | Soft clicks and ticks |
-| **Fantasy Parchment** | Cinzel (names), Alegreya (text) | Parchment inside a wooden frame, carved name plaque on the top edge, parchment choices that turn to wood with a cream arrow when highlighted | Fades; arrow pulses | Book opening and closing, page turns, a latch click |
-| **Retro Pixel** | Pixelify Sans | Classic RPG text box: navy with a white pixel border, name box on the top edge, blinking pixel cursor on the highlighted choice | None (instant, like the classics) | Synthesized 8-bit blips |
-| **High Contrast** | Atkinson Hyperlegible | Solid black panel with a yellow border, larger text, yellow highlighted choice with black text and a ▶ marker | None | Clear, distinct clicks |
+| **Modern Minimal** (default) | Inter | Dark rounded panel, accent-blue name pill, round portrait, gradient behind the box, rounded choices with round number badges that fill with the accent color, a chevron on the highlighted choice, a **SPACE** key hint | Slides up and fades; chevron bounces; choices appear one by one | Soft clicks and ticks |
+| **Fantasy Parchment** | Cinzel (names, small caps), Alegreya (text) | Parchment in a wooden frame with brass rivets, red ribbon banner centered on the top edge, arched gold portrait frame, cream choices with red Roman numerals (I., II.) and gold diamonds on the highlighted one, a wax-seal continue button | Fades; seal pulses | Book opening and closing, page turns, a latch click |
+| **Retro Pixel** | Pixelify Sans | Classic RPG text box: rounded white pixel border on navy, all choices in one pixel box with a yellow cursor, yellow pixel arrow | None (instant, like the classics) | Synthesized 8-bit blips |
+| **Sci-Fi HUD** | Chakra Petch (names), IBM Plex Sans (text) | Cyan outline panel with cut corners, slanted name tab with "///", corner brackets on the portrait, square number badges that light up, a chevron on the highlighted choice, **CONTINUE [SPACE]**, a grid behind the box | Fades; prompt blinks | Synth clicks and glitches |
+| **Comic Pop** | Bangers (names), Archivo (text) | Comic panels: thick ink outlines and hard shadows, tilted yellow name banner and portrait on halftone dots, circled numbers, a tilted yellow highlighted choice with an arrow, dashed locked choices, a **NEXT** button | Pops open; button bounces; choices appear one by one | Plucks, drops and a bong |
+| **High Contrast** | Atkinson Hyperlegible | Solid black panel with a yellow border, larger text, square number badges, yellow highlighted choice with black text and a ▶ marker, **CONTINUE [SPACE]** | None | Clear, distinct clicks |
 
 High Contrast keeps every text at a 7:1 contrast ratio or better (locked choices at 4.5:1); a test checks this.
 
@@ -56,7 +58,7 @@ Panels, the name plate, frames and choice buttons look best with **9-slice sprit
 
 ## Style Library
 
-Extra pieces to mix into your own themes, beyond what the four built-in themes use. They are in the package under `Runtime/UI/Themes/BuiltIn/Library` (the theme Inspector has a **Show Style Library** button). Sprites are white, so the theme's tint colors them.
+Extra pieces to mix into your own themes, beyond what the built-in themes use. They are in the package under `Runtime/UI/Themes/BuiltIn/Library` (the theme Inspector has a **Show Style Library** button). Sprites are white, so the theme's tint colors them.
 
 | Folder | Pieces | Use in |
 |---|---|---|
@@ -98,13 +100,16 @@ Every built-in theme's own sprites and sounds can be used the same way (in `Buil
 | Panel Inner | A second layer on the panel: a parchment inside a wooden frame, or a border. Alpha 0 turns it off. |
 | Panel Inner Inset | How far the second layer sits inside the panel's edges. |
 | Content Padding | Space between the panel's edges and its contents, e.g. to clear a thick frame. |
+| Panel Corner Ornament, Size, Inset | A piece (rivet, tick) in each corner of the panel. Draw it for the top-left corner; it is mirrored for the others. |
 
 ### Name Plate
 | Setting | What it does |
 |---|---|
 | Name Plate | Background behind the speaker's name (a pill, a plaque, a ribbon). Alpha 0 shows the name without one. The plate grows with the name and is hidden on lines with no speaker. |
 | Name Plate Padding | Space between the plate's edges and the name. |
-| Name Plate Offset | Moves the plate, e.g. up so it sits on the panel's top edge. |
+| Name Plate Offset | Moves the plate on top of where the layout puts it. |
+| Name Plate Rotation | Tilts the plate (comic style). |
+| Name Plate Decoration, Size, Offset | A piece right of the plate, e.g. "///" stripes. |
 
 ### Portrait
 | Setting | What it does |
@@ -112,6 +117,12 @@ Every built-in theme's own sprites and sounds can be used the same way (in `Buil
 | Portrait Frame | Shape behind the portrait. Hidden on lines without a portrait; the name and line then use the frame's space. |
 | Portrait Mask | Shape the portrait is cut to (e.g. a circle). Empty keeps it rectangular. |
 | Portrait Padding | Space between the frame's edges and the portrait. |
+| Portrait Backdrop | Behind the portrait, in the mask's shape: a color, or a pattern with **Tiled** on. |
+| Portrait Overlay, Inset | Drawn over the portrait: corner brackets, an arch border. A negative inset puts it outside the frame. |
+| Portrait Rotation | Tilts the portrait. |
+
+### Shadows
+A hard drop shadow (**Shadow Color**, **Shadow Offset**), turned on separately for the panel, the name plate, the choices and the portrait. Alpha 0 turns shadows off.
 
 ### Choices
 | Setting | What it does |
@@ -119,24 +130,43 @@ Every built-in theme's own sprites and sounds can be used the same way (in `Buil
 | Choice Background | Sprite, tint and border scale of a choice in its normal state. |
 | Highlighted Sprite / Color | The choice under the mouse or selected with the keyboard or gamepad. |
 | Pressed Sprite / Color | While a choice is pressed. |
-| Locked Color | Background of a locked choice (when **Locked Choices** on the Dialogue Box is not Hidden). |
+| Locked Color / Sprite | Background of a locked choice (when **Locked Choices** on the Dialogue Box is not Hidden). The sprite is tiled, so dashes or stripes along its edges repeat. |
 | Highlighted / Locked Text Color | Choice text in those states. |
-| Choice Height, Spacing, Text Inset | Button height, space between buttons, and space before the text (which holds the marker). |
-| Highlight Scale | Grows the highlighted choice slightly (1 = no change). |
-| Marker Text / Sprite | Shown before the highlighted choice, e.g. ▶ or a pixel cursor. |
+| Highlighted Font Style | E.g. Bold for the highlighted choice. |
+| Choice Height, Spacing, Text Inset | Button height, space between buttons, and space before the text (which holds the marker or badge). |
+| Highlight Scale, Rotation | Grows and tilts the highlighted choice. |
 | Lock Icon | Shown on locked choices when **Locked Choices** is *Greyed Out With Lock*. |
 
-The number hints (`[1]`, `[2]`...) are set on the Dialogue Box (**Input & Choices > Number Hint Format**) and use the choice text color.
+**Choice markers** mark the highlighted choice: **Marker Text** (e.g. ▶) or **Marker Sprite**, in **Marker Color** (alpha 0: the text color). **Marker Position**: *Before* the text (a cursor), *After* it (a chevron or arrow at the end), or *Both Ends* (an ornament on each end; draw it for the left end, it is mirrored).
+
+**Choice numbers** show which number key picks a choice, while **Number Keys** are on (Dialogue Box, **Input & Choices**):
+
+| Setting | What it does |
+|---|---|
+| Number Style | *Prefix*: text before the choice. *Badge*: the number in a badge before the text. *None*: no number (the keys still work). |
+| Numerals | Arabic (1, 2, 3) or Roman (I, II, III). |
+| Number Format | How the number is written, `{0}` is the number (e.g. `{0}.` for "I."). Empty: the Dialogue Box's **Number Hint Format** for a prefix, the plain number in a badge. |
+| Number Color, Highlighted Color | Alpha 0 uses the choice's text color. |
+| Badge, Highlighted Color, Size | The badge's sprite and tints. With an invisible badge (alpha 0) the numbers form a left-aligned column. |
+
+**Choice List** draws one background behind all the choices (Retro Pixel's shared box), with **Padding** around them.
 
 ### Continue Prompt
 | Setting | What it does |
 |---|---|
 | Continue Text / Sprite | Shown when the player can continue. A sprite is used when set; otherwise the text, in the line's font when it has the symbol. |
 | Continue Color | Tint of the prompt. |
-| Continue Animation | None, Pulse, Bounce or Blink. |
+| Continue Animation | None, Pulse, Bounce or Blink. Only the symbol moves. |
+| Continue Label, Label Color | A word before the prompt, e.g. CONTINUE or NEXT, in the name's font. |
+| Continue Show Key, Key Style | Shows the key that continues in a box, e.g. **SPACE**: the Advance action's first key when one is set, otherwise the first Advance key turned on (Space, Enter, E, Gamepad A). |
+| Continue Button | A round button behind the symbol (a wax seal, a disc). |
+| Continue Size | Size of the symbol and its button. |
 
 ### Background Dimmer
-A full-screen layer behind the dialogue box while it is open, e.g. a dark gradient that keeps text readable over busy scenes. Alpha 0 turns it off.
+A full-screen layer behind the dialogue box while it is open, e.g. a dark gradient that keeps text readable over busy scenes, or a pattern (grid, halftone dots) with **Tiled** on. Alpha 0 turns it off.
+
+### Images
+Every image setting has a sprite, a tint, a **Border Scale** (for 9-slice sprites) and **Tiled**, which repeats the sprite instead of stretching it (set the texture's Wrap Mode to *Repeat*).
 
 ### Motion
 | Setting | What it does |
@@ -161,9 +191,13 @@ Changing either updates open dialogue boxes immediately (`DialogueBox.PlayerSett
 
 ---
 
-## Making a Layout Work With Themes
+## Themes and Layouts
 
-A theme finds the optional parts of a layout by name. A custom layout (e.g. an editable copy of the dialogue box with things moved around) keeps working with every theme as long as it keeps these names:
+A theme styles the parts; the Dialogue Box's **Layout** (presets such as Classic, Storybook, JRPG, Visual Novel) places them, so every theme works with every layout. A theme's **Suggested Layout** is the one it is designed for: the Dialogue Box offers to switch to it, and the theme preview uses it. **Name Plate Offset** fine-tunes the name's position on top of the layout's.
+
+## Making a Layout Prefab Work With Themes
+
+A theme (and the layout settings) find the optional parts of a layout prefab by name. A custom layout prefab (e.g. an editable copy of the dialogue box) keeps working with every theme as long as it keeps these names:
 
 | Name | What it is |
 |---|---|
@@ -171,9 +205,15 @@ A theme finds the optional parts of a layout by name. A custom layout (e.g. an e
 | `PanelInner` | Image inside the panel, stretched (the second layer). |
 | `Content` | Stretched rect holding the panel's contents (moved by Content Padding). |
 | `TextArea` | Holds the name and the line; moves left when there is no portrait. |
-| `NamePlate` | Image with a Horizontal Layout Group, parent of the speaker name. |
-| `PortraitMask` | Image with a Mask, parent of the portrait; its parent Image is the portrait frame. |
-| `Glyph` / `Icon` | Text and Image children of the continue prompt. |
+| `NamePlate` | Image with a Horizontal Layout Group, parent of the speaker name. Optional child `Decoration` (Image, ignored by the layout). |
+| `PortraitMask` | Image with a Mask, parent of the portrait; its parent Image is the portrait frame. Optional `PortraitBackdrop` (in the mask) and `PortraitOverlay` (in the frame). |
+| `CornerTL`, `CornerTR`, `CornerBL`, `CornerBR` | Images directly in the panel (corner ornaments). |
+| `Shadow` components | On the panel, the name plate and the portrait frame (off until a theme turns them on). |
+| `Glyph` / `Icon` | Text and Image of the continue prompt's symbol, in a `Marker` with a `ButtonBg` Image. Optional `Label` (text) and `KeyHint` (Image) with `KeyText` in the prompt. |
+| `LargePortrait` | Image after the panel (drawn in front of it), for layouts with a large standing portrait. |
+| `InlineChoices` | Vertical Layout Group in the text area, for layouts with choices inside the box. |
+
+The choice list (**Choices Container**) sits next to the panel, not in it, so layouts can put it anywhere on the screen; an Image on it draws the theme's choice list background. The choice button prefab has `MarkerIcon`, `MarkerText`, `LockIcon`, `NumberBadge` (with a text child), `OrnamentLeft` / `OrnamentRight` and a `Shadow`, assigned on its **Dialogue Choice Button**.
 
 Missing parts are simply not styled.
 
@@ -181,6 +221,6 @@ Missing parts are simply not styled.
 
 ## For SDK Maintainers
 
-The built-in themes are generated from code: **Tools > Poetix > Developer > Rebuild Built-in Themes** (`DialogueThemeBuilder`) sets the import settings of the theme and library sprites and sounds, and writes the four theme assets in place (their GUIDs are kept). Rebuild the prefab afterwards (**Rebuild Built-in UI Prefabs**), since new dialogue boxes start with Modern Minimal applied.
+The built-in themes are generated from code: **Tools > Poetix > Developer > Rebuild Built-in Themes** (`DialogueThemeBuilder`) sets the import settings of the theme and library sprites and sounds, and writes the six theme assets in place (their GUIDs are kept). Rebuild the prefab afterwards (**Rebuild Built-in UI Prefabs**), since new dialogue boxes start with Modern Minimal applied. `DialogueThemePreview.SaveBuiltInPreviews(folder)` writes a picture of each theme in its suggested layout, with choices and with the continue prompt, for checking changes.
 
 The package ships font files, not TextMesh Pro font assets: those are made in memory (`ThemeFonts`). A saved dynamic font asset would change whenever text is shown in the editor, and Unity 6 saves it in a format Unity 2021.3 cannot read; a Core test fails if one is added to the built-in themes.

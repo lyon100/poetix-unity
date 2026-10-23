@@ -22,6 +22,7 @@ namespace Poetix.UI
         private CanvasGroup? _panelGroup;
         private GameObject? _dimmer;
         private CanvasGroup? _dimmerGroup;
+        private readonly List<CanvasGroup> _fadeWithPanel = new();
         private Vector2 _panelHome;
         private bool _bound;
 
@@ -45,7 +46,8 @@ namespace Poetix.UI
         /// <summary>True while the box is playing its close animation.</summary>
         public bool IsClosing => _running && _closing;
 
-        public void Bind(GameObject? panel, GameObject? dimmer, GameObject? continuePrompt)
+        /// <param name="fadeWithPanel">Parts outside the panel that fade with it (the choice list, the large portrait).</param>
+        public void Bind(GameObject? panel, GameObject? dimmer, GameObject? continuePrompt, params GameObject?[] fadeWithPanel)
         {
             if (_bound) return;
             _bound = true;
@@ -58,10 +60,17 @@ namespace Poetix.UI
             }
             _dimmer = dimmer;
             if (dimmer != null) _dimmerGroup = GetOrAdd<CanvasGroup>(dimmer);
+            foreach (var part in fadeWithPanel)
+            {
+                if (part != null && part != panel) _fadeWithPanel.Add(GetOrAdd<CanvasGroup>(part));
+            }
             if (continuePrompt != null)
             {
-                _prompt = continuePrompt.transform as RectTransform;
-                _promptGroup = GetOrAdd<CanvasGroup>(continuePrompt);
+                // Only the symbol moves when the prompt has a Marker (next to a label or key hint); otherwise the whole prompt.
+                var marker = continuePrompt.transform.Find("Marker");
+                var target = marker != null ? marker.gameObject : continuePrompt;
+                _prompt = target.transform as RectTransform;
+                _promptGroup = GetOrAdd<CanvasGroup>(target);
                 if (_prompt != null) _promptHome = _prompt.anchoredPosition;
             }
         }
@@ -152,6 +161,10 @@ namespace Poetix.UI
             float alpha = _style == DialogueOpenAnimation.None ? 1f : eased;
             if (_panelGroup != null) _panelGroup.alpha = alpha;
             if (_dimmerGroup != null) _dimmerGroup.alpha = alpha;
+            foreach (var group in _fadeWithPanel)
+            {
+                if (group != null) group.alpha = alpha;
+            }
             if (_panelRect != null)
             {
                 _panelRect.anchoredPosition = _style == DialogueOpenAnimation.SlideUp

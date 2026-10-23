@@ -335,10 +335,12 @@ A theme is the complete look and feel of the dialogue box: fonts, panel, name pl
 ### Built-in Themes
 | Theme | Look |
 | :--- | :--- |
-| **Modern Minimal** (default) | Dark rounded panel, accent-colored name pill, round portrait, soft gradient behind the box, slide-up animation. Font: Inter. |
-| **Fantasy Parchment** | Parchment inside a wooden frame, carved name plaque on the top edge, parchment choices that turn to wood when highlighted, book and page sounds. Fonts: Cinzel and Alegreya. |
-| **Retro Pixel** | Classic RPG text box with a white pixel border, name box on the top edge, blinking pixel cursor and arrow, 8-bit sounds, no animation. Font: Pixelify Sans. |
-| **High Contrast** | Solid black panel with a yellow border, large text, yellow highlighted choice with black text, no animation. Every text meets a 7:1 contrast ratio. Font: Atkinson Hyperlegible. |
+| **Modern Minimal** (default) | Dark rounded panel, accent-colored name pill, round portrait, number badges, soft gradient behind the box, slide-up animation. Font: Inter. |
+| **Fantasy Parchment** | Parchment in a wooden frame with brass rivets, red ribbon banner, arched portrait, Roman-numbered choices with gold diamonds, a wax-seal continue button, book and page sounds. Fonts: Cinzel and Alegreya. |
+| **Retro Pixel** | Classic RPG text box with a rounded white pixel border, all choices in one box with a yellow cursor, 8-bit sounds, no animation. Font: Pixelify Sans. |
+| **Sci-Fi HUD** | Cyan outline panel with cut corners, slanted name tab, bracketed portrait, square number badges, "CONTINUE [SPACE]", a grid behind the box, synth sounds. Fonts: Chakra Petch and IBM Plex Sans. |
+| **Comic Pop** | Comic panels with thick outlines and hard shadows, tilted yellow name banner and portrait, circled numbers, a tilted highlighted choice, a "NEXT" button, pop sounds. Fonts: Bangers and Archivo. |
+| **High Contrast** | Solid black panel with a yellow border, large text, square number badges, yellow highlighted choice with black text, "CONTINUE [SPACE]", no animation. Every text meets a 7:1 contrast ratio. Font: Atkinson Hyperlegible. |
 
 ### Choosing a Theme
 On the Dialogue Box, open the **Theme** menu and pick one; the Scene view updates right away. **None** removes the theme.
@@ -347,6 +349,24 @@ On the Dialogue Box, open the **Theme** menu and pick one; the Scene view update
 Built-in themes cannot be changed (package updates replace them). Click **Customize** next to the Theme menu: a copy is saved in `Assets/Poetix/Themes/` and used by the box. Select it (or click **Edit**) to change anything; the theme Inspector shows a live preview with a long name, a long line, four choices (one locked) and a portrait. Common changes: your game's font (drop a `.ttf` or `.otf` into **Font File**), the accent color, the sounds. The **Style Library** (button in the theme Inspector) has extra panels, name plates, portrait shapes, markers, dimmers and sounds to mix in.
 
 You can also start from scratch with **Create > Poetix > Dialogue Theme**. To delete a theme, delete its asset; dialogue boxes that used it switch to Modern Minimal.
+
+### Layouts
+A theme decides how the dialogue box looks; the **Layout** decides where its parts go. Open **Layout** on the Dialogue Box and pick a preset, then change any setting (the preset then shows *Custom*):
+
+| Preset | Looks like |
+| :--- | :--- |
+| **Classic** (default) | Box at the bottom, portrait left, name above the line, choices above the box. |
+| **Side Choices** | Name on the box's top edge, choices in a list at the right. |
+| **Storybook** | Name centered on the box's top edge. |
+| **JRPG** | Full-width box, name on its edge, choices in a list at the right. |
+| **Visual Novel** | A large standing portrait in front of a tall full-width box, with the name and line beside it; choices in the middle of the screen. |
+| **Subtitles** | A small box without a portrait, with centered text. |
+
+The settings: **Box Position** (bottom, top, center), **Box Width** (wide, compact, full), **Box Height**, **Choices** (above the box, side list, inside the box in place of the line, center of the screen), **Portrait** (left, right, none, large left, large right), **Speaker Name** (inside, on the edge at the left, centered on the edge) and **Line Alignment**. **Manual** turns layouts off and keeps the layout prefab's own arrangement (for an editable copy arranged by hand).
+
+Each theme names a layout it is designed for (Fantasy Parchment: Storybook; Retro Pixel: JRPG; Sci-Fi HUD and Comic Pop: Side Choices). When the box uses another one, a **Use It** button appears under the Theme menu. The **Preview** foldout on the Dialogue Box shows the box with its theme and layout.
+
+From code: `dialogueBox.ApplyLayout(LayoutPreset.VisualNovel)`, or change `dialogueBox.Layout` and call `dialogueBox.RefreshLayout()`.
 
 ### Switching Themes at Runtime
 ```csharp

@@ -2,6 +2,7 @@
 using System;
 using UnityEngine;
 using TMPro;
+using Poetix.Core;
 
 namespace Poetix.UI.Themes
 {
@@ -12,6 +13,32 @@ namespace Poetix.UI.Themes
         Fade,
         SlideUp,
         Pop,
+    }
+
+    /// <summary>How a choice's number is shown.</summary>
+    public enum ChoiceNumberStyle
+    {
+        /// <summary>Text before the choice (the Dialogue Box's Number Hint Format).</summary>
+        Prefix,
+
+        /// <summary>In a badge before the choice text.</summary>
+        Badge,
+
+        /// <summary>Not shown (number keys still pick choices).</summary>
+        None,
+    }
+
+    /// <summary>Where the highlight marker is drawn on the highlighted choice.</summary>
+    public enum ChoiceMarkerPosition
+    {
+        /// <summary>Before the text (a cursor).</summary>
+        Before,
+
+        /// <summary>At the end of the choice (a chevron or arrow).</summary>
+        After,
+
+        /// <summary>On both ends of the choice (ornaments).</summary>
+        BothEnds,
     }
 
     /// <summary>How the "continue" prompt moves while it waits for the player.</summary>
@@ -85,6 +112,9 @@ namespace Poetix.UI.Themes
         [Min(0.05f)]
         public float borderScale = 1f;
 
+        [Tooltip("Repeat the sprite instead of stretching it (patterns: halftone, stripes, scanlines).")]
+        public bool tiled;
+
         /// <summary>True when this part is drawn (its color is not fully transparent).</summary>
         public bool IsVisible => color.a > 0.001f;
 
@@ -114,6 +144,9 @@ namespace Poetix.UI.Themes
         [TextArea(2, 4)]
         public string description = string.Empty;
 
+        [Tooltip("The layout this theme is designed for. The Dialogue Box offers to switch to it, and previews use it.")]
+        public Poetix.Core.Layout.LayoutPreset suggestedLayout = Poetix.Core.Layout.LayoutPreset.Classic;
+
         // ---------------------------------------------------------------- Text
         public ThemeTextStyle speakerName = new() { color = new Color(1f, 0.88f, 0.45f), fontStyle = FontStyles.Bold };
         public ThemeTextStyle body = new() { color = new Color(0.92f, 0.94f, 0.96f) };
@@ -139,8 +172,20 @@ namespace Poetix.UI.Themes
         [Tooltip("Space between the name plate's edges and the name.")]
         public ThemePadding namePlatePadding;
 
-        [Tooltip("Moves the name plate, e.g. up so it sits on the panel's top edge.")]
+        [Tooltip("Fine-tunes the name plate's position. Where the name goes (inside, or on the box's edge) is set by the layout.")]
         public Vector2 namePlateOffset;
+
+        [Tooltip("Extra piece next to the name plate (e.g. \"///\" stripes). Alpha 0 turns it off.")]
+        public ThemeImageStyle namePlateDecoration = new(null, Color.clear);
+
+        public Vector2 namePlateDecorationSize = new(48f, 20f);
+
+        [Tooltip("Position of the decoration from the name plate's right edge.")]
+        public Vector2 namePlateDecorationOffset = new(8f, 0f);
+
+        [Tooltip("Tilts the name plate (degrees).")]
+        [Range(-15f, 15f)]
+        public float namePlateRotation;
 
         // ---------------------------------------------------------------- Portrait
         [Tooltip("Frame behind the character's portrait.")]
@@ -152,6 +197,39 @@ namespace Poetix.UI.Themes
         [Tooltip("Space between the frame's edges and the portrait.")]
         [Min(0f)]
         public float portraitPadding = 8f;
+
+        [Tooltip("Drawn over the portrait (corner brackets, an arch border). Alpha 0 turns it off.")]
+        public ThemeImageStyle portraitOverlay = new(null, Color.clear);
+
+        [Tooltip("How far the overlay sits inside the frame's edges (negative: outside).")]
+        public float portraitOverlayInset;
+
+        [Tooltip("Behind the portrait, inside its shape (a color or a tiled pattern). Alpha 0 turns it off.")]
+        public ThemeImageStyle portraitBackdrop = new(null, Color.clear);
+
+        [Tooltip("Tilts the portrait (degrees).")]
+        [Range(-15f, 15f)]
+        public float portraitRotation;
+
+        // ---------------------------------------------------------------- Panel extras
+        [Tooltip("Ornament in each corner of the panel (rivets, ticks), mirrored for each corner. Alpha 0 turns it off.")]
+        public ThemeImageStyle panelCornerOrnament = new(null, Color.clear);
+
+        [Min(4f)]
+        public float panelCornerSize = 24f;
+
+        [Tooltip("Distance of the corner ornaments from the panel's corners.")]
+        public float panelCornerInset = 6f;
+
+        // ---------------------------------------------------------------- Shadows
+        [Tooltip("Hard drop shadow color. Alpha 0 turns shadows off.")]
+        public Color shadowColor = Color.clear;
+
+        public Vector2 shadowOffset = new(6f, -6f);
+        public bool shadowOnPanel = true;
+        public bool shadowOnNamePlate = true;
+        public bool shadowOnChoices = true;
+        public bool shadowOnPortrait = true;
 
         // ---------------------------------------------------------------- Choices
         [Tooltip("Choice button background in its normal state.")]
@@ -188,6 +266,51 @@ namespace Poetix.UI.Themes
         [Range(1f, 1.15f)]
         public float choiceHighlightScale = 1f;
 
+        [Tooltip("Tilts the highlighted choice (degrees).")]
+        [Range(-10f, 10f)]
+        public float choiceHighlightRotation;
+
+        [Tooltip("Font style of the highlighted choice (e.g. Bold). Normal keeps the choice text's style.")]
+        public FontStyles choiceHighlightedFontStyle = FontStyles.Normal;
+
+        [Tooltip("Background sprite of a locked choice (e.g. stripes). Empty keeps the normal sprite.")]
+        public Sprite? choiceLockedSprite;
+
+        [Tooltip("Prefix: text before the choice (the Dialogue Box's Number Hint Format). Badge: the number in a badge. None: no number (number keys still work).")]
+        public ChoiceNumberStyle choiceNumberStyle = ChoiceNumberStyle.Prefix;
+
+        public ChoiceNumerals choiceNumerals = ChoiceNumerals.Arabic;
+
+        [Tooltip("How the number is written, {0} is the number (e.g. \"{0}.\"). Empty: the Dialogue Box's Number Hint Format " +
+                 "for Prefix, the plain number for Badge.")]
+        public string choiceNumberFormat = string.Empty;
+
+        [Tooltip("Color of the number. Alpha 0 uses the choice text color.")]
+        public Color choiceNumberColor = Color.clear;
+
+        [Tooltip("Color of the number on the highlighted choice (badge). Alpha 0 uses the highlighted text color.")]
+        public Color choiceNumberHighlightedColor = Color.clear;
+
+        [Tooltip("The badge behind the number (Badge style).")]
+        public ThemeImageStyle choiceNumberBadge = new(null, Color.clear);
+
+        [Tooltip("Badge tint on the highlighted choice. Alpha 0 keeps the badge's color.")]
+        public Color choiceNumberBadgeHighlightedColor = Color.clear;
+
+        public Vector2 choiceNumberBadgeSize = new(28f, 28f);
+
+        [Tooltip("Where the highlight marker is drawn: before the text, at the end, or on both ends.")]
+        public ChoiceMarkerPosition choiceMarkerPosition = ChoiceMarkerPosition.Before;
+
+        [Tooltip("Color of the highlight marker. Alpha 0 uses the highlighted choice's text color.")]
+        public Color choiceMarkerColor = Color.clear;
+
+        [Tooltip("One shared background behind the whole choice list (e.g. a single pixel box). Alpha 0 turns it off.")]
+        public ThemeImageStyle choiceListPanel = new(null, Color.clear);
+
+        [Tooltip("Space between the choice list's background and the choices.")]
+        public ThemePadding choiceListPadding;
+
         [Tooltip("Marker shown before the highlighted choice, e.g. ▶. A sprite is used instead when one is set.")]
         public string choiceMarkerText = string.Empty;
 
@@ -205,6 +328,25 @@ namespace Poetix.UI.Themes
         public Color continueColor = new(1f, 0.88f, 0.45f, 0.8f);
 
         public ContinuePromptAnimation continueAnimation = ContinuePromptAnimation.Pulse;
+
+        [Tooltip("Word before the prompt, e.g. CONTINUE or NEXT. Empty shows none.")]
+        public string continueLabel = string.Empty;
+
+        [Tooltip("Color of the label. Alpha 0 uses the prompt's color.")]
+        public Color continueLabelColor = Color.clear;
+
+        [Tooltip("Show the key that continues (e.g. SPACE), from the Dialogue Box's Advance keys.")]
+        public bool continueShowKey;
+
+        [Tooltip("Box behind the key name.")]
+        public ThemeImageStyle continueKeyStyle = new(null, Color.clear);
+
+        [Tooltip("Round button behind the prompt symbol (a wax seal, a circle). Alpha 0 turns it off.")]
+        public ThemeImageStyle continueButton = new(null, Color.clear);
+
+        [Tooltip("Size of the prompt's symbol and its button.")]
+        [Min(12f)]
+        public float continueSize = 36f;
 
         // ---------------------------------------------------------------- Background dimmer
         [Tooltip("Full-screen layer behind the dialogue box while it is open, e.g. a dark gradient. Alpha 0 turns it off.")]

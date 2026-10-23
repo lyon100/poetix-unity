@@ -15,6 +15,7 @@ MonoBehaviour:
   themeName: High Contrast
   description: 'Maximum readability: solid black, bold borders, large clear type
     (Atkinson Hyperlegible) and no motion.'
+  suggestedLayout: 0
   speakerName:
     fontFile: {fileID: 12800000, guid: 65c71337632fc9e4dacfe026375a120b, type: 3}
     font: {fileID: 0}
@@ -43,10 +44,12 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: ec66e9e8a864c98438a28aa7d3b3b616, type: 3}
     color: {r: 0, g: 0, b: 0, a: 1}
     borderScale: 1
+    tiled: 0
   panelInner:
     sprite: {fileID: 21300000, guid: 41613b6d2caba944680d120a03529087, type: 3}
     color: {r: 1, g: 0.84, b: 0, a: 1}
     borderScale: 1
+    tiled: 0
   panelInnerInset:
     left: 0
     right: 0
@@ -61,22 +64,58 @@ MonoBehaviour:
     sprite: {fileID: 0}
     color: {r: 0, g: 0, b: 0, a: 0}
     borderScale: 1
+    tiled: 0
   namePlatePadding:
     left: 0
     right: 0
     top: 0
     bottom: 0
   namePlateOffset: {x: 0, y: 0}
+  namePlateDecoration:
+    sprite: {fileID: 0}
+    color: {r: 0, g: 0, b: 0, a: 0}
+    borderScale: 1
+    tiled: 0
+  namePlateDecorationSize: {x: 48, y: 20}
+  namePlateDecorationOffset: {x: 8, y: 0}
+  namePlateRotation: 0
   portraitFrame:
     sprite: {fileID: 21300000, guid: 18249bb342f06aa47825c134213f4e91, type: 3}
     color: {r: 1, g: 1, b: 1, a: 1}
     borderScale: 1
+    tiled: 0
   portraitMask: {fileID: 0}
   portraitPadding: 8
+  portraitOverlay:
+    sprite: {fileID: 0}
+    color: {r: 0, g: 0, b: 0, a: 0}
+    borderScale: 1
+    tiled: 0
+  portraitOverlayInset: 0
+  portraitBackdrop:
+    sprite: {fileID: 0}
+    color: {r: 0, g: 0, b: 0, a: 0}
+    borderScale: 1
+    tiled: 0
+  portraitRotation: 0
+  panelCornerOrnament:
+    sprite: {fileID: 0}
+    color: {r: 0, g: 0, b: 0, a: 0}
+    borderScale: 1
+    tiled: 0
+  panelCornerSize: 24
+  panelCornerInset: 6
+  shadowColor: {r: 0, g: 0, b: 0, a: 0}
+  shadowOffset: {x: 6, y: -6}
+  shadowOnPanel: 1
+  shadowOnNamePlate: 1
+  shadowOnChoices: 1
+  shadowOnPortrait: 1
   choiceBackground:
     sprite: {fileID: 21300000, guid: 18249bb342f06aa47825c134213f4e91, type: 3}
     color: {r: 1, g: 1, b: 1, a: 1}
     borderScale: 1
+    tiled: 0
   choiceHighlightedSprite: {fileID: 21300000, guid: ec66e9e8a864c98438a28aa7d3b3b616, type: 3}
   choiceHighlightedColor: {r: 1, g: 0.84, b: 0, a: 1}
   choicePressedSprite: {fileID: 21300000, guid: ec66e9e8a864c98438a28aa7d3b3b616, type: 3}
@@ -88,6 +127,33 @@ MonoBehaviour:
   choiceSpacing: 10
   choiceTextInset: 44
   choiceHighlightScale: 1
+  choiceHighlightRotation: 0
+  choiceHighlightedFontStyle: 0
+  choiceLockedSprite: {fileID: 0}
+  choiceNumberStyle: 1
+  choiceNumerals: 0
+  choiceNumberFormat: 
+  choiceNumberColor: {r: 1, g: 1, b: 1, a: 1}
+  choiceNumberHighlightedColor: {r: 1, g: 0.84, b: 0, a: 1}
+  choiceNumberBadge:
+    sprite: {fileID: 21300000, guid: d7cbbdf16b0b1c34fa7abf62706a6d4b, type: 3}
+    color: {r: 1, g: 1, b: 1, a: 1}
+    borderScale: 1
+    tiled: 0
+  choiceNumberBadgeHighlightedColor: {r: 0, g: 0, b: 0, a: 1}
+  choiceNumberBadgeSize: {x: 32, y: 32}
+  choiceMarkerPosition: 0
+  choiceMarkerColor: {r: 0, g: 0, b: 0, a: 0}
+  choiceListPanel:
+    sprite: {fileID: 0}
+    color: {r: 0, g: 0, b: 0, a: 0}
+    borderScale: 1
+    tiled: 0
+  choiceListPadding:
+    left: 0
+    right: 0
+    top: 0
+    bottom: 0
   choiceMarkerText: 
   choiceMarkerSprite: {fileID: 21300000, guid: 5b34c6dfafe8cdb4f93be30da9f3142b, type: 3}
   lockIcon: {fileID: 21300000, guid: c775c8ca185cf0148af30b1e6a6fce1a, type: 3}
@@ -95,10 +161,25 @@ MonoBehaviour:
   continueSprite: {fileID: 21300000, guid: d93dff459cff8af4dbaf0f93cf679d43, type: 3}
   continueColor: {r: 1, g: 0.84, b: 0, a: 1}
   continueAnimation: 0
+  continueLabel: CONTINUE
+  continueLabelColor: {r: 0, g: 0, b: 0, a: 0}
+  continueShowKey: 1
+  continueKeyStyle:
+    sprite: {fileID: 21300000, guid: 41613b6d2caba944680d120a03529087, type: 3}
+    color: {r: 1, g: 0.84, b: 0, a: 1}
+    borderScale: 0.5
+    tiled: 0
+  continueButton:
+    sprite: {fileID: 0}
+    color: {r: 0, g: 0, b: 0, a: 0}
+    borderScale: 1
+    tiled: 0
+  continueSize: 36
   dimmer:
     sprite: {fileID: 21300000, guid: 2c537458216ec8b4abd3d9f6c5c41c0d, type: 3}
     color: {r: 0, g: 0, b: 0, a: 0.75}
     borderScale: 1
+    tiled: 0
   openAnimation: 0
   openDuration: 0
   closeDuration: 0

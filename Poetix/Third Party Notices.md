@@ -53,6 +53,10 @@ Used by the built-in dialogue themes. Each font's full license is in `OFL.txt` n
 | Alegreya | Fantasy Parchment (text) | © The Alegreya Project Authors | SIL Open Font License 1.1 |
 | Pixelify Sans | Retro Pixel | © The Pixelify Sans Project Authors | SIL Open Font License 1.1 |
 | Atkinson Hyperlegible | High Contrast | © Braille Institute of America, Inc. | SIL Open Font License 1.1 |
+| Chakra Petch | Sci-Fi HUD (names, labels) | © The Chakra Petch Project Authors | SIL Open Font License 1.1 |
+| IBM Plex Sans | Sci-Fi HUD (text) | © IBM Corp. (Reserved Font Name "Plex") | SIL Open Font License 1.1 |
+| Bangers | Comic Pop (names, labels) | © The Bangers Project Authors | SIL Open Font License 1.1 |
+| Archivo | Comic Pop (text) | © The Archivo Project Authors | SIL Open Font License 1.1 |
 
 The fonts are unmodified. Under the SIL Open Font License they may be used, bundled and redistributed with software, but not sold on their own.
 
@@ -66,4 +70,4 @@ The fonts are unmodified. Under the SIL Open Font License they may be used, bund
 ---
 
 ## Poetix-made theme assets
-The Modern Minimal and High Contrast sprites, the Retro Pixel sprites and sounds, the background gradient, and the Style Library's generated shapes, dimmers and voice/beep typing sounds were made for this package and are covered by the package license.
+The Modern Minimal, High Contrast, Sci-Fi HUD and Comic Pop sprites, the Fantasy Parchment frame, ribbon, arch, rivets, diamonds, choice buttons and wax seal, the Retro Pixel sprites and sounds, the background gradient, and the Style Library's generated shapes, dimmers and voice/beep typing sounds were made for this package and are covered by the package license.

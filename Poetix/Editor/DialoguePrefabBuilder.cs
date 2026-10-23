@@ -140,6 +140,43 @@ namespace Poetix.Editor
             lockImage.preserveAspect = true;
             lockObj.SetActive(false);
 
+            // Number badge before the text (themes with badges), and ornaments centered on both ends (Both Ends markers).
+            var badgeObj = CreateChild("NumberBadge", buttonObj.transform);
+            var badgeRect = (RectTransform)badgeObj.transform;
+            badgeRect.anchorMin = badgeRect.anchorMax = new Vector2(0f, 0.5f);
+            badgeRect.pivot = new Vector2(0f, 0.5f);
+            badgeRect.anchoredPosition = new Vector2(15f, 0f);
+            badgeRect.sizeDelta = new Vector2(28f, 28f);
+            var badgeImage = badgeObj.AddComponent<Image>();
+            badgeImage.raycastTarget = false;
+            var badgeTextObj = CreateChild("Number", badgeObj.transform);
+            Stretch((RectTransform)badgeTextObj.transform, 0f, 0f, 0f, 0f);
+            var badgeText = badgeTextObj.AddComponent<TextMeshProUGUI>();
+            badgeText.text = "1";
+            badgeText.fontSize = 16f;
+            badgeText.alignment = TextAlignmentOptions.Center;
+            badgeText.raycastTarget = false;
+            badgeObj.SetActive(false);
+
+            var ornaments = new Image[2];
+            for (int i = 0; i < 2; i++)
+            {
+                var ornamentObj = CreateChild(i == 0 ? "OrnamentLeft" : "OrnamentRight", buttonObj.transform);
+                var ornamentRect = (RectTransform)ornamentObj.transform;
+                ornamentRect.anchorMin = ornamentRect.anchorMax = new Vector2(i, 0.5f);
+                ornamentRect.pivot = new Vector2(0.5f, 0.5f);
+                ornamentRect.sizeDelta = new Vector2(22f, 22f);
+                // The right one is mirrored, so one sprite drawn for the left end serves both.
+                if (i == 1) ornamentRect.localScale = new Vector3(-1f, 1f, 1f);
+                ornaments[i] = ornamentObj.AddComponent<Image>();
+                ornaments[i].raycastTarget = false;
+                ornaments[i].preserveAspect = true;
+                ornamentObj.SetActive(false);
+            }
+
+            // The theme's hard drop shadow; off until a theme turns it on.
+            buttonObj.AddComponent<Shadow>().enabled = false;
+
             var choiceButton = buttonObj.AddComponent<DialogueChoiceButton>();
             var so = new SerializedObject(choiceButton);
             so.FindProperty("button").objectReferenceValue = button;
@@ -147,6 +184,10 @@ namespace Poetix.Editor
             so.FindProperty("markerIcon").objectReferenceValue = markerIcon;
             so.FindProperty("markerText").objectReferenceValue = markerText;
             so.FindProperty("lockIcon").objectReferenceValue = lockImage;
+            so.FindProperty("numberBadge").objectReferenceValue = badgeImage;
+            so.FindProperty("numberBadgeText").objectReferenceValue = badgeText;
+            so.FindProperty("ornamentLeft").objectReferenceValue = ornaments[0];
+            so.FindProperty("ornamentRight").objectReferenceValue = ornaments[1];
             so.ApplyModifiedPropertiesWithoutUndo();
 
             return buttonObj;
@@ -158,7 +199,8 @@ namespace Poetix.Editor
         /// </summary>
         /// <remarks>
         /// Optional parts that themes style are found by name (see <see cref="DialogueBoxParts"/>): Dimmer, PanelInner,
-        /// Content, NamePlate, PortraitMask, and the continue prompt's Glyph and Icon.
+        /// Content, NamePlate (and its Decoration), PortraitMask, PortraitBackdrop, PortraitOverlay, the panel's corner
+        /// ornaments, and the continue prompt's Label, KeyHint, Marker, ButtonBg, Glyph and Icon.
         /// </remarks>
         public static GameObject BuildDialogueBox(GameObject? choiceButtonPrefab)
         {
@@ -197,6 +239,20 @@ namespace Poetix.Editor
             dimmerObj.AddComponent<CanvasGroup>();
             dimmerObj.SetActive(false);
 
+            // Large standing portrait for layouts that use one (visual novel), in front of the panel (moved after it below)
+            // with the name and line beside it; placed by the layout.
+            var largePortraitObj = CreateChild("LargePortrait", canvasObj.transform);
+            var largeRect = (RectTransform)largePortraitObj.transform;
+            largeRect.anchorMin = largeRect.anchorMax = Vector2.zero;
+            largeRect.pivot = Vector2.zero;
+            largeRect.anchoredPosition = new Vector2(60f, 0f);
+            largeRect.sizeDelta = new Vector2(520f, 760f);
+            var largeImg = largePortraitObj.AddComponent<Image>();
+            largeImg.preserveAspect = true;
+            largeImg.raycastTarget = false;
+            largePortraitObj.AddComponent<CanvasGroup>();
+            largePortraitObj.SetActive(false);
+
             // Bottom dialogue panel; clicking anywhere on it advances.
             var panelObj = CreateChild("DialoguePanel", canvasObj.transform);
             var panelRect = (RectTransform)panelObj.transform;
@@ -210,6 +266,8 @@ namespace Poetix.Editor
             var panelBtn = panelObj.AddComponent<Button>();
             panelBtn.transition = Selectable.Transition.None;
             panelObj.AddComponent<CanvasGroup>();
+            // The theme's hard drop shadows (panel, name plate, portrait frame) are off until a theme turns them on.
+            panelObj.AddComponent<Shadow>().enabled = false;
 
             // Second layer on the panel (a parchment inside a frame, or a border).
             var innerObj = CreateChild("PanelInner", panelObj.transform);
@@ -233,6 +291,7 @@ namespace Poetix.Editor
             var portBg = portContainer.AddComponent<Image>();
             portBg.color = new Color(0.15f, 0.18f, 0.25f, 0.8f);
             portBg.raycastTarget = false;
+            portContainer.AddComponent<Shadow>().enabled = false;
 
             var maskObj = CreateChild("PortraitMask", portContainer.transform);
             Stretch((RectTransform)maskObj.transform, 8f, 8f, 8f, 8f);
@@ -241,6 +300,12 @@ namespace Poetix.Editor
             var mask = maskObj.AddComponent<Mask>();
             mask.showMaskGraphic = false;
 
+            // Behind the portrait, in the mask's shape (a color or pattern), and drawn over it (brackets, an arch border).
+            var backdropObj = CreateChild("PortraitBackdrop", maskObj.transform);
+            Stretch((RectTransform)backdropObj.transform, 0f, 0f, 0f, 0f);
+            backdropObj.AddComponent<Image>().raycastTarget = false;
+            backdropObj.SetActive(false);
+
             var portraitObj = CreateChild("PortraitImage", maskObj.transform);
             Stretch((RectTransform)portraitObj.transform, 0f, 0f, 0f, 0f);
             var portImg = portraitObj.AddComponent<Image>();
@@ -248,6 +313,11 @@ namespace Poetix.Editor
             portImg.preserveAspect = true;
             portImg.raycastTarget = false;
             portraitObj.SetActive(false);
+
+            var overlayObj = CreateChild("PortraitOverlay", portContainer.transform);
+            Stretch((RectTransform)overlayObj.transform, 0f, 0f, 0f, 0f);
+            overlayObj.AddComponent<Image>().raycastTarget = false;
+            overlayObj.SetActive(false);
 
             // Name and line, right of the portrait (moved left when a line has no portrait).
             var textAreaObj = CreateChild("TextArea", contentObj.transform);
@@ -272,6 +342,7 @@ namespace Poetix.Editor
             var plateFitter = plateObj.AddComponent<ContentSizeFitter>();
             plateFitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
             plateFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            plateObj.AddComponent<Shadow>().enabled = false;
 
             var nameObj = CreateChild("SpeakerName", plateObj.transform);
             var nameText = nameObj.AddComponent<TextMeshProUGUI>();
@@ -287,6 +358,12 @@ namespace Poetix.Editor
             nameText.enableWordWrapping = false;
 #pragma warning restore CS0618
 #endif
+
+            // Piece next to the name plate (e.g. "///" stripes), outside the plate's layout; placed by the theme.
+            var decorationObj = CreateChild("Decoration", plateObj.transform);
+            decorationObj.AddComponent<LayoutElement>().ignoreLayout = true;
+            decorationObj.AddComponent<Image>().raycastTarget = false;
+            decorationObj.SetActive(false);
 
             // Dialogue line.
             var bodyObj = CreateChild("DialogueBody", textAreaObj.transform);
@@ -309,23 +386,100 @@ namespace Poetix.Editor
 #pragma warning restore CS0618
 #endif
 
-            // Continue prompt: a symbol (Glyph) or the theme's sprite (Icon).
+            // Choices in place of the line, for layouts that put choices inside the box.
+            var inlineObj = CreateChild("InlineChoices", textAreaObj.transform);
+            var inlineRect = (RectTransform)inlineObj.transform;
+            inlineRect.anchorMin = Vector2.zero;
+            inlineRect.anchorMax = Vector2.one;
+            inlineRect.pivot = new Vector2(0f, 1f);
+            inlineRect.offsetMin = new Vector2(0f, 10f);
+            inlineRect.offsetMax = new Vector2(-15f, -50f);
+            var inlineLayout = inlineObj.AddComponent<VerticalLayoutGroup>();
+            inlineLayout.spacing = 6f;
+            inlineLayout.childAlignment = TextAnchor.UpperLeft;
+            inlineLayout.childControlWidth = true;
+            inlineLayout.childControlHeight = false;
+            inlineLayout.childForceExpandWidth = true;
+            inlineLayout.childForceExpandHeight = false;
+
+            // Continue prompt in the bottom-right corner, growing to the left: an optional Label ("CONTINUE") and KeyHint
+            // ("SPACE") in a row, then the Marker at the right end with a symbol (Glyph) or the theme's sprite (Icon) over
+            // an optional round button (ButtonBg). Only the Marker moves with the theme's prompt animation.
+            const float markerSize = 36f;
             var continueObj = CreateChild("ContinueIndicator", contentObj.transform);
             var contRect = (RectTransform)continueObj.transform;
             contRect.anchorMin = new Vector2(1f, 0f);
             contRect.anchorMax = new Vector2(1f, 0f);
-            contRect.pivot = new Vector2(0.5f, 0.5f);
-            contRect.anchoredPosition = new Vector2(-20f, 15f);
-            contRect.sizeDelta = new Vector2(40f, 30f);
+            contRect.pivot = new Vector2(1f, 0f);
+            contRect.anchoredPosition = Vector2.zero;
+            contRect.sizeDelta = new Vector2(markerSize, markerSize);
             continueObj.AddComponent<CanvasGroup>();
-            var glyphObj = CreateChild("Glyph", continueObj.transform);
+            var contRow = continueObj.AddComponent<HorizontalLayoutGroup>();
+            contRow.padding = new RectOffset(0, (int)markerSize + 8, 0, 0);
+            contRow.spacing = 8f;
+            contRow.childAlignment = TextAnchor.MiddleRight;
+            contRow.childControlWidth = true;
+            contRow.childControlHeight = true;
+            contRow.childForceExpandWidth = false;
+            contRow.childForceExpandHeight = false;
+            var contFitter = continueObj.AddComponent<ContentSizeFitter>();
+            contFitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            contFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            continueObj.AddComponent<LayoutElement>().minHeight = markerSize;
+
+            var labelObj = CreateChild("Label", continueObj.transform);
+            var labelText = labelObj.AddComponent<TextMeshProUGUI>();
+            labelText.text = "CONTINUE";
+            labelText.fontSize = 16f;
+            labelText.alignment = TextAlignmentOptions.MidlineRight;
+            labelText.raycastTarget = false;
+            NoWrap(labelText);
+            labelObj.SetActive(false);
+
+            var keyObj = CreateChild("KeyHint", continueObj.transform);
+            var keyImg = keyObj.AddComponent<Image>();
+            keyImg.raycastTarget = false;
+            var keyLayout = keyObj.AddComponent<HorizontalLayoutGroup>();
+            keyLayout.padding = new RectOffset(8, 8, 3, 3);
+            // The box can be taller than the text (its sprite's size), so the text is centered in it.
+            keyLayout.childAlignment = TextAnchor.MiddleCenter;
+            keyLayout.childControlWidth = true;
+            keyLayout.childControlHeight = true;
+            keyLayout.childForceExpandWidth = false;
+            keyLayout.childForceExpandHeight = false;
+            var keyTextObj = CreateChild("KeyText", keyObj.transform);
+            var keyText = keyTextObj.AddComponent<TextMeshProUGUI>();
+            keyText.text = "SPACE";
+            keyText.fontSize = 13f;
+            // Midline: centered on the letters, not the font's line height (which varies a lot between fonts).
+            keyText.alignment = TextAlignmentOptions.Midline;
+            keyText.raycastTarget = false;
+            NoWrap(keyText);
+            keyObj.SetActive(false);
+
+            var markerObj = CreateChild("Marker", continueObj.transform);
+            markerObj.AddComponent<LayoutElement>().ignoreLayout = true;
+            var markerRect = (RectTransform)markerObj.transform;
+            markerRect.anchorMin = markerRect.anchorMax = new Vector2(1f, 0.5f);
+            markerRect.pivot = new Vector2(1f, 0.5f);
+            markerRect.anchoredPosition = Vector2.zero;
+            markerRect.sizeDelta = new Vector2(markerSize, markerSize);
+            markerObj.AddComponent<CanvasGroup>();
+            var buttonBgObj = CreateChild("ButtonBg", markerObj.transform);
+            Stretch((RectTransform)buttonBgObj.transform, 0f, 0f, 0f, 0f);
+            var buttonBg = buttonBgObj.AddComponent<Image>();
+            buttonBg.raycastTarget = false;
+            buttonBg.preserveAspect = true;
+            buttonBg.enabled = false;
+
+            var glyphObj = CreateChild("Glyph", markerObj.transform);
             Stretch((RectTransform)glyphObj.transform, 0f, 0f, 0f, 0f);
             var contText = glyphObj.AddComponent<TextMeshProUGUI>();
             contText.text = DialogueBox.ResolveSafeIndicatorText(contText, "▼");
             contText.fontSize = 18f;
             contText.alignment = TextAlignmentOptions.Center;
             contText.color = new Color(1f, 0.88f, 0.45f, 0.8f);
-            var iconObj = CreateChild("Icon", continueObj.transform);
+            var iconObj = CreateChild("Icon", markerObj.transform);
             Stretch((RectTransform)iconObj.transform, 4f, 4f, 4f, 4f);
             var iconImg = iconObj.AddComponent<Image>();
             iconImg.preserveAspect = true;
@@ -334,14 +488,30 @@ namespace Poetix.Editor
             contBtn.transition = Selectable.Transition.None;
             contBtn.targetGraphic = contText;
 
-            // Choices stack above the panel.
-            var choicesObj = CreateChild("ChoicesContainer", panelObj.transform);
+            // Corner ornaments (rivets, ticks), drawn over everything else in the panel; placed by the theme.
+            foreach (string corner in new[] { "CornerTL", "CornerTR", "CornerBL", "CornerBR" })
+            {
+                var cornerObj = CreateChild(corner, panelObj.transform);
+                var cornerImg = cornerObj.AddComponent<Image>();
+                cornerImg.raycastTarget = false;
+                cornerImg.preserveAspect = true;
+                cornerObj.SetActive(false);
+            }
+
+            largePortraitObj.transform.SetSiblingIndex(panelObj.transform.GetSiblingIndex() + 1);
+
+            // Choice list, next to the panel (not in it) so layouts can put it anywhere on the screen; shown with the panel.
+            var choicesObj = CreateChild("ChoicesContainer", canvasObj.transform);
             var choicesRect = (RectTransform)choicesObj.transform;
-            choicesRect.anchorMin = new Vector2(0.5f, 1f);
-            choicesRect.anchorMax = new Vector2(0.5f, 1f);
+            choicesRect.anchorMin = new Vector2(0.5f, 0f);
+            choicesRect.anchorMax = new Vector2(0.5f, 0f);
             choicesRect.pivot = new Vector2(0.5f, 0f);
-            choicesRect.anchoredPosition = new Vector2(0f, 20f);
+            choicesRect.anchoredPosition = new Vector2(0f, 320f);
             choicesRect.sizeDelta = new Vector2(800f, 200f);
+            // One background behind the whole list (the theme's choice list panel); off until a theme uses it.
+            var choicesBg = choicesObj.AddComponent<Image>();
+            choicesBg.raycastTarget = false;
+            choicesBg.enabled = false;
             var choicesLayout = choicesObj.AddComponent<VerticalLayoutGroup>();
             choicesLayout.spacing = 8f;
             choicesLayout.childAlignment = TextAnchor.LowerCenter;
@@ -351,6 +521,7 @@ namespace Poetix.Editor
             choicesLayout.childForceExpandHeight = false;
             var choicesFitter = choicesObj.AddComponent<ContentSizeFitter>();
             choicesFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            choicesObj.AddComponent<CanvasGroup>();
 
             if (choiceButtonPrefab == null)
             {
@@ -372,7 +543,19 @@ namespace Poetix.Editor
             uiSo.ApplyModifiedPropertiesWithoutUndo();
 
             panelObj.SetActive(false);
+            choicesObj.SetActive(false);
             return root;
+        }
+
+        private static void NoWrap(TMP_Text text)
+        {
+#if UNITY_6000_0_OR_NEWER
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+#else
+#pragma warning disable CS0618
+            text.enableWordWrapping = false;
+#pragma warning restore CS0618
+#endif
         }
 
         /// <summary>Stretches a rect over its parent, inset by the given distances.</summary>

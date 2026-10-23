@@ -9,6 +9,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using Poetix.Core;
+using Poetix.Core.Layout;
 using Poetix.UI;
 using Poetix.UI.Themes;
 using Object = UnityEngine.Object;
@@ -28,7 +29,11 @@ namespace Poetix.Editor
         private static readonly Color Backdrop = new(0.32f, 0.42f, 0.5f);
 
         /// <summary>Renders <paramref name="theme"/> at the given size; null when the built-in prefab is missing.</summary>
-        public static Texture2D? Render(DialogueTheme? theme, int width, int height, Sprite? portrait = null)
+        /// <param name="layout">Layout preset to show; null keeps the prefab's (Classic).</param>
+        /// <param name="layoutSettings">Exact layout settings to show (e.g. a dialogue box's own); wins over <paramref name="layout"/>.</param>
+        /// <param name="showChoices">Show sample choices; when false, the line waits with the continue prompt.</param>
+        public static Texture2D? Render(DialogueTheme? theme, int width, int height, Sprite? portrait = null, LayoutPreset? layout = null,
+            Poetix.UI.Layout.DialogueLayoutSettings? layoutSettings = null, bool showChoices = true)
         {
             var prefab = DialoguePrefabBuilder.LoadBuiltInDialogueBox();
             if (prefab == null) return null;
@@ -70,8 +75,10 @@ namespace Poetix.Editor
                 canvasRect.localScale = Vector3.one;
 
                 var box = instance.GetComponent<DialogueBox>();
+                if (layoutSettings != null) JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(layoutSettings), box.Layout);
+                else if (layout != null) box.Layout.UsePreset(layout.Value);
                 box.ActiveTheme = theme;
-                box.ShowPreview(SampleSpeaker, SampleLine, SampleChoices(), portrait != null ? portrait : SamplePortrait(), highlightedChoice: 0);
+                box.ShowPreview(SampleSpeaker, SampleLine, showChoices ? SampleChoices() : new List<SimChoice>(), portrait != null ? portrait : SamplePortrait(), highlightedChoice: 0);
 
                 RefreshLayout(instance, canvas);
                 target = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32);
@@ -95,15 +102,35 @@ namespace Poetix.Editor
             }
         }
 
-        /// <summary>Writes a PNG of every built-in theme to <paramref name="folder"/> (for checking the themes).</summary>
+        /// <summary>
+        /// Writes PNGs of every built-in theme in its suggested layout to <paramref name="folder"/> (for checking the themes):
+        /// <c>Name.png</c> with choices, <c>Name-Line.png</c> with the continue prompt.
+        /// </summary>
         public static void SaveBuiltInPreviews(string folder, int width = 1280, int height = 720)
         {
             Directory.CreateDirectory(folder);
             foreach (var theme in DialogueThemeBuilder.LoadBuiltInThemes())
             {
-                var texture = Render(theme, width, height);
+                foreach (bool choices in new[] { true, false })
+                {
+                    var texture = Render(theme, width, height, null, theme.suggestedLayout, showChoices: choices);
+                    if (texture == null) continue;
+                    File.WriteAllBytes(Path.Combine(folder, theme.name + (choices ? ".png" : "-Line.png")), texture.EncodeToPNG());
+                    Object.DestroyImmediate(texture);
+                }
+            }
+        }
+
+        /// <summary>Writes a PNG of one theme in every layout preset to <paramref name="folder"/> (for checking layouts).</summary>
+        public static void SaveLayoutPreviews(string folder, DialogueTheme? theme, int width = 1280, int height = 720)
+        {
+            Directory.CreateDirectory(folder);
+            foreach (LayoutPreset preset in System.Enum.GetValues(typeof(LayoutPreset)))
+            {
+                if (preset == LayoutPreset.Custom || preset == LayoutPreset.Manual) continue;
+                var texture = Render(theme, width, height, null, preset);
                 if (texture == null) continue;
-                File.WriteAllBytes(Path.Combine(folder, theme.name + ".png"), texture.EncodeToPNG());
+                File.WriteAllBytes(Path.Combine(folder, preset + ".png"), texture.EncodeToPNG());
                 Object.DestroyImmediate(texture);
             }
         }

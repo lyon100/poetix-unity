@@ -12,7 +12,9 @@ using Poetix.Core;
 using Poetix.Core.Diagnostics;
 using Poetix.Core.Input;
 using Poetix.Core.Typewriter;
+using Poetix.Core.Layout;
 using Poetix.UI.Audio;
+using Poetix.UI.Layout;
 using Poetix.UI.Themes;
 
 namespace Poetix.UI
@@ -99,6 +101,16 @@ namespace Poetix.UI
 
         // True only when "None" was chosen on purpose; a missing theme falls back instead.
         [SerializeField, HideInInspector] private bool noTheme;
+
+        [Tooltip("Where the box, portrait, name and choices go.")]
+        [SerializeField] protected DialogueLayoutSettings layout = new();
+
+        // The layout last applied to the view, so reloading a scene does not re-apply (and re-save) it.
+        [SerializeField, HideInInspector] private string _appliedLayoutKey = string.Empty;
+
+        private DialogueLayoutResult? _layoutResult;
+        private Sprite? _shownPortrait;
+        private bool _bodyHiddenForChoices;
 
         [Tooltip("Show choices whose conditions are not met, greyed out with the failed condition. " +
                  "Only takes effect in the Editor and Development builds; release builds never show it.")]
@@ -322,6 +334,23 @@ namespace Poetix.UI
         /// </summary>
         public DialogueTheme? EffectiveTheme => activeTheme != null ? activeTheme : noTheme ? null : fallbackTheme;
 
+        /// <summary>The layout settings. After changing them from code, call <see cref="RefreshLayout"/>.</summary>
+        public DialogueLayoutSettings Layout => layout;
+
+        /// <summary>Switches to a layout preset and applies it.</summary>
+        public void ApplyLayout(LayoutPreset preset)
+        {
+            layout.UsePreset(preset);
+            ApplyStyle(EffectiveTheme);
+        }
+
+        /// <summary>Applies the current <see cref="Layout"/> settings (after changing them from code).</summary>
+        public void RefreshLayout()
+        {
+            layout.UpdatePresetFromSettings();
+            ApplyStyle(EffectiveTheme);
+        }
+
         // ---------------------------------------------------------------- Player settings
         private static float s_textScale = 1f;
         private static bool s_reduceMotion;
@@ -391,30 +420,34 @@ namespace Poetix.UI
         {
             activeTheme = null;
             noTheme = true;
-            RemoveStyle();
+            ApplyStyle(null);
         }
 
-        private void RemoveStyle()
-        {
-            _appliedTheme = null;
-            if (_themeBaseline.IsCaptured)
-            {
-                _themeBaseline.Restore(Parts);
-                _themeBaseline.Clear();
-            }
-            audioConfig.ClearThemeClips();
-            _choiceStyle = null;
-            // Kept choice buttons carry the previous theme's styling.
-            _choices.DiscardPooledButtons();
-            if (Application.isPlaying && !Mathf.Approximately(TextScale, 1f)) ApplyStyle(null);
-        }
-
-        // Applies the theme (or none) plus the player's text size. Text size and motion settings only apply in Play Mode.
+        // The view's look, in order: the un-themed baseline, the layout (where parts go), the theme (how they look), and the
+        // player's text size. Text size and motion settings only apply in Play Mode.
         private void ApplyStyle(DialogueTheme? theme)
         {
             float textScale = Application.isPlaying ? TextScale : 1f;
-            DialogueThemeApplier.Apply(theme, Parts, _themeBaseline, textScale);
+            var parts = Parts;
+            DialogueThemeApplier.RestoreBaseline(parts, _themeBaseline);
+            var metrics = LayoutMetrics(theme, parts);
+            _layoutResult = DialogueLayoutApplier.Apply(layout, parts, metrics);
+            _appliedLayoutKey = layout.Key;
+            DialogueThemeApplier.ApplyTheme(theme, parts, _themeBaseline, textScale, namePlatePlacedByLayout: _layoutResult != null);
             _appliedTheme = theme;
+            // The name plate's size is only known once the theme (font, padding, text size) is on it; the line and the
+            // choices then make room for it.
+            if (_layoutResult != null)
+            {
+                float plateHeight = DialogueLayoutApplier.MeasureNamePlate(parts);
+                if (plateHeight > 1f && Mathf.Abs(plateHeight - metrics.NamePlateHeight) > 0.5f)
+                {
+                    metrics.NamePlateHeight = plateHeight;
+                    _layoutResult = DialogueLayoutCalculator.Calculate(layout.ToOptions(), metrics);
+                    DialogueLayoutApplier.ApplyNameRoom(_layoutResult, parts);
+                }
+            }
+            ApplyPortraitLayout();
 
             if (theme != null)
             {
@@ -425,9 +458,109 @@ namespace Poetix.UI
             else
             {
                 _choiceStyle = null;
+                audioConfig.ClearThemeClips();
             }
             _animator.SetContinueAnimation(theme != null ? theme.continueAnimation : ContinuePromptAnimation.None);
+            RefreshContinueKey();
             _choices.DiscardPooledButtons();
+            // Choices already on screen take the new style too, including the theme's way of numbering them.
+            foreach (var shown in _choices.ShownButtons)
+            {
+                if (shown != null) StyleChoice(shown);
+            }
+            if (_choices.IsShowing && _shownChoices != null) _choices.Relabel(BuildChoiceEntries(_shownChoices, _shownIncludeLocked));
+            UpdateChoiceListPanel();
+        }
+
+        // The theme's choice list background is only drawn while choices are shown in that list (not inside the box).
+        private void UpdateChoiceListPanel()
+        {
+            var listPanel = Parts.ChoiceListPanel;
+            if (listPanel == null) return;
+            var theme = EffectiveTheme;
+            listPanel.enabled = theme != null && theme.choiceListPanel.IsVisible && _choices.IsShowing && ChoicesParent == choicesContainer;
+        }
+
+        // The choices on screen, kept so their labels can be rebuilt when the theme changes.
+        private IReadOnlyList<SimChoice>? _shownChoices;
+        private bool _shownIncludeLocked;
+
+        // The theme decides how numbers look: a prefix (the Number Hint Format, while number keys are on) in its numerals
+        // and color, a badge, or none. Both only while number keys are on.
+        private List<ChoiceDisplayEntry> BuildChoiceEntries(IReadOnlyList<SimChoice> choices, bool includeLocked)
+        {
+            var theme = EffectiveTheme;
+            bool noPrefix = theme != null && theme.choiceNumberStyle != ChoiceNumberStyle.Prefix;
+            string? format = !chooseWithNumberKeys || noPrefix ? null
+                : theme != null && !string.IsNullOrEmpty(theme.choiceNumberFormat) ? theme.choiceNumberFormat : choiceNumberFormat;
+            var numerals = theme != null ? theme.choiceNumerals : ChoiceNumerals.Arabic;
+            string? color = theme != null && theme.choiceNumberColor.a > 0.001f ? "#" + ColorUtility.ToHtmlStringRGBA(theme.choiceNumberColor) : null;
+            var entries = ChoiceDisplayBuilder.Build(choices, includeLocked, format, numerals, color);
+            if (!chooseWithNumberKeys)
+            {
+                // The number tells the player which key picks the choice; with number keys off there is none (no badge either).
+                for (int i = 0; i < entries.Count; i++)
+                {
+                    var entry = entries[i];
+                    entries[i] = new ChoiceDisplayEntry(entry.Id, entry.Label, entry.IsLocked, entry.LockReason);
+                }
+            }
+            return entries;
+        }
+
+        /// <summary>
+        /// Name of the key that continues, for the theme's key hint: the Advance action's first binding when one is set,
+        /// otherwise the first enabled Advance key. Empty when only clicking continues.
+        /// </summary>
+        public string ContinueKeyName
+        {
+            get
+            {
+#if ENABLE_INPUT_SYSTEM
+                var action = advanceAction != null ? advanceAction.action : null;
+                if (action != null)
+                {
+                    string display = action.GetBindingDisplayString();
+                    int separator = display.IndexOf(" | ", StringComparison.Ordinal);
+                    if (separator >= 0) display = display.Substring(0, separator);
+                    if (!string.IsNullOrWhiteSpace(display)) return display.Trim().ToUpperInvariant();
+                }
+#endif
+                if (advanceWithSpace) return "SPACE";
+                if (advanceWithEnter) return "ENTER";
+                if (advanceWithE) return "E";
+                if (advanceWithGamepad) return "A";
+                return string.Empty;
+            }
+        }
+
+        private void RefreshContinueKey()
+        {
+            var keyText = Parts.ContinueKeyText;
+            if (keyText == null) return;
+            string key = ContinueKeyName;
+            keyText.text = key;
+            if (key.Length == 0 && Parts.ContinueKey != null) Parts.ContinueKey.gameObject.SetActive(false);
+        }
+
+        // The theme's padding (or the layout prefab's own, without a theme) for the layout to work with.
+        private static DialogueLayoutMetrics LayoutMetrics(DialogueTheme? theme, DialogueBoxParts parts)
+        {
+            var metrics = DialogueLayoutMetrics.Default;
+            if (theme != null)
+            {
+                metrics.ContentPaddingTop = theme.contentPadding.top;
+                metrics.ContentPaddingBottom = theme.contentPadding.bottom;
+                metrics.ContentPaddingSide = theme.contentPadding.left;
+                if (theme.shadowOnChoices && theme.shadowColor.a > 0.001f) metrics.ChoiceOverhang = -theme.shadowOffset.y;
+            }
+            else if (parts.Content != null)
+            {
+                metrics.ContentPaddingTop = -parts.Content.offsetMax.y;
+                metrics.ContentPaddingBottom = parts.Content.offsetMin.y;
+                metrics.ContentPaddingSide = parts.Content.offsetMin.x;
+            }
+            return metrics;
         }
 
         private float ChoiceBaseFontSize()
@@ -506,7 +639,11 @@ namespace Poetix.UI
             // Opening a scene also calls OnValidate; the theme is only re-applied when the field changed, so loading a scene
             // never modifies it. Edits to the theme asset itself arrive through DialogueTheme.Changed (see the editor).
             // Deferred: modifying other components from inside OnValidate triggers Unity warnings.
-            if (EffectiveTheme == _appliedTheme)
+            layout.UpdatePresetFromSettings();
+            // Only parts already found: looking them up here would cache them before a new component's references are set.
+            var keyText = _parts?.ContinueKeyText;
+            bool keyHintStale = keyText != null && keyText.text != ContinueKeyName;
+            if (EffectiveTheme == _appliedTheme && layout.Key == _appliedLayoutKey && !keyHintStale)
             {
                 UnityEditor.EditorApplication.delayCall -= RestoreThemeFonts;
                 UnityEditor.EditorApplication.delayCall += RestoreThemeFonts;
@@ -531,20 +668,7 @@ namespace Poetix.UI
         internal void RefreshThemePreview()
         {
             if (this == null) return;
-            var theme = EffectiveTheme;
-            if (theme != null)
-            {
-                ApplyTheme(theme);
-            }
-            else if (_themeBaseline.IsCaptured)
-            {
-                // No theme was chosen: put the view back the way it was.
-                RemoveStyle();
-            }
-            else
-            {
-                return;
-            }
+            ApplyStyle(EffectiveTheme);
 
             if (Application.isPlaying) return;
             var touched = new List<UnityEngine.Object> { this };
@@ -566,10 +690,8 @@ namespace Poetix.UI
         /// </summary>
         internal void ShowPreview(string speaker, string line, IReadOnlyList<SimChoice> choices, Sprite? portrait, int highlightedChoice)
         {
-            if (EffectiveTheme != null) ApplyStyle(EffectiveTheme);
-            if (dialoguePanel != null) dialoguePanel.SetActive(true);
-            var dimmer = Parts.Dimmer;
-            if (dimmer != null) dimmer.gameObject.SetActive(dimmer.enabled);
+            ApplyStyle(EffectiveTheme);
+            SetPanelVisible(true);
             ShowPortrait(portrait);
             if (speakerNameText != null) speakerNameText.text = speaker;
             if (dialogueBodyText != null)
@@ -578,11 +700,16 @@ namespace Poetix.UI
                 dialogueBodyText.maxVisibleCharacters = int.MaxValue;
             }
             if (continueIndicator != null) continueIndicator.SetActive(choices.Count == 0);
-            if (choices.Count > 0 && choicesContainer != null && choiceButtonPrefab != null)
+            var choicesParent = ChoicesParent;
+            if (choices.Count > 0 && choicesParent != null && choiceButtonPrefab != null)
             {
-                var entries = ChoiceDisplayBuilder.Build(choices, includeLocked: true, chooseWithNumberKeys ? choiceNumberFormat : null);
-                _choices.Show(entries, choicesContainer, choiceButtonPrefab, 0f, navigation: false, highlightFirst: false, StyleChoice,
+                if (choicesParent == Parts.InlineChoices && dialogueBodyText != null) dialogueBodyText.gameObject.SetActive(false);
+                _shownChoices = choices;
+                _shownIncludeLocked = true;
+                var entries = BuildChoiceEntries(choices, includeLocked: true);
+                _choices.Show(entries, choicesParent, choiceButtonPrefab, 0f, navigation: false, highlightFirst: false, StyleChoice,
                     _ => { }, () => { }, () => false, showLockDetails: false, showLockIcon: true);
+                UpdateChoiceListPanel();
                 var shown = _choices.ShownButtons;
                 if (highlightedChoice >= 0 && highlightedChoice < shown.Count)
                 {
@@ -640,8 +767,9 @@ namespace Poetix.UI
             audioConfig.Initialize(gameObject);
             // Theme audio clips are not serialized, so the theme is applied again at runtime (with the player's text size).
             ApplyStyle(EffectiveTheme);
-            _animator.Bind(dialoguePanel, Parts.Dimmer != null ? Parts.Dimmer.gameObject : null, continueIndicator);
-            if (Parts.Dimmer != null) Parts.Dimmer.gameObject.SetActive(false);
+            _animator.Bind(dialoguePanel, Parts.Dimmer != null ? Parts.Dimmer.gameObject : null, continueIndicator,
+                choicesContainer != null ? choicesContainer.gameObject : null, Parts.LargePortrait != null ? Parts.LargePortrait.gameObject : null);
+            SetPanelVisible(false);
             EnsureValidEventSystem();
         }
 
@@ -1116,22 +1244,65 @@ namespace Poetix.UI
 
         private float _textAreaLeft = float.NaN;
 
-        // Without a portrait, the frame is hidden and the name and line move left into its space.
+        // Shows the portrait where the layout puts it: in the box (Left/Right), large beside it, or not at all. Without an
+        // in-box portrait the frame is hidden and the name and line use its space.
         private void ShowPortrait(Sprite? portrait)
         {
-            if (portraitImage == null) return;
-            portraitImage.sprite = portrait;
-            portraitImage.gameObject.SetActive(portrait != null);
+            _shownPortrait = portrait;
+            bool inBox = portrait != null && (_layoutResult == null || _layoutResult.InBoxPortrait);
+            bool large = portrait != null && _layoutResult != null && _layoutResult.LargePortrait;
 
-            var frame = Parts.PortraitFrame;
-            if (frame != null) frame.gameObject.SetActive(portrait != null);
-            var textArea = Parts.TextArea;
-            if (textArea != null)
+            if (portraitImage != null)
             {
+                portraitImage.sprite = portrait;
+                portraitImage.gameObject.SetActive(inBox);
+            }
+            var frame = Parts.PortraitFrame;
+            if (frame != null) frame.gameObject.SetActive(inBox);
+
+            var largeImage = Parts.LargePortrait;
+            if (largeImage != null)
+            {
+                largeImage.sprite = portrait;
+                largeImage.preserveAspect = true;
+                largeImage.gameObject.SetActive(large);
+            }
+
+            var textArea = Parts.TextArea;
+            if (textArea == null) return;
+            if (_layoutResult != null)
+            {
+                // The name and line make room for the portrait in the box, or a large one standing in front of it.
+                bool makeRoom = inBox || large;
+                textArea.offsetMin = new Vector2(makeRoom ? _layoutResult.TextInsetLeft : 0f, textArea.offsetMin.y);
+                textArea.offsetMax = new Vector2(makeRoom ? -_layoutResult.TextInsetRight : 0f, textArea.offsetMax.y);
+            }
+            else
+            {
+                // Manual layout: the prefab's own text position is kept for lines with a portrait.
                 if (float.IsNaN(_textAreaLeft)) _textAreaLeft = textArea.offsetMin.x;
-                textArea.offsetMin = new Vector2(portrait != null ? _textAreaLeft : 0f, textArea.offsetMin.y);
+                textArea.offsetMin = new Vector2(inBox ? _textAreaLeft : 0f, textArea.offsetMin.y);
             }
         }
+
+        // After a layout change: mid-dialogue, show the current portrait the new way; otherwise show the layout's frame (or
+        // none) so the Scene view matches the layout.
+        private void ApplyPortraitLayout()
+        {
+            if (_isDialogueActive)
+            {
+                ShowPortrait(_shownPortrait);
+                return;
+            }
+            if (_layoutResult == null) return;
+            var frame = Parts.PortraitFrame;
+            if (frame != null) frame.gameObject.SetActive(_layoutResult.InBoxPortrait);
+            if (Parts.LargePortrait != null) Parts.LargePortrait.gameObject.SetActive(false);
+        }
+
+        // Where choice buttons go: in the box (in place of the line) when the layout says so, otherwise the choice list.
+        private Transform? ChoicesParent =>
+            _layoutResult != null && _layoutResult.ChoicesInsideBox && Parts.InlineChoices != null ? Parts.InlineChoices : choicesContainer;
 
         /// <summary>The character's name from the story, or its id when the story has no name for it.</summary>
         protected virtual string ResolveSpeakerName(string characterId)
@@ -1199,13 +1370,20 @@ namespace Poetix.UI
         protected virtual void DisplayChoices(IReadOnlyList<SimChoice> choices)
         {
             ClearChoices();
-            if (choicesContainer == null || choiceButtonPrefab == null) return;
+            var choicesParent = ChoicesParent;
+            if (choicesParent == null || choiceButtonPrefab == null) return;
             if (continueIndicator != null) continueIndicator.SetActive(false);
+            if (choicesParent == Parts.InlineChoices && dialogueBodyText != null)
+            {
+                dialogueBodyText.gameObject.SetActive(false);
+                _bodyHiddenForChoices = true;
+            }
 
             bool debug = IsDebugInfoActive;
-            var entries = ChoiceDisplayBuilder.Build(choices, debug || lockedChoices != LockedChoiceDisplay.Hidden,
-                chooseWithNumberKeys ? choiceNumberFormat : null);
-            _choices.Show(entries, choicesContainer, choiceButtonPrefab, Now, enableChoiceNavigation, autoFocusFirstChoice,
+            _shownChoices = choices;
+            _shownIncludeLocked = debug || lockedChoices != LockedChoiceDisplay.Hidden;
+            var entries = BuildChoiceEntries(choices, _shownIncludeLocked);
+            _choices.Show(entries, choicesParent, choiceButtonPrefab, Now, enableChoiceNavigation, autoFocusFirstChoice,
                 StyleChoice,
                 HandleChoiceSelected,
                 () =>
@@ -1218,6 +1396,7 @@ namespace Poetix.UI
                 showLockIcon: lockedChoices == LockedChoiceDisplay.GreyedOutWithLock);
             var theme = EffectiveTheme;
             _animator.RevealChoices(_choices.ShownButtons, theme != null ? theme.choiceStagger : 0f);
+            UpdateChoiceListPanel();
 
             if (!HasSelectableChoices && continueIndicator != null)
             {
@@ -1237,6 +1416,12 @@ namespace Poetix.UI
             if (dialoguePanel != null) dialoguePanel.SetActive(visible);
             var dimmer = Parts.Dimmer;
             if (dimmer != null) dimmer.gameObject.SetActive(visible && dimmer.enabled);
+            // The choice list and the large portrait sit next to the panel, not in it.
+            if (choicesContainer != null && !choicesContainer.IsChildOf(dialoguePanel != null ? dialoguePanel.transform : transform))
+            {
+                choicesContainer.gameObject.SetActive(visible);
+            }
+            if (!visible && Parts.LargePortrait != null) Parts.LargePortrait.gameObject.SetActive(false);
         }
 
         public virtual void SelectChoiceByIndex(int index)
@@ -1271,6 +1456,13 @@ namespace Poetix.UI
         protected virtual void ClearChoices()
         {
             _choices.Clear();
+            _shownChoices = null;
+            UpdateChoiceListPanel();
+            if (_bodyHiddenForChoices && dialogueBodyText != null)
+            {
+                dialogueBodyText.gameObject.SetActive(true);
+                _bodyHiddenForChoices = false;
+            }
         }
 
         protected virtual void HandleDialogueEnded()

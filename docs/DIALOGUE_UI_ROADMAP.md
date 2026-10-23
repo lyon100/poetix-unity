@@ -127,7 +127,11 @@ Themes still only change colors, one font, a few sprites and audio clips (`Dialo
 
 ---
 
-## Phase 5: Second layout (Visual Novel)
+## Phase 5: Layouts (incl. Visual Novel) — **5a and 5b done (2026-10-23)**
+
+Replaced the "second prefab" plan below with layout settings on the one prefab (plan: `.claude/plans/adaptive-coalescing-widget.md`). Done: `DialogueLayoutCalculator` + presets in Core (Classic, Side Choices, Storybook, JRPG, Visual Novel, Subtitles; Custom; Manual) with tests; `DialogueLayoutSettings` on the box and `DialogueLayoutApplier`; ApplyStyle pipeline restore → layout → theme → text scale; prefab: ChoicesContainer next to the panel, LargePortrait, InlineChoices; editor Layout section with UI References under "Advanced: Layout Parts", theme Suggested Layout + **Use It**, box Preview; play-mode tests. Next: Phase 6 (theme details from the mockups, Sci-Fi HUD and Comic Pop).
+
+### Original Phase 5 plan (superseded)
 
 A second, structurally different prefab proves that layouts share one controller and one bindings contract.
 
@@ -151,10 +155,25 @@ A second, structurally different prefab proves that layouts share one controller
 
 ---
 
+## Phase 6: Theme details and six themes — **Done (2026-10-23)**
+Based on the user's mockups (`Dialogue Box Styles.pdf`: Sci-Fi HUD, Fantasy, Retro Pixel, Comic Pop).
+
+### What was done
+- **6a, theme options:** number badges / prefix / none, Arabic or Roman numerals, number format and colors, marker before / after / both ends with its own color, locked sprite (tiled), highlighted font style and tilt, shared choice list background, name plate decoration and tilt, portrait overlay / backdrop / tilt, panel corner ornaments, hard drop shadows, continue label (own color) + key hint (from the Advance keys or action) + round button + size, tiled images. New prefab parts (corners, shadows, `Decoration`, `PortraitBackdrop`, `PortraitOverlay`, continue row `Label` / `KeyHint` / `Marker` / `ButtonBg`, choice button `NumberBadge` / `OrnamentLeft` / `OrnamentRight`). Numbers (prefix or badge) only show while Number Keys are on.
+- **6b:** Fantasy Parchment and Retro Pixel redrawn to the mockups (generated art); Modern Minimal and High Contrast got badges, a trailing chevron / key hint. Layout: choices keep clear of a name on the box's top edge.
+- **6c:** **Sci-Fi HUD** and **Comic Pop** (fonts Chakra Petch + IBM Plex Sans, Bangers + Archivo; Kenney interface sounds). Theme menu order: Modern Minimal, Fantasy Parchment, Retro Pixel, Sci-Fi HUD, Comic Pop, High Contrast.
+- Art scripts (scratch, re-runnable): `prep_theme_details.py` (6b), `prep_new_themes.py` (6c), next to `prep_theme_assets.py` / `prep_library.py`.
+- `DialogueThemePreview.Render(..., showChoices)`; `SaveBuiltInPreviews` writes each theme with choices and with the continue prompt.
+
+### Open points
+- **Drop cap** (Fantasy mockup) not done; needs a two-pass layout of the first lines.
+- Requirement tags on locked choices ("NEED 50G") not planned (user decision: the debug display is enough).
+- The old Kenney sprites of Fantasy Parchment (wood panel, plaque, buttons, arrows) and Retro Pixel's `PixelBox` are no longer used by the themes; decide whether to move them to the Style Library or delete them.
+
 ## Later phases (summary)
-- **Phase 6: Authoring tools.** Creation wizard (layout, theme, behavior, editable copy, debug menu), a preview mode, and possibly behavior presets.
-- **Phase 7: Align the demo.** The demo scenes still use the old separate runner/UI objects. Replace them with the package prefab, assign demo themes and portraits, stop building the dialogue hierarchy in `SampleSceneBuilder`, and keep the HUD and toasts separate.
-- **Phase 8: Samples and tests.** Repair the Quickstart sample (it still uses the old setup) and add a "Dialogue UI Gallery" sample. Play-mode tests for lines, portraits, choices, locked choices, input devices, resolutions and reduced motion.
+- **Phase 7: Authoring tools.** Creation wizard (layout, theme, behavior, editable copy, debug menu), a preview mode, and possibly behavior presets.
+- **Phase 8: Align the demo.** The demo scenes still use the old separate runner/UI objects. Replace them with the package prefab, assign demo themes and portraits, stop building the dialogue hierarchy in `SampleSceneBuilder`, and keep the HUD and toasts separate.
+- **Phase 9: Samples and tests.** Repair the Quickstart sample (it still uses the old setup) and add a "Dialogue UI Gallery" sample. Play-mode tests for lines, portraits, choices, locked choices, input devices, resolutions and reduced motion.
 
 ## Backlog (not scheduled)
 - **More events:** variable changed (e.g. money), beat entered, condition result, speaker changed. Passing ids as well as text.

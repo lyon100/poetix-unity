@@ -99,6 +99,20 @@ namespace Poetix.Tests.CoreTests
         [InlineData("PortraitMask")]
         [InlineData("Glyph")]
         [InlineData("Icon")]
+        [InlineData("LargePortrait")]
+        [InlineData("InlineChoices")]
+        [InlineData("CornerTL")]
+        [InlineData("CornerTR")]
+        [InlineData("CornerBL")]
+        [InlineData("CornerBR")]
+        [InlineData("Decoration")]
+        [InlineData("PortraitBackdrop")]
+        [InlineData("PortraitOverlay")]
+        [InlineData("Label")]
+        [InlineData("KeyHint")]
+        [InlineData("KeyText")]
+        [InlineData("Marker")]
+        [InlineData("ButtonBg")]
         public void DialogueBoxPrefab_HasThePartsThemesStyle(string partName)
         {
             // DialogueBoxParts finds these by name; a layout without them loses that part of every theme.
@@ -110,6 +124,9 @@ namespace Poetix.Tests.CoreTests
         [InlineData("MarkerIcon")]
         [InlineData("MarkerText")]
         [InlineData("LockIcon")]
+        [InlineData("NumberBadge")]
+        [InlineData("OrnamentLeft")]
+        [InlineData("OrnamentRight")]
         public void ChoiceButtonPrefab_HasTheMarkerAndLockParts(string partName)
         {
             string prefab = File.ReadAllText(Path.Combine(PrefabFolder, "ChoiceButton.prefab"));

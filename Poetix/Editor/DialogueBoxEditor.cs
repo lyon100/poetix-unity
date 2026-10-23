@@ -6,6 +6,7 @@ using TMPro;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
+using Poetix.Core.Layout;
 using Poetix.UI;
 using Poetix.UI.Themes;
 using Object = UnityEngine.Object;
@@ -37,7 +38,8 @@ namespace Poetix.Editor
             "dialogueManager", "activeTheme", "typingSpeed", "useTypewriter", "enableFastForward"
         };
 
-        private const string ReferencesTitle = "UI References";
+        private const string LayoutTitle = "Layout";
+        private const string PartsKey = "Poetix.DialogueBox.LayoutParts";
         private const string DebuggingTitle = "Debugging";
         private const string EventsTitle = "Events";
         private const string AdvancedTitle = "Advanced";
@@ -46,6 +48,9 @@ namespace Poetix.Editor
         // Events, Debugging and Advanced also show the settings of the Dialogue Manager on the same object.
         private static readonly Section[] Sections =
         {
+            // Drawn by DrawLayoutSection: the layout settings, then the layout's parts (UI references) under Advanced.
+            new(LayoutTitle, "layout", "dialoguePanel", "speakerNameText", "dialogueBodyText", "portraitImage",
+                "continueIndicator", "continueButton", "choicesContainer", "choiceButtonPrefab"),
             new("Playback", "usePunctuationPauses", "commaPauseMultiplier",
                 "sentencePauseMultiplier", "useUnscaledTime", "fastForwardLineDelay", "autoAdvance", "autoAdvanceDelay",
                 "autoAdvancePerCharacter"),
@@ -59,8 +64,17 @@ namespace Poetix.Editor
             new(EventsTitle),
             new(DebuggingTitle, "showDebugInfo"),
             new(AdvancedTitle),
-            new(ReferencesTitle, "dialoguePanel", "speakerNameText", "dialogueBodyText", "portraitImage",
-                "continueIndicator", "continueButton", "choicesContainer", "choiceButtonPrefab"),
+        };
+
+        private static readonly (string Property, string Label)[] LayoutSettings =
+        {
+            ("boxPosition", "Box Position"),
+            ("boxWidth", "Box Width"),
+            ("boxHeight", "Box Height"),
+            ("choices", "Choices"),
+            ("portrait", "Portrait"),
+            ("name", "Speaker Name"),
+            ("lineAlignment", "Line Alignment"),
         };
 
         // Settings drawn indented, and only while the toggle they belong to is on: (property, toggle, label).
@@ -99,6 +113,39 @@ namespace Poetix.Editor
         private string? _charactersPayload;
         private List<Poetix.Core.Character> _characters = new();
         private bool _isImportingPortraits;
+
+        private Texture2D? _preview;
+        private string? _previewKey;
+        private DialogueTheme? _previewTheme;
+
+        private void OnDisable()
+        {
+            if (_preview != null) DestroyImmediate(_preview);
+        }
+
+        /// <summary>A small preview of this box with its theme and layout (sample name, line and choices).</summary>
+        private void DrawBoxPreview(DialogueBox box)
+        {
+            const string key = "Poetix.DialogueBox.Preview";
+            bool expanded = SessionState.GetBool(key, false);
+            bool newExpanded = EditorGUILayout.Foldout(expanded, "Preview", true);
+            if (newExpanded != expanded) SessionState.SetBool(key, newExpanded);
+            if (!newExpanded) return;
+
+            float width = EditorGUIUtility.currentViewWidth - 30f;
+            var rect = GUILayoutUtility.GetRect(width, width * 9f / 16f);
+            if (Event.current.type != EventType.Repaint) return;
+            var theme = box.EffectiveTheme;
+            string previewKey = box.Layout.Key;
+            if (_preview == null || previewKey != _previewKey || theme != _previewTheme)
+            {
+                _previewKey = previewKey;
+                _previewTheme = theme;
+                if (_preview != null) DestroyImmediate(_preview);
+                _preview = DialogueThemePreview.Render(theme, 960, 540, null, null, box.Layout);
+            }
+            if (_preview != null) GUI.DrawTexture(rect, _preview, ScaleMode.ScaleToFit);
+        }
 
         private void OnEnable()
         {
@@ -140,6 +187,7 @@ namespace Poetix.Editor
                 if (_managerSo != null) DialogueManagerGUI.DrawStoryCheck(_managerSo);
                 DrawHealthCheck((DialogueBox)target);
                 DrawLayoutSource((DialogueBox)target);
+                DrawBoxPreview((DialogueBox)target);
             }
 
             EditorGUILayout.Space(6);
@@ -288,6 +336,25 @@ namespace Poetix.Editor
                 }
             }
             EditorGUILayout.EndHorizontal();
+            DrawSuggestedLayout(current);
+        }
+
+        /// <summary>When the theme is designed for another layout, offers to switch to it.</summary>
+        private void DrawSuggestedLayout(DialogueTheme? theme)
+        {
+            if (theme == null || targets.Length != 1) return;
+            var preset = serializedObject.FindProperty("layout.preset");
+            if (preset == null || preset.enumValueIndex == (int)theme.suggestedLayout) return;
+
+            EditorGUILayout.BeginHorizontal();
+            EditorGUILayout.PrefixLabel(" ");
+            EditorGUILayout.LabelField($"Designed for the {ObjectNames.NicifyVariableName(theme.suggestedLayout.ToString())} layout.",
+                EditorStyles.wordWrappedMiniLabel);
+            if (GUILayout.Button("Use It", EditorStyles.miniButton, GUILayout.Width(72)))
+            {
+                SetLayoutPreset(theme.suggestedLayout);
+            }
+            EditorGUILayout.EndHorizontal();
         }
 
         // A missing theme (e.g. a deleted asset) falls back to the built-in default; only "None" chosen on purpose shows none.
@@ -359,6 +426,10 @@ namespace Poetix.Editor
             {
                 DrawInputSection();
             }
+            else if (title == LayoutTitle)
+            {
+                DrawLayoutSection(properties);
+            }
             else
             {
                 foreach (string name in properties)
@@ -384,6 +455,67 @@ namespace Poetix.Editor
             if (title == DebuggingTitle) DrawDebugMenuToggle();
             EditorGUI.indentLevel--;
             EditorGUILayout.Space(4);
+        }
+
+        /// <summary>
+        /// The layout preset and settings, and the layout's parts (UI references) under an Advanced foldout.
+        /// </summary>
+        private void DrawLayoutSection(string[] properties)
+        {
+            var preset = serializedObject.FindProperty("layout.preset");
+            if (preset != null)
+            {
+                EditorGUI.showMixedValue = preset.hasMultipleDifferentValues;
+                EditorGUI.BeginChangeCheck();
+                var chosen = (LayoutPreset)EditorGUILayout.EnumPopup(new GUIContent("Preset", preset.tooltip), (LayoutPreset)preset.enumValueIndex);
+                EditorGUI.showMixedValue = false;
+                if (EditorGUI.EndChangeCheck()) SetLayoutPreset(chosen);
+
+                if (!preset.hasMultipleDifferentValues && preset.enumValueIndex == (int)LayoutPreset.Manual)
+                {
+                    EditorGUILayout.HelpBox("Layouts are off: the parts stay where the layout prefab puts them. Use an editable copy " +
+                                            "(see above) to arrange them by hand.", MessageType.None);
+                }
+                else
+                {
+                    foreach (var (property, label) in LayoutSettings)
+                    {
+                        var prop = serializedObject.FindProperty("layout." + property);
+                        if (prop != null) EditorGUILayout.PropertyField(prop, new GUIContent(label, prop.tooltip));
+                    }
+                }
+            }
+
+            EditorGUILayout.Space(2);
+            bool expanded = SessionState.GetBool(PartsKey, false);
+            bool newExpanded = EditorGUILayout.Foldout(expanded, new GUIContent("Advanced: Layout Parts",
+                "The objects that make up the dialogue box. Only needed for your own layouts; Repair References reconnects them."), true);
+            if (newExpanded != expanded) SessionState.SetBool(PartsKey, newExpanded);
+            if (!newExpanded) return;
+            EditorGUI.indentLevel++;
+            foreach (string name in properties)
+            {
+                if (name != "layout") DrawProperty(name);
+            }
+            EditorGUI.indentLevel--;
+        }
+
+        private void SetLayoutPreset(LayoutPreset preset)
+        {
+            serializedObject.ApplyModifiedProperties();
+            foreach (var targetObj in targets)
+            {
+                if (!(targetObj is DialogueBox box)) continue;
+                var record = new HashSet<Object>();
+                CollectObjectsToRecord(box, record);
+                var arr = new Object[record.Count];
+                record.CopyTo(arr);
+                Undo.RecordObjects(arr, "Use Layout " + preset);
+                box.ApplyLayout(preset);
+                box.RefreshThemePreview();
+            }
+            serializedObject.Update();
+            _previewKey = null;
         }
 
         /// <summary>
@@ -639,7 +771,8 @@ namespace Poetix.Editor
                 }
                 if (GUILayout.Button("Show References"))
                 {
-                    SessionState.SetBool($"Poetix.DialogueBox.{ReferencesTitle}", true);
+                    SessionState.SetBool($"Poetix.DialogueBox.{LayoutTitle}", true);
+                    SessionState.SetBool(PartsKey, true);
                 }
                 EditorGUILayout.EndHorizontal();
             }
@@ -756,7 +889,9 @@ namespace Poetix.Editor
             var runner = new SerializedObject(ui).FindProperty("dialogueManager")?.objectReferenceValue ?? FindManagerInScene();
             if (runner == null) return null;
 
-#if UNITY_2023_1_OR_NEWER
+#if UNITY_6000_6_OR_NEWER
+            var all = Object.FindObjectsByType<DialogueBox>();
+#elif UNITY_2023_1_OR_NEWER
             var all = Object.FindObjectsByType<DialogueBox>(FindObjectsSortMode.None);
 #else
             var all = Object.FindObjectsOfType<DialogueBox>();

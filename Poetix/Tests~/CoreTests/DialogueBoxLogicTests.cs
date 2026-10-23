@@ -89,6 +89,34 @@ namespace Poetix.Tests
             Assert.Equal("[1] Text a", entries[0].Label);
         }
 
+        [Theory]
+        [InlineData(1, "I")]
+        [InlineData(4, "IV")]
+        [InlineData(9, "IX")]
+        [InlineData(14, "XIV")]
+        [InlineData(1994, "MCMXCIV")]
+        public void RomanNumerals(int number, string expected)
+        {
+            Assert.Equal(expected, ChoiceDisplayBuilder.Numeral(number, ChoiceNumerals.Roman));
+            Assert.Equal(number.ToString(), ChoiceDisplayBuilder.Numeral(number, ChoiceNumerals.Arabic));
+        }
+
+        [Fact]
+        public void Entries_CarryTheirNumberKey_EvenWithoutAHint()
+        {
+            var choices = new[] { Choice("a"), Choice("locked", conditionMet: false), Choice("c") };
+            var entries = ChoiceDisplayBuilder.Build(choices, includeLocked: true, numberFormat: null);
+            Assert.Equal(new[] { 1, 0, 2 }, entries.Select(e => e.Number));
+            Assert.Equal("Text a", entries[0].Label);
+        }
+
+        [Fact]
+        public void Hint_CanUseRomanNumeralsAndAColor()
+        {
+            var entries = ChoiceDisplayBuilder.Build(new[] { Choice("a"), Choice("b") }, false, "{0}. ", ChoiceNumerals.Roman, "#C0392B");
+            Assert.Equal("<color=#C0392B>II. </color>Text b", entries[1].Label);
+        }
+
         [Fact]
         public void NullChoices_GiveNoEntries()
         {

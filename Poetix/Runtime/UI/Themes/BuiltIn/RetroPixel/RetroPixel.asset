@@ -13,14 +13,15 @@ MonoBehaviour:
   m_Name: RetroPixel
   m_EditorClassIdentifier: 
   themeName: Retro Pixel
-  description: 'A classic RPG text box: pixel font, white pixel border, blinking
-    cursor and 8-bit sounds.'
+  description: 'A classic RPG text box: rounded pixel borders, one box for all choices,
+    a yellow cursor, pixel font and 8-bit sounds.'
+  suggestedLayout: 3
   speakerName:
     fontFile: {fileID: 12800000, guid: 1f3bf196d67fc6d40be41ef6e64dda90, type: 3}
     font: {fileID: 0}
     material: {fileID: 0}
     color: {r: 1, g: 0.85, b: 0.25, a: 1}
-    size: 0.9
+    size: 1.05
     characterSpacing: 0
     fontStyle: 0
   body:
@@ -28,7 +29,7 @@ MonoBehaviour:
     font: {fileID: 0}
     material: {fileID: 0}
     color: {r: 1, g: 1, b: 1, a: 1}
-    size: 1.1
+    size: 1.45
     characterSpacing: 0
     fontStyle: 0
   choiceText:
@@ -36,69 +37,149 @@ MonoBehaviour:
     font: {fileID: 0}
     material: {fileID: 0}
     color: {r: 1, g: 1, b: 1, a: 1}
-    size: 1.1
+    size: 1.2
     characterSpacing: 0
     fontStyle: 0
   panel:
-    sprite: {fileID: 21300000, guid: b444aa0ac941e7048b602f3dd54f7710, type: 3}
+    sprite: {fileID: 21300000, guid: 3fb7e88fe700167438765fed156e067c, type: 3}
     color: {r: 1, g: 1, b: 1, a: 1}
     borderScale: 4
+    tiled: 0
   panelInner:
     sprite: {fileID: 0}
     color: {r: 0, g: 0, b: 0, a: 0}
     borderScale: 1
+    tiled: 0
   panelInnerInset:
     left: 0
     right: 0
     top: 0
     bottom: 0
   contentPadding:
-    left: 28
-    right: 28
-    top: 22
-    bottom: 22
+    left: 30
+    right: 30
+    top: 24
+    bottom: 24
   namePlate:
-    sprite: {fileID: 21300000, guid: b444aa0ac941e7048b602f3dd54f7710, type: 3}
+    sprite: {fileID: 21300000, guid: 3fb7e88fe700167438765fed156e067c, type: 3}
     color: {r: 1, g: 1, b: 1, a: 1}
     borderScale: 3
+    tiled: 0
   namePlatePadding:
-    left: 16
-    right: 16
+    left: 18
+    right: 18
     top: 8
     bottom: 10
-  namePlateOffset: {x: 0, y: 42}
+  namePlateOffset: {x: 0, y: 0}
+  namePlateDecoration:
+    sprite: {fileID: 0}
+    color: {r: 0, g: 0, b: 0, a: 0}
+    borderScale: 1
+    tiled: 0
+  namePlateDecorationSize: {x: 48, y: 20}
+  namePlateDecorationOffset: {x: 8, y: 0}
+  namePlateRotation: 0
   portraitFrame:
-    sprite: {fileID: 21300000, guid: b444aa0ac941e7048b602f3dd54f7710, type: 3}
+    sprite: {fileID: 21300000, guid: b9c945eb90b663342819ee2c5de67d78, type: 3}
     color: {r: 1, g: 1, b: 1, a: 1}
-    borderScale: 3
+    borderScale: 2
+    tiled: 0
   portraitMask: {fileID: 0}
-  portraitPadding: 12
+  portraitPadding: 6
+  portraitOverlay:
+    sprite: {fileID: 0}
+    color: {r: 0, g: 0, b: 0, a: 0}
+    borderScale: 1
+    tiled: 0
+  portraitOverlayInset: 0
+  portraitBackdrop:
+    sprite: {fileID: 0}
+    color: {r: 0.56, g: 0.63, b: 0.94, a: 1}
+    borderScale: 1
+    tiled: 0
+  portraitRotation: 0
+  panelCornerOrnament:
+    sprite: {fileID: 0}
+    color: {r: 0, g: 0, b: 0, a: 0}
+    borderScale: 1
+    tiled: 0
+  panelCornerSize: 24
+  panelCornerInset: 6
+  shadowColor: {r: 0, g: 0, b: 0, a: 0}
+  shadowOffset: {x: 6, y: -6}
+  shadowOnPanel: 1
+  shadowOnNamePlate: 1
+  shadowOnChoices: 1
+  shadowOnPortrait: 1
   choiceBackground:
-    sprite: {fileID: 21300000, guid: b444aa0ac941e7048b602f3dd54f7710, type: 3}
-    color: {r: 1, g: 1, b: 1, a: 1}
-    borderScale: 3
+    sprite: {fileID: 0}
+    color: {r: 0, g: 0, b: 0, a: 0}
+    borderScale: 1
+    tiled: 0
   choiceHighlightedSprite: {fileID: 0}
-  choiceHighlightedColor: {r: 1, g: 1, b: 1, a: 1}
+  choiceHighlightedColor: {r: 0, g: 0, b: 0, a: 0}
   choicePressedSprite: {fileID: 0}
-  choicePressedColor: {r: 0.8, g: 0.8, b: 0.8, a: 1}
-  choiceLockedColor: {r: 0.7, g: 0.7, b: 0.7, a: 1}
+  choicePressedColor: {r: 0, g: 0, b: 0, a: 0}
+  choiceLockedColor: {r: 0, g: 0, b: 0, a: 0}
   choiceHighlightedTextColor: {r: 1, g: 0.85, b: 0.25, a: 1}
-  choiceLockedTextColor: {r: 0.55, g: 0.55, b: 0.65, a: 1}
+  choiceLockedTextColor: {r: 0.6, g: 0.62, b: 0.8, a: 1}
   choiceHeight: 44
-  choiceSpacing: 4
+  choiceSpacing: 2
   choiceTextInset: 40
   choiceHighlightScale: 1
+  choiceHighlightRotation: 0
+  choiceHighlightedFontStyle: 0
+  choiceLockedSprite: {fileID: 0}
+  choiceNumberStyle: 2
+  choiceNumerals: 0
+  choiceNumberFormat: 
+  choiceNumberColor: {r: 0, g: 0, b: 0, a: 0}
+  choiceNumberHighlightedColor: {r: 0, g: 0, b: 0, a: 0}
+  choiceNumberBadge:
+    sprite: {fileID: 0}
+    color: {r: 0, g: 0, b: 0, a: 0}
+    borderScale: 1
+    tiled: 0
+  choiceNumberBadgeHighlightedColor: {r: 0, g: 0, b: 0, a: 0}
+  choiceNumberBadgeSize: {x: 28, y: 28}
+  choiceMarkerPosition: 0
+  choiceMarkerColor: {r: 1, g: 0.85, b: 0.25, a: 1}
+  choiceListPanel:
+    sprite: {fileID: 21300000, guid: 3fb7e88fe700167438765fed156e067c, type: 3}
+    color: {r: 1, g: 1, b: 1, a: 1}
+    borderScale: 4
+    tiled: 0
+  choiceListPadding:
+    left: 22
+    right: 22
+    top: 20
+    bottom: 20
   choiceMarkerText: 
   choiceMarkerSprite: {fileID: 21300000, guid: cf9e06c1bfd5d624e809e84cb312cd61, type: 3}
   lockIcon: {fileID: 21300000, guid: c775c8ca185cf0148af30b1e6a6fce1a, type: 3}
   continueText: "\u25BC"
   continueSprite: {fileID: 21300000, guid: 98eaf384d53e567479315f01e6d36f43, type: 3}
-  continueColor: {r: 1, g: 1, b: 1, a: 1}
+  continueColor: {r: 1, g: 0.85, b: 0.25, a: 1}
   continueAnimation: 3
+  continueLabel: 
+  continueLabelColor: {r: 0, g: 0, b: 0, a: 0}
+  continueShowKey: 0
+  continueKeyStyle:
+    sprite: {fileID: 0}
+    color: {r: 0, g: 0, b: 0, a: 0}
+    borderScale: 1
+    tiled: 0
+  continueButton:
+    sprite: {fileID: 0}
+    color: {r: 0, g: 0, b: 0, a: 0}
+    borderScale: 1
+    tiled: 0
+  continueSize: 28
   dimmer:
     sprite: {fileID: 0}
     color: {r: 0, g: 0, b: 0, a: 0}
     borderScale: 1
+    tiled: 0
   openAnimation: 0
   openDuration: 0
   closeDuration: 0

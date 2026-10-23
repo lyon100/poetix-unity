@@ -1,0 +1,193 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b709b2da582a3440882f1c007d34923, type: 3}
+  m_Name: ComicPop
+  m_EditorClassIdentifier: 
+  themeName: Comic Pop
+  description: 'Comic book panels: thick ink outlines, hard shadows, a tilted yellow
+    name banner, circled numbers and halftone dots.'
+  suggestedLayout: 1
+  speakerName:
+    fontFile: {fileID: 12800000, guid: 8f39928f763b47845a27d968d9d62063, type: 3}
+    font: {fileID: 0}
+    material: {fileID: 0}
+    color: {r: 0.07, g: 0.07, b: 0.07, a: 1}
+    size: 1.25
+    characterSpacing: 3
+    fontStyle: 0
+  body:
+    fontFile: {fileID: 12800000, guid: 1c95bc6b85ad3924cbdfa5465ffed222, type: 3}
+    font: {fileID: 0}
+    material: {fileID: 0}
+    color: {r: 0.07, g: 0.07, b: 0.07, a: 1}
+    size: 1.15
+    characterSpacing: 0
+    fontStyle: 0
+  choiceText:
+    fontFile: {fileID: 12800000, guid: 47b7d8cc2a59d734a91799fc30bf1e48, type: 3}
+    font: {fileID: 0}
+    material: {fileID: 0}
+    color: {r: 0.07, g: 0.07, b: 0.07, a: 1}
+    size: 1.05
+    characterSpacing: 0
+    fontStyle: 0
+  panel:
+    sprite: {fileID: 21300000, guid: dd446f2d51e15934388345e39a377df3, type: 3}
+    color: {r: 1, g: 1, b: 1, a: 1}
+    borderScale: 1
+    tiled: 0
+  panelInner:
+    sprite: {fileID: 0}
+    color: {r: 0, g: 0, b: 0, a: 0}
+    borderScale: 1
+    tiled: 0
+  panelInnerInset:
+    left: 0
+    right: 0
+    top: 0
+    bottom: 0
+  contentPadding:
+    left: 30
+    right: 30
+    top: 26
+    bottom: 22
+  namePlate:
+    sprite: {fileID: 21300000, guid: 72f1e253ca0297d4296a50a70a22f464, type: 3}
+    color: {r: 1, g: 1, b: 1, a: 1}
+    borderScale: 1
+    tiled: 0
+  namePlatePadding:
+    left: 18
+    right: 22
+    top: 4
+    bottom: 4
+  namePlateOffset: {x: 0, y: 0}
+  namePlateDecoration:
+    sprite: {fileID: 0}
+    color: {r: 0, g: 0, b: 0, a: 0}
+    borderScale: 1
+    tiled: 0
+  namePlateDecorationSize: {x: 48, y: 20}
+  namePlateDecorationOffset: {x: 8, y: 0}
+  namePlateRotation: 3
+  portraitFrame:
+    sprite: {fileID: 21300000, guid: 9128bfa715299ab4e94264cdcb3890c8, type: 3}
+    color: {r: 1, g: 1, b: 1, a: 1}
+    borderScale: 1
+    tiled: 0
+  portraitMask: {fileID: 0}
+  portraitPadding: 10
+  portraitOverlay:
+    sprite: {fileID: 0}
+    color: {r: 0, g: 0, b: 0, a: 0}
+    borderScale: 1
+    tiled: 0
+  portraitOverlayInset: 0
+  portraitBackdrop:
+    sprite: {fileID: 21300000, guid: f33df522779e9bd4c9ffa71ac69959b6, type: 3}
+    color: {r: 0.85, g: 0.65, b: 0, a: 1}
+    borderScale: 1
+    tiled: 1
+  portraitRotation: 3
+  panelCornerOrnament:
+    sprite: {fileID: 0}
+    color: {r: 0, g: 0, b: 0, a: 0}
+    borderScale: 1
+    tiled: 0
+  panelCornerSize: 24
+  panelCornerInset: 6
+  shadowColor: {r: 0.07, g: 0.07, b: 0.07, a: 1}
+  shadowOffset: {x: 9, y: -9}
+  shadowOnPanel: 1
+  shadowOnNamePlate: 1
+  shadowOnChoices: 1
+  shadowOnPortrait: 1
+  choiceBackground:
+    sprite: {fileID: 21300000, guid: 8639cba1d6f1bf348b233747b021d58f, type: 3}
+    color: {r: 1, g: 1, b: 1, a: 1}
+    borderScale: 1
+    tiled: 0
+  choiceHighlightedSprite: {fileID: 21300000, guid: 935ffa52bdd74594bb81e4240f91a64c, type: 3}
+  choiceHighlightedColor: {r: 1, g: 1, b: 1, a: 1}
+  choicePressedSprite: {fileID: 21300000, guid: 935ffa52bdd74594bb81e4240f91a64c, type: 3}
+  choicePressedColor: {r: 0.92, g: 0.92, b: 0.92, a: 1}
+  choiceLockedColor: {r: 1, g: 1, b: 1, a: 1}
+  choiceHighlightedTextColor: {r: 0.07, g: 0.07, b: 0.07, a: 1}
+  choiceLockedTextColor: {r: 0.4, g: 0.4, b: 0.4, a: 1}
+  choiceHeight: 48
+  choiceSpacing: 14
+  choiceTextInset: 12
+  choiceHighlightScale: 1.04
+  choiceHighlightRotation: 2
+  choiceHighlightedFontStyle: 0
+  choiceLockedSprite: {fileID: 21300000, guid: 279ccb39dde30b64bb4d5bd46b178330, type: 3}
+  choiceNumberStyle: 1
+  choiceNumerals: 0
+  choiceNumberFormat: 
+  choiceNumberColor: {r: 0.07, g: 0.07, b: 0.07, a: 1}
+  choiceNumberHighlightedColor: {r: 1, g: 0.84, b: 0, a: 1}
+  choiceNumberBadge:
+    sprite: {fileID: 21300000, guid: c957939980cefe54ab395f9d6c6eaa59, type: 3}
+    color: {r: 1, g: 1, b: 1, a: 1}
+    borderScale: 1
+    tiled: 0
+  choiceNumberBadgeHighlightedColor: {r: 0.07, g: 0.07, b: 0.07, a: 1}
+  choiceNumberBadgeSize: {x: 30, y: 30}
+  choiceMarkerPosition: 1
+  choiceMarkerColor: {r: 0.07, g: 0.07, b: 0.07, a: 1}
+  choiceListPanel:
+    sprite: {fileID: 0}
+    color: {r: 0, g: 0, b: 0, a: 0}
+    borderScale: 1
+    tiled: 0
+  choiceListPadding:
+    left: 0
+    right: 0
+    top: 0
+    bottom: 0
+  choiceMarkerText: 
+  choiceMarkerSprite: {fileID: 21300000, guid: 6987cb38b93a8174890b116f8d41d167, type: 3}
+  lockIcon: {fileID: 21300000, guid: c775c8ca185cf0148af30b1e6a6fce1a, type: 3}
+  continueText: "\u25BC"
+  continueSprite: {fileID: 21300000, guid: 6987cb38b93a8174890b116f8d41d167, type: 3}
+  continueColor: {r: 1, g: 0.84, b: 0, a: 1}
+  continueAnimation: 2
+  continueLabel: NEXT
+  continueLabelColor: {r: 0.07, g: 0.07, b: 0.07, a: 1}
+  continueShowKey: 0
+  continueKeyStyle:
+    sprite: {fileID: 0}
+    color: {r: 0, g: 0, b: 0, a: 0}
+    borderScale: 1
+    tiled: 0
+  continueButton:
+    sprite: {fileID: 21300000, guid: dfd9b60452b123a46a29afa004a4091c, type: 3}
+    color: {r: 0.07, g: 0.07, b: 0.07, a: 1}
+    borderScale: 1
+    tiled: 0
+  continueSize: 44
+  dimmer:
+    sprite: {fileID: 21300000, guid: f33df522779e9bd4c9ffa71ac69959b6, type: 3}
+    color: {r: 0, g: 0, b: 0, a: 0.18}
+    borderScale: 1
+    tiled: 1
+  openAnimation: 3
+  openDuration: 0.2
+  closeDuration: 0.12
+  choiceStagger: 0.06
+  openSound: {fileID: 8300000, guid: 1264f110820795348838298aac4dd467, type: 3}
+  closeSound: {fileID: 8300000, guid: cf927c09066489842b0d31cf07860616, type: 3}
+  nextLineSound: {fileID: 8300000, guid: 9e07be6cc95b2f440b2739d75a52b979, type: 3}
+  choiceHoverSound: {fileID: 8300000, guid: dcd98edd2d7660c49899f31073acef88, type: 3}
+  choiceSelectSound: {fileID: 8300000, guid: 6c1c35ba9aa8f6d489ce104140696bd1, type: 3}
+  typingSound: {fileID: 8300000, guid: 9e6afc2ad2bc7ee4cbe663c63d5abb5c, type: 3}
+  typingPitchVariation: 0.12

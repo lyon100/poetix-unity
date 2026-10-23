@@ -68,7 +68,7 @@ namespace Poetix.UI
                 if (choiceButton != null)
                 {
                     choiceButton.Setup(entry.Id, entry.Label, onSelected, entry.IsLocked, entry.LockReason, onHover, canSelect,
-                        showLockDetails, showLockIcon);
+                        showLockDetails, showLockIcon, entry.Number);
                 }
 
                 if (!entry.IsLocked)
@@ -84,6 +84,17 @@ namespace Poetix.UI
             if (navigation && highlightFirst && pickable.Count > 0 && EventSystem.current != null)
             {
                 EventSystem.current.SetSelectedGameObject(pickable[0].gameObject);
+            }
+        }
+
+        /// <summary>Updates the labels of the shown buttons (same entries, rebuilt for a new theme's number style).</summary>
+        public void Relabel(IReadOnlyList<ChoiceDisplayEntry> entries)
+        {
+            if (entries.Count != _shown.Count) return;
+            for (int i = 0; i < entries.Count; i++)
+            {
+                var choiceButton = _shown[i] != null ? _shown[i].GetComponent<DialogueChoiceButton>() : null;
+                if (choiceButton != null) choiceButton.SetLabel(entries[i].Label, entries[i].Number);
             }
         }
 

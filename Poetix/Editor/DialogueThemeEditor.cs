@@ -18,16 +18,33 @@ namespace Poetix.Editor
         private static readonly (string Title, string[] Properties)[] Sections =
         {
             ("Text", new[] { "speakerName", "body", "choiceText" }),
-            ("Panel", new[] { "panel", "panelInner", "panelInnerInset", "contentPadding" }),
-            ("Name Plate", new[] { "namePlate", "namePlatePadding", "namePlateOffset" }),
-            ("Portrait", new[] { "portraitFrame", "portraitMask", "portraitPadding" }),
+            ("Layout", new[] { "suggestedLayout" }),
+            ("Panel", new[] { "panel", "panelInner", "panelInnerInset", "contentPadding", "panelCornerOrnament", "panelCornerSize", "panelCornerInset" }),
+            ("Name Plate", new[]
+            {
+                "namePlate", "namePlatePadding", "namePlateOffset", "namePlateRotation", "namePlateDecoration", "namePlateDecorationSize",
+                "namePlateDecorationOffset",
+            }),
+            ("Portrait", new[] { "portraitFrame", "portraitMask", "portraitPadding", "portraitBackdrop", "portraitOverlay", "portraitOverlayInset", "portraitRotation" }),
+            ("Shadows", new[] { "shadowColor", "shadowOffset", "shadowOnPanel", "shadowOnNamePlate", "shadowOnChoices", "shadowOnPortrait" }),
             ("Choices", new[]
             {
                 "choiceBackground", "choiceHighlightedSprite", "choiceHighlightedColor", "choicePressedSprite", "choicePressedColor",
-                "choiceLockedColor", "choiceHighlightedTextColor", "choiceLockedTextColor", "choiceHeight", "choiceSpacing",
-                "choiceTextInset", "choiceHighlightScale", "choiceMarkerText", "choiceMarkerSprite", "lockIcon",
+                "choiceLockedColor", "choiceLockedSprite", "choiceHighlightedTextColor", "choiceHighlightedFontStyle", "choiceLockedTextColor",
+                "choiceHeight", "choiceSpacing", "choiceTextInset", "choiceHighlightScale", "choiceHighlightRotation", "lockIcon",
             }),
-            ("Continue Prompt", new[] { "continueText", "continueSprite", "continueColor", "continueAnimation" }),
+            ("Choice Markers", new[] { "choiceMarkerPosition", "choiceMarkerText", "choiceMarkerSprite", "choiceMarkerColor" }),
+            ("Choice Numbers", new[]
+            {
+                "choiceNumberStyle", "choiceNumerals", "choiceNumberFormat", "choiceNumberColor", "choiceNumberHighlightedColor",
+                "choiceNumberBadge", "choiceNumberBadgeHighlightedColor", "choiceNumberBadgeSize",
+            }),
+            ("Choice List", new[] { "choiceListPanel", "choiceListPadding" }),
+            ("Continue Prompt", new[]
+            {
+                "continueText", "continueSprite", "continueColor", "continueAnimation", "continueLabel", "continueLabelColor", "continueShowKey", "continueKeyStyle",
+                "continueButton", "continueSize",
+            }),
             ("Background Dimmer", new[] { "dimmer" }),
             ("Motion", new[] { "openAnimation", "openDuration", "closeDuration", "choiceStagger" }),
             ("Sounds", new[] { "openSound", "closeSound", "nextLineSound", "choiceHoverSound", "choiceSelectSound", "typingSound", "typingPitchVariation" }),
@@ -136,7 +153,7 @@ namespace Poetix.Editor
                     _previewDirty = false;
                     if (_preview != null) DestroyImmediate(_preview);
                     // Fixed render size; the texture is scaled to the Inspector width.
-                    _preview = DialogueThemePreview.Render(theme, 960, 540);
+                    _preview = DialogueThemePreview.Render(theme, 960, 540, null, theme.suggestedLayout);
                 }
                 if (_preview != null) GUI.DrawTexture(rect, _preview, ScaleMode.ScaleToFit);
                 else EditorGUI.HelpBox(rect, "Preview unavailable: the built-in Dialogue Box prefab is missing.", MessageType.None);
@@ -194,7 +211,8 @@ namespace Poetix.Editor
 
         private static void Refresh(DialogueTheme theme)
         {
-            if (theme == null || Application.isPlaying) return;
+            // Also in Play Mode, so a theme can be tuned while the game runs (RefreshThemePreview only records edits outside it).
+            if (theme == null) return;
             foreach (var box in BoxesInOpenScenes())
             {
                 if (box.EffectiveTheme == theme) box.RefreshThemePreview();
