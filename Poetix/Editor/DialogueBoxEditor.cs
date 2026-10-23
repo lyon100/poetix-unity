@@ -72,7 +72,8 @@ namespace Poetix.Editor
         private static readonly Section[] Sections =
         {
             new("Playback", "playTypewriterAudio", "blipCharacterFrequency", "usePunctuationPauses", "commaPauseMultiplier",
-                "sentencePauseMultiplier", "useUnscaledTime", "fastForwardLineDelay"),
+                "sentencePauseMultiplier", "useUnscaledTime", "fastForwardLineDelay", "autoAdvance", "autoAdvanceDelay",
+                "autoAdvancePerCharacter"),
             // Drawn by DrawInputSection; listed so they are not repeated under Additional Settings.
             new(InputTitle, "advanceWithSpace", "advanceWithEnter", "advanceWithE", "enableClickToAdvance", "advanceWithGamepad",
                 "fastForwardWithCtrl", "fastForwardWithTab", "fastForwardWithGamepad", "chooseWithNumberKeys", "enableChoiceNavigation",
@@ -84,6 +85,13 @@ namespace Poetix.Editor
             new(AdvancedTitle),
             new(ReferencesTitle, "dialoguePanel", "speakerNameText", "dialogueBodyText", "portraitImage",
                 "continueIndicator", "continueButton", "choicesContainer", "choiceButtonPrefab"),
+        };
+
+        // Settings drawn indented, and only while the toggle they belong to is on: (property, toggle, label).
+        private static readonly Dictionary<string, (string Toggle, string Label)> DependentProperties = new()
+        {
+            ["autoAdvanceDelay"] = ("autoAdvance", "Delay"),
+            ["autoAdvancePerCharacter"] = ("autoAdvance", "Per Letter"),
         };
 
         private static readonly GUIContent[] RevealOptions = { new("Typewriter"), new("Instant") };
@@ -316,6 +324,15 @@ namespace Poetix.Editor
             {
                 foreach (string name in properties)
                 {
+                    if (DependentProperties.TryGetValue(name, out var dependency))
+                    {
+                        var toggle = serializedObject.FindProperty(dependency.Toggle);
+                        if (toggle != null && !toggle.boolValue && !toggle.hasMultipleDifferentValues) continue;
+                        EditorGUI.indentLevel++;
+                        DrawProperty(name, dependency.Label);
+                        EditorGUI.indentLevel--;
+                        continue;
+                    }
                     DrawProperty(name);
                 }
             }

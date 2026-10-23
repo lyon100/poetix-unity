@@ -265,6 +265,57 @@ void ClosePauseMenu() => DialogueInput.Unblock(this);
 ```
 A destroyed owner stops blocking on its own. `DialogueInput.IsBlocked` tells your own scripts whether dialogue input is blocked right now.
 
+### Building Your Own Dialogue UI
+The Dialogue Box covers most games. For something different (speech bubbles, a phone chat, a custom layout), inherit from `DialogueViewBase` and connect it to the Dialogue Manager. This complete example shows lines and numbered choices in one text field; call `Continue()` and `Choose(n)` from your own buttons or input code:
+
+```csharp
+using System;
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using Poetix;
+using Poetix.Core;
+using Poetix.UI;
+
+public class SimpleDialogueView : DialogueViewBase
+{
+    [SerializeField] private DialogueManager manager;
+    [SerializeField] private TMP_Text text;
+
+    private Action onContinue;
+    private Action<string> onChoice;
+    private List<ChoiceDisplayEntry> choices = new();
+
+    private void Start() => manager.AddDialogueView(this);
+    private void OnDestroy() { if (manager != null) manager.RemoveDialogueView(this); }
+
+    public override void PresentLine(SimLine line, Action continueLine)
+    {
+        bool hasSpeaker = manager.TryGetCharacterName(line.CharId, out string speaker);
+        text.text = hasSpeaker ? $"<b>{speaker}:</b> {line.Text}" : line.Text;
+        onContinue = continueLine;
+        choices.Clear();
+    }
+
+    public override void PresentChoices(IReadOnlyList<SimChoice> available, Action<string> pickChoice)
+    {
+        // Leaves out choices whose condition failed and numbers the rest: "1. ", "2. ", ...
+        choices = ChoiceDisplayBuilder.Build(available, includeLocked: false, numberFormat: "{0}. ");
+        foreach (var choice in choices) text.text += "\n" + choice.Label;
+        onChoice = pickChoice;
+    }
+
+    public override void OnDialogueEnded() => text.text = string.Empty;
+
+    public void Continue() { if (choices.Count == 0) onContinue?.Invoke(); }
+
+    public void Choose(int number)
+    {
+        if (number >= 1 && number <= choices.Count) onChoice?.Invoke(choices[number - 1].Id);
+    }
+}
+```
+
 ### Dialogue Cancellation & Abort API
 Interrupt or terminate dialogue at any time (e.g. when an NPC is attacked or the player walks away):
 ```csharp
@@ -322,6 +373,16 @@ Poetix includes a specialized typewriter cadence engine (`TypewriterCadenceCalcu
 
 ### Unscaled Time Support (`useUnscaledTime`)
 When `useUnscaledTime = true` (default), the typewriter remains completely responsive even if gameplay is paused (`Time.timeScale = 0f`), allowing pause-menu conversations or cinematic freeze-frames to play naturally.
+
+### Auto-Advance (Dialogue Box > Playback)
+Turn on **Auto Advance** to move to the next line by itself, for cutscenes or hands-off playback. A line waits until it has finished typing, then for **Delay** (default 1 s) plus **Per Letter** (default 0.05 s) for each letter, so a 40-letter line stays up 3 s.
+- Choices always wait for the player.
+- An Advance key still moves on right away.
+- The wait pauses while dialogue input is blocked (`DialogueInput.Block`, e.g. a pause menu).
+
+```csharp
+dialogueBox.autoAdvance = true;   // e.g. only during a cutscene
+```
 
 ---
 

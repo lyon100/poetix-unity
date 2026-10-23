@@ -1,6 +1,5 @@
 #nullable enable
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -63,6 +62,19 @@ namespace Poetix.UI
         [SerializeField] protected float commaPauseMultiplier = 4f;
         [Tooltip("Typing speed multiplier applied when pausing after sentence terminals . ! ? (e.g. 8x).")]
         [SerializeField] protected float sentencePauseMultiplier = 8f;
+
+        /// <summary>When true, each line moves on by itself after it has been shown for a while. Choices still wait for the player.</summary>
+        [Tooltip("Move to the next line by itself once a line has been shown for a while. Choices still wait for the player, " +
+                 "and an Advance key still moves on right away.")]
+        public bool autoAdvance = false;
+
+        [Tooltip("Seconds every line stays on screen after it has finished typing.")]
+        [Min(0f)]
+        public float autoAdvanceDelay = 1f;
+
+        [Tooltip("Extra seconds per letter, so longer lines stay up longer.")]
+        [Min(0f)]
+        public float autoAdvancePerCharacter = 0.05f;
 
         [SerializeField] protected DialogueAudioConfig audioConfig = new();
 
@@ -145,33 +157,43 @@ namespace Poetix.UI
         [SerializeField] protected InputActionReference? fastForwardAction;
 #endif
 
+#if ENABLE_INPUT_SYSTEM
+        internal InputActionReference? AdvanceAction => advanceAction;
+        internal InputActionReference? FastForwardAction => fastForwardAction;
+#endif
+
         /// <summary>Returns true if dialogue is actively fast-forwarding through text lines.</summary>
         public bool IsFastForwarding { get; private set; }
 
         protected float _fastForwardTimer;
+        protected float _autoAdvanceElapsed;
+        protected bool _autoAdvanceFired;
 
-        protected Coroutine? _typingCoroutine;
-        protected string _targetText = string.Empty;
-        protected bool _isTyping;
+        // Typing, the choice buttons and key reading live in focused helpers; this component wires them together.
+        private readonly DialogueTypewriter _typewriter = new();
+        private readonly DialogueChoiceList _choices = new();
+        private DialogueBoxInput? _input;
+        private DialogueBoxInput Keys => _input ??= new DialogueBoxInput(this);
+        private Action? _playBlip;
+
         protected SimLine? _currentLine;
+        protected int _currentLineLength;
         protected Action? _onContinueCallback;
         protected Action<string>? _onChoiceSelectedCallback;
-        protected readonly List<GameObject> _activeChoiceButtons = new();
-        protected readonly List<string> _activeChoiceIds = new();
         protected IReadOnlyList<SimChoice>? _pendingChoices;
+
+        /// <summary>True while the current line is still being typed out.</summary>
+        protected bool IsTyping => _typewriter.IsTyping;
 
         // Locked choices can still be shown in debug builds. When every choice is locked the path ends,
         // so continuing must stay possible instead of waiting for a pick that can never happen.
-        protected bool HasSelectableChoices => _activeChoiceIds.Count > 0;
+        protected bool HasSelectableChoices => _choices.HasSelectable;
 
         // Legacy font-size snapshots from before theme baselines existed. Only read to migrate older scenes.
         [SerializeField, HideInInspector] protected float _baseSpeakerFontSize = -1f;
         [SerializeField, HideInInspector] protected float _baseBodyFontSize = -1f;
         [SerializeField, HideInInspector] protected DialogueThemeBaseline _themeBaseline = new();
         protected int _lastAdvanceFrame = -1;
-        protected int _choicesDisplayedFrame = -1;
-        protected float _choicesDisplayedTime = -1f;
-        protected bool _hasUserNavigatedChoices;
 
         protected readonly Dictionary<string, string> _characterNames = new(StringComparer.OrdinalIgnoreCase);
         protected Func<string, Sprite?>? _portraitResolver;
@@ -361,6 +383,8 @@ namespace Poetix.UI
                 theme.choiceHoverClip,
                 theme.choiceSelectClip,
                 theme.typewriterBlipClip);
+            // Kept choice buttons carry the previous theme's styling.
+            _choices.DiscardPooledButtons();
         }
 
         /// <summary>
@@ -375,6 +399,7 @@ namespace Poetix.UI
                 _themeBaseline.Clear();
             }
             audioConfig.ClearThemeClips();
+            _choices.DiscardPooledButtons();
         }
 
         /// <summary>
@@ -627,14 +652,8 @@ namespace Poetix.UI
 
         protected virtual void OnDisable()
         {
-            if (_typingCoroutine != null)
-            {
-                StopCoroutine(_typingCoroutine);
-                _typingCoroutine = null;
-            }
-            _isTyping = false;
-            IsFastForwarding = false;
-            _fastForwardTimer = 0f;
+            // Typing is driven by Update, so it simply waits while the box is disabled and resumes afterwards.
+            ResetFastForward();
         }
 
         protected virtual void Start()
@@ -684,56 +703,90 @@ namespace Poetix.UI
             }
         }
 
+        private float DeltaTime => useUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime;
+
+        private float Now => useUnscaledTime ? Time.unscaledTime : Time.time;
+
         protected virtual void Update()
         {
-            if (!_isDialogueActive || DialogueInput.IsBlocked)
+            if (!_isDialogueActive)
             {
-                IsFastForwarding = false;
-                _fastForwardTimer = 0f;
+                ResetFastForward();
+                return;
+            }
+
+            // Typing continues while input is blocked (e.g. a pause menu that keeps time running).
+            if (_typewriter.IsTyping)
+            {
+                _playBlip ??= () => audioConfig.PlayTypewriterBlip();
+                if (_typewriter.Tick(DeltaTime, playTypewriterAudio ? _playBlip : null)) DisplayChoicesIfReady();
+            }
+
+            if (DialogueInput.IsBlocked)
+            {
+                ResetFastForward();
                 return;
             }
 
             // Choices on screen: keys pick or move between choices instead of advancing.
             if (HasSelectableChoices)
             {
-                IsFastForwarding = false;
-                _fastForwardTimer = 0f;
+                ResetFastForward();
                 HandleChoiceInput();
                 return;
             }
 
-            // Fast forward: shows each line briefly and stops at the next choice.
             if (IsFastForwardHeld())
             {
-                IsFastForwarding = true;
-                if (_isTyping)
-                {
-                    CompleteTypingImmediately();
-                }
-
-                if (HasSelectableChoices)
-                {
-                    IsFastForwarding = false;
-                    _fastForwardTimer = 0f;
-                    return;
-                }
-
-                float dt = useUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime;
-                _fastForwardTimer += dt;
-                if (_fastForwardTimer >= fastForwardLineDelay)
-                {
-                    _fastForwardTimer = 0f;
-                    AdvanceOrCompleteTyping();
-                }
-
+                TickFastForward();
                 return;
             }
-
-            IsFastForwarding = false;
-            _fastForwardTimer = 0f;
+            ResetFastForward();
 
             if (WasAdvancePressed())
             {
+                AdvanceOrCompleteTyping();
+                return;
+            }
+
+            TickAutoAdvance();
+        }
+
+        // Fast forward shows each line briefly and stops at the next choice.
+        private void TickFastForward()
+        {
+            IsFastForwarding = true;
+            if (IsTyping) CompleteTypingImmediately();
+            if (HasSelectableChoices)
+            {
+                ResetFastForward();
+                return;
+            }
+
+            _fastForwardTimer += DeltaTime;
+            if (_fastForwardTimer >= fastForwardLineDelay)
+            {
+                _fastForwardTimer = 0f;
+                AdvanceOrCompleteTyping();
+            }
+        }
+
+        private void ResetFastForward()
+        {
+            IsFastForwarding = false;
+            _fastForwardTimer = 0f;
+        }
+
+        // Auto-advance waits until the line has finished typing, then for its delay (paused while input is blocked).
+        // It fires once per line; the next line starts a new wait.
+        private void TickAutoAdvance()
+        {
+            if (!autoAdvance || IsTyping || _currentLine == null || _autoAdvanceFired) return;
+
+            _autoAdvanceElapsed += DeltaTime;
+            if (_autoAdvanceElapsed >= AutoAdvanceCalculator.GetDelay(_currentLineLength, autoAdvanceDelay, autoAdvancePerCharacter))
+            {
+                _autoAdvanceFired = true;
                 AdvanceOrCompleteTyping();
             }
         }
@@ -741,25 +794,17 @@ namespace Poetix.UI
         /// <summary>Number keys, moving between choices, and picking the highlighted choice.</summary>
         protected virtual void HandleChoiceInput()
         {
-            if (chooseWithNumberKeys)
+            var input = Keys.ReadChoiceInput();
+            if (input.NumberIndex >= 0)
             {
-                int index = DialogueKeys.NumberKeyPressed();
-                if (index >= 0)
-                {
-                    if (CanPickChoice(isSpaceKey: false, isDeliberate: true)) SelectChoiceByIndex(index);
-                    return;
-                }
+                if (CanPickChoice(isSpaceKey: false, isDeliberate: true)) SelectChoiceByIndex(input.NumberIndex);
+                return;
             }
 
-            bool navigated = enableChoiceNavigation && DialogueKeys.WasNavigationPressed();
-            if (navigated) _hasUserNavigatedChoices = true;
-
-            bool spacePressed = allowSpaceToSubmitChoice && DialogueKeys.WasPressed(DialogueKey.Space);
-            bool submitPressed = spacePressed || WasAdvanceActionPressed() ||
-                                 (enableChoiceNavigation && (DialogueKeys.WasPressed(DialogueKey.Enter) || DialogueKeys.WasPressed(DialogueKey.GamepadSouth)));
+            if (input.Moved) _choices.PlayerHasMoved = true;
 
             var eventSys = UnityEngine.EventSystems.EventSystem.current;
-            if (submitPressed)
+            if (input.Submit)
             {
                 Button? targetBtn = null;
                 if (eventSys != null && eventSys.currentSelectedGameObject != null)
@@ -767,13 +812,13 @@ namespace Poetix.UI
                     targetBtn = eventSys.currentSelectedGameObject.GetComponent<Button>() ??
                                 eventSys.currentSelectedGameObject.GetComponentInChildren<Button>();
                 }
-                if (targetBtn == null && !_hasUserNavigatedChoices && requireNavigationBeforeSubmit)
+                if (targetBtn == null && !_choices.PlayerHasMoved && requireNavigationBeforeSubmit)
                 {
                     return;
                 }
                 if (targetBtn == null)
                 {
-                    targetBtn = FindFirstChoiceButton();
+                    targetBtn = _choices.FirstPickableButton();
                 }
 
                 // The click goes through the same check as a mouse click (CanPickChoiceFromButton).
@@ -785,22 +830,11 @@ namespace Poetix.UI
             }
 
             // Nothing highlighted yet: the first move highlights the first choice.
-            if (navigated && eventSys != null && eventSys.currentSelectedGameObject == null)
+            if (input.Moved && eventSys != null && eventSys.currentSelectedGameObject == null)
             {
-                var first = FindFirstChoiceButton();
+                var first = _choices.FirstPickableButton();
                 if (first != null) eventSys.SetSelectedGameObject(first.gameObject);
             }
-        }
-
-        private Button? FindFirstChoiceButton()
-        {
-            foreach (var choiceObj in _activeChoiceButtons)
-            {
-                if (choiceObj == null || !choiceObj.activeInHierarchy) continue;
-                var button = choiceObj.GetComponentInChildren<Button>();
-                if (button != null && button.interactable) return button;
-            }
-            return null;
         }
 
         /// <summary>
@@ -811,89 +845,30 @@ namespace Poetix.UI
         /// <param name="isDeliberate">The player clearly aimed at a choice (a number key or the mouse), so "Must Move Before Picking" does not apply.</param>
         protected virtual bool CanPickChoice(bool isSpaceKey, bool isDeliberate)
         {
-            float now = useUnscaledTime ? Time.unscaledTime : Time.time;
-            float timeSinceShown = _choicesDisplayedTime >= 0f ? now - _choicesDisplayedTime : 0f;
+            float timeSinceShown = _choices.ShownTime >= 0f ? Now - _choices.ShownTime : 0f;
             return ChoiceInputSafety.ShouldAcceptSubmit(
                 timeSinceShown,
                 choiceInputDelay,
                 isSpaceKey,
                 allowSpaceToSubmitChoice,
-                isDeliberate || _hasUserNavigatedChoices,
+                isDeliberate || _choices.PlayerHasMoved,
                 requireNavigationBeforeSubmit,
                 Time.frameCount,
-                _choicesDisplayedFrame);
+                _choices.ShownFrame);
         }
 
         /// <summary>Called by a choice button before it is pressed, whether by the mouse, the Event System or this box.</summary>
         private bool CanPickChoiceFromButton()
         {
-            bool pointer = DialogueKeys.WasPointerClicked();
-            bool space = !pointer && DialogueKeys.WasPressed(DialogueKey.Space);
-            return CanPickChoice(space, isDeliberate: pointer);
+            DialogueBoxInput.ClassifyChoicePress(out bool isSpaceKey, out bool isPointer);
+            return CanPickChoice(isSpaceKey, isDeliberate: isPointer);
         }
 
         /// <summary>True on the frame an Advance key, the Advance action, or a click / tap outside other UI was pressed.</summary>
-        protected virtual bool WasAdvancePressed()
-        {
-            if (HasAdvanceAction())
-            {
-                if (WasAdvanceActionPressed()) return true;
-            }
-            else if ((advanceWithSpace && DialogueKeys.WasPressed(DialogueKey.Space)) ||
-                     (advanceWithEnter && DialogueKeys.WasPressed(DialogueKey.Enter)) ||
-                     (advanceWithE && DialogueKeys.WasPressed(DialogueKey.E)) ||
-                     (advanceWithGamepad && DialogueKeys.WasPressed(DialogueKey.GamepadSouth)))
-            {
-                return true;
-            }
-
-            return enableClickToAdvance && DialogueKeys.WasPointerPressed() && !IsPointerOverOtherUI();
-        }
-
-        private static bool IsPointerOverOtherUI()
-        {
-            var eventSys = UnityEngine.EventSystems.EventSystem.current;
-            if (eventSys != null)
-            {
-                if (eventSys.IsPointerOverGameObject()) return true;
-#if !ENABLE_INPUT_SYSTEM
-                if (Input.touchCount > 0 && eventSys.IsPointerOverGameObject(Input.GetTouch(0).fingerId)) return true;
-#endif
-            }
-            return DialogueInput.IsPointerOverOverlay || GUIUtility.hotControl != 0;
-        }
+        protected virtual bool WasAdvancePressed() => Keys.WasAdvancePressed();
 
         /// <summary>True while a Fast Forward key or the Fast Forward action is held (and fast forward is allowed).</summary>
-        protected virtual bool IsFastForwardHeld()
-        {
-            if (!enableFastForward) return false;
-#if ENABLE_INPUT_SYSTEM
-            var action = DialogueKeys.ActionOf(fastForwardAction);
-            if (action != null) return action.IsPressed();
-#endif
-            return (fastForwardWithCtrl && DialogueKeys.IsHeld(DialogueKey.Ctrl)) ||
-                   (fastForwardWithTab && DialogueKeys.IsHeld(DialogueKey.Tab)) ||
-                   (fastForwardWithGamepad && DialogueKeys.IsHeld(DialogueKey.GamepadRightShoulder));
-        }
-
-        private bool HasAdvanceAction()
-        {
-#if ENABLE_INPUT_SYSTEM
-            return DialogueKeys.ActionOf(advanceAction) != null;
-#else
-            return false;
-#endif
-        }
-
-        private bool WasAdvanceActionPressed()
-        {
-#if ENABLE_INPUT_SYSTEM
-            var action = DialogueKeys.ActionOf(advanceAction);
-            return action != null && action.WasPressedThisFrame();
-#else
-            return false;
-#endif
-        }
+        protected virtual bool IsFastForwardHeld() => Keys.IsFastForwardHeld();
 
         /// <summary>
         /// Starts or resumes conversation using the specified StoryAsset and optional starting beat name.
@@ -912,35 +887,34 @@ namespace Poetix.UI
             }
 
             _characterNames.Clear();
-            var parsedStory = dialogueManager.GetOrParseStory();
-            if (parsedStory?.Characters != null)
-            {
-                foreach (var c in parsedStory.Characters)
-                {
-                    if (!string.IsNullOrEmpty(c.Id))
-                    {
-                        _characterNames[c.Id] = string.IsNullOrEmpty(c.Name) ? c.Id : c.Name;
-                    }
-                }
-            }
-
-            _activeCustomPortrait = customPortrait;
-            if (portraitImage != null)
-            {
-                portraitImage.sprite = customPortrait;
-                portraitImage.gameObject.SetActive(customPortrait != null);
-            }
+            CacheCharacterNames();
+            SetPortrait(customPortrait);
 
             dialogueManager.AddDialogueView(this);
             dialogueManager.StartDialogue(string.IsNullOrEmpty(startingBeatName) ? null : startingBeatName);
         }
 
+        /// <summary>
+        /// Sets the portrait used for lines whose character has no portrait of its own (on the story or from the
+        /// portrait resolver), and shows it now.
+        /// </summary>
         public virtual void SetPortrait(Sprite? portrait)
         {
             _activeCustomPortrait = portrait;
-            if (portraitImage == null) return;
-            portraitImage.sprite = portrait;
-            portraitImage.gameObject.SetActive(portrait != null);
+            ShowPortrait(portrait);
+        }
+
+        private void CacheCharacterNames()
+        {
+            var parsedStory = dialogueManager != null ? dialogueManager.GetOrParseStory() : null;
+            if (parsedStory?.Characters == null) return;
+            foreach (var c in parsedStory.Characters)
+            {
+                if (!string.IsNullOrEmpty(c.Id))
+                {
+                    _characterNames[c.Id] = string.IsNullOrEmpty(c.Name) ? c.Id : c.Name;
+                }
+            }
         }
 
         public override void OnDialogueStarted()
@@ -950,22 +924,8 @@ namespace Poetix.UI
             // The scene may have changed since Awake (e.g. this box is kept between scenes).
             EnsureValidEventSystem();
             _lastAdvanceFrame = Time.frameCount;
-            IsFastForwarding = false;
-            _fastForwardTimer = 0f;
-            if (_characterNames.Count == 0 && dialogueManager != null)
-            {
-                var parsedStory = dialogueManager.GetOrParseStory();
-                if (parsedStory?.Characters != null)
-                {
-                    foreach (var c in parsedStory.Characters)
-                    {
-                        if (!string.IsNullOrEmpty(c.Id))
-                        {
-                            _characterNames[c.Id] = string.IsNullOrEmpty(c.Name) ? c.Id : c.Name;
-                        }
-                    }
-                }
-            }
+            ResetFastForward();
+            if (_characterNames.Count == 0) CacheCharacterNames();
 
             if (dialoguePanel != null) dialoguePanel.SetActive(true);
 
@@ -984,7 +944,7 @@ namespace Poetix.UI
         public override void PresentChoices(IReadOnlyList<SimChoice> choices, Action<string> onChoiceSelected)
         {
             _onChoiceSelectedCallback = onChoiceSelected;
-            if (_isTyping)
+            if (IsTyping)
             {
                 _pendingChoices = choices;
             }
@@ -1026,157 +986,92 @@ namespace Poetix.UI
         protected virtual void HandleLineReady(SimLine line)
         {
             _currentLine = line;
+            _autoAdvanceElapsed = 0f;
+            _autoAdvanceFired = false;
             ClearChoices();
+
+            ShowPortrait(ResolvePortrait(line));
 
             // A line without a character has no speaker: no name and no portrait are shown.
             bool hasSpeaker = !string.IsNullOrWhiteSpace(line.CharId);
-            Sprite? storyPortrait = hasSpeaker ? FindPortrait(line.CharId) : null;
-
-            if (portraitImage != null)
-            {
-                if (!hasSpeaker)
-                {
-                    portraitImage.gameObject.SetActive(false);
-                    portraitImage.sprite = null;
-                }
-                else if (storyPortrait != null)
-                {
-                    portraitImage.sprite = storyPortrait;
-                    portraitImage.gameObject.SetActive(true);
-                }
-                else if (_portraitResolver != null)
-                {
-                    Sprite? p = null;
-                    try
-                    {
-                        p = _portraitResolver.Invoke(line.CharId);
-                    }
-                    catch (Exception ex)
-                    {
-                        Debug.LogWarning($"[DialogueBox] Portrait resolver threw exception for CharId '{line.CharId}': {ex.Message}");
-                    }
-
-                    if (p != null)
-                    {
-                        portraitImage.sprite = p;
-                        portraitImage.gameObject.SetActive(true);
-                    }
-                    else if (_activeCustomPortrait != null)
-                    {
-                        portraitImage.sprite = _activeCustomPortrait;
-                        portraitImage.gameObject.SetActive(true);
-                    }
-                    else
-                    {
-                        portraitImage.gameObject.SetActive(false);
-                        portraitImage.sprite = null;
-                    }
-                }
-                else if (_activeCustomPortrait != null)
-                {
-                    portraitImage.sprite = _activeCustomPortrait;
-                    portraitImage.gameObject.SetActive(true);
-                }
-                else
-                {
-                    portraitImage.gameObject.SetActive(false);
-                    portraitImage.sprite = null;
-                }
-            }
-
             if (speakerNameText != null)
             {
                 speakerNameText.gameObject.SetActive(hasSpeaker);
-                if (!hasSpeaker)
-                {
-                    speakerNameText.text = string.Empty;
-                }
-                else if (_characterNames.TryGetValue(line.CharId, out string? charName))
-                {
-                    speakerNameText.text = charName;
-                }
-                else if (dialogueManager != null && dialogueManager.TryGetCharacterName(line.CharId, out string runnerCharName))
-                {
-                    _characterNames[line.CharId] = runnerCharName;
-                    speakerNameText.text = runnerCharName;
-                }
-                else
-                {
-                    speakerNameText.text = line.CharId;
-                }
+                speakerNameText.text = hasSpeaker ? ResolveSpeakerName(line.CharId) : string.Empty;
             }
 
-            _targetText = line.Text;
+            if (dialogueBodyText == null)
+            {
+                _currentLineLength = line.Text.Length;
+                DisplayChoicesIfReady();
+                return;
+            }
+
             if (useTypewriter && gameObject.activeInHierarchy)
             {
-                if (_typingCoroutine != null) StopCoroutine(_typingCoroutine);
-                _typingCoroutine = StartCoroutine(TypeTextRoutine(_targetText));
+                if (continueIndicator != null) continueIndicator.SetActive(false);
+                _typewriter.Begin(dialogueBodyText, line.Text, new TypewriterSettings
+                {
+                    SecondsPerCharacter = typingSpeed,
+                    PunctuationPauses = usePunctuationPauses,
+                    CommaPauseMultiplier = commaPauseMultiplier,
+                    SentencePauseMultiplier = sentencePauseMultiplier,
+                    BlipEvery = Mathf.Max(1, blipCharacterFrequency),
+                });
+                _currentLineLength = _typewriter.VisibleCharacterCount;
             }
             else
             {
-                if (dialogueBodyText != null)
-                {
-                    dialogueBodyText.text = _targetText;
-                    dialogueBodyText.maxVisibleCharacters = int.MaxValue;
-                }
-                _isTyping = false;
+                _typewriter.Stop();
+                dialogueBodyText.text = line.Text;
+                dialogueBodyText.maxVisibleCharacters = int.MaxValue;
+                dialogueBodyText.ForceMeshUpdate();
+                _currentLineLength = dialogueBodyText.textInfo.characterCount;
                 DisplayChoicesIfReady();
             }
         }
 
-        protected virtual IEnumerator TypeTextRoutine(string text)
+        /// <summary>
+        /// The portrait for a line: the story's portrait for its character, else the one from
+        /// <see cref="SetPortraitResolver"/>, else the conversation's custom portrait (<see cref="SetPortrait"/>).
+        /// A line without a character has none.
+        /// </summary>
+        protected virtual Sprite? ResolvePortrait(SimLine line)
         {
-            _isTyping = true;
-            if (continueIndicator != null) continueIndicator.SetActive(false);
+            if (string.IsNullOrWhiteSpace(line.CharId)) return null;
 
-            if (dialogueBodyText != null)
+            Sprite? portrait = FindPortrait(line.CharId);
+            if (portrait == null && _portraitResolver != null)
             {
-                dialogueBodyText.text = text;
-                dialogueBodyText.maxVisibleCharacters = 0;
-                dialogueBodyText.ForceMeshUpdate();
-
-                int totalVisibleCharacters = dialogueBodyText.textInfo.characterCount;
-
-                for (int i = 0; i <= totalVisibleCharacters; i++)
+                try
                 {
-                    dialogueBodyText.maxVisibleCharacters = i;
-
-                    char currentChar = '\0';
-                    char? nextChar = null;
-
-                    if (i > 0 && i - 1 < totalVisibleCharacters)
-                    {
-                        currentChar = dialogueBodyText.textInfo.characterInfo[i - 1].character;
-                        if (i < totalVisibleCharacters)
-                        {
-                            nextChar = dialogueBodyText.textInfo.characterInfo[i].character;
-                        }
-
-                        if (playTypewriterAudio && (i % blipCharacterFrequency == 0) && !char.IsWhiteSpace(currentChar))
-                        {
-                            audioConfig.PlayTypewriterBlip();
-                        }
-                    }
-
-                    float mult = (i > 0 && usePunctuationPauses)
-                        ? TypewriterCadenceCalculator.GetPunctuationMultiplier(currentChar, nextChar, commaPauseMultiplier, sentencePauseMultiplier, usePunctuationPauses)
-                        : 1f;
-
-                    float delay = typingSpeed * mult;
-                    if (delay > 0f)
-                    {
-                        float elapsed = 0f;
-                        while (elapsed < delay)
-                        {
-                            elapsed += useUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime;
-                            yield return null;
-                        }
-                    }
+                    portrait = _portraitResolver.Invoke(line.CharId);
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogWarning($"[DialogueBox] Portrait resolver threw exception for CharId '{line.CharId}': {ex.Message}");
                 }
             }
+            return portrait != null ? portrait : _activeCustomPortrait;
+        }
 
-            _isTyping = false;
-            DisplayChoicesIfReady();
+        private void ShowPortrait(Sprite? portrait)
+        {
+            if (portraitImage == null) return;
+            portraitImage.sprite = portrait;
+            portraitImage.gameObject.SetActive(portrait != null);
+        }
+
+        /// <summary>The character's name from the story, or its id when the story has no name for it.</summary>
+        protected virtual string ResolveSpeakerName(string characterId)
+        {
+            if (_characterNames.TryGetValue(characterId, out string? cachedName)) return cachedName;
+            if (dialogueManager != null && dialogueManager.TryGetCharacterName(characterId, out string storyName))
+            {
+                _characterNames[characterId] = storyName;
+                return storyName;
+            }
+            return characterId;
         }
 
         public virtual void AdvanceOrCompleteTyping()
@@ -1187,7 +1082,7 @@ namespace Poetix.UI
             }
             _lastAdvanceFrame = Time.frameCount;
 
-            if (_isTyping)
+            if (IsTyping)
             {
                 CompleteTypingImmediately();
                 return;
@@ -1211,18 +1106,7 @@ namespace Poetix.UI
 
         public virtual void CompleteTypingImmediately()
         {
-            if (_typingCoroutine != null)
-            {
-                StopCoroutine(_typingCoroutine);
-                _typingCoroutine = null;
-            }
-
-            if (dialogueBodyText != null)
-            {
-                dialogueBodyText.maxVisibleCharacters = int.MaxValue;
-            }
-
-            _isTyping = false;
+            _typewriter.Complete();
             DisplayChoicesIfReady();
         }
 
@@ -1244,104 +1128,19 @@ namespace Poetix.UI
         protected virtual void DisplayChoices(IReadOnlyList<SimChoice> choices)
         {
             ClearChoices();
-            _choicesDisplayedFrame = Time.frameCount;
-            _choicesDisplayedTime = useUnscaledTime ? Time.unscaledTime : Time.time;
-            _hasUserNavigatedChoices = false;
             if (choicesContainer == null || choiceButtonPrefab == null) return;
             if (continueIndicator != null) continueIndicator.SetActive(false);
 
-            int selectableIndex = 0;
-            var interactableButtons = new List<Button>();
-
-            for (int i = 0; i < choices.Count; i++)
-            {
-                var choice = choices[i];
-                bool isConditionMet = choice.ConditionEval?.Result ?? true;
-                if (!isConditionMet && !IsDebugInfoActive)
+            var entries = ChoiceDisplayBuilder.Build(choices, IsDebugInfoActive, chooseWithNumberKeys ? choiceNumberFormat : null);
+            _choices.Show(entries, choicesContainer, choiceButtonPrefab, Now, enableChoiceNavigation, autoFocusFirstChoice,
+                activeTheme != null ? StyleChoice : null,
+                HandleChoiceSelected,
+                () =>
                 {
-                    continue;
-                }
-
-                string? unmetReason = isConditionMet ? null : choice.ConditionEval?.Expression;
-
-                string labelText;
-                if (isConditionMet)
-                {
-                    selectableIndex++;
-                    string hotkeyPrefix = (chooseWithNumberKeys && selectableIndex <= 9 && !string.IsNullOrEmpty(choiceNumberFormat))
-                        ? FormatChoiceNumber(selectableIndex)
-                        : string.Empty;
-                    labelText = hotkeyPrefix + choice.Text;
-                    _activeChoiceIds.Add(choice.Id);
-                }
-                else
-                {
-                    labelText = choice.Text;
-                }
-
-                var btnObj = Instantiate(choiceButtonPrefab, choicesContainer);
-                btnObj.SetActive(true);
-                if (activeTheme != null) ApplyThemeToChoice(btnObj, activeTheme);
-                var btnScript = btnObj.GetComponent<DialogueChoiceButton>();
-
-                if (btnScript != null)
-                {
-                    btnScript.Setup(
-                        choice.Id,
-                        labelText,
-                        HandleChoiceSelected,
-                        isLocked: !isConditionMet,
-                        lockReason: unmetReason,
-                        onHover: () =>
-                        {
-                            _hasUserNavigatedChoices = true;
-                            audioConfig.PlayChoiceHover();
-                        },
-                        canSelect: CanPickChoiceFromButton
-                    );
-                }
-
-                var uiButton = btnObj.GetComponentInChildren<Button>();
-                if (uiButton != null && isConditionMet)
-                {
-                    interactableButtons.Add(uiButton);
-                }
-
-                _activeChoiceButtons.Add(btnObj);
-            }
-
-            // Keyboard/gamepad navigation wraps around the interactable buttons; with navigation off, the Event System
-            // cannot move between them either.
-            if (interactableButtons.Count > 0)
-            {
-                for (int b = 0; b < interactableButtons.Count; b++)
-                {
-                    var btn = interactableButtons[b];
-                    var nav = btn.navigation;
-                    if (enableChoiceNavigation)
-                    {
-                        nav.mode = Navigation.Mode.Explicit;
-                        nav.selectOnUp = (b > 0) ? interactableButtons[b - 1] : interactableButtons[interactableButtons.Count - 1];
-                        nav.selectOnDown = (b < interactableButtons.Count - 1) ? interactableButtons[b + 1] : interactableButtons[0];
-                        nav.selectOnLeft = nav.selectOnUp;
-                        nav.selectOnRight = nav.selectOnDown;
-                    }
-                    else
-                    {
-                        nav.mode = Navigation.Mode.None;
-                    }
-                    btn.navigation = nav;
-                }
-
-                if (enableChoiceNavigation && autoFocusFirstChoice)
-                {
-                    var eventSystem = UnityEngine.EventSystems.EventSystem.current;
-                    if (eventSystem != null)
-                    {
-                        eventSystem.SetSelectedGameObject(interactableButtons[0].gameObject);
-                    }
-                }
-            }
+                    _choices.PlayerHasMoved = true;
+                    audioConfig.PlayChoiceHover();
+                },
+                CanPickChoiceFromButton);
 
             if (!HasSelectableChoices && continueIndicator != null)
             {
@@ -1349,30 +1148,23 @@ namespace Poetix.UI
             }
         }
 
-        private string FormatChoiceNumber(int number)
+        private void StyleChoice(GameObject choiceObj)
         {
-            try
-            {
-                return string.Format(choiceNumberFormat, number);
-            }
-            catch (FormatException)
-            {
-                // The format is typed in the Inspector; a malformed one falls back to a plain prefix.
-                return $"[{number}] ";
-            }
+            if (activeTheme != null) ApplyThemeToChoice(choiceObj, activeTheme);
         }
 
         public virtual void SelectChoiceByIndex(int index)
         {
-            if (index >= 0 && index < _activeChoiceIds.Count)
+            var ids = _choices.SelectableIds;
+            if (index >= 0 && index < ids.Count)
             {
-                HandleChoiceSelected(_activeChoiceIds[index]);
+                HandleChoiceSelected(ids[index]);
             }
         }
 
         protected virtual void HandleChoiceSelected(string choiceId)
         {
-            if (_activeChoiceButtons.Count == 0) return;
+            if (!_choices.IsShowing) return;
             audioConfig.PlayChoiceSelect();
             ClearChoices();
 
@@ -1392,39 +1184,22 @@ namespace Poetix.UI
 
         protected virtual void ClearChoices()
         {
-            _choicesDisplayedFrame = -1;
-            _choicesDisplayedTime = -1f;
-            _hasUserNavigatedChoices = false;
-            foreach (var btn in _activeChoiceButtons)
-            {
-                if (btn != null) Destroy(btn);
-            }
-            _activeChoiceButtons.Clear();
-            _activeChoiceIds.Clear();
+            _choices.Clear();
         }
 
         protected virtual void HandleDialogueEnded()
         {
-            if (_typingCoroutine != null)
-            {
-                StopCoroutine(_typingCoroutine);
-                _typingCoroutine = null;
-            }
-            _isTyping = false;
+            _typewriter.Stop();
             _pendingChoices = null;
             _onContinueCallback = null;
             _onChoiceSelectedCallback = null;
             _isDialogueActive = false;
             _currentLine = null;
-            IsFastForwarding = false;
-            _fastForwardTimer = 0f;
+            _autoAdvanceElapsed = 0f;
+            ResetFastForward();
             ClearChoices();
             _activeCustomPortrait = null;
-            if (portraitImage != null)
-            {
-                portraitImage.sprite = null;
-                portraitImage.gameObject.SetActive(false);
-            }
+            ShowPortrait(null);
             if (dialoguePanel != null) dialoguePanel.SetActive(false);
 
             audioConfig.PlayClose();

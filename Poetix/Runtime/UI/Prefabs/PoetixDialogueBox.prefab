@@ -198,6 +198,9 @@ MonoBehaviour:
   usePunctuationPauses: 1
   commaPauseMultiplier: 4
   sentencePauseMultiplier: 8
+  autoAdvance: 0
+  autoAdvanceDelay: 1
+  autoAdvancePerCharacter: 0.05
   audioConfig:
     audioSource: {fileID: 0}
     dialogueOpenClip: {fileID: 0}

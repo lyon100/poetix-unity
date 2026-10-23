@@ -2,7 +2,7 @@
 
 Internal planning doc for the built-in dialogue box (`DialogueBox`) in the Poetix SDK. It records where the redesign stands and what is left, so work can resume without re-deriving context. Not shipped with the package.
 
-*Last updated: 2026-10-23, after Phases 1–2 and the Inspector simplification pass. Phases 3–5 were reviewed against the code and revised.*
+*Last updated: 2026-10-23, after Phase 3. Phases 4–5 were reviewed against the code and revised.*
 
 ---
 
@@ -64,50 +64,29 @@ Guiding principle: **one behavior system, a few intentional layouts, many reusab
 
 ---
 
-## Phase 3: Split `DialogueBox` internally and add behavior features
+## Phase 3: Split `DialogueBox` internally and add behavior features — **Done (2026-10-23)**
 
-`DialogueBox.cs` is still ~1,500 lines mixing input, typewriter, choices, portraits, theme, audio and debug. Splitting it makes new layouts cheap and gives real extension points. **What changed from the original plan:** the split is internal (one visible component stays), the character database step is gone, the line hooks and inline text tags were dropped, the behavior profile asset is deferred, and audio moves to Phase 4.
+`DialogueBox.cs` mixed input, typewriter, choices, portraits, theme, audio and debug in ~1,500 lines. **What changed from the original plan:** the split is internal (one visible component stays), the character database step is gone, the line hooks and inline text tags were dropped, the behavior profile asset is deferred, and audio moves to Phase 4.
 
-### Tasks (in suggested order)
-1. ~~**Input blocking instead of the Debug Menu coupling.**~~ **Done (2026-10-23).** `DialogueInput` (Runtime/Unity) decides when the box and the trigger ignore input: while any UI text field (TMP or legacy) is focused, while an owner has called `DialogueInput.Block(owner)` (pause menus), or while the Debug Menu has focus or the pointer (it registers itself as an overlay). Neither the box nor the trigger references `DeveloperDebugHUD` any more.
-2. **Typewriter** (plain C# class owned by the box).
-   - Move the coroutine and the punctuation cadence (`TypewriterCadenceCalculator`, Core) out of the view.
-   - **Auto-advance mode:** next line after N seconds, scaled by line length. One setting in Playback.
-3. **Choice presenter** (plain C# class).
-   - Pool choice buttons instead of `Instantiate`/`Destroy` on every display.
-   - Own the explicit navigation wiring, the number prefix and the locked-choice display.
-4. **Portrait resolution.** Move today's order into one method: story portrait (`FindPortrait`), then `SetPortraitResolver`, then the custom portrait from `StartConversation`. Keep the no-speaker rule.
-5. ~~**Input: key toggles.**~~ **Done (2026-10-23).** Toggles, Custom Input Actions and the trigger's toggles are in; keys are read by `DialogueKeys` (Runtime/Unity), shared by the box and the trigger. With navigation off, choice buttons get `Navigation.Mode.None` because Unity's Event System cannot tell keyboard from gamepad navigation, so the two are one toggle. The input code still lives in `DialogueBox` (not yet a separate class). Original plan: Replace hardcoded keys with on/off toggles per key, grouped by action, and keep the existing choice-safety settings next to them:
-   ```
-   Input & Choices
-     Advance        [x] Space  [x] Enter  [ ] E  [x] Click / Tap  [x] Gamepad A
-     Fast Forward   [x] Ctrl   [x] Tab    [x] Gamepad RB
-     Choices        [x] Number keys 1–9  [x] Arrows / W·S  [x] Gamepad
-       Number Hint Format           (shown while Number keys is on)
-       Highlight First Choice       (autoFocusFirstChoice)
-       Space Picks a Choice         (shown while Space is on)
-       Must Move Before Picking     (requireNavigationBeforeSubmit)
-       Choice Input Delay           (seconds of ignored input after choices appear)
-     ▸ Custom Input Actions         (optional InputActionReference slots, collapsed)
-   ```
-   - The toggles replace `enableClickToAdvance`, `enableKeyboardShortcuts` and `fastForwardKey`. "Allow Fast Forward" stays in the main view and Fast Forward Speed stays in Playback.
-   - **E is off by default.** `DialogueTrigger` starts a dialogue on E and Return, the same keys that advance the box. The trigger gets the same toggle style for its interact keys.
-   - Custom Input Actions: when an action is assigned, it replaces that row's toggles. Must work in Input System-only projects (the local test project is one) and in legacy-input projects.
-   - Keep using the pure-C# `ChoiceInputSafety` for submit timing.
-6. **Docs.** A custom `DialogueViewBase` example in under 50 lines for QUICKSTART.
+### What was done
+1. **Input blocking instead of the Debug Menu coupling.** `DialogueInput` (Runtime/Unity) decides when the box and the trigger ignore input: while any UI text field (TMP or legacy) is focused, while an owner has called `DialogueInput.Block(owner)` (pause menus), or while the Debug Menu has focus or the pointer (it registers itself as an overlay). Neither the box nor the trigger references `DeveloperDebugHUD`.
+2. **Key toggles.** Input & Choices shows one row of toggles per action (Advance: Space, Enter, E, Click / Tap, Gamepad A; Fast Forward: Ctrl, Tab, Gamepad RB; Choices: Number Keys 1–9, Keyboard / Gamepad Navigation), followed by the choice settings that apply to the keys turned on, and optional **Custom Input Actions** (Input System projects). E is off by default; the trigger has the same toggles for its interact keys. Keys are read by `DialogueKeys` (Runtime/Unity), shared by the box and the trigger. Keyboard and gamepad navigation are one toggle because Unity's Event System cannot tell them apart; with it off, choice buttons get `Navigation.Mode.None`. **Choice Input Delay** now applies to every way of picking a choice, mouse and Event System included.
+3. **Typewriter** (`DialogueTypewriter`, Runtime/UI/Views). Driven by the box's Update instead of a coroutine: typing matches Speed exactly (several letters per frame when needed) and pauses while the box is disabled.
+4. **Auto Advance** (Playback). Waits until the line has finished typing, then `AutoAdvanceCalculator.GetDelay` (Core, unit-tested): Delay (1 s) + Per Letter (0.05 s). Fires once per line, never picks a choice, pauses while input is blocked.
+5. **Choice list** (`DialogueChoiceList`, Runtime/UI/Views). Reuses choice buttons between choice sets (discarded when the theme changes), wires navigation and highlights the first choice. Which choices are shown and their number hints come from `ChoiceDisplayBuilder` (Core, unit-tested), which custom views can use too.
+6. **Input reading** (`DialogueBoxInput`, Runtime/UI/Views). Turns the key toggles and actions into "advance", "fast forward" and choice input; the box decides what happens.
+7. **Portraits and speaker names.** One overridable method each: `ResolvePortrait(line)` (story portrait, then `SetPortraitResolver`, then the custom portrait) and `ResolveSpeakerName(characterId)`. The no-speaker rule is kept.
+8. **Docs.** QUICKSTART: key toggles, auto-advance, blocking input, and a complete custom `DialogueViewBase` example (compiled and played against the Quickstart story in the verification project).
+
+### Notes
+- `DialogueBox.cs` is ~1,200 lines, not "a few hundred": the remaining bulk is the theme code (moves or is rewritten in Phase 4) and the serialized settings with their tooltips.
+- Subclass-facing members that are gone: `TypeTextRoutine`, `_isTyping`, `_typingCoroutine`, `_activeChoiceButtons`, `_activeChoiceIds`, `fastForwardKey`, `enableKeyboardShortcuts` (now `chooseWithNumberKeys`).
 
 ### Dropped or deferred from the original Phase 3
 - **Line hooks (`OnLinePresented`, `ResolveText`).** Dropped: line ids are not visible in the app, so code cannot target a line; `DialogueManager.OnLineReady(SimLine)` and `FindPortrait` already cover speaker-based reactions; there is no localization. "Speaker changed" and "variable changed" events are in the Backlog.
 - **Inline text tags** (`{w=0.5}` pauses, `{speed=2}`). Dropped: the Poetix app does not support them and will not in the near future. Punctuation pauses stay.
 - **`DialogueBehaviorProfile` ScriptableObject.** A second asset to assign works against the simplification direction. Revisit in Phase 6 as part of presets, if users ask for shared behavior settings.
 - **Audio into the theme.** Moved to Phase 4, where the theme is redesigned anyway.
-
-### Done when
-- `DialogueBox.cs` is a facade of a few hundred lines; behavior lives in focused classes. The user still sees one component.
-- The public API keeps working: `Instance`, `StartConversation`, `IsDialogueOpen`, `OnAnyDialogueOpened`, `OnAnyDialogueClosed`, `ApplyTheme`, `ClearTheme`, `ActiveTheme`, `ShowDebugInfo`, `SetPortrait`, `SetPortraitResolver`, `FindPortrait`, `AdvanceOrCompleteTyping`, `SelectChoiceByIndex`, `StopDialogue`, `CloseDialogue`. The demo compiles.
-- Choosing keys needs no code; full rebinding is possible through Custom Input Actions.
-- Auto-advance timing is covered by Core unit tests.
-- The Inspector's main view still shows only the essential settings; new fields go into a section in `DialogueBoxEditor`.
 
 ---
 
