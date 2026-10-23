@@ -1,0 +1,109 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b709b2da582a3440882f1c007d34923, type: 3}
+  m_Name: ModernMinimal
+  m_EditorClassIdentifier: 
+  themeName: Modern Minimal
+  description: Dark, rounded and calm, with a soft gradient behind the box. Fits
+    most games.
+  speakerName:
+    font: {fileID: 11400000, guid: 5b32fc65e75c0bd43b6457f0ba3f7232, type: 2}
+    material: {fileID: 0}
+    color: {r: 1, g: 1, b: 1, a: 1}
+    size: 0.85
+    characterSpacing: 0
+    fontStyle: 0
+  body:
+    font: {fileID: 11400000, guid: 823e0511534c2eb48945fc903c3da17c, type: 2}
+    material: {fileID: 0}
+    color: {r: 0.88, g: 0.9, b: 0.93, a: 1}
+    size: 1.05
+    characterSpacing: 0
+    fontStyle: 0
+  choiceText:
+    font: {fileID: 11400000, guid: 823e0511534c2eb48945fc903c3da17c, type: 2}
+    material: {fileID: 0}
+    color: {r: 0.9, g: 0.92, b: 0.95, a: 1}
+    size: 1
+    characterSpacing: 0
+    fontStyle: 0
+  panel:
+    sprite: {fileID: 21300000, guid: f3a4a695ee5e58f4da54e22e4285e387, type: 3}
+    color: {r: 0.07, g: 0.08, b: 0.1, a: 0.92}
+    borderScale: 1
+  panelInner:
+    sprite: {fileID: 0}
+    color: {r: 0, g: 0, b: 0, a: 0}
+    borderScale: 1
+  panelInnerInset:
+    left: 0
+    right: 0
+    top: 0
+    bottom: 0
+  contentPadding:
+    left: 24
+    right: 24
+    top: 20
+    bottom: 20
+  namePlate:
+    sprite: {fileID: 21300000, guid: ada9dcbf38e85334f82abb478cac3a36, type: 3}
+    color: {r: 0.36, g: 0.55, b: 1, a: 1}
+    borderScale: 1
+  namePlatePadding:
+    left: 16
+    right: 16
+    top: 4
+    bottom: 6
+  namePlateOffset: {x: 0, y: 0}
+  portraitFrame:
+    sprite: {fileID: 21300000, guid: 0193b5d840ef36347959171a3388d038, type: 3}
+    color: {r: 0.36, g: 0.55, b: 1, a: 1}
+    borderScale: 1
+  portraitMask: {fileID: 21300000, guid: 0193b5d840ef36347959171a3388d038, type: 3}
+  portraitPadding: 6
+  choiceBackground:
+    sprite: {fileID: 21300000, guid: 9ac5f08f727ee2b44b33e651689c5636, type: 3}
+    color: {r: 0.12, g: 0.14, b: 0.18, a: 0.95}
+    borderScale: 1
+  choiceHighlightedSprite: {fileID: 0}
+  choiceHighlightedColor: {r: 0.36, g: 0.55, b: 1, a: 1}
+  choicePressedSprite: {fileID: 0}
+  choicePressedColor: {r: 0.28, g: 0.45, b: 0.9, a: 1}
+  choiceLockedColor: {r: 0.12, g: 0.13, b: 0.16, a: 0.6}
+  choiceHighlightedTextColor: {r: 1, g: 1, b: 1, a: 1}
+  choiceLockedTextColor: {r: 0.5, g: 0.52, b: 0.56, a: 1}
+  choiceHeight: 46
+  choiceSpacing: 8
+  choiceTextInset: 20
+  choiceHighlightScale: 1.03
+  choiceMarkerText: 
+  choiceMarkerSprite: {fileID: 0}
+  lockIcon: {fileID: 21300000, guid: c775c8ca185cf0148af30b1e6a6fce1a, type: 3}
+  continueText: "\u25BC"
+  continueSprite: {fileID: 21300000, guid: a6aeb403f194bd04193a6bafb89abb56, type: 3}
+  continueColor: {r: 0.36, g: 0.55, b: 1, a: 0.9}
+  continueAnimation: 2
+  dimmer:
+    sprite: {fileID: 21300000, guid: 2c537458216ec8b4abd3d9f6c5c41c0d, type: 3}
+    color: {r: 0, g: 0, b: 0, a: 0.55}
+    borderScale: 1
+  openAnimation: 2
+  openDuration: 0.22
+  closeDuration: 0.15
+  choiceStagger: 0.05
+  openSound: {fileID: 8300000, guid: 60a8e375f7ce1ed4ea661b57ba34c8b2, type: 3}
+  closeSound: {fileID: 8300000, guid: 0fcc0d658d5cb774ab67b5847e3a7294, type: 3}
+  nextLineSound: {fileID: 8300000, guid: 19622cd7e440f36499095f084cf45f78, type: 3}
+  choiceHoverSound: {fileID: 8300000, guid: fe3afd9b1617a6a45952bf70c46a5f13, type: 3}
+  choiceSelectSound: {fileID: 8300000, guid: f571aa7971952c74a9c47c6f60da6bc1, type: 3}
+  typingSound: {fileID: 8300000, guid: 84354e270279c7640ab9ac968a8257b0, type: 3}
+  typingPitchVariation: 0.06

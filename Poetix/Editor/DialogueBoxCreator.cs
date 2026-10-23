@@ -180,32 +180,6 @@ namespace Poetix.Editor
             string[] guids = AssetDatabase.FindAssets("t:StoryAsset");
             return guids.Length == 1 ? AssetDatabase.LoadAssetAtPath<StoryAsset>(AssetDatabase.GUIDToAssetPath(guids[0])) : null;
         }
-
-        /// <summary>
-        /// Returns the saved theme asset for a built-in preset, creating it in Assets/Poetix/Themes if missing.
-        /// An existing asset is returned untouched so user edits to it are kept.
-        /// </summary>
-        public static DialogueTheme GetOrCreateThemePresetAsset(string assetName, Func<DialogueTheme> factory)
-        {
-            foreach (string guid in AssetDatabase.FindAssets($"{assetName} t:DialogueTheme"))
-            {
-                string existingPath = AssetDatabase.GUIDToAssetPath(guid);
-                if (string.Equals(System.IO.Path.GetFileNameWithoutExtension(existingPath), assetName, StringComparison.Ordinal))
-                {
-                    var existing = AssetDatabase.LoadAssetAtPath<DialogueTheme>(existingPath);
-                    if (existing != null) return existing;
-                }
-            }
-
-            const string folder = "Assets/Poetix/Themes";
-            if (!AssetDatabase.IsValidFolder("Assets/Poetix")) AssetDatabase.CreateFolder("Assets", "Poetix");
-            if (!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder("Assets/Poetix", "Themes");
-
-            var theme = factory();
-            AssetDatabase.CreateAsset(theme, $"{folder}/{assetName}.asset");
-            AssetDatabase.SaveAssets();
-            return theme;
-        }
     }
 }
 #endif

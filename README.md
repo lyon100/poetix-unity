@@ -20,7 +20,7 @@
 | :--- | :---: | :---: | :---: | :---: |
 | **Pure C# Decoupled Core** | ✅ **Yes** (`.NET Standard 2.1`) | ⚠️ Partial (Custom VM) | ⚠️ Partial (C# Port of Ink VM) | ❌ No (Tied to `UnityEngine`) |
 | **Universal Zero-Code Trigger** | ✅ **Yes** (`DialogueTrigger` 2D/3D/Keys) | ⚠️ Sample scripts only | ❌ Manual C# coding | ⚠️ Complex component |
-| **ScriptableObject Theming** | ✅ **Yes** (5 Presets + Live Preview) | ❌ Manual UI styling | ❌ Manual UI styling | ⚠️ Template swapping |
+| **ScriptableObject Theming** | ✅ **Yes** (4 Themes + Live Preview) | ❌ Manual UI styling | ❌ Manual UI styling | ⚠️ Template swapping |
 | **Visual In-Engine Story Inspector** | ✅ **Yes** (Beats, Scenes, Vars, Jump Links) | ⚠️ Graph view window | ❌ Inky external app only | ⚠️ Heavy DB window |
 | **1-Click Web Cloud Sync** | ✅ **Yes** (Async sync from web URL) | ❌ Manual file copy | ❌ Inky export required | ❌ None |
 | **Headless CI / Server Simulation** | ✅ **Yes** (`dotnet test` in ~100ms) | ⚠️ Complex setup | ⚠️ Complex setup | ❌ Requires Unity Editor |
@@ -49,7 +49,7 @@ graph TD
     end
 
     subgraph "Pillar 2: Adaptable Presentation, Theming & Tools"
-        UI["<b>Poetix.UI & Themes</b><br/>────────────────────────<br/>• Polymorphic Views<br/>• DialogueBox<br/>• 5 Visual Theme Presets<br/>• Character Audio/Faces<br/>• Fast-Forward Skip<br/>• Choice Buttons & SFX"]
+        UI["<b>Poetix.UI & Themes</b><br/>────────────────────────<br/>• Polymorphic Views<br/>• DialogueBox<br/>• 4 Built-in Themes<br/>• Character Audio/Faces<br/>• Fast-Forward Skip<br/>• Choice Buttons & SFX"]
         DevTools["<b>Poetix.Editor & Tools</b><br/>────────────────────────<br/>• Visual Story Browser<br/>• Story Cloud Sync<br/>• Debug HUD (F1/Tab)<br/>• Live Execution Logger"]
     end
 
@@ -70,7 +70,7 @@ graph TD
    - **422 Automated Unit Tests**: Runs in **<150ms** via CLI (`dotnet test`).
 2. **[Adaptable UI, Theming & Developer Suite (`Poetix/Runtime/UI`)](Poetix/QUICKSTART.md#6-adaptable-ui--presentation-layer-poetixui)**:
    - Drop-in presentation layer with studio-grade typewriter streaming, natural punctuation cadence, unscaled time support, portrait presentation, character voices, and fast-forward skipping (`Ctrl`/`Tab`/Gamepad `RB`).
-   - **5 Predefined Visual Themes**: Modern Minimal Dark/Silver, Fantasy Parchment, Retro 8-Bit Pixel, Cyber Gold, and Clean Minimal White.
+   - **4 Built-in Themes**: Modern Minimal, Fantasy Parchment, Retro Pixel and High Contrast, each with its own fonts, art, motion and sounds.
    - **1-Click Dialogue Box**: In any scene, select **Tools > Poetix > Create Dialogue Box** to add a complete dialogue system as a single object.
    - Full diagnostic suite (`DeveloperDebugHUD`) toggled via `[F1]` or `[Tab]` with production safety modes (`DialogueDebugMode`).
 3. **[Showcase Sample Game (`PoetixDemo`)](PoetixDemo/README.md)**:

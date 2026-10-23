@@ -1,0 +1,109 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b709b2da582a3440882f1c007d34923, type: 3}
+  m_Name: FantasyParchment
+  m_EditorClassIdentifier: 
+  themeName: Fantasy Parchment
+  description: Warm parchment in a wooden frame, with a carved name plaque. For fantasy
+    and RPG stories.
+  speakerName:
+    font: {fileID: 11400000, guid: f79ac7c27ab8f504b8369d811567289a, type: 2}
+    material: {fileID: 0}
+    color: {r: 0.98, g: 0.93, b: 0.8, a: 1}
+    size: 0.85
+    characterSpacing: 2
+    fontStyle: 0
+  body:
+    font: {fileID: 11400000, guid: 8a964902d18c52e47abd108ddb7a3e6c, type: 2}
+    material: {fileID: 0}
+    color: {r: 0.23, g: 0.15, b: 0.08, a: 1}
+    size: 1.15
+    characterSpacing: 0
+    fontStyle: 0
+  choiceText:
+    font: {fileID: 11400000, guid: 8a964902d18c52e47abd108ddb7a3e6c, type: 2}
+    material: {fileID: 0}
+    color: {r: 0.23, g: 0.15, b: 0.08, a: 1}
+    size: 1.1
+    characterSpacing: 0
+    fontStyle: 0
+  panel:
+    sprite: {fileID: 21300000, guid: 63e28c0aa12cf824ab7cf6ce38dd5aa8, type: 3}
+    color: {r: 1, g: 1, b: 1, a: 1}
+    borderScale: 2
+  panelInner:
+    sprite: {fileID: 21300000, guid: e00059545534b6f4ab42a57d7458af97, type: 3}
+    color: {r: 1, g: 1, b: 1, a: 1}
+    borderScale: 2
+  panelInnerInset:
+    left: 20
+    right: 20
+    top: 20
+    bottom: 20
+  contentPadding:
+    left: 36
+    right: 32
+    top: 28
+    bottom: 26
+  namePlate:
+    sprite: {fileID: 21300000, guid: 76552028dbeacb742be77b9262ca58c7, type: 3}
+    color: {r: 1, g: 1, b: 1, a: 1}
+    borderScale: 2
+  namePlatePadding:
+    left: 22
+    right: 22
+    top: 8
+    bottom: 10
+  namePlateOffset: {x: 0, y: 40}
+  portraitFrame:
+    sprite: {fileID: 21300000, guid: 63e28c0aa12cf824ab7cf6ce38dd5aa8, type: 3}
+    color: {r: 1, g: 1, b: 1, a: 1}
+    borderScale: 1.5
+  portraitMask: {fileID: 0}
+  portraitPadding: 14
+  choiceBackground:
+    sprite: {fileID: 21300000, guid: dcf26a989e24cee4a946349640fd5c4e, type: 3}
+    color: {r: 1, g: 1, b: 1, a: 1}
+    borderScale: 2
+  choiceHighlightedSprite: {fileID: 21300000, guid: 0690b0358476aaa489fdea3b02a10df3, type: 3}
+  choiceHighlightedColor: {r: 1, g: 1, b: 1, a: 1}
+  choicePressedSprite: {fileID: 21300000, guid: 0690b0358476aaa489fdea3b02a10df3, type: 3}
+  choicePressedColor: {r: 0.85, g: 0.85, b: 0.85, a: 1}
+  choiceLockedColor: {r: 1, g: 1, b: 1, a: 0.55}
+  choiceHighlightedTextColor: {r: 0.98, g: 0.93, b: 0.8, a: 1}
+  choiceLockedTextColor: {r: 0.45, g: 0.38, b: 0.3, a: 1}
+  choiceHeight: 48
+  choiceSpacing: 6
+  choiceTextInset: 40
+  choiceHighlightScale: 1
+  choiceMarkerText: 
+  choiceMarkerSprite: {fileID: 21300000, guid: 410894b44b76aeb4895b7a450ce72b98, type: 3}
+  lockIcon: {fileID: 21300000, guid: c775c8ca185cf0148af30b1e6a6fce1a, type: 3}
+  continueText: "\u25BC"
+  continueSprite: {fileID: 21300000, guid: 47165d0c78710564ebec2e1ffb03415c, type: 3}
+  continueColor: {r: 1, g: 1, b: 1, a: 1}
+  continueAnimation: 1
+  dimmer:
+    sprite: {fileID: 21300000, guid: 2c537458216ec8b4abd3d9f6c5c41c0d, type: 3}
+    color: {r: 0.1, g: 0.05, b: 0, a: 0.5}
+    borderScale: 1
+  openAnimation: 1
+  openDuration: 0.3
+  closeDuration: 0.2
+  choiceStagger: 0.06
+  openSound: {fileID: 8300000, guid: 68f5547a25a41464593c150a61d4ab3b, type: 3}
+  closeSound: {fileID: 8300000, guid: c3a1749b76fc7ad418d30ffdcc1bf87e, type: 3}
+  nextLineSound: {fileID: 8300000, guid: c1dd9be69fdf18e4399acd7310e1627e, type: 3}
+  choiceHoverSound: {fileID: 8300000, guid: 84747cfbf7b8c474788fb4d402b0b0bd, type: 3}
+  choiceSelectSound: {fileID: 8300000, guid: 3a4b7b5a79d4468458920fe156854622, type: 3}
+  typingSound: {fileID: 8300000, guid: e2634325b136fb44c84bacb67eb82a64, type: 3}
+  typingPitchVariation: 0.1

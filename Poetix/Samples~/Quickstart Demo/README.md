@@ -46,4 +46,4 @@ To add Poetix dialogue to your own custom scenes in seconds:
 1. Select **Tools > Poetix > Create Dialogue Box** (or right-click in the Hierarchy: **Poetix > Dialogue Box**).
 2. Attach a **`DialogueTrigger`** component to any NPC or trigger volume GameObject.
 3. Assign your `.poetix` asset and pick your starting beat from the dropdown.
-4. (Optional) Drag a `DialogueTheme` preset (Fantasy, Retro, Dark, Cyber Gold, Clean White) onto `DialogueBox` to re-skin your UI instantly.
+4. (Optional) Pick another theme from the Dialogue Box's **Theme** menu (Modern Minimal, Fantasy Parchment, Retro Pixel, High Contrast) to re-skin the UI instantly.

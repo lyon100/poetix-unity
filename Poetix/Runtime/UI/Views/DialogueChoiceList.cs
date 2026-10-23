@@ -28,6 +28,9 @@ namespace Poetix.UI
         /// <summary>True while any choice button is shown.</summary>
         public bool IsShowing => _shown.Count > 0;
 
+        /// <summary>The choice buttons on screen, in order.</summary>
+        public IReadOnlyList<GameObject> ShownButtons => _shown;
+
         /// <summary>Frame the current choices appeared on, or -1.</summary>
         public int ShownFrame { get; private set; } = -1;
 
@@ -41,9 +44,11 @@ namespace Poetix.UI
         /// <param name="style">Styles each button (the theme); called for reused buttons too.</param>
         /// <param name="navigation">Wire wrap-around keyboard/gamepad navigation; when false, buttons cannot be navigated.</param>
         /// <param name="highlightFirst">Select the first pickable choice in the Event System (only with navigation).</param>
+        /// <param name="showLockDetails">Label locked choices with their failed condition (debug info).</param>
+        /// <param name="showLockIcon">Show the theme's lock icon on locked choices.</param>
         public void Show(IReadOnlyList<ChoiceDisplayEntry> entries, Transform container, GameObject prefab, float now,
             bool navigation, bool highlightFirst, Action<GameObject>? style, Action<string> onSelected, Action onHover,
-            Func<bool> canSelect)
+            Func<bool> canSelect, bool showLockDetails = true, bool showLockIcon = false)
         {
             Clear();
             ShownFrame = Time.frameCount;
@@ -62,7 +67,8 @@ namespace Poetix.UI
                 var choiceButton = buttonObj.GetComponent<DialogueChoiceButton>();
                 if (choiceButton != null)
                 {
-                    choiceButton.Setup(entry.Id, entry.Label, onSelected, entry.IsLocked, entry.LockReason, onHover, canSelect);
+                    choiceButton.Setup(entry.Id, entry.Label, onSelected, entry.IsLocked, entry.LockReason, onHover, canSelect,
+                        showLockDetails, showLockIcon);
                 }
 
                 if (!entry.IsLocked)

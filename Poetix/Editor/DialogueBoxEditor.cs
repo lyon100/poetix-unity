@@ -20,31 +20,6 @@ namespace Poetix.Editor
     [CanEditMultipleObjects]
     public class DialogueBoxEditor : UnityEditor.Editor
     {
-        private readonly struct ThemePreset
-        {
-            public readonly string AssetName;
-            public readonly string MenuPath;
-            public readonly Func<DialogueTheme> Factory;
-
-            public ThemePreset(string assetName, string menuPath, Func<DialogueTheme> factory)
-            {
-                AssetName = assetName;
-                MenuPath = menuPath;
-                Factory = factory;
-            }
-        }
-
-        // Legacy presets are color-only variants kept so existing scenes keep working; they are slated for removal.
-        private static readonly ThemePreset[] Presets =
-        {
-            new("ModernMinimal", "Modern Minimal", DialogueTheme.CreateModernMinimal),
-            new("FantasyParchment", "Fantasy Parchment", DialogueTheme.CreateFantasyParchment),
-            new("HighContrast", "High Contrast", DialogueTheme.CreateHighContrast),
-            new("Retro8Bit", "Legacy/Retro 8-Bit", DialogueTheme.CreateRetro8Bit),
-            new("CyberGold", "Legacy/Cyber Gold", DialogueTheme.CreateCyberGold),
-            new("CleanMinimalWhite", "Legacy/Clean Minimal White", DialogueTheme.CreateMinimalWhite),
-        };
-
         private sealed class Section
         {
             public readonly string Title;
@@ -71,15 +46,16 @@ namespace Poetix.Editor
         // Events, Debugging and Advanced also show the settings of the Dialogue Manager on the same object.
         private static readonly Section[] Sections =
         {
-            new("Playback", "playTypewriterAudio", "blipCharacterFrequency", "usePunctuationPauses", "commaPauseMultiplier",
+            new("Playback", "usePunctuationPauses", "commaPauseMultiplier",
                 "sentencePauseMultiplier", "useUnscaledTime", "fastForwardLineDelay", "autoAdvance", "autoAdvanceDelay",
                 "autoAdvancePerCharacter"),
             // Drawn by DrawInputSection; listed so they are not repeated under Additional Settings.
             new(InputTitle, "advanceWithSpace", "advanceWithEnter", "advanceWithE", "enableClickToAdvance", "advanceWithGamepad",
                 "fastForwardWithCtrl", "fastForwardWithTab", "fastForwardWithGamepad", "chooseWithNumberKeys", "enableChoiceNavigation",
                 "choiceNumberFormat", "autoFocusFirstChoice", "allowSpaceToSubmitChoice", "requireNavigationBeforeSubmit",
-                "choiceInputDelay", "advanceAction", "fastForwardAction"),
-            new("Audio", "audioConfig"),
+                "choiceInputDelay", "lockedChoices", "advanceAction", "fastForwardAction"),
+            // Sound clips come from the theme; the box keeps the volume and the typing sound settings.
+            new("Audio", "audioConfig", "playTypewriterAudio", "blipCharacterFrequency"),
             new(EventsTitle),
             new(DebuggingTitle, "showDebugInfo"),
             new(AdvancedTitle),
@@ -277,20 +253,75 @@ namespace Poetix.Editor
         {
             var themeProp = serializedObject.FindProperty("activeTheme");
             if (themeProp == null) return;
+            var current = themeProp.hasMultipleDifferentValues ? null : themeProp.objectReferenceValue as DialogueTheme;
 
             EditorGUILayout.BeginHorizontal();
-            EditorGUILayout.PropertyField(themeProp, new GUIContent("Theme", themeProp.tooltip));
-            if (EditorGUILayout.DropdownButton(new GUIContent("Presets"), FocusType.Passive, GUILayout.Width(70)))
+            EditorGUILayout.PrefixLabel(new GUIContent("Theme", "The look and feel of the dialogue box: fonts, panel, choices, motion and sounds."));
+            string label = themeProp.hasMultipleDifferentValues ? "-" : current != null ? ThemeLabel(current) : "None";
+            if (EditorGUILayout.DropdownButton(new GUIContent(label), FocusType.Keyboard))
             {
-                var menu = new GenericMenu();
-                foreach (var preset in Presets)
+                ShowThemeMenu(current);
+            }
+
+            if (current != null && targets.Length == 1)
+            {
+                bool builtIn = DialogueThemeBuilder.IsBuiltIn(current);
+                var buttonContent = builtIn
+                    ? new GUIContent("Customize", "Make your own copy of this theme to edit, and use it here.")
+                    : new GUIContent("Edit", "Select the theme asset to edit it.");
+                if (GUILayout.Button(buttonContent, EditorStyles.miniButton, GUILayout.Width(72)))
                 {
-                    var captured = preset;
-                    menu.AddItem(new GUIContent(captured.MenuPath), false, () => ApplyPreset(captured));
+                    if (builtIn)
+                    {
+                        var copy = DialogueThemeBuilder.CreateEditableCopy(current);
+                        if (copy != null)
+                        {
+                            SetTheme(copy);
+                            Selection.activeObject = copy;
+                        }
+                    }
+                    else
+                    {
+                        Selection.activeObject = current;
+                    }
+                    GUIUtility.ExitGUI();
                 }
-                menu.ShowAsContext();
             }
             EditorGUILayout.EndHorizontal();
+        }
+
+        private static string ThemeLabel(DialogueTheme theme) =>
+            string.IsNullOrWhiteSpace(theme.themeName) ? theme.name : theme.themeName;
+
+        private void ShowThemeMenu(DialogueTheme? current)
+        {
+            var menu = new GenericMenu();
+            foreach (var theme in DialogueThemeBuilder.LoadBuiltInThemes())
+            {
+                var captured = theme;
+                menu.AddItem(new GUIContent(ThemeLabel(theme)), theme == current, () => SetTheme(captured));
+            }
+
+            var own = new List<DialogueTheme>();
+            foreach (string guid in AssetDatabase.FindAssets("t:DialogueTheme"))
+            {
+                var theme = AssetDatabase.LoadAssetAtPath<DialogueTheme>(AssetDatabase.GUIDToAssetPath(guid));
+                if (theme != null && !DialogueThemeBuilder.IsBuiltIn(theme)) own.Add(theme);
+            }
+            if (own.Count > 0)
+            {
+                menu.AddSeparator(string.Empty);
+                foreach (var theme in own)
+                {
+                    var captured = theme;
+                    menu.AddItem(new GUIContent("Your Themes/" + ThemeLabel(theme)), theme == current, () => SetTheme(captured));
+                }
+            }
+
+            menu.AddSeparator(string.Empty);
+            bool mixed = serializedObject.FindProperty("activeTheme").hasMultipleDifferentValues;
+            menu.AddItem(new GUIContent("None"), current == null && !mixed, () => SetTheme(null));
+            menu.ShowAsContext();
         }
 
         /// <summary>"Events", with the number of connected listeners when there are any.</summary>
@@ -388,6 +419,7 @@ namespace Poetix.Editor
             DrawProperty("allowSpaceToSubmitChoice", "Space Picks a Choice");
             if (navigationOn) DrawProperty("requireNavigationBeforeSubmit", "Must Move Before Picking");
             DrawProperty("choiceInputDelay", "Choice Input Delay");
+            DrawProperty("lockedChoices", "Locked Choices");
             EditorGUI.indentLevel--;
 
             // Only present when the project uses the Input System.
@@ -568,7 +600,7 @@ namespace Poetix.Editor
             var theme = serializedObject.FindProperty("activeTheme")?.objectReferenceValue;
             if (theme != null && !EditorUtility.IsPersistent(theme))
             {
-                problems.Add("The theme is not saved as an asset and will be lost when the scene reloads. Pick it again from Presets.");
+                problems.Add("The theme is not saved as an asset and will be lost when the scene reloads. Pick it again from the Theme menu.");
             }
 
             bool tmpReady = TmpEssentials.IsInstalled;
@@ -743,10 +775,8 @@ namespace Poetix.Editor
 #endif
         }
 
-        private void ApplyPreset(ThemePreset preset)
+        private void SetTheme(DialogueTheme? theme)
         {
-            var theme = DialogueBoxCreator.GetOrCreateThemePresetAsset(preset.AssetName, preset.Factory);
-
             // Record targeted components for clean Undo without capturing dynamic TextMeshPro submesh GameObjects
             var objectsToRecord = new HashSet<Object>();
             foreach (var targetObj in targets)
@@ -761,7 +791,7 @@ namespace Poetix.Editor
             {
                 var arr = new Object[objectsToRecord.Count];
                 objectsToRecord.CopyTo(arr);
-                Undo.RecordObjects(arr, $"Apply Theme Preset {preset.AssetName}");
+                Undo.RecordObjects(arr, theme != null ? "Use Theme " + ThemeLabel(theme) : "Remove Theme");
             }
 
             foreach (var targetObj in targets)
@@ -769,8 +799,12 @@ namespace Poetix.Editor
                 if (targetObj is DialogueBox ui)
                 {
                     ui.ActiveTheme = theme;
+                    foreach (var obj in ui.Parts.StyledObjects())
+                    {
+                        if (obj != null && PrefabUtility.IsPartOfPrefabInstance(obj)) PrefabUtility.RecordPrefabInstancePropertyModifications(obj);
+                    }
+                    if (PrefabUtility.IsPartOfPrefabInstance(ui)) PrefabUtility.RecordPrefabInstancePropertyModifications(ui);
                     EditorUtility.SetDirty(ui);
-                    EditorUtility.SetDirty(ui.gameObject);
                     if (!Application.isPlaying && ui.gameObject.scene.IsValid())
                     {
                         UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(ui.gameObject.scene);
@@ -783,6 +817,8 @@ namespace Poetix.Editor
         {
             if (ui == null) return;
             set.Add(ui);
+
+            foreach (var obj in ui.Parts.StyledObjects()) set.Add(obj);
 
             var graphics = ui.GetComponentsInChildren<Graphic>(true);
             foreach (var graphic in graphics)

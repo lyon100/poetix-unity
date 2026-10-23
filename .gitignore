@@ -93,3 +93,5 @@ ehthumbs.db
 
 
 PoetixTest
+# Downloaded theme source packs (fonts, Kenney); only the files used are copied into the package
+ThemeSources/

@@ -17,6 +17,19 @@ using Poetix.UI.Themes;
 
 namespace Poetix.UI
 {
+    /// <summary>How the Dialogue Box shows choices whose condition is not met.</summary>
+    public enum LockedChoiceDisplay
+    {
+        /// <summary>Not shown.</summary>
+        Hidden,
+
+        /// <summary>Shown greyed out; they cannot be picked.</summary>
+        GreyedOut,
+
+        /// <summary>Shown greyed out with the theme's lock icon.</summary>
+        GreyedOutWithLock,
+    }
+
     /// <summary>
     /// Out-of-the-box, adaptable uGUI Dialogue Window managing typewriter text streaming,
     /// character portrait display, branching choices, keyboard/mouse controls, and audio playback.
@@ -120,7 +133,7 @@ namespace Poetix.UI
         public bool chooseWithNumberKeys = true;
 
         [Tooltip("Text placed before each choice while number keys are on. {0} is replaced by the number. Leave empty to show no number.")]
-        [SerializeField] protected string choiceNumberFormat = "<color=#FFD700>[{0}]</color> ";
+        [SerializeField] protected string choiceNumberFormat = "[{0}] ";
 
         /// <summary>When true, arrow keys, W/S, Tab, the D-pad and the stick move between choices, and Enter or gamepad A picks the highlighted one.</summary>
         [Tooltip("Arrow keys, W/S, Tab, the D-pad and the stick move between choices, and Enter or gamepad A picks the highlighted one.")]
@@ -137,6 +150,10 @@ namespace Poetix.UI
         /// <summary>When true, the first choice is highlighted when choices appear, so Enter or gamepad A picks it right away.</summary>
         [Tooltip("Highlight the first choice when choices appear, so Enter or gamepad A picks it right away.")]
         public bool autoFocusFirstChoice = true;
+
+        /// <summary>How choices whose condition is not met are shown to players.</summary>
+        [Tooltip("How choices whose condition is not met are shown to players. Debug info (Debugging section) always shows them with the failed condition.")]
+        public LockedChoiceDisplay lockedChoices = LockedChoiceDisplay.Hidden;
 
         /// <summary>When true, a choice can only be picked with a key after the player has moved between choices (or hovered one with the mouse).</summary>
         [Tooltip("A choice can only be picked with a key after the player has moved between choices (or hovered one with the mouse).")]
@@ -189,10 +206,9 @@ namespace Poetix.UI
         // so continuing must stay possible instead of waiting for a pick that can never happen.
         protected bool HasSelectableChoices => _choices.HasSelectable;
 
-        // Legacy font-size snapshots from before theme baselines existed. Only read to migrate older scenes.
-        [SerializeField, HideInInspector] protected float _baseSpeakerFontSize = -1f;
-        [SerializeField, HideInInspector] protected float _baseBodyFontSize = -1f;
         [SerializeField, HideInInspector] protected DialogueThemeBaseline _themeBaseline = new();
+        // The theme last applied to the view, so reloading a scene does not re-apply (and re-save) it.
+        [SerializeField, HideInInspector] private DialogueTheme? _appliedTheme;
         protected int _lastAdvanceFrame = -1;
 
         protected readonly Dictionary<string, string> _characterNames = new(StringComparer.OrdinalIgnoreCase);
@@ -281,7 +297,7 @@ namespace Poetix.UI
         /// <summary>Gets or sets whether explicit navigation input is required before a choice can be submitted.</summary>
         public bool RequireNavigationBeforeSubmit { get => requireNavigationBeforeSubmit; set => requireNavigationBeforeSubmit = value; }
 
-        /// <summary>Gets or sets the active theme preset, immediately applying it to all UI components.</summary>
+        /// <summary>Gets or sets the active theme, applying it right away.</summary>
         public DialogueTheme? ActiveTheme
         {
             get => activeTheme;
@@ -293,98 +309,66 @@ namespace Poetix.UI
             }
         }
 
+        // ---------------------------------------------------------------- Player settings
+        private static float s_textScale = 1f;
+        private static bool s_reduceMotion;
+
         /// <summary>
-        /// Applies the specified DialogueTheme to the dialogue window, choice buttons, fonts, and continue indicator.
+        /// Player setting: text size of every dialogue box (1 = the theme's size, 0.75 to 2). Games can offer it in their
+        /// own options menu; changing it updates open dialogue boxes right away.
+        /// </summary>
+        public static float TextScale
+        {
+            get => s_textScale;
+            set
+            {
+                float clamped = Mathf.Clamp(value, 0.75f, 2f);
+                if (Mathf.Approximately(clamped, s_textScale)) return;
+                s_textScale = clamped;
+                PlayerSettingsChanged?.Invoke();
+            }
+        }
+
+        /// <summary>
+        /// Player setting: turns off the theme's animations (opening, closing, choices appearing, the continue prompt and
+        /// choice highlight growth) for every dialogue box.
+        /// </summary>
+        public static bool ReduceMotion
+        {
+            get => s_reduceMotion;
+            set
+            {
+                if (s_reduceMotion == value) return;
+                s_reduceMotion = value;
+                PlayerSettingsChanged?.Invoke();
+            }
+        }
+
+        /// <summary>Raised when <see cref="TextScale"/> or <see cref="ReduceMotion"/> changes.</summary>
+        public static event Action? PlayerSettingsChanged;
+
+        // ---------------------------------------------------------------- Theme application
+        private DialogueBoxParts? _parts;
+        private DialogueChoiceStyle? _choiceStyle;
+        private readonly DialogueBoxAnimator _animator = new();
+
+        /// <summary>The parts of this box's layout that themes style.</summary>
+        public DialogueBoxParts Parts => _parts ??= DialogueBoxParts.Find(dialoguePanel, speakerNameText, dialogueBodyText, portraitImage,
+            continueIndicator, choicesContainer);
+
+        /// <summary>
+        /// Applies the specified theme to the dialogue box: fonts, panel, name plate, portrait frame, choices, continue
+        /// prompt, dimmer, motion and sounds.
         /// </summary>
         /// <remarks>
-        /// The view's un-themed state is captured the first time a theme is applied and restored before every
-        /// later application, so switching themes never leaves styling from the previous theme behind.
-        /// Choice buttons are styled per spawned instance; the choice prefab itself is never modified.
+        /// The box's un-themed look is captured the first time a theme is applied and restored before every later
+        /// application, so switching themes never leaves styling from the previous theme behind. Choice buttons are styled
+        /// per spawned instance; the choice prefab itself is never modified.
         /// </remarks>
         public void ApplyTheme(DialogueTheme theme)
         {
             if (theme == null) return;
-
-            if (_themeBaseline.IsCaptured)
-            {
-                RestoreThemeBaseline();
-            }
-            else
-            {
-                CaptureThemeBaseline();
-            }
-
-            if (speakerNameText != null)
-            {
-                if (theme.fontAsset != null) speakerNameText.font = theme.fontAsset;
-                speakerNameText.color = theme.speakerNameColor;
-                if (_themeBaseline.SpeakerFontSize > 0f && theme.speakerNameSizeMultiplier > 0f)
-                {
-                    speakerNameText.fontSize = _themeBaseline.SpeakerFontSize * theme.speakerNameSizeMultiplier;
-                }
-            }
-
-            if (dialogueBodyText != null)
-            {
-                if (theme.fontAsset != null) dialogueBodyText.font = theme.fontAsset;
-                dialogueBodyText.color = theme.bodyTextColor;
-                if (_themeBaseline.BodyFontSize > 0f && theme.bodyTextSizeMultiplier > 0f)
-                {
-                    dialogueBodyText.fontSize = _themeBaseline.BodyFontSize * theme.bodyTextSizeMultiplier;
-                }
-            }
-
-            {
-                var panelImage = GetPanelImage();
-                if (panelImage != null)
-                {
-                    if (theme.panelBackgroundSprite != null)
-                    {
-                        panelImage.sprite = theme.panelBackgroundSprite;
-                        panelImage.type = theme.panelImageType;
-                    }
-                    panelImage.color = theme.panelTintColor;
-                }
-            }
-
-            {
-                var frameImg = GetPortraitFrameImage();
-                if (frameImg != null)
-                {
-                    if (theme.portraitFrameSprite != null) frameImg.sprite = theme.portraitFrameSprite;
-                    frameImg.color = theme.portraitFrameColor;
-                }
-            }
-
-            if (continueIndicator != null)
-            {
-                var contText = continueIndicator.GetComponent<TMP_Text>();
-                if (contText != null)
-                {
-                    if (theme.fontAsset != null) contText.font = theme.fontAsset;
-                    if (!string.IsNullOrEmpty(theme.continueIndicatorText))
-                    {
-                        contText.text = ResolveSafeIndicatorText(contText, theme.continueIndicatorText);
-                    }
-                    contText.color = theme.continueIndicatorColor;
-                }
-                var contImg = continueIndicator.GetComponent<Image>();
-                if (contImg != null && theme.continueIndicatorSprite != null)
-                {
-                    contImg.sprite = theme.continueIndicatorSprite;
-                    contImg.color = theme.continueIndicatorColor;
-                }
-            }
-
-            audioConfig.SetThemeClips(
-                theme.dialogueOpenClip,
-                theme.dialogueCloseClip,
-                theme.dialogueNextClip,
-                theme.choiceHoverClip,
-                theme.choiceSelectClip,
-                theme.typewriterBlipClip);
-            // Kept choice buttons carry the previous theme's styling.
-            _choices.DiscardPooledButtons();
+            ApplyStyle(theme);
         }
 
         /// <summary>
@@ -393,66 +377,51 @@ namespace Poetix.UI
         public void ClearTheme()
         {
             activeTheme = null;
+            _appliedTheme = null;
             if (_themeBaseline.IsCaptured)
             {
-                RestoreThemeBaseline();
+                _themeBaseline.Restore(Parts);
                 _themeBaseline.Clear();
             }
             audioConfig.ClearThemeClips();
+            _choiceStyle = null;
+            // Kept choice buttons carry the previous theme's styling.
+            _choices.DiscardPooledButtons();
+            if (Application.isPlaying && !Mathf.Approximately(TextScale, 1f)) ApplyStyle(null);
+        }
+
+        // Applies the theme (or none) plus the player's text size. Text size and motion settings only apply in Play Mode.
+        private void ApplyStyle(DialogueTheme? theme)
+        {
+            float textScale = Application.isPlaying ? TextScale : 1f;
+            DialogueThemeApplier.Apply(theme, Parts, _themeBaseline, textScale);
+            _appliedTheme = theme;
+
+            if (theme != null)
+            {
+                audioConfig.SetThemeClips(theme.openSound, theme.closeSound, theme.nextLineSound, theme.choiceHoverSound,
+                    theme.choiceSelectSound, theme.typingSound, theme.typingPitchVariation);
+                _choiceStyle = DialogueChoiceStyle.From(theme, ChoiceBaseFontSize(), textScale);
+            }
+            else
+            {
+                _choiceStyle = null;
+            }
+            _animator.SetContinueAnimation(theme != null ? theme.continueAnimation : ContinuePromptAnimation.None);
             _choices.DiscardPooledButtons();
         }
 
-        /// <summary>
-        /// Styles a single spawned choice button with the given theme. Called for every choice instance,
-        /// so themes never need to modify the shared choice prefab asset.
-        /// </summary>
-        protected virtual void ApplyThemeToChoice(GameObject choiceObj, DialogueTheme theme)
+        private float ChoiceBaseFontSize()
         {
-            var btn = choiceObj.GetComponentInChildren<Button>();
-            if (btn != null)
-            {
-                var colors = btn.colors;
-                colors.normalColor = theme.choiceNormalColor;
-                colors.highlightedColor = theme.choiceHighlightedColor;
-                colors.selectedColor = theme.choiceHighlightedColor;
-                colors.pressedColor = theme.choicePressedColor;
-                colors.disabledColor = theme.choiceDisabledColor;
-                btn.colors = colors;
-
-                var img = btn.GetComponent<Image>();
-                if (img != null && theme.choiceButtonSprite != null) img.sprite = theme.choiceButtonSprite;
-            }
-
-            var btnText = choiceObj.GetComponentInChildren<TMP_Text>();
-            if (btnText != null)
-            {
-                btnText.color = theme.choiceTextColor;
-                if (theme.fontAsset != null) btnText.font = theme.fontAsset;
-            }
+            var text = choiceButtonPrefab != null ? choiceButtonPrefab.GetComponentInChildren<TMP_Text>(true) : null;
+            return text != null ? text.fontSize : 18f;
         }
 
-        protected virtual void CaptureThemeBaseline()
+        private void HandlePlayerSettingsChanged()
         {
-            _themeBaseline.Capture(speakerNameText, dialogueBodyText, GetPanelImage(), GetPortraitFrameImage(),
-                GetContinueIndicatorText(), GetContinueIndicatorImage());
-            // Scenes themed before baselines existed already hold themed font sizes; the legacy snapshot is the true original.
-            _themeBaseline.OverrideFontSizes(_baseSpeakerFontSize, _baseBodyFontSize);
+            if (this == null) return;
+            ApplyStyle(activeTheme);
         }
-
-        protected virtual void RestoreThemeBaseline()
-        {
-            _themeBaseline.Restore(speakerNameText, dialogueBodyText, GetPanelImage(), GetPortraitFrameImage(),
-                GetContinueIndicatorText(), GetContinueIndicatorImage());
-        }
-
-        private Image? GetPanelImage() => dialoguePanel != null ? dialoguePanel.GetComponent<Image>() : null;
-
-        private Image? GetPortraitFrameImage() =>
-            portraitImage != null && portraitImage.transform.parent != null ? portraitImage.transform.parent.GetComponent<Image>() : null;
-
-        private TMP_Text? GetContinueIndicatorText() => continueIndicator != null ? continueIndicator.GetComponent<TMP_Text>() : null;
-
-        private Image? GetContinueIndicatorImage() => continueIndicator != null ? continueIndicator.GetComponent<Image>() : null;
 
         /// <summary>
         /// Validates that all glyphs in candidateText exist in the given text component's font asset (or its fallbacks).
@@ -503,12 +472,16 @@ namespace Poetix.UI
 #if UNITY_EDITOR
         private void OnValidate()
         {
+            // Opening a scene also calls OnValidate; the theme is only re-applied when the field changed, so loading a scene
+            // never modifies it. Edits to the theme asset itself arrive through DialogueTheme.Changed (see the editor).
+            if (activeTheme == _appliedTheme) return;
             // Deferred: modifying other components from inside OnValidate triggers Unity warnings.
             UnityEditor.EditorApplication.delayCall -= RefreshThemePreview;
             UnityEditor.EditorApplication.delayCall += RefreshThemePreview;
         }
 
-        private void RefreshThemePreview()
+        /// <summary>Re-applies the theme in the editor and records the changes so they are saved (also as prefab overrides).</summary>
+        internal void RefreshThemePreview()
         {
             if (this == null) return;
             if (activeTheme != null)
@@ -526,13 +499,8 @@ namespace Poetix.UI
             }
 
             if (Application.isPlaying) return;
-            // Changes made outside OnValidate are not tracked automatically; record them so they persist,
-            // including as overrides on prefab instances.
-            var touched = new UnityEngine.Object?[]
-            {
-                this, speakerNameText, dialogueBodyText, GetPanelImage(), GetPortraitFrameImage(),
-                GetContinueIndicatorText(), GetContinueIndicatorImage()
-            };
+            var touched = new List<UnityEngine.Object> { this };
+            touched.AddRange(Parts.StyledObjects());
             foreach (var obj in touched)
             {
                 if (obj == null) continue;
@@ -540,6 +508,38 @@ namespace Poetix.UI
                 if (UnityEditor.PrefabUtility.IsPartOfPrefabInstance(obj))
                 {
                     UnityEditor.PrefabUtility.RecordPrefabInstancePropertyModifications(obj);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Editor previews: shows the panel with sample content without running the dialogue (no Awake or Start in the
+        /// preview scene). Choice <paramref name="highlightedChoice"/> is drawn highlighted.
+        /// </summary>
+        internal void ShowPreview(string speaker, string line, IReadOnlyList<SimChoice> choices, Sprite? portrait, int highlightedChoice)
+        {
+            if (activeTheme != null) ApplyStyle(activeTheme);
+            if (dialoguePanel != null) dialoguePanel.SetActive(true);
+            var dimmer = Parts.Dimmer;
+            if (dimmer != null) dimmer.gameObject.SetActive(dimmer.enabled);
+            ShowPortrait(portrait);
+            if (speakerNameText != null) speakerNameText.text = speaker;
+            if (dialogueBodyText != null)
+            {
+                dialogueBodyText.text = line;
+                dialogueBodyText.maxVisibleCharacters = int.MaxValue;
+            }
+            if (continueIndicator != null) continueIndicator.SetActive(choices.Count == 0);
+            if (choices.Count > 0 && choicesContainer != null && choiceButtonPrefab != null)
+            {
+                var entries = ChoiceDisplayBuilder.Build(choices, includeLocked: true, chooseWithNumberKeys ? choiceNumberFormat : null);
+                _choices.Show(entries, choicesContainer, choiceButtonPrefab, 0f, navigation: false, highlightFirst: false, StyleChoice,
+                    _ => { }, () => { }, () => false, showLockDetails: false, showLockIcon: true);
+                var shown = _choices.ShownButtons;
+                if (highlightedChoice >= 0 && highlightedChoice < shown.Count)
+                {
+                    var button = shown[highlightedChoice].GetComponent<DialogueChoiceButton>();
+                    if (button != null) button.SetPreviewHighlight(true);
                 }
             }
         }
@@ -590,8 +590,10 @@ namespace Poetix.UI
             DialogueKeys.Enable(fastForwardAction);
 #endif
             audioConfig.Initialize(gameObject);
-            // Theme audio clips are not serialized, so the active theme has to be re-applied at runtime.
-            if (activeTheme != null) ApplyTheme(activeTheme);
+            // Theme audio clips are not serialized, so the theme is applied again at runtime (with the player's text size).
+            ApplyStyle(activeTheme);
+            _animator.Bind(dialoguePanel, Parts.Dimmer != null ? Parts.Dimmer.gameObject : null, continueIndicator);
+            if (Parts.Dimmer != null) Parts.Dimmer.gameObject.SetActive(false);
             EnsureValidEventSystem();
         }
 
@@ -650,8 +652,14 @@ namespace Poetix.UI
             _ownEventSystem.SetActive(true);
         }
 
+        protected virtual void OnEnable()
+        {
+            PlayerSettingsChanged += HandlePlayerSettingsChanged;
+        }
+
         protected virtual void OnDisable()
         {
+            PlayerSettingsChanged -= HandlePlayerSettingsChanged;
             // Typing is driven by Update, so it simply waits while the box is disabled and resumes afterwards.
             ResetFastForward();
         }
@@ -709,6 +717,7 @@ namespace Poetix.UI
 
         protected virtual void Update()
         {
+            _animator.Tick(Time.unscaledDeltaTime);
             if (!_isDialogueActive)
             {
                 ResetFastForward();
@@ -927,7 +936,8 @@ namespace Poetix.UI
             ResetFastForward();
             if (_characterNames.Count == 0) CacheCharacterNames();
 
-            if (dialoguePanel != null) dialoguePanel.SetActive(true);
+            SetPanelVisible(true);
+            _animator.Open(activeTheme);
 
             audioConfig.PlayOpen();
             OnDialogueOpened?.Invoke();
@@ -996,7 +1006,8 @@ namespace Poetix.UI
             bool hasSpeaker = !string.IsNullOrWhiteSpace(line.CharId);
             if (speakerNameText != null)
             {
-                speakerNameText.gameObject.SetActive(hasSpeaker);
+                var speakerRoot = Parts.SpeakerRoot;
+                if (speakerRoot != null) speakerRoot.SetActive(hasSpeaker);
                 speakerNameText.text = hasSpeaker ? ResolveSpeakerName(line.CharId) : string.Empty;
             }
 
@@ -1055,11 +1066,23 @@ namespace Poetix.UI
             return portrait != null ? portrait : _activeCustomPortrait;
         }
 
+        private float _textAreaLeft = float.NaN;
+
+        // Without a portrait, the frame is hidden and the name and line move left into its space.
         private void ShowPortrait(Sprite? portrait)
         {
             if (portraitImage == null) return;
             portraitImage.sprite = portrait;
             portraitImage.gameObject.SetActive(portrait != null);
+
+            var frame = Parts.PortraitFrame;
+            if (frame != null) frame.gameObject.SetActive(portrait != null);
+            var textArea = Parts.TextArea;
+            if (textArea != null)
+            {
+                if (float.IsNaN(_textAreaLeft)) _textAreaLeft = textArea.offsetMin.x;
+                textArea.offsetMin = new Vector2(portrait != null ? _textAreaLeft : 0f, textArea.offsetMin.y);
+            }
         }
 
         /// <summary>The character's name from the story, or its id when the story has no name for it.</summary>
@@ -1131,16 +1154,21 @@ namespace Poetix.UI
             if (choicesContainer == null || choiceButtonPrefab == null) return;
             if (continueIndicator != null) continueIndicator.SetActive(false);
 
-            var entries = ChoiceDisplayBuilder.Build(choices, IsDebugInfoActive, chooseWithNumberKeys ? choiceNumberFormat : null);
+            bool debug = IsDebugInfoActive;
+            var entries = ChoiceDisplayBuilder.Build(choices, debug || lockedChoices != LockedChoiceDisplay.Hidden,
+                chooseWithNumberKeys ? choiceNumberFormat : null);
             _choices.Show(entries, choicesContainer, choiceButtonPrefab, Now, enableChoiceNavigation, autoFocusFirstChoice,
-                activeTheme != null ? StyleChoice : null,
+                StyleChoice,
                 HandleChoiceSelected,
                 () =>
                 {
                     _choices.PlayerHasMoved = true;
                     audioConfig.PlayChoiceHover();
                 },
-                CanPickChoiceFromButton);
+                CanPickChoiceFromButton,
+                showLockDetails: debug,
+                showLockIcon: lockedChoices == LockedChoiceDisplay.GreyedOutWithLock);
+            _animator.RevealChoices(_choices.ShownButtons, activeTheme != null ? activeTheme.choiceStagger : 0f);
 
             if (!HasSelectableChoices && continueIndicator != null)
             {
@@ -1150,7 +1178,16 @@ namespace Poetix.UI
 
         private void StyleChoice(GameObject choiceObj)
         {
-            if (activeTheme != null) ApplyThemeToChoice(choiceObj, activeTheme);
+            var button = choiceObj.GetComponent<DialogueChoiceButton>();
+            if (button != null) button.ApplyStyle(_choiceStyle);
+        }
+
+        // The dimmer (when the theme has one) is shown and hidden with the panel.
+        private void SetPanelVisible(bool visible)
+        {
+            if (dialoguePanel != null) dialoguePanel.SetActive(visible);
+            var dimmer = Parts.Dimmer;
+            if (dimmer != null) dimmer.gameObject.SetActive(visible && dimmer.enabled);
         }
 
         public virtual void SelectChoiceByIndex(int index)
@@ -1200,7 +1237,8 @@ namespace Poetix.UI
             ClearChoices();
             _activeCustomPortrait = null;
             ShowPortrait(null);
-            if (dialoguePanel != null) dialoguePanel.SetActive(false);
+            if (isActiveAndEnabled && dialoguePanel != null && dialoguePanel.activeSelf) _animator.Close(activeTheme, () => SetPanelVisible(false));
+            else SetPanelVisible(false);
 
             audioConfig.PlayClose();
             OnDialogueClosed?.Invoke();

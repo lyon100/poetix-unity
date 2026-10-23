@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 using Poetix.UI;
+using Poetix.UI.Themes;
 
 namespace Poetix.Editor
 {
@@ -54,6 +55,10 @@ namespace Poetix.Editor
             Object.DestroyImmediate(choiceObj);
 
             var uiObj = BuildDialogueBox(choicePrefab);
+            // New dialogue boxes start with the Modern Minimal theme (built by DialogueThemeBuilder).
+            var defaultTheme = DialogueThemeBuilder.LoadBuiltInTheme(DialogueThemeBuilder.DefaultThemeFolder);
+            if (defaultTheme != null) uiObj.GetComponent<DialogueBox>().ActiveTheme = defaultTheme;
+            else Debug.LogWarning("[Poetix] Built-in themes are missing; run Tools > Poetix > Developer > Rebuild Built-in Themes first.");
             PrefabUtility.SaveAsPrefabAsset(uiObj, $"{folder}/{DialogueBoxPrefabName}.prefab");
             Object.DestroyImmediate(uiObj);
 
@@ -70,6 +75,7 @@ namespace Poetix.Editor
 
             var image = buttonObj.AddComponent<Image>();
             image.color = Color.white;
+            buttonObj.AddComponent<CanvasGroup>();
 
             var button = buttonObj.AddComponent<Button>();
             var colors = button.colors;
@@ -80,24 +86,61 @@ namespace Poetix.Editor
             colors.disabledColor = new Color(0.15f, 0.15f, 0.18f, 0.6f);
             button.colors = colors;
 
-            var textObj = new GameObject("Text", typeof(RectTransform));
-            textObj.transform.SetParent(buttonObj.transform, false);
+            var textObj = CreateChild("Text", buttonObj.transform);
             var textRect = (RectTransform)textObj.transform;
             textRect.anchorMin = Vector2.zero;
             textRect.anchorMax = Vector2.one;
             textRect.offsetMin = new Vector2(15f, 5f);
-            textRect.offsetMax = new Vector2(-15f, -5f);
-
+            textRect.offsetMax = new Vector2(-40f, -5f);
             var text = textObj.AddComponent<TextMeshProUGUI>();
             text.text = "Choice Text";
             text.fontSize = 18f;
             text.alignment = TextAlignmentOptions.MidlineLeft;
             text.color = new Color(0.92f, 0.94f, 0.96f);
+            text.raycastTarget = false;
+
+            // Highlight marker (theme sprite or symbol) in the space before the text, and the lock icon at the end.
+            var markerIconObj = CreateChild("MarkerIcon", buttonObj.transform);
+            var markerIconRect = (RectTransform)markerIconObj.transform;
+            markerIconRect.anchorMin = markerIconRect.anchorMax = new Vector2(0f, 0.5f);
+            markerIconRect.pivot = new Vector2(0f, 0.5f);
+            markerIconRect.anchoredPosition = new Vector2(10f, 0f);
+            markerIconRect.sizeDelta = new Vector2(18f, 18f);
+            var markerIcon = markerIconObj.AddComponent<Image>();
+            markerIcon.raycastTarget = false;
+            markerIcon.preserveAspect = true;
+            markerIconObj.SetActive(false);
+
+            var markerTextObj = CreateChild("MarkerText", buttonObj.transform);
+            var markerTextRect = (RectTransform)markerTextObj.transform;
+            markerTextRect.anchorMin = markerTextRect.anchorMax = new Vector2(0f, 0.5f);
+            markerTextRect.pivot = new Vector2(0f, 0.5f);
+            markerTextRect.anchoredPosition = new Vector2(8f, 0f);
+            markerTextRect.sizeDelta = new Vector2(24f, 30f);
+            var markerText = markerTextObj.AddComponent<TextMeshProUGUI>();
+            markerText.fontSize = 18f;
+            markerText.alignment = TextAlignmentOptions.Center;
+            markerText.raycastTarget = false;
+            markerTextObj.SetActive(false);
+
+            var lockObj = CreateChild("LockIcon", buttonObj.transform);
+            var lockRect = (RectTransform)lockObj.transform;
+            lockRect.anchorMin = lockRect.anchorMax = new Vector2(1f, 0.5f);
+            lockRect.pivot = new Vector2(1f, 0.5f);
+            lockRect.anchoredPosition = new Vector2(-12f, 0f);
+            lockRect.sizeDelta = new Vector2(20f, 20f);
+            var lockImage = lockObj.AddComponent<Image>();
+            lockImage.raycastTarget = false;
+            lockImage.preserveAspect = true;
+            lockObj.SetActive(false);
 
             var choiceButton = buttonObj.AddComponent<DialogueChoiceButton>();
             var so = new SerializedObject(choiceButton);
             so.FindProperty("button").objectReferenceValue = button;
             so.FindProperty("choiceText").objectReferenceValue = text;
+            so.FindProperty("markerIcon").objectReferenceValue = markerIcon;
+            so.FindProperty("markerText").objectReferenceValue = markerText;
+            so.FindProperty("lockIcon").objectReferenceValue = lockImage;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             return buttonObj;
@@ -107,6 +150,10 @@ namespace Poetix.Editor
         /// Builds the complete Dialogue Box (not saved): a Dialogue Manager and the dialogue UI on one object, so a scene
         /// needs nothing else. When no choice button prefab is given, a hidden template child is created instead.
         /// </summary>
+        /// <remarks>
+        /// Optional parts that themes style are found by name (see <see cref="DialogueBoxParts"/>): Dimmer, PanelInner,
+        /// Content, NamePlate, PortraitMask, and the continue prompt's Glyph and Icon.
+        /// </remarks>
         public static GameObject BuildDialogueBox(GameObject? choiceButtonPrefab)
         {
             // The root holds only the settings users change; the Canvas lives on a child so its components (and the
@@ -134,6 +181,16 @@ namespace Poetix.Editor
 
             canvasObj.AddComponent<GraphicRaycaster>();
 
+            // Full-screen layer behind the panel (theme's background dimmer); shown with the panel when a theme uses it.
+            var dimmerObj = CreateChild("Dimmer", canvasObj.transform);
+            Stretch((RectTransform)dimmerObj.transform, 0f, 0f, 0f, 0f);
+            var dimmerImg = dimmerObj.AddComponent<Image>();
+            dimmerImg.color = Color.clear;
+            dimmerImg.raycastTarget = false;
+            dimmerImg.enabled = false;
+            dimmerObj.AddComponent<CanvasGroup>();
+            dimmerObj.SetActive(false);
+
             // Bottom dialogue panel; clicking anywhere on it advances.
             var panelObj = CreateChild("DialoguePanel", canvasObj.transform);
             var panelRect = (RectTransform)panelObj.transform;
@@ -146,55 +203,98 @@ namespace Poetix.Editor
             panelImg.color = new Color(0.08f, 0.10f, 0.15f, 0.94f);
             var panelBtn = panelObj.AddComponent<Button>();
             panelBtn.transition = Selectable.Transition.None;
+            panelObj.AddComponent<CanvasGroup>();
 
-            // Portrait frame and image.
-            var portContainer = CreateChild("PortraitContainer", panelObj.transform);
+            // Second layer on the panel (a parchment inside a frame, or a border).
+            var innerObj = CreateChild("PanelInner", panelObj.transform);
+            Stretch((RectTransform)innerObj.transform, 0f, 0f, 0f, 0f);
+            var innerImg = innerObj.AddComponent<Image>();
+            innerImg.raycastTarget = false;
+            innerImg.enabled = false;
+
+            // Everything inside the panel; the theme's content padding moves it away from the panel's edges.
+            var contentObj = CreateChild("Content", panelObj.transform);
+            Stretch((RectTransform)contentObj.transform, 20f, 15f, 20f, 15f);
+
+            // Portrait frame, mask (shape) and image.
+            var portContainer = CreateChild("PortraitContainer", contentObj.transform);
             var portContRect = (RectTransform)portContainer.transform;
             portContRect.anchorMin = new Vector2(0f, 0.5f);
             portContRect.anchorMax = new Vector2(0f, 0.5f);
             portContRect.pivot = new Vector2(0f, 0.5f);
-            portContRect.anchoredPosition = new Vector2(25f, 0f);
+            portContRect.anchoredPosition = new Vector2(5f, 0f);
             portContRect.sizeDelta = new Vector2(190f, 190f);
             var portBg = portContainer.AddComponent<Image>();
             portBg.color = new Color(0.15f, 0.18f, 0.25f, 0.8f);
+            portBg.raycastTarget = false;
 
-            var portraitObj = CreateChild("PortraitImage", portContainer.transform);
-            var portRect = (RectTransform)portraitObj.transform;
-            portRect.anchorMin = Vector2.zero;
-            portRect.anchorMax = Vector2.one;
-            portRect.offsetMin = new Vector2(8f, 8f);
-            portRect.offsetMax = new Vector2(-8f, -8f);
+            var maskObj = CreateChild("PortraitMask", portContainer.transform);
+            Stretch((RectTransform)maskObj.transform, 8f, 8f, 8f, 8f);
+            var maskImg = maskObj.AddComponent<Image>();
+            maskImg.raycastTarget = false;
+            var mask = maskObj.AddComponent<Mask>();
+            mask.showMaskGraphic = false;
+
+            var portraitObj = CreateChild("PortraitImage", maskObj.transform);
+            Stretch((RectTransform)portraitObj.transform, 0f, 0f, 0f, 0f);
             var portImg = portraitObj.AddComponent<Image>();
             portImg.color = Color.white;
             portImg.preserveAspect = true;
+            portImg.raycastTarget = false;
             portraitObj.SetActive(false);
 
-            // Speaker name.
-            var nameObj = CreateChild("SpeakerName", panelObj.transform);
-            var nameRect = (RectTransform)nameObj.transform;
-            nameRect.anchorMin = new Vector2(0f, 1f);
-            nameRect.anchorMax = new Vector2(1f, 1f);
-            nameRect.pivot = new Vector2(0f, 1f);
-            nameRect.offsetMin = new Vector2(245f, -55f);
-            nameRect.offsetMax = new Vector2(-35f, -18f);
+            // Name and line, right of the portrait (moved left when a line has no portrait).
+            var textAreaObj = CreateChild("TextArea", contentObj.transform);
+            Stretch((RectTransform)textAreaObj.transform, 225f, 0f, 0f, 0f);
+
+            // Speaker name inside a name plate that grows with the name.
+            var plateObj = CreateChild("NamePlate", textAreaObj.transform);
+            var plateRect = (RectTransform)plateObj.transform;
+            plateRect.anchorMin = new Vector2(0f, 1f);
+            plateRect.anchorMax = new Vector2(0f, 1f);
+            plateRect.pivot = new Vector2(0f, 1f);
+            plateRect.anchoredPosition = new Vector2(0f, -3f);
+            var plateImg = plateObj.AddComponent<Image>();
+            plateImg.raycastTarget = false;
+            plateImg.enabled = false;
+            var plateLayout = plateObj.AddComponent<HorizontalLayoutGroup>();
+            plateLayout.childAlignment = TextAnchor.MiddleLeft;
+            plateLayout.childControlWidth = true;
+            plateLayout.childControlHeight = true;
+            plateLayout.childForceExpandWidth = false;
+            plateLayout.childForceExpandHeight = false;
+            var plateFitter = plateObj.AddComponent<ContentSizeFitter>();
+            plateFitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            plateFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            var nameObj = CreateChild("SpeakerName", plateObj.transform);
             var nameText = nameObj.AddComponent<TextMeshProUGUI>();
             nameText.text = "Speaker Name";
             nameText.fontSize = 26f;
             nameText.fontStyle = FontStyles.Bold;
             nameText.color = new Color(1f, 0.88f, 0.45f);
+            nameText.raycastTarget = false;
+#if UNITY_6000_0_OR_NEWER
+            nameText.textWrappingMode = TextWrappingModes.NoWrap;
+#else
+#pragma warning disable CS0618
+            nameText.enableWordWrapping = false;
+#pragma warning restore CS0618
+#endif
 
-            // Dialogue body.
-            var bodyObj = CreateChild("DialogueBody", panelObj.transform);
+            // Dialogue line.
+            var bodyObj = CreateChild("DialogueBody", textAreaObj.transform);
             var bodyRect = (RectTransform)bodyObj.transform;
             bodyRect.anchorMin = new Vector2(0f, 0f);
             bodyRect.anchorMax = new Vector2(1f, 1f);
             bodyRect.pivot = new Vector2(0f, 1f);
-            bodyRect.offsetMin = new Vector2(245f, 25f);
-            bodyRect.offsetMax = new Vector2(-35f, -65f);
+            bodyRect.offsetMin = new Vector2(0f, 10f);
+            bodyRect.offsetMax = new Vector2(-15f, -50f);
             var bodyText = bodyObj.AddComponent<TextMeshProUGUI>();
             bodyText.text = "Dialogue line will stream here via typewriter playback...";
             bodyText.fontSize = 20f;
             bodyText.color = new Color(0.92f, 0.94f, 0.96f);
+            bodyText.raycastTarget = false;
 #if UNITY_6000_0_OR_NEWER
             bodyText.textWrappingMode = TextWrappingModes.Normal;
 #else
@@ -203,21 +303,30 @@ namespace Poetix.Editor
 #pragma warning restore CS0618
 #endif
 
-            // Continue indicator.
-            var continueObj = CreateChild("ContinueIndicator", panelObj.transform);
+            // Continue prompt: a symbol (Glyph) or the theme's sprite (Icon).
+            var continueObj = CreateChild("ContinueIndicator", contentObj.transform);
             var contRect = (RectTransform)continueObj.transform;
             contRect.anchorMin = new Vector2(1f, 0f);
             contRect.anchorMax = new Vector2(1f, 0f);
-            contRect.pivot = new Vector2(1f, 0f);
+            contRect.pivot = new Vector2(0.5f, 0.5f);
             contRect.anchoredPosition = new Vector2(-20f, 15f);
             contRect.sizeDelta = new Vector2(40f, 30f);
-            var contText = continueObj.AddComponent<TextMeshProUGUI>();
+            continueObj.AddComponent<CanvasGroup>();
+            var glyphObj = CreateChild("Glyph", continueObj.transform);
+            Stretch((RectTransform)glyphObj.transform, 0f, 0f, 0f, 0f);
+            var contText = glyphObj.AddComponent<TextMeshProUGUI>();
             contText.text = DialogueBox.ResolveSafeIndicatorText(contText, "▼");
             contText.fontSize = 18f;
             contText.alignment = TextAlignmentOptions.Center;
             contText.color = new Color(1f, 0.88f, 0.45f, 0.8f);
+            var iconObj = CreateChild("Icon", continueObj.transform);
+            Stretch((RectTransform)iconObj.transform, 4f, 4f, 4f, 4f);
+            var iconImg = iconObj.AddComponent<Image>();
+            iconImg.preserveAspect = true;
+            iconObj.SetActive(false);
             var contBtn = continueObj.AddComponent<Button>();
-            contBtn.transition = Selectable.Transition.ColorTint;
+            contBtn.transition = Selectable.Transition.None;
+            contBtn.targetGraphic = contText;
 
             // Choices stack above the panel.
             var choicesObj = CreateChild("ChoicesContainer", panelObj.transform);
@@ -258,6 +367,16 @@ namespace Poetix.Editor
 
             panelObj.SetActive(false);
             return root;
+        }
+
+        /// <summary>Stretches a rect over its parent, inset by the given distances.</summary>
+        private static void Stretch(RectTransform rect, float left, float bottom, float right, float top)
+        {
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.offsetMin = new Vector2(left, bottom);
+            rect.offsetMax = new Vector2(-right, -top);
         }
 
         private static GameObject CreateChild(string name, Transform parent)

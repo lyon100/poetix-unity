@@ -40,3 +40,30 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+---
+
+## Fonts (`Runtime/UI/Themes/BuiltIn/Fonts/`)
+Used by the built-in dialogue themes. Each font's full license is in `OFL.txt` next to its files.
+
+| Font | Used by | Copyright | License |
+|---|---|---|---|
+| Inter | Modern Minimal | © The Inter Project Authors | SIL Open Font License 1.1 |
+| Cinzel | Fantasy Parchment (names) | © Natanael Gama | SIL Open Font License 1.1 |
+| Alegreya | Fantasy Parchment (text) | © The Alegreya Project Authors | SIL Open Font License 1.1 |
+| Pixelify Sans | Retro Pixel | © The Pixelify Sans Project Authors | SIL Open Font License 1.1 |
+| Atkinson Hyperlegible | High Contrast | © Braille Institute of America, Inc. | SIL Open Font License 1.1 |
+
+The fonts are unmodified. Under the SIL Open Font License they may be used, bundled and redistributed with software, but not sold on their own.
+
+---
+
+## Kenney Game Assets (`Runtime/UI/Themes/BuiltIn/`)
+* **Components**: sprites from *UI Pack: RPG Expansion* (Fantasy Parchment panels, buttons and arrows, with straightened edges) and *Game Icons* (lock icon); sounds from *Interface Sounds*, *UI Audio* and *RPG Audio* (Modern Minimal, Fantasy Parchment and High Contrast sounds).
+* **Author**: Kenney (www.kenney.nl)
+* **License**: Creative Commons Zero (CC0 1.0), public domain. Credit is not required; it is given here anyway. The license files are `Shared/Kenney-License.txt`, `Shared/Kenney-Audio-License.txt` and `FantasyParchment/Kenney-License.txt`.
+
+---
+
+## Poetix-made theme assets
+The Modern Minimal and High Contrast sprites, the Retro Pixel sprites and sounds, and the background gradient were made for this package and are covered by the package license.

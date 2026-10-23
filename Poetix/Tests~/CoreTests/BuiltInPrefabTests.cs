@@ -91,6 +91,41 @@ namespace Poetix.Tests.CoreTests
         }
 
         [Theory]
+        [InlineData("Dimmer")]
+        [InlineData("PanelInner")]
+        [InlineData("Content")]
+        [InlineData("TextArea")]
+        [InlineData("NamePlate")]
+        [InlineData("PortraitMask")]
+        [InlineData("Glyph")]
+        [InlineData("Icon")]
+        public void DialogueBoxPrefab_HasThePartsThemesStyle(string partName)
+        {
+            // DialogueBoxParts finds these by name; a layout without them loses that part of every theme.
+            string prefab = File.ReadAllText(Path.Combine(PrefabFolder, "PoetixDialogueBox.prefab"));
+            Assert.Contains($"m_Name: {partName}\n", prefab.Replace("\r\n", "\n"));
+        }
+
+        [Theory]
+        [InlineData("MarkerIcon")]
+        [InlineData("MarkerText")]
+        [InlineData("LockIcon")]
+        public void ChoiceButtonPrefab_HasTheMarkerAndLockParts(string partName)
+        {
+            string prefab = File.ReadAllText(Path.Combine(PrefabFolder, "ChoiceButton.prefab"));
+            Assert.Contains($"m_Name: {partName}\n", prefab.Replace("\r\n", "\n"));
+        }
+
+        [Fact]
+        public void DialogueBoxPrefab_StartsWithModernMinimal()
+        {
+            string prefab = File.ReadAllText(Path.Combine(PrefabFolder, "PoetixDialogueBox.prefab"));
+            string themeGuid = MetaGuid(Path.Combine(PackageRoot, "Runtime", "UI", "Themes", "BuiltIn", "ModernMinimal", "ModernMinimal.asset"));
+
+            Assert.Matches(@"activeTheme: \{fileID: \d+, guid: " + themeGuid, prefab);
+        }
+
+        [Theory]
         [InlineData("Runtime/UI/Views/DialogueBox.cs")]
         [InlineData("Runtime/Unity/DialogueManager.cs")]
         [InlineData("Runtime/Unity/DialogueTrigger.cs")]

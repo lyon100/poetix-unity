@@ -1,0 +1,109 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b709b2da582a3440882f1c007d34923, type: 3}
+  m_Name: RetroPixel
+  m_EditorClassIdentifier: 
+  themeName: Retro Pixel
+  description: 'A classic RPG text box: pixel font, white pixel border, blinking
+    cursor and 8-bit sounds.'
+  speakerName:
+    font: {fileID: 11400000, guid: 62ba8fada07f5ff41a17342a019d99e9, type: 2}
+    material: {fileID: 0}
+    color: {r: 1, g: 0.85, b: 0.25, a: 1}
+    size: 0.9
+    characterSpacing: 0
+    fontStyle: 0
+  body:
+    font: {fileID: 11400000, guid: 2848a6700ecf5ff47af1cbced116870c, type: 2}
+    material: {fileID: 0}
+    color: {r: 1, g: 1, b: 1, a: 1}
+    size: 1.1
+    characterSpacing: 0
+    fontStyle: 0
+  choiceText:
+    font: {fileID: 11400000, guid: 2848a6700ecf5ff47af1cbced116870c, type: 2}
+    material: {fileID: 0}
+    color: {r: 1, g: 1, b: 1, a: 1}
+    size: 1.1
+    characterSpacing: 0
+    fontStyle: 0
+  panel:
+    sprite: {fileID: 21300000, guid: b444aa0ac941e7048b602f3dd54f7710, type: 3}
+    color: {r: 1, g: 1, b: 1, a: 1}
+    borderScale: 4
+  panelInner:
+    sprite: {fileID: 0}
+    color: {r: 0, g: 0, b: 0, a: 0}
+    borderScale: 1
+  panelInnerInset:
+    left: 0
+    right: 0
+    top: 0
+    bottom: 0
+  contentPadding:
+    left: 28
+    right: 28
+    top: 22
+    bottom: 22
+  namePlate:
+    sprite: {fileID: 21300000, guid: b444aa0ac941e7048b602f3dd54f7710, type: 3}
+    color: {r: 1, g: 1, b: 1, a: 1}
+    borderScale: 3
+  namePlatePadding:
+    left: 16
+    right: 16
+    top: 8
+    bottom: 10
+  namePlateOffset: {x: 0, y: 42}
+  portraitFrame:
+    sprite: {fileID: 21300000, guid: b444aa0ac941e7048b602f3dd54f7710, type: 3}
+    color: {r: 1, g: 1, b: 1, a: 1}
+    borderScale: 3
+  portraitMask: {fileID: 0}
+  portraitPadding: 12
+  choiceBackground:
+    sprite: {fileID: 21300000, guid: b444aa0ac941e7048b602f3dd54f7710, type: 3}
+    color: {r: 1, g: 1, b: 1, a: 1}
+    borderScale: 3
+  choiceHighlightedSprite: {fileID: 0}
+  choiceHighlightedColor: {r: 1, g: 1, b: 1, a: 1}
+  choicePressedSprite: {fileID: 0}
+  choicePressedColor: {r: 0.8, g: 0.8, b: 0.8, a: 1}
+  choiceLockedColor: {r: 0.7, g: 0.7, b: 0.7, a: 1}
+  choiceHighlightedTextColor: {r: 1, g: 0.85, b: 0.25, a: 1}
+  choiceLockedTextColor: {r: 0.55, g: 0.55, b: 0.65, a: 1}
+  choiceHeight: 44
+  choiceSpacing: 4
+  choiceTextInset: 40
+  choiceHighlightScale: 1
+  choiceMarkerText: 
+  choiceMarkerSprite: {fileID: 21300000, guid: cf9e06c1bfd5d624e809e84cb312cd61, type: 3}
+  lockIcon: {fileID: 21300000, guid: c775c8ca185cf0148af30b1e6a6fce1a, type: 3}
+  continueText: "\u25BC"
+  continueSprite: {fileID: 21300000, guid: 98eaf384d53e567479315f01e6d36f43, type: 3}
+  continueColor: {r: 1, g: 1, b: 1, a: 1}
+  continueAnimation: 3
+  dimmer:
+    sprite: {fileID: 0}
+    color: {r: 0, g: 0, b: 0, a: 0}
+    borderScale: 1
+  openAnimation: 0
+  openDuration: 0
+  closeDuration: 0
+  choiceStagger: 0
+  openSound: {fileID: 8300000, guid: 10009cf46b135e34f971e3087ca42a05, type: 3}
+  closeSound: {fileID: 8300000, guid: c3da425da11e7a54e9ab63f8a0ddbb9e, type: 3}
+  nextLineSound: {fileID: 8300000, guid: 113ab737960f6694e936553a1c2a1efb, type: 3}
+  choiceHoverSound: {fileID: 8300000, guid: 6ac3cfbcc9e0a9246a48f7c1863a0d41, type: 3}
+  choiceSelectSound: {fileID: 8300000, guid: 50506e9bd81f2f247b9d6a610836c42a, type: 3}
+  typingSound: {fileID: 8300000, guid: 686fe27b87441e844b9bc24aaedde0b1, type: 3}
+  typingPitchVariation: 0

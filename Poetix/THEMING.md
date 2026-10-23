@@ -1,169 +1,161 @@
-# 🎨 Poetix Theming & Visual Styling Guide
+# 🎨 Poetix Themes
 
-This guide details how to customize, skin, and create visual themes for dialogue interfaces in **Poetix SDK** using the `DialogueTheme` ScriptableObject preset engine.
+A **theme** (`DialogueTheme`) is the complete look and feel of a dialogue box: fonts, panel, name plate, portrait frame, choice buttons, continue prompt, background dimmer, animations and sounds. It is a ScriptableObject asset, so artists can build one without code, and a game can switch themes at any time.
 
----
-
-## 🌟 Overview
-
-The `DialogueTheme` engine decouples visual styling from UI logic:
-- **Zero-Code Customization**: Artists and UX designers can tweak colors, fonts, 9-slice borders, and audio SFX entirely in the Unity Inspector.
-- **Live Scene Preview**: Changes made to a `DialogueTheme` in the Inspector or swapped on `DialogueBox.activeTheme` immediately update in the Unity Scene View without entering Play Mode.
-- **Dynamic Runtime Swapping**: Switch themes seamlessly during gameplay (e.g. swapping from *Modern Dark* to *Fantasy Parchment* when entering an ancient ruin, or providing Day/Night UI modes).
+A theme only styles the parts of a layout; it never moves them. Where things are on screen comes from the dialogue box prefab (the layout). That is why every theme works with every layout.
 
 ---
 
-## 🏛️ Built-in Theme Presets
+## Built-in Themes
 
-Poetix ships with 6 theme presets. Pick one from the **Presets** button next to the Theme field on `DialogueBox`; the preset is saved to `Assets/Poetix/Themes/` so you can edit it freely.
+| Theme | Fonts | Look | Motion | Sounds |
+|---|---|---|---|---|
+| **Modern Minimal** (default) | Inter | Dark rounded panel, accent-blue name pill, round portrait, gradient behind the box, rounded choices that fill with the accent color | Slides up and fades; chevron bounces; choices appear one by one | Soft clicks and ticks |
+| **Fantasy Parchment** | Cinzel (names), Alegreya (text) | Parchment inside a wooden frame, carved name plaque on the top edge, parchment choices that turn to wood with a cream arrow when highlighted | Fades; arrow pulses | Book opening and closing, page turns, a latch click |
+| **Retro Pixel** | Pixelify Sans | Classic RPG text box: navy with a white pixel border, name box on the top edge, blinking pixel cursor on the highlighted choice | None (instant, like the classics) | Synthesized 8-bit blips |
+| **High Contrast** | Atkinson Hyperlegible | Solid black panel with a yellow border, larger text, yellow highlighted choice with black text and a ▶ marker | None | Clear, distinct clicks |
 
-> **Recommended:** Modern Minimal, Fantasy Parchment, and High Contrast. Retro 8-Bit, Cyber Gold, and Clean Minimal White are listed under *Legacy* in the Presets menu and will be replaced by fully art-directed themes in a future release.
+High Contrast keeps every text at a 7:1 contrast ratio or better (locked choices at 4.5:1); a test checks this.
 
-### 1. Modern Minimal Dark / Silver
-- **Aesthetic**: Sleek obsidian dark-mode interface with icy silver and golden typography. Perfect for contemporary RPGs, narrative thrillers, and sci-fi adventures.
-- **Panel Background**: `#141926` (Translucent Slate Obsidian)
-- **Speaker Name**: `#FFDF73` (Warm Gold, 1.1x size)
-- **Body Text**: `#EBF0F5` (Icy Silver)
-- **Choice Buttons**: `#1F293D` normal, `#3B82F6` hover highlight
-- **Continue Indicator**: `▼` in `#60A5FA` (Electric Sky Blue)
-
-### 2. Fantasy Parchment (Tree Brown)
-- **Aesthetic**: Aged medieval manuscript with deep timber framing and dark ink lettering. Ideal for high-fantasy, tabletop RPGs, and historical fiction.
-- **Panel Background**: `#F4E8D1` (Warm Aged Parchment) with `#3B2212` (Rich Walnut Border)
-- **Speaker Name**: `#5A2D0C` (Deep Mahogany, 1.15x size)
-- **Body Text**: `#241408` (Dark Iron Gall Ink)
-- **Choice Buttons**: `#E6D5B8` normal, `#8B5A2B` parchment hover highlight
-- **Continue Indicator**: `◆` in `#8B5A2B` (Polished Amber)
-
-### 3. Retro 8-Bit Pixel
-- **Aesthetic**: High-contrast, sharp arcade terminal reminiscent of NES/GameBoy classic RPGs.
-- **Panel Background**: `#050814` (Deep Space Navy) with crisp 2px border
-- **Speaker Name**: `#FFE600` (Arcade Lemon Yellow, 1.0x size)
-- **Body Text**: `#FFFFFF` (Pure White Pixel Stream)
-- **Choice Buttons**: `#0D1527` normal, `#4DEEEA` neon cyan active highlight
-- **Continue Indicator**: `▶` in `#4DEEEA` (Neon Cyan)
-
-### 4. Cyber Gold
-- **Aesthetic**: High-tech augmented reality interface with carbon fiber backing and solar gold accents. Tailored for cyberpunk, space operas, and futuristic sims.
-- **Panel Background**: `#0A0D14` (Carbon Matte) with `#F5C518` (Solar Flare Border)
-- **Speaker Name**: `#F5C518` (Solar Flare Gold, 1.1x size)
-- **Body Text**: `#DCE4F0` (Hologram Pale Cyan)
-- **Choice Buttons**: `#131B2B` normal, `#F5C518` solar gold highlight
-- **Continue Indicator**: `»` in `#F5C518` (Solar Flare Gold)
-
-### 5. Clean Minimal White ("Clean Day")
-- **Aesthetic**: Crisp, airy editorial layout with high legibility. Designed for cozy life-sims, visual novels, and bright modern games.
-- **Panel Background**: `#F8FAFC` (Clean Cloud White, 95% opacity)
-- **Speaker Name**: `#0284C7` (Vibrant Azure, 1.1x size)
-- **Body Text**: `#0F172A` (Midnight Slate)
-- **Choice Buttons**: `#FFFFFF` normal, `#E2E8F0` hover highlight, `#0F172A` text
-- **Continue Indicator**: `▼` in `#0284C7` (Azure)
-
-### 6. High Contrast (Accessibility)
-- **Aesthetic**: Maximum legibility for players with low vision or in bright environments.
-- **Panel Background**: `#000000` (fully opaque)
-- **Speaker Name**: `#FFE600` (Yellow, 1.15x size)
-- **Body Text**: `#FFFFFF` (White, 1.15x size)
-- **Choice Buttons**: `#141414` normal, `#0045CC` highlight, white text (at least 4.5:1 contrast in every state)
-- **Continue Indicator**: `▼` in `#FFE600`
+The built-in themes live in the package (`Runtime/UI/Themes/BuiltIn/`) and cannot be edited: package updates replace them. Make a copy to change one (see below).
 
 ---
 
-## 🛠️ Creating a Custom Dialogue Theme
+## Using a Theme
 
-### Step 1: Create the ScriptableObject Asset
-1. In the Unity Project window, navigate to your themes folder (e.g. `Assets/Art/UI/Themes`).
-2. Right-click and choose:  
-   **`Create > Poetix > Dialogue Theme`**
-3. Name your new asset (e.g. `GothicHorrorTheme`).
+**In the editor:** on the Dialogue Box, open the **Theme** menu and pick a theme. The Scene view updates right away, and the change can be undone. **None** removes the theme and restores the layout's own look.
 
-### Step 2: Configure Theme Properties in the Inspector
-
-```
-▼ GothicHorrorTheme (Dialogue Theme)
-  ├─ Theme Metadata
-  │    └─ Theme Name: "Gothic Horror"
-  │
-  ├─ Typography
-  │    ├─ Font Asset: [GothicSerif_SDF (TMP_FontAsset)]
-  │    ├─ Speaker Name Color: [RGBA: 220, 38, 38, 255] (Crimson Blood)
-  │    ├─ Speaker Name Size Multiplier: 1.2
-  │    ├─ Body Text Color: [RGBA: 243, 244, 246, 255] (Ash White)
-  │    └─ Body Text Size Multiplier: 1.0
-  │
-  ├─ Panel & Frame Styling
-  │    ├─ Panel Background Sprite: [OrnateIronFrame (Sprite, 9-Sliced)]
-  │    ├─ Panel Image Type: Sliced
-  │    ├─ Panel Tint Color: [RGBA: 17, 12, 18, 245] (Abyssal Violet)
-  │    ├─ Portrait Frame Sprite: [PortraitBorder_Stone (Sprite)]
-  │    └─ Portrait Frame Color: [RGBA: 50, 40, 55, 200]
-  │
-  ├─ Choice Button Styling
-  │    ├─ Choice Button Sprite: [Button_GothicStone (Sprite, 9-Sliced)]
-  │    ├─ Choice Normal Color: [RGBA: 26, 20, 29, 240]
-  │    ├─ Choice Highlighted Color: [RGBA: 153, 27, 27, 255] (Blood Highlight)
-  │    ├─ Choice Pressed Color: [RGBA: 127, 29, 29, 255]
-  │    ├─ Choice Disabled Color: [RGBA: 40, 40, 40, 128]
-  │    └─ Choice Text Color: [RGBA: 245, 245, 245, 255]
-  │
-  ├─ Continue Indicator
-  │    ├─ Continue Indicator Text: "†"
-  │    └─ Continue Indicator Color: [RGBA: 220, 38, 38, 255]
-  │
-  └─ Audio SFX Preset
-       ├─ Typewriter Blip: [GothicChime_Short (AudioClip)]
-       ├─ Pitch Jitter: 0.08
-       ├─ Blip Frequency: 2 (every 2 characters)
-       ├─ Choice Select SFX: [StoneClick (AudioClip)]
-       └─ Dialogue Advance SFX: [PageTurn (AudioClip)]
-```
-
-### Step 3: Assign to DialogueBox
-1. Select your Dialogue Box in the hierarchy.
-2. Locate the `DialogueBox` component.
-3. Drag your `GothicHorrorTheme` into the **`Active Theme`** property slot.
-   *(Tip: You can also use the **Theme Preset Quick-Apply** dropdown at the bottom of the `DialogueBox` inspector to preview and apply any built-in theme with 1 click without separate menu items!)*
-4. The Canvas immediately reflects the new colors, fonts, and borders!
-
----
-
-## 💻 Runtime Theme Swapping via C#
-
-To dynamically switch themes at runtime (e.g. for accessibility contrast modes, day/night cycles, or distinct factions):
-
+**At runtime:**
 ```csharp
-using UnityEngine;
-using Poetix.UI;
-using Poetix.UI.Themes;
-
-public class ThemeManager : MonoBehaviour
-{
-    [SerializeField] private DialogueTheme dayTheme;
-    [SerializeField] private DialogueTheme nightTheme;
-    [SerializeField] private DialogueTheme highContrastTheme;
-
-    public void SetDayMode()
-    {
-        DialogueBox.Instance.ApplyTheme(dayTheme);
-    }
-
-    public void SetNightMode()
-    {
-        DialogueBox.Instance.ApplyTheme(nightTheme);
-    }
-
-    public void SetHighContrastMode()
-    {
-        DialogueBox.Instance.ApplyTheme(highContrastTheme);
-    }
-}
+DialogueBox.Instance.ActiveTheme = dreamTheme;   // switch (e.g. for a flashback)
+DialogueBox.Instance.ActiveTheme = null;         // back to the layout's own look
 ```
+Switching back and forth never leaves styling from the previous theme behind: the un-themed look is captured once and restored before each theme is applied.
 
 ---
 
-## 💡 Best Practices for UI Artists
+## Making Your Own Theme
 
-1. **9-Sliced Sprites**: For both dialogue window backgrounds and choice buttons, configure Sprite borders in Unity's Sprite Editor to ensure sharp corners and clean scaling regardless of screen resolution.
-2. **TextMeshPro SDF Fonts**: Always generate TextMesh Pro Signed Distance Field (SDF) fonts for crisp typography at high display scaling (4K, Retina displays, Steam Deck).
-3. **Choice Color Feedback**: Ensure the `Choice Highlighted Color` has at least a **3:1 contrast ratio** against the `Choice Normal Color` so players navigating with Gamepad or Keyboard can easily tell which choice is currently focused.
-4. **Portrait Aspect Ratio**: In the Dialogue Box layout, the portrait box uses an `AspectRatioFitter` (1:1 square by default). You can adjust this to `3:4` or `9:16` for tall visual novel portraits.
+1. Pick the built-in theme closest to what you want and click **Customize** next to the Theme menu. A copy is saved in `Assets/Poetix/Themes/` and used by the box. The copy keeps using the built-in fonts, sprites and sounds until you replace them.
+2. Select the copy (or click **Edit**). The theme Inspector shows a live preview at the top: a long name, a long line, four choices with one locked and one highlighted, and a sample portrait.
+3. Change what you need. Dialogue boxes using the theme update in the Scene view as you edit.
+
+To start from nothing instead, use **Create > Poetix > Dialogue Theme**.
+
+### Fonts
+Theme fonts are **TextMesh Pro font assets**. To use a `.ttf` or `.otf` file, select it in the Project window and choose **Create > TextMesh Pro > Font Asset**. A *dynamic* font asset (the default) adds letters as text needs them, so names and words in any language work.
+
+### Sprites
+Panels, the name plate, frames and choice buttons look best with **9-slice sprites**: set the borders in the Sprite Editor, and the corners stay crisp however large the part is. Two tips:
+- Draw sprites **white** and color them with the theme's tint, so one sprite can serve many color variants.
+- For **pixel art**, set the texture's Filter Mode to *Point* and raise the part's **Border Scale** (3 or 4) so each pixel stays crisp and visible.
+
+---
+
+## Theme Settings
+
+### Text
+`Speaker Name`, `Body` (the line) and `Choice Text` each have:
+
+| Setting | What it does |
+|---|---|
+| Font | TextMesh Pro font asset. Empty keeps the layout's font. |
+| Material | Optional material preset of that font, for an outline, shadow or glow. |
+| Color | Text color. |
+| Size | Compared with the layout's size (1 = unchanged). |
+| Character Spacing | Extra space between letters. |
+| Font Style | Bold, italic, all caps, small caps... |
+
+### Panel
+| Setting | What it does |
+|---|---|
+| Panel | Background sprite, tint and border scale. |
+| Panel Inner | A second layer on the panel: a parchment inside a wooden frame, or a border. Alpha 0 turns it off. |
+| Panel Inner Inset | How far the second layer sits inside the panel's edges. |
+| Content Padding | Space between the panel's edges and its contents, e.g. to clear a thick frame. |
+
+### Name Plate
+| Setting | What it does |
+|---|---|
+| Name Plate | Background behind the speaker's name (a pill, a plaque, a ribbon). Alpha 0 shows the name without one. The plate grows with the name and is hidden on lines with no speaker. |
+| Name Plate Padding | Space between the plate's edges and the name. |
+| Name Plate Offset | Moves the plate, e.g. up so it sits on the panel's top edge. |
+
+### Portrait
+| Setting | What it does |
+|---|---|
+| Portrait Frame | Shape behind the portrait. Hidden on lines without a portrait; the name and line then use the frame's space. |
+| Portrait Mask | Shape the portrait is cut to (e.g. a circle). Empty keeps it rectangular. |
+| Portrait Padding | Space between the frame's edges and the portrait. |
+
+### Choices
+| Setting | What it does |
+|---|---|
+| Choice Background | Sprite, tint and border scale of a choice in its normal state. |
+| Highlighted Sprite / Color | The choice under the mouse or selected with the keyboard or gamepad. |
+| Pressed Sprite / Color | While a choice is pressed. |
+| Locked Color | Background of a locked choice (when **Locked Choices** on the Dialogue Box is not Hidden). |
+| Highlighted / Locked Text Color | Choice text in those states. |
+| Choice Height, Spacing, Text Inset | Button height, space between buttons, and space before the text (which holds the marker). |
+| Highlight Scale | Grows the highlighted choice slightly (1 = no change). |
+| Marker Text / Sprite | Shown before the highlighted choice, e.g. ▶ or a pixel cursor. |
+| Lock Icon | Shown on locked choices when **Locked Choices** is *Greyed Out With Lock*. |
+
+The number hints (`[1]`, `[2]`...) are set on the Dialogue Box (**Input & Choices > Number Hint Format**) and use the choice text color.
+
+### Continue Prompt
+| Setting | What it does |
+|---|---|
+| Continue Text / Sprite | Shown when the player can continue. A sprite is used when set; otherwise the text, in the line's font when it has the symbol. |
+| Continue Color | Tint of the prompt. |
+| Continue Animation | None, Pulse, Bounce or Blink. |
+
+### Background Dimmer
+A full-screen layer behind the dialogue box while it is open, e.g. a dark gradient that keeps text readable over busy scenes. Alpha 0 turns it off.
+
+### Motion
+| Setting | What it does |
+|---|---|
+| Open Animation | None, Fade, Slide Up or Pop, used for opening and closing. |
+| Open / Close Duration | Seconds. |
+| Choice Stagger | Delay between choices appearing one after another (0 shows them together). |
+
+### Sounds
+Open, close, next line, choice hover, choice picked and typing, plus **Typing Pitch Variation** so the typing sound does not sound mechanical. The Dialogue Box keeps the volume and whether the typing sound plays (**Audio** section). Code can replace any sound through `dialogueBox.AudioConfig.CustomPlay*`.
+
+---
+
+## Player Settings
+
+Two static settings apply to every dialogue box. Offer them in your game's options menu and save them with your game's settings:
+```csharp
+DialogueBox.TextScale = 1.25f;    // 0.75 to 2; 1 = the theme's size
+DialogueBox.ReduceMotion = true;  // no open/close, choice, continue-prompt or highlight animations
+```
+Changing either updates open dialogue boxes immediately (`DialogueBox.PlayerSettingsChanged` is raised).
+
+---
+
+## Making a Layout Work With Themes
+
+A theme finds the optional parts of a layout by name. A custom layout (e.g. an editable copy of the dialogue box with things moved around) keeps working with every theme as long as it keeps these names:
+
+| Name | What it is |
+|---|---|
+| `Dimmer` | Full-screen Image next to the panel. |
+| `PanelInner` | Image inside the panel, stretched (the second layer). |
+| `Content` | Stretched rect holding the panel's contents (moved by Content Padding). |
+| `TextArea` | Holds the name and the line; moves left when there is no portrait. |
+| `NamePlate` | Image with a Horizontal Layout Group, parent of the speaker name. |
+| `PortraitMask` | Image with a Mask, parent of the portrait; its parent Image is the portrait frame. |
+| `Glyph` / `Icon` | Text and Image children of the continue prompt. |
+
+Missing parts are simply not styled.
+
+---
+
+## For SDK Maintainers
+
+The built-in themes are generated from code: **Tools > Poetix > Developer > Rebuild Built-in Themes** (`DialogueThemeBuilder`) sets the sprites' import settings, creates the font assets and writes the four theme assets in place (their GUIDs are kept). Rebuild the prefab afterwards (**Rebuild Built-in UI Prefabs**), since new dialogue boxes start with Modern Minimal applied.
+
+The fonts are dynamic, so showing text in the editor adds letters to their atlases. In a package linked from disk, Unity saves that into the package files (about 0.5 MB per font). Run **Tools > Poetix > Developer > Clear Built-in Font Atlases** before committing; a Core test fails while they are not empty.

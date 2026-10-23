@@ -328,36 +328,45 @@ DialogueBox.Instance.CloseDialogue();
 
 ---
 
-## 🎨 6. ScriptableObject Theming Engine (`DialogueTheme`)
+## 🎨 6. Themes (`DialogueTheme`)
 
-Poetix features a dedicated, artist-friendly theming engine. Swap the complete visual identity of your dialogue windows instantly without writing code!
+A theme is the complete look and feel of the dialogue box: fonts, panel, name plate, portrait frame, choice buttons, continue prompt, background dimmer, animations and sounds. The layout (where things are) comes from the dialogue box prefab, so every theme works with every layout.
 
-### 5 Built-in Theme Presets
-1. **Modern Minimal Dark/Silver**: Slate obsidian panels (`#141926`), gold speaker nameplate (`#FFDF73`), silver body text, and icy blue highlights.
-2. **Fantasy Parchment (Tree Brown)**: Warm aged parchment aesthetic (`#3B2212` border, `#F4E8D1` parchment body, `#241408` dark ink typography).
-3. **Retro 8-Bit Pixel**: Sharp high-contrast arcade styling (`#050814` deep navy background, `#4DEEEA` cyan highlights, `#FFE600` arcade gold text).
-4. **Cyber Gold**: Sleek sci-fi aesthetic (`#0A0D14` carbon panel, `#F5C518` solar gold accents, `#1A2338` neon outlines).
-5. **Clean Minimal White ("Clean Day")**: Crisp modern daylight aesthetic (`#F8FAFC` clean white background, `#0F172A` midnight slate typography).
+### Built-in Themes
+| Theme | Look |
+| :--- | :--- |
+| **Modern Minimal** (default) | Dark rounded panel, accent-colored name pill, round portrait, soft gradient behind the box, slide-up animation. Font: Inter. |
+| **Fantasy Parchment** | Parchment inside a wooden frame, carved name plaque on the top edge, parchment choices that turn to wood when highlighted, book and page sounds. Fonts: Cinzel and Alegreya. |
+| **Retro Pixel** | Classic RPG text box with a white pixel border, name box on the top edge, blinking pixel cursor and arrow, 8-bit sounds, no animation. Font: Pixelify Sans. |
+| **High Contrast** | Solid black panel with a yellow border, large text, yellow highlighted choice with black text, no animation. Every text meets a 7:1 contrast ratio. Font: Atkinson Hyperlegible. |
 
-### Applying a Theme
-1. In the Unity Inspector on your `DialogueBox`, drag any `DialogueTheme` asset into the **`Active Theme`** slot.
-2. The UI updates **instantly in the Scene view** thanks to editor preview!
+### Choosing a Theme
+On the Dialogue Box, open the **Theme** menu and pick one; the Scene view updates right away. **None** removes the theme.
 
-### Applying Themes Dynamically at Runtime
+### Making Your Own
+Built-in themes cannot be changed (package updates replace them). Click **Customize** next to the Theme menu: a copy is saved in `Assets/Poetix/Themes/` and used by the box. Select it (or click **Edit**) to change anything; the theme Inspector shows a live preview with a long name, a long line, four choices (one locked) and a portrait. Common changes: your game's font, the accent color, the sounds.
+
+You can also start from scratch with **Create > Poetix > Dialogue Theme**. Fonts must be TextMesh Pro font assets.
+
+### Switching Themes at Runtime
 ```csharp
-[SerializeField] private DialogueTheme fantasyTheme;
-[SerializeField] private DialogueTheme modernTheme;
+[SerializeField] private DialogueTheme dreamTheme;
 
-public void SwitchToFantasyTheme()
-{
-    DialogueBox.Instance.ApplyTheme(fantasyTheme);
-}
+void EnterDream() => DialogueBox.Instance.ActiveTheme = dreamTheme;
 ```
 
-### Creating Custom Themes
-1. Right-click in the Project window and select **`Create > Poetix > Dialogue Theme`**.
-2. Configure typography (TMP Font Asset, font colors, size multipliers), 9-slice panel background sprites, border tints, button states (normal/highlighted/pressed/disabled), and continue indicator arrow styling.
-3. For deep customization details, see [THEMING.md](THEMING.md).
+### Player Settings
+Two static settings apply to every dialogue box; offer them in your game's options menu:
+```csharp
+DialogueBox.TextScale = 1.25f;    // text size, 0.75 to 2 (1 = the theme's size)
+DialogueBox.ReduceMotion = true;  // no open/close, choice or continue-prompt animations
+```
+Save them with your game's settings; Poetix does not store them.
+
+### Locked Choices
+**Input & Choices > Locked Choices** decides how choices whose condition is not met are shown to players: **Hidden** (default), **Greyed Out**, or **Greyed Out With Lock** (the theme's lock icon). The failed condition itself is only shown while **Show Debug Info** is on.
+
+For every theme setting, see [THEMING.md](THEMING.md).
 
 ---
 
@@ -580,7 +589,9 @@ Turn on **Developer Debug Menu** in the Debugging section of `Dialogue Box` (or 
 | `OnAnyDialogueClosed` | `static event Action` | Global hook fired when any dialogue UI closes. |
 | `StartConversation(...)` | Method | Opens window and starts conversation with optional starting beat and portrait. |
 | `CloseDialogue()` | Method | Closes the dialogue window immediately. |
-| `ApplyTheme(DialogueTheme)`| Method | Swaps active visual theme preset at runtime. |
+| `ActiveTheme` | `DialogueTheme` | The theme in use; set it to switch themes at runtime (null for none). |
+| `TextScale` | `static float` | Player setting: text size of every dialogue box (0.75 to 2). |
+| `ReduceMotion` | `static bool` | Player setting: turns off theme animations. |
 | `AdvanceOrCompleteTyping()`| Method | Skips typewriter if running, or continues dialogue. |
 | `SelectChoiceByIndex(int)` | Method | Selects an active choice by 0-based index (e.g. keyboard hotkey). |
 | `enableFastForward` | `bool` | Enables hold-to-skip fast-forward mode. |
