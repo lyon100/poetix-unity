@@ -119,7 +119,8 @@ Themes still only change colors, one font, a few sprites and audio clips (`Dialo
 
 ### Open points
 - **Inspector preview in Unity 6.6 and URP**: verified only by batch renders. In Unity 6.6 batch renders, all TextMesh Pro text (TMP's own LiberationSans too) shows faint marks under letters; check the theme Inspector preview in PoetixTest (URP) by eye.
-- **Dynamic fonts and local packages**: showing text in the editor adds letters to the built-in font atlases and Unity saves them into a package linked from disk (~0.5 MB per font). Run **Clear Built-in Font Atlases** before committing; `BuiltInThemeTests.BuiltInFontAssets_AreShippedEmpty` fails otherwise. Read-only installs (Git/registry) are not affected.
+- **Fonts** (fixed 2026-10-23): shipped TMP font assets were re-saved by Unity 6.6 (PoetixTest) with their atlases filled and in a format 2021.3 cannot read (`m_Material`), which broke text in 2021.3. Themes now reference font files and `ThemeFonts` makes the font assets in memory; `NoTextMeshProFontAssets_AreShipped` guards it. Unity 6.6 no longer changes any package file when tests run.
+- **Style Library** added (`BuiltIn/Library`), and a missing theme falls back to Modern Minimal (`fallbackTheme`, `noTheme`, `EffectiveTheme`; `DialogueThemeDeletionWatcher` in the editor).
 - **Sound choices** were picked by file name (Kenney packs); listen and swap any that do not fit.
 - `DialogueBox.cs` is still ~1,230 lines (mostly serialized settings with tooltips); the theme code itself moved out.
 - Possible later: material presets (outline/shadow) for the built-in fonts, a per-theme number-hint color, more themes (Sci-Fi Terminal, Cozy Storybook, Noir).
@@ -171,11 +172,10 @@ Prefabs must be generated with the **oldest supported Unity (2021.3.45f1)**, bec
 1. Create a throwaway project **outside the repo, on a short path** (Unity 6 fails on long Windows paths).
 2. Write its `Packages/manifest.json` to reference `file:<repo>/Poetix`, `com.unity.ugui`, `com.unity.textmeshpro` 3.0.6, and `com.unity.inputsystem`.
 3. Add TMP Essential Resources by extracting `Library/PackageCache/com.unity.textmeshpro@3.0.6/Package Resources/TMP Essential Resources.unitypackage` (a gzipped tar) into `Assets/`. `AssetDatabase.ImportPackage` finishes too late in batch mode.
-4. Run the themes first (the prefab starts with Modern Minimal applied), then the prefabs, then empty the fonts:
+4. Run the themes first (the prefab starts with Modern Minimal applied), then the prefabs:
    ```
    Unity.exe -batchmode -quit -projectPath <proj> -executeMethod Poetix.Editor.DialogueThemeBuilder.RebuildBuiltInThemes -logFile <log>
    Unity.exe -batchmode -quit -projectPath <proj> -executeMethod Poetix.Editor.DialoguePrefabBuilder.RebuildBuiltInPrefabs -logFile <log>
-   Unity.exe -batchmode -quit -projectPath <proj> -executeMethod Poetix.Editor.DialogueThemeBuilder.ClearFontAtlases -logFile <log>
    ```
    Theme previews (`DialogueThemePreview.SaveBuiltInPreviews`) need a graphics device: leave out `-nographics`.
 5. Existing prefab files are overwritten in place, so their GUIDs stay the same. For a **new** prefab, copy the GUID from its `.meta` into a constant in `DialoguePrefabBuilder` and add it to `BuiltInPrefabTests`.

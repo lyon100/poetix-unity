@@ -16,21 +16,24 @@ MonoBehaviour:
   description: 'Maximum readability: solid black, bold borders, large clear type
     (Atkinson Hyperlegible) and no motion.'
   speakerName:
-    font: {fileID: 11400000, guid: c222528f4be2ff64dab2b903cf017c25, type: 2}
+    fontFile: {fileID: 12800000, guid: 65c71337632fc9e4dacfe026375a120b, type: 3}
+    font: {fileID: 0}
     material: {fileID: 0}
     color: {r: 1, g: 0.84, b: 0, a: 1}
     size: 1
     characterSpacing: 0
     fontStyle: 0
   body:
-    font: {fileID: 11400000, guid: 0f103274643a47a4ab21473b12330918, type: 2}
+    fontFile: {fileID: 12800000, guid: 84ca57b7f0e20aa4c9fffcc93ae8254c, type: 3}
+    font: {fileID: 0}
     material: {fileID: 0}
     color: {r: 1, g: 1, b: 1, a: 1}
     size: 1.2
     characterSpacing: 0
     fontStyle: 0
   choiceText:
-    font: {fileID: 11400000, guid: 0f103274643a47a4ab21473b12330918, type: 2}
+    fontFile: {fileID: 12800000, guid: 84ca57b7f0e20aa4c9fffcc93ae8254c, type: 3}
+    font: {fileID: 0}
     material: {fileID: 0}
     color: {r: 1, g: 1, b: 1, a: 1}
     size: 1.2

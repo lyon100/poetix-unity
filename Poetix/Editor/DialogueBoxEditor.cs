@@ -257,7 +257,7 @@ namespace Poetix.Editor
 
             EditorGUILayout.BeginHorizontal();
             EditorGUILayout.PrefixLabel(new GUIContent("Theme", "The look and feel of the dialogue box: fonts, panel, choices, motion and sounds."));
-            string label = themeProp.hasMultipleDifferentValues ? "-" : current != null ? ThemeLabel(current) : "None";
+            string label = themeProp.hasMultipleDifferentValues ? "-" : current != null ? ThemeLabel(current) : NoThemeLabel();
             if (EditorGUILayout.DropdownButton(new GUIContent(label), FocusType.Keyboard))
             {
                 ShowThemeMenu(current);
@@ -288,6 +288,14 @@ namespace Poetix.Editor
                 }
             }
             EditorGUILayout.EndHorizontal();
+        }
+
+        // A missing theme (e.g. a deleted asset) falls back to the built-in default; only "None" chosen on purpose shows none.
+        private string NoThemeLabel()
+        {
+            if (serializedObject.FindProperty("noTheme")?.boolValue ?? true) return "None";
+            var fallback = serializedObject.FindProperty("fallbackTheme")?.objectReferenceValue as DialogueTheme;
+            return fallback != null ? ThemeLabel(fallback) + " (theme missing)" : "None";
         }
 
         private static string ThemeLabel(DialogueTheme theme) =>

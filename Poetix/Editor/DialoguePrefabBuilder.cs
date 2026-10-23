@@ -57,7 +57,13 @@ namespace Poetix.Editor
             var uiObj = BuildDialogueBox(choicePrefab);
             // New dialogue boxes start with the Modern Minimal theme (built by DialogueThemeBuilder).
             var defaultTheme = DialogueThemeBuilder.LoadBuiltInTheme(DialogueThemeBuilder.DefaultThemeFolder);
-            if (defaultTheme != null) uiObj.GetComponent<DialogueBox>().ActiveTheme = defaultTheme;
+            if (defaultTheme != null)
+            {
+                var boxSo = new SerializedObject(uiObj.GetComponent<DialogueBox>());
+                boxSo.FindProperty("fallbackTheme").objectReferenceValue = defaultTheme;
+                boxSo.ApplyModifiedPropertiesWithoutUndo();
+                uiObj.GetComponent<DialogueBox>().ActiveTheme = defaultTheme;
+            }
             else Debug.LogWarning("[Poetix] Built-in themes are missing; run Tools > Poetix > Developer > Rebuild Built-in Themes first.");
             PrefabUtility.SaveAsPrefabAsset(uiObj, $"{folder}/{DialogueBoxPrefabName}.prefab");
             Object.DestroyImmediate(uiObj);

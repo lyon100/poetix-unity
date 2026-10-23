@@ -48,7 +48,7 @@ namespace Poetix.UI.Themes
                 HighlightedColor = theme.choiceHighlightedColor,
                 PressedColor = theme.choicePressedColor,
                 LockedColor = theme.choiceLockedColor,
-                Font = theme.choiceText.font,
+                Font = ThemeFonts.Resolve(theme.choiceText),
                 FontMaterial = theme.choiceText.material,
                 FontSize = baseFontSize * theme.choiceText.size * textScale,
                 CharacterSpacing = theme.choiceText.characterSpacing,
@@ -117,7 +117,8 @@ namespace Poetix.UI.Themes
         private static void ApplyText(TMP_Text? text, ThemeTextStyle style, float baseSize)
         {
             if (text == null) return;
-            if (style.font != null) text.font = style.font;
+            var font = ThemeFonts.Resolve(style);
+            if (font != null) text.font = font;
             if (style.material != null) text.fontSharedMaterial = style.material;
             text.color = style.color;
             if (baseSize > 0f) text.fontSize = baseSize * style.size;
@@ -157,7 +158,8 @@ namespace Poetix.UI.Themes
                 if (!useSprite)
                 {
                     // The body font is tried first so the prompt matches the text; it falls back when the glyph is missing.
-                    if (theme.body.font != null && HasAllGlyphs(theme.body.font, theme.continueText)) parts.ContinueGlyph.font = theme.body.font;
+                    var bodyFont = ThemeFonts.Resolve(theme.body);
+                    if (bodyFont != null && HasAllGlyphs(bodyFont, theme.continueText)) parts.ContinueGlyph.font = bodyFont;
                     if (!string.IsNullOrEmpty(theme.continueText))
                     {
                         parts.ContinueGlyph.text = DialogueBox.ResolveSafeIndicatorText(parts.ContinueGlyph, theme.continueText);

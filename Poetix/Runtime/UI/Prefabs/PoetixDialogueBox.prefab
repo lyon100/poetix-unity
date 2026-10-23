@@ -245,6 +245,8 @@ MonoBehaviour:
     audioSource: {fileID: 0}
     masterVolume: 1
   activeTheme: {fileID: 11400000, guid: 2d18c7ce771cca9419661d6b1646abd4, type: 2}
+  fallbackTheme: {fileID: 11400000, guid: 2d18c7ce771cca9419661d6b1646abd4, type: 2}
+  noTheme: 0
   showDebugInfo: 0
   advanceWithSpace: 1
   advanceWithEnter: 1
@@ -817,8 +819,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Dialogue line will stream here via typewriter playback...
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 823e0511534c2eb48945fc903c3da17c, type: 2}
-  m_sharedMaterial: {fileID: -9128793007782883873, guid: 823e0511534c2eb48945fc903c3da17c, type: 2}
+  m_fontAsset: {fileID: 0}
+  m_sharedMaterial: {fileID: 0}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -1228,8 +1230,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Speaker Name
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 5b32fc65e75c0bd43b6457f0ba3f7232, type: 2}
-  m_sharedMaterial: {fileID: 371843867477291381, guid: 5b32fc65e75c0bd43b6457f0ba3f7232, type: 2}
+  m_fontAsset: {fileID: 0}
+  m_sharedMaterial: {fileID: 0}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []

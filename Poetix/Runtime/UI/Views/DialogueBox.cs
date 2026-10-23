@@ -94,6 +94,12 @@ namespace Poetix.UI
         [Tooltip("Active visual styling preset. Supports live editor preview on change.")]
         [SerializeField] protected DialogueTheme? activeTheme;
 
+        // Used when the theme is missing (e.g. its asset was deleted): the built-in default theme.
+        [SerializeField, HideInInspector] private DialogueTheme? fallbackTheme;
+
+        // True only when "None" was chosen on purpose; a missing theme falls back instead.
+        [SerializeField, HideInInspector] private bool noTheme;
+
         [Tooltip("Show choices whose conditions are not met, greyed out with the failed condition. " +
                  "Only takes effect in the Editor and Development builds; release builds never show it.")]
         [SerializeField] protected bool showDebugInfo = false;
@@ -297,17 +303,24 @@ namespace Poetix.UI
         /// <summary>Gets or sets whether explicit navigation input is required before a choice can be submitted.</summary>
         public bool RequireNavigationBeforeSubmit { get => requireNavigationBeforeSubmit; set => requireNavigationBeforeSubmit = value; }
 
-        /// <summary>Gets or sets the active theme, applying it right away.</summary>
+        /// <summary>Gets or sets the active theme, applying it right away. Null shows the layout's own look.</summary>
         public DialogueTheme? ActiveTheme
         {
             get => activeTheme;
             set
             {
                 activeTheme = value;
+                noTheme = value == null;
                 if (value != null) ApplyTheme(value);
                 else ClearTheme();
             }
         }
+
+        /// <summary>
+        /// The theme the box shows: the active theme, or the built-in default (Modern Minimal) when the active theme is
+        /// missing, for example because its asset was deleted. Null only when no theme was chosen on purpose.
+        /// </summary>
+        public DialogueTheme? EffectiveTheme => activeTheme != null ? activeTheme : noTheme ? null : fallbackTheme;
 
         // ---------------------------------------------------------------- Player settings
         private static float s_textScale = 1f;
@@ -377,6 +390,12 @@ namespace Poetix.UI
         public void ClearTheme()
         {
             activeTheme = null;
+            noTheme = true;
+            RemoveStyle();
+        }
+
+        private void RemoveStyle()
+        {
             _appliedTheme = null;
             if (_themeBaseline.IsCaptured)
             {
@@ -420,7 +439,7 @@ namespace Poetix.UI
         private void HandlePlayerSettingsChanged()
         {
             if (this == null) return;
-            ApplyStyle(activeTheme);
+            ApplyStyle(EffectiveTheme);
         }
 
         /// <summary>
@@ -470,28 +489,57 @@ namespace Poetix.UI
         }
 
 #if UNITY_EDITOR
+        // Added by hand (not from the prefab): use the built-in default theme as the fallback.
+        protected virtual void Reset()
+        {
+            foreach (string guid in UnityEditor.AssetDatabase.FindAssets("ModernMinimal t:DialogueTheme"))
+            {
+                string path = UnityEditor.AssetDatabase.GUIDToAssetPath(guid).Replace('\\', '/');
+                if (!path.EndsWith("/Themes/BuiltIn/ModernMinimal/ModernMinimal.asset")) continue;
+                fallbackTheme = UnityEditor.AssetDatabase.LoadAssetAtPath<DialogueTheme>(path);
+                break;
+            }
+        }
+
         private void OnValidate()
         {
             // Opening a scene also calls OnValidate; the theme is only re-applied when the field changed, so loading a scene
             // never modifies it. Edits to the theme asset itself arrive through DialogueTheme.Changed (see the editor).
-            if (activeTheme == _appliedTheme) return;
             // Deferred: modifying other components from inside OnValidate triggers Unity warnings.
+            if (EffectiveTheme == _appliedTheme)
+            {
+                UnityEditor.EditorApplication.delayCall -= RestoreThemeFonts;
+                UnityEditor.EditorApplication.delayCall += RestoreThemeFonts;
+                return;
+            }
             UnityEditor.EditorApplication.delayCall -= RefreshThemePreview;
             UnityEditor.EditorApplication.delayCall += RefreshThemePreview;
+        }
+
+        // Theme fonts are made in memory (ThemeFonts), so they are not saved with the scene. When a scene is opened, the
+        // theme is applied again without marking anything changed, so the Scene view shows the theme's fonts.
+        private void RestoreThemeFonts()
+        {
+            if (this == null) return;
+            var theme = EffectiveTheme;
+            if (theme == null || Parts.Body == null) return;
+            var expected = ThemeFonts.Resolve(theme.body);
+            if (expected != null && Parts.Body.font != expected) ApplyStyle(theme);
         }
 
         /// <summary>Re-applies the theme in the editor and records the changes so they are saved (also as prefab overrides).</summary>
         internal void RefreshThemePreview()
         {
             if (this == null) return;
-            if (activeTheme != null)
+            var theme = EffectiveTheme;
+            if (theme != null)
             {
-                ApplyTheme(activeTheme);
+                ApplyTheme(theme);
             }
             else if (_themeBaseline.IsCaptured)
             {
-                // The theme field was cleared in the Inspector: put the view back the way it was.
-                ClearTheme();
+                // No theme was chosen: put the view back the way it was.
+                RemoveStyle();
             }
             else
             {
@@ -518,7 +566,7 @@ namespace Poetix.UI
         /// </summary>
         internal void ShowPreview(string speaker, string line, IReadOnlyList<SimChoice> choices, Sprite? portrait, int highlightedChoice)
         {
-            if (activeTheme != null) ApplyStyle(activeTheme);
+            if (EffectiveTheme != null) ApplyStyle(EffectiveTheme);
             if (dialoguePanel != null) dialoguePanel.SetActive(true);
             var dimmer = Parts.Dimmer;
             if (dimmer != null) dimmer.gameObject.SetActive(dimmer.enabled);
@@ -591,7 +639,7 @@ namespace Poetix.UI
 #endif
             audioConfig.Initialize(gameObject);
             // Theme audio clips are not serialized, so the theme is applied again at runtime (with the player's text size).
-            ApplyStyle(activeTheme);
+            ApplyStyle(EffectiveTheme);
             _animator.Bind(dialoguePanel, Parts.Dimmer != null ? Parts.Dimmer.gameObject : null, continueIndicator);
             if (Parts.Dimmer != null) Parts.Dimmer.gameObject.SetActive(false);
             EnsureValidEventSystem();
@@ -937,7 +985,7 @@ namespace Poetix.UI
             if (_characterNames.Count == 0) CacheCharacterNames();
 
             SetPanelVisible(true);
-            _animator.Open(activeTheme);
+            _animator.Open(EffectiveTheme);
 
             audioConfig.PlayOpen();
             OnDialogueOpened?.Invoke();
@@ -1168,7 +1216,8 @@ namespace Poetix.UI
                 CanPickChoiceFromButton,
                 showLockDetails: debug,
                 showLockIcon: lockedChoices == LockedChoiceDisplay.GreyedOutWithLock);
-            _animator.RevealChoices(_choices.ShownButtons, activeTheme != null ? activeTheme.choiceStagger : 0f);
+            var theme = EffectiveTheme;
+            _animator.RevealChoices(_choices.ShownButtons, theme != null ? theme.choiceStagger : 0f);
 
             if (!HasSelectableChoices && continueIndicator != null)
             {
@@ -1237,7 +1286,7 @@ namespace Poetix.UI
             ClearChoices();
             _activeCustomPortrait = null;
             ShowPortrait(null);
-            if (isActiveAndEnabled && dialoguePanel != null && dialoguePanel.activeSelf) _animator.Close(activeTheme, () => SetPanelVisible(false));
+            if (isActiveAndEnabled && dialoguePanel != null && dialoguePanel.activeSelf) _animator.Close(EffectiveTheme, () => SetPanelVisible(false));
             else SetPanelVisible(false);
 
             audioConfig.PlayClose();

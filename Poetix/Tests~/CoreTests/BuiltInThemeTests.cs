@@ -67,17 +67,59 @@ namespace Poetix.Tests.CoreTests
         [InlineData("FantasyParchment")]
         [InlineData("RetroPixel")]
         [InlineData("HighContrast")]
-        public void EveryThemeFont_IsAShippedFontAsset(string theme)
+        public void EveryThemeFont_IsAShippedFontFile(string theme)
         {
             string asset = ReadTheme(theme);
-            var fontGuids = Directory.GetFiles(Path.Combine(BuiltIn, "Fonts"), "* SDF.asset.meta", SearchOption.AllDirectories)
+            var fontGuids = Directory.GetFiles(Path.Combine(BuiltIn, "Fonts"), "*.ttf.meta", SearchOption.AllDirectories)
                 .Select(MetaGuid).ToHashSet();
             foreach (string role in new[] { "speakerName", "body", "choiceText" })
             {
-                var font = Regex.Match(Section(asset, role), @"font: \{fileID: -?\d+, guid: ([0-9a-f]{32})");
-                Assert.True(font.Success, $"{theme}: {role} has no font");
+                var font = Regex.Match(Section(asset, role), @"fontFile: \{fileID: -?\d+, guid: ([0-9a-f]{32})");
+                Assert.True(font.Success, $"{theme}: {role} has no font file");
                 Assert.Contains(font.Groups[1].Value, fontGuids);
             }
+        }
+
+        [Fact]
+        public void NoTextMeshProFontAssets_AreShipped()
+        {
+            // Themes reference font files; their font assets are made in memory (ThemeFonts). Saved font assets would change
+            // whenever text is shown in the editor, and Unity 6 saves them in a format Unity 2021.3 cannot read.
+            var saved = Directory.GetFiles(BuiltIn, "*.asset", SearchOption.AllDirectories)
+                .Where(path => File.ReadAllText(path).Contains("m_AtlasTextures"))
+                .Select(path => Path.GetRelativePath(BuiltIn, path))
+                .ToList();
+            Assert.True(saved.Count == 0, "Font assets in the package: " + string.Join(", ", saved));
+        }
+
+        [Fact]
+        public void EveryLibrarySprite_HasImportSettingsInTheBuilder()
+        {
+            string builder = File.ReadAllText(Path.Combine(PackageRoot, "Editor", "DialogueThemeBuilder.cs"));
+            var sprites = Directory.GetFiles(Path.Combine(BuiltIn, "Library"), "*.png", SearchOption.AllDirectories)
+                .Select(path => Path.GetRelativePath(BuiltIn, path).Replace('\\', '/'))
+                .ToList();
+            Assert.NotEmpty(sprites);
+            foreach (string sprite in sprites) Assert.Contains($"\"{sprite}\"", builder);
+        }
+
+        [Theory]
+        [InlineData("Panels")]
+        [InlineData("NamePlates")]
+        [InlineData("Portraits")]
+        [InlineData("Markers")]
+        [InlineData("ContinuePrompts")]
+        [InlineData("Dimmers")]
+        [InlineData("Sounds/Typing")]
+        [InlineData("Sounds/Open")]
+        [InlineData("Sounds/Close")]
+        [InlineData("Sounds/NextLine")]
+        [InlineData("Sounds/Hover")]
+        [InlineData("Sounds/Select")]
+        public void LibraryCategory_HasSeveralChoices(string folder)
+        {
+            var files = Directory.GetFiles(Path.Combine(BuiltIn, "Library", folder)).Where(f => !f.EndsWith(".meta")).ToList();
+            Assert.True(files.Count >= 2, $"Library/{folder} has {files.Count} item(s)");
         }
 
         [Theory]
@@ -119,19 +161,6 @@ namespace Poetix.Tests.CoreTests
             Assert.Matches(@"\n  openAnimation: 0\r?\n", asset);
             Assert.Matches(@"\n  continueAnimation: 0\r?\n", asset);
             Assert.Matches(@"\n  choiceStagger: 0\r?\n", asset);
-        }
-
-        [Fact]
-        public void BuiltInFontAssets_AreShippedEmpty()
-        {
-            // Dynamic fonts add letters (to their atlas, saved in the asset) whenever text is shown in the editor. In a
-            // package linked from disk Unity saves that, adding ~0.5 MB per font; clear before committing with
-            // Tools > Poetix > Developer > Clear Built-in Font Atlases.
-            var large = Directory.GetFiles(Path.Combine(BuiltIn, "Fonts"), "* SDF.asset", SearchOption.AllDirectories)
-                .Where(path => new FileInfo(path).Length > 50_000)
-                .Select(Path.GetFileName)
-                .ToList();
-            Assert.True(large.Count == 0, "Font assets with saved letters (run Clear Built-in Font Atlases): " + string.Join(", ", large));
         }
 
         [Theory]

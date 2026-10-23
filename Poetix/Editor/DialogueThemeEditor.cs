@@ -101,7 +101,28 @@ namespace Poetix.Editor
                 if (EditorGUI.EndChangeCheck()) _previewDirty = true;
             }
 
+            if (!builtIn) DrawLibraryHint();
+
             serializedObject.ApplyModifiedProperties();
+        }
+
+        private static void DrawLibraryHint()
+        {
+            EditorGUILayout.Space(6);
+            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            EditorGUILayout.LabelField("The Style Library has extra panels, name plates, portrait shapes, choice markers, continue prompts, " +
+                                       "background dimmers and sounds to use in your theme. Drag them into any slot above.",
+                EditorStyles.wordWrappedMiniLabel);
+            if (GUILayout.Button("Show Style Library"))
+            {
+                var folder = AssetDatabase.LoadAssetAtPath<Object>(DialogueThemeBuilder.GetLibraryFolder());
+                if (folder != null)
+                {
+                    Selection.activeObject = folder;
+                    EditorGUIUtility.PingObject(folder);
+                }
+            }
+            EditorGUILayout.EndVertical();
         }
 
         private void DrawPreview(DialogueTheme theme)
@@ -124,6 +145,40 @@ namespace Poetix.Editor
         }
     }
 
+    /// <summary>
+    /// When a theme asset is deleted, dialogue boxes in open scenes that used it switch to the built-in default theme.
+    /// Boxes elsewhere (closed scenes, prefabs) fall back on their own when loaded (DialogueBox.EffectiveTheme).
+    /// </summary>
+    internal sealed class DialogueThemeDeletionWatcher : AssetModificationProcessor
+    {
+        private static AssetDeleteResult OnWillDeleteAsset(string path, RemoveAssetOptions options)
+        {
+            if (AssetDatabase.GetMainAssetTypeAtPath(path) != typeof(DialogueTheme)) return AssetDeleteResult.DidNotDelete;
+            var deleted = AssetDatabase.LoadAssetAtPath<DialogueTheme>(path);
+            var users = new System.Collections.Generic.List<DialogueBox>();
+            foreach (var box in DialogueThemeChangeWatcher.BoxesInOpenScenes())
+            {
+                if (box.ActiveTheme == deleted) users.Add(box);
+            }
+            if (users.Count == 0) return AssetDeleteResult.DidNotDelete;
+
+            // After the delete: switch the boxes that used it to the default theme and save that with the scene.
+            EditorApplication.delayCall += () =>
+            {
+                var fallback = DialogueThemeBuilder.LoadBuiltInTheme(DialogueThemeBuilder.DefaultThemeFolder);
+                foreach (var box in users)
+                {
+                    if (box == null) continue;
+                    box.ActiveTheme = fallback;
+                    box.RefreshThemePreview();
+                    if (box.gameObject.scene.IsValid()) UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(box.gameObject.scene);
+                }
+                Debug.Log($"[Poetix] The deleted theme was used by {users.Count} dialogue box(es); they now use the default theme.");
+            };
+            return AssetDeleteResult.DidNotDelete;
+        }
+    }
+
     /// <summary>Re-applies a theme to the dialogue boxes in open scenes when the theme asset is edited.</summary>
     [InitializeOnLoad]
     internal static class DialogueThemeChangeWatcher
@@ -140,17 +195,21 @@ namespace Poetix.Editor
         private static void Refresh(DialogueTheme theme)
         {
             if (theme == null || Application.isPlaying) return;
-#if UNITY_6000_6_OR_NEWER
-            var boxes = Object.FindObjectsByType<DialogueBox>(FindObjectsInactive.Include);
-#elif UNITY_2023_1_OR_NEWER
-            var boxes = Object.FindObjectsByType<DialogueBox>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-#else
-            var boxes = Object.FindObjectsOfType<DialogueBox>(true);
-#endif
-            foreach (var box in boxes)
+            foreach (var box in BoxesInOpenScenes())
             {
-                if (box.ActiveTheme == theme) box.RefreshThemePreview();
+                if (box.EffectiveTheme == theme) box.RefreshThemePreview();
             }
+        }
+
+        internal static DialogueBox[] BoxesInOpenScenes()
+        {
+#if UNITY_6000_6_OR_NEWER
+            return Object.FindObjectsByType<DialogueBox>(FindObjectsInactive.Include);
+#elif UNITY_2023_1_OR_NEWER
+            return Object.FindObjectsByType<DialogueBox>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+#else
+            return Object.FindObjectsOfType<DialogueBox>(true);
+#endif
         }
     }
 }

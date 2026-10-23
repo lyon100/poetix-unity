@@ -6,15 +6,15 @@ using System.IO;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.TextCore.LowLevel;
 using Poetix.UI.Themes;
 using Object = UnityEngine.Object;
 
 namespace Poetix.Editor
 {
     /// <summary>
-    /// Single source of truth for the built-in themes. Sets the import settings of their sprites, creates their font
-    /// assets, and writes the four theme assets from code into <c>Runtime/UI/Themes/BuiltIn</c>. Existing assets are
+    /// Single source of truth for the built-in themes. Sets the import settings of their sprites and sounds, and writes
+    /// the four theme assets from code into <c>Runtime/UI/Themes/BuiltIn</c>. Themes reference font files; their
+    /// TextMesh Pro font assets are made in memory when a theme is applied (<see cref="ThemeFonts"/>). Existing assets are
     /// overwritten in place, so their GUIDs and every reference to them are kept. For SDK maintainers.
     /// </summary>
     public static class DialogueThemeBuilder
@@ -54,7 +54,29 @@ namespace Poetix.Editor
             ("FantasyParchment/Sprites/WoodButton.png", 10, true),
             ("FantasyParchment/Sprites/ArrowBrown.png", 0, true),
             ("FantasyParchment/Sprites/ArrowBeige.png", 0, true),
+            // Style library: extra pieces to mix into custom themes.
+            ("Library/Panels/SharpPanel.png", 4, false),
+            ("Library/Panels/OutlinePanel.png", 12, false),
+            ("Library/Panels/DoubleBorder.png", 12, false),
+            ("Library/Panels/ChamferPanel.png", 18, false),
+            ("Library/Panels/SoftPanel.png", 38, false),
+            ("Library/Panels/PixelBevel.png", 6, true),
+            ("Library/NamePlates/Tab.png", 16, false),
+            ("Library/NamePlates/Underline.png", 5, false),
+            ("Library/Portraits/RoundedSquare.png", 0, false),
+            ("Library/Portraits/Hexagon.png", 0, false),
+            ("Library/Markers/Dot.png", 0, false),
+            ("Library/Markers/Arrow.png", 0, false),
+            ("Library/Markers/HandCursor.png", 0, true),
+            ("Library/Markers/SwordCursor.png", 0, true),
+            ("Library/ContinuePrompts/ArrowDown.png", 0, false),
+            ("Library/ContinuePrompts/ThreeDots.png", 0, false),
+            ("Library/Dimmers/Vignette.png", 0, false),
+            ("Library/Dimmers/Letterbox.png", 0, true),
         };
+
+        /// <summary>The style library folder: extra sprites and sounds to mix into custom themes.</summary>
+        public static string GetLibraryFolder() => $"{GetBuiltInFolder()}/Library";
 
         /// <summary>Loads a built-in theme by folder name, or null when the themes have not been built.</summary>
         public static DialogueTheme? LoadBuiltInTheme(string folder) =>
@@ -105,11 +127,10 @@ namespace Poetix.Editor
             AssetDatabase.Refresh();
             ConfigureSprites(root);
             ConfigureSounds(root);
-            var fonts = EnsureFontAssets(root);
 
             Sprite? S(string path) => AssetDatabase.LoadAssetAtPath<Sprite>($"{root}/{path}");
             AudioClip? A(string path) => AssetDatabase.LoadAssetAtPath<AudioClip>($"{root}/{path}");
-            TMP_FontAsset? F(string name) => fonts.TryGetValue(name, out var font) ? font : null;
+            Font? F(string file) => AssetDatabase.LoadAssetAtPath<Font>($"{root}/Fonts/{file}");
 
             var themes = new Dictionary<string, DialogueTheme>
             {
@@ -144,15 +165,15 @@ namespace Poetix.Editor
 
         private static Color Rgb(float r, float g, float b, float a = 1f) => new(r, g, b, a);
 
-        private static DialogueTheme ModernMinimal(Func<string, Sprite?> s, Func<string, AudioClip?> a, Func<string, TMP_FontAsset?> f)
+        private static DialogueTheme ModernMinimal(Func<string, Sprite?> s, Func<string, AudioClip?> a, Func<string, Font?> f)
         {
             var accent = Rgb(0.36f, 0.55f, 1f);
             var t = ScriptableObject.CreateInstance<DialogueTheme>();
             t.themeName = "Modern Minimal";
             t.description = "Dark, rounded and calm, with a soft gradient behind the box. Fits most games.";
-            t.speakerName = new ThemeTextStyle { font = f("Inter_18pt-SemiBold"), color = Color.white, size = 0.85f };
-            t.body = new ThemeTextStyle { font = f("Inter_18pt-Regular"), color = Rgb(0.88f, 0.9f, 0.93f), size = 1.05f };
-            t.choiceText = new ThemeTextStyle { font = f("Inter_18pt-Regular"), color = Rgb(0.9f, 0.92f, 0.95f), size = 1f };
+            t.speakerName = new ThemeTextStyle { fontFile = f("Inter/Inter_18pt-SemiBold.ttf"), color = Color.white, size = 0.85f };
+            t.body = new ThemeTextStyle { fontFile = f("Inter/Inter_18pt-Regular.ttf"), color = Rgb(0.88f, 0.9f, 0.93f), size = 1.05f };
+            t.choiceText = new ThemeTextStyle { fontFile = f("Inter/Inter_18pt-Regular.ttf"), color = Rgb(0.9f, 0.92f, 0.95f), size = 1f };
             t.panel = new ThemeImageStyle(s("ModernMinimal/Sprites/RoundedPanel.png"), Rgb(0.07f, 0.08f, 0.10f, 0.92f));
             t.panelInner = new ThemeImageStyle(null, Color.clear);
             t.contentPadding = new ThemePadding(24, 24, 20, 20);
@@ -184,16 +205,16 @@ namespace Poetix.Editor
             return t;
         }
 
-        private static DialogueTheme FantasyParchment(Func<string, Sprite?> s, Func<string, AudioClip?> a, Func<string, TMP_FontAsset?> f)
+        private static DialogueTheme FantasyParchment(Func<string, Sprite?> s, Func<string, AudioClip?> a, Func<string, Font?> f)
         {
             var ink = Rgb(0.23f, 0.15f, 0.08f);
             var cream = Rgb(0.98f, 0.93f, 0.80f);
             var t = ScriptableObject.CreateInstance<DialogueTheme>();
             t.themeName = "Fantasy Parchment";
             t.description = "Warm parchment in a wooden frame, with a carved name plaque. For fantasy and RPG stories.";
-            t.speakerName = new ThemeTextStyle { font = f("Cinzel-Bold"), color = cream, size = 0.85f, characterSpacing = 2f };
-            t.body = new ThemeTextStyle { font = f("Alegreya-Regular"), color = ink, size = 1.15f };
-            t.choiceText = new ThemeTextStyle { font = f("Alegreya-Regular"), color = ink, size = 1.1f };
+            t.speakerName = new ThemeTextStyle { fontFile = f("Cinzel/Cinzel-Bold.ttf"), color = cream, size = 0.85f, characterSpacing = 2f };
+            t.body = new ThemeTextStyle { fontFile = f("Alegreya/Alegreya-Regular.ttf"), color = ink, size = 1.15f };
+            t.choiceText = new ThemeTextStyle { fontFile = f("Alegreya/Alegreya-Regular.ttf"), color = ink, size = 1.1f };
             t.panel = new ThemeImageStyle(s("FantasyParchment/Sprites/WoodPanel.png"), Color.white, 2f);
             t.panelInner = new ThemeImageStyle(s("FantasyParchment/Sprites/Parchment.png"), Color.white, 2f);
             t.panelInnerInset = new ThemePadding(20, 20, 20, 20);
@@ -230,15 +251,15 @@ namespace Poetix.Editor
             return t;
         }
 
-        private static DialogueTheme RetroPixel(Func<string, Sprite?> s, Func<string, AudioClip?> a, Func<string, TMP_FontAsset?> f)
+        private static DialogueTheme RetroPixel(Func<string, Sprite?> s, Func<string, AudioClip?> a, Func<string, Font?> f)
         {
             var gold = Rgb(1f, 0.85f, 0.25f);
             var t = ScriptableObject.CreateInstance<DialogueTheme>();
             t.themeName = "Retro Pixel";
             t.description = "A classic RPG text box: pixel font, white pixel border, blinking cursor and 8-bit sounds.";
-            t.speakerName = new ThemeTextStyle { font = f("PixelifySans-SemiBold"), color = gold, size = 0.9f };
-            t.body = new ThemeTextStyle { font = f("PixelifySans-Regular"), color = Color.white, size = 1.1f };
-            t.choiceText = new ThemeTextStyle { font = f("PixelifySans-Regular"), color = Color.white, size = 1.1f };
+            t.speakerName = new ThemeTextStyle { fontFile = f("PixelifySans/PixelifySans-SemiBold.ttf"), color = gold, size = 0.9f };
+            t.body = new ThemeTextStyle { fontFile = f("PixelifySans/PixelifySans-Regular.ttf"), color = Color.white, size = 1.1f };
+            t.choiceText = new ThemeTextStyle { fontFile = f("PixelifySans/PixelifySans-Regular.ttf"), color = Color.white, size = 1.1f };
             t.panel = new ThemeImageStyle(s("RetroPixel/Sprites/PixelBox.png"), Color.white, 4f);
             t.panelInner = new ThemeImageStyle(null, Color.clear);
             t.contentPadding = new ThemePadding(28, 28, 22, 22);
@@ -272,15 +293,15 @@ namespace Poetix.Editor
             return t;
         }
 
-        private static DialogueTheme HighContrast(Func<string, Sprite?> s, Func<string, AudioClip?> a, Func<string, TMP_FontAsset?> f)
+        private static DialogueTheme HighContrast(Func<string, Sprite?> s, Func<string, AudioClip?> a, Func<string, Font?> f)
         {
             var yellow = Rgb(1f, 0.84f, 0f);
             var t = ScriptableObject.CreateInstance<DialogueTheme>();
             t.themeName = "High Contrast";
             t.description = "Maximum readability: solid black, bold borders, large clear type (Atkinson Hyperlegible) and no motion.";
-            t.speakerName = new ThemeTextStyle { font = f("AtkinsonHyperlegible-Bold"), color = yellow, size = 1f };
-            t.body = new ThemeTextStyle { font = f("AtkinsonHyperlegible-Regular"), color = Color.white, size = 1.2f };
-            t.choiceText = new ThemeTextStyle { font = f("AtkinsonHyperlegible-Regular"), color = Color.white, size = 1.2f };
+            t.speakerName = new ThemeTextStyle { fontFile = f("AtkinsonHyperlegible/AtkinsonHyperlegible-Bold.ttf"), color = yellow, size = 1f };
+            t.body = new ThemeTextStyle { fontFile = f("AtkinsonHyperlegible/AtkinsonHyperlegible-Regular.ttf"), color = Color.white, size = 1.2f };
+            t.choiceText = new ThemeTextStyle { fontFile = f("AtkinsonHyperlegible/AtkinsonHyperlegible-Regular.ttf"), color = Color.white, size = 1.2f };
             t.panel = new ThemeImageStyle(s("HighContrast/Sprites/ButtonSolid.png"), Color.black);
             t.panelInner = new ThemeImageStyle(s("HighContrast/Sprites/Border.png"), yellow);
             t.panelInnerInset = new ThemePadding(0, 0, 0, 0);
@@ -362,66 +383,6 @@ namespace Poetix.Editor
                 importer.defaultSampleSettings = settings;
                 importer.SaveAndReimport();
             }
-        }
-
-        /// <summary>
-        /// Creates a dynamic TMP font asset next to every font file that has none. Dynamic assets start empty and add
-        /// letters when text needs them, so the package stays small and any language's characters work.
-        /// </summary>
-        private static Dictionary<string, TMP_FontAsset> EnsureFontAssets(string root)
-        {
-            var fonts = new Dictionary<string, TMP_FontAsset>();
-            foreach (string guid in AssetDatabase.FindAssets("t:Font", new[] { $"{root}/Fonts" }))
-            {
-                string fontPath = AssetDatabase.GUIDToAssetPath(guid);
-                string name = Path.GetFileNameWithoutExtension(fontPath);
-                string assetPath = $"{Path.GetDirectoryName(fontPath)!.Replace('\\', '/')}/{name} SDF.asset";
-
-                var fontAsset = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(assetPath);
-                if (fontAsset == null)
-                {
-                    var font = AssetDatabase.LoadAssetAtPath<Font>(fontPath);
-                    // 48 px sampling on a 512 atlas is enough for dialogue text up to about 48 px; more atlases are added when full.
-                    fontAsset = TMP_FontAsset.CreateFontAsset(font, 48, 5, GlyphRenderMode.SDFAA, 512, 512, AtlasPopulationMode.Dynamic, true);
-                    if (fontAsset == null)
-                    {
-                        Debug.LogWarning($"[Poetix] Could not create a font asset for {fontPath}.");
-                        continue;
-                    }
-                    fontAsset.name = $"{name} SDF";
-                    AssetDatabase.CreateAsset(fontAsset, assetPath);
-                    fontAsset.atlasTextures[0].name = $"{name} Atlas";
-                    AssetDatabase.AddObjectToAsset(fontAsset.atlasTextures[0], fontAsset);
-                    fontAsset.material.name = $"{name} Material";
-                    AssetDatabase.AddObjectToAsset(fontAsset.material, fontAsset);
-                    EditorUtility.SetDirty(fontAsset);
-                }
-                else
-                {
-                    // Letters added while previewing are dropped, so the package files stay unchanged.
-                    fontAsset.ClearFontAssetData(true);
-                }
-                fonts[name] = fontAsset;
-            }
-            AssetDatabase.SaveAssets();
-            return fonts;
-        }
-
-        /// <summary>
-        /// Empties the built-in fonts' atlases. Dynamic fonts add letters while text is shown in the editor (e.g. theme
-        /// previews); clearing keeps the package files small and unchanged.
-        /// </summary>
-        [MenuItem("Tools/Poetix/Developer/Clear Built-in Font Atlases", false, 202)]
-        public static void ClearFontAtlases()
-        {
-            foreach (string guid in AssetDatabase.FindAssets("t:TMP_FontAsset", new[] { $"{GetBuiltInFolder()}/Fonts" }))
-            {
-                var fontAsset = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(AssetDatabase.GUIDToAssetPath(guid));
-                if (fontAsset == null) continue;
-                fontAsset.ClearFontAssetData(true);
-                EditorUtility.SetDirty(fontAsset);
-            }
-            AssetDatabase.SaveAssets();
         }
 
         /// <summary>Folder holding the built-in themes, resolved from this script so any install location works.</summary>

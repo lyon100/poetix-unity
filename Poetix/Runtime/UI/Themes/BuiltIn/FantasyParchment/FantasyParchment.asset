@@ -16,21 +16,24 @@ MonoBehaviour:
   description: Warm parchment in a wooden frame, with a carved name plaque. For fantasy
     and RPG stories.
   speakerName:
-    font: {fileID: 11400000, guid: f79ac7c27ab8f504b8369d811567289a, type: 2}
+    fontFile: {fileID: 12800000, guid: 2271d0c6fb6c5a446932f5c358956031, type: 3}
+    font: {fileID: 0}
     material: {fileID: 0}
     color: {r: 0.98, g: 0.93, b: 0.8, a: 1}
     size: 0.85
     characterSpacing: 2
     fontStyle: 0
   body:
-    font: {fileID: 11400000, guid: 8a964902d18c52e47abd108ddb7a3e6c, type: 2}
+    fontFile: {fileID: 12800000, guid: 9fdaee4c6db1ab24ebba0c7b1756c82a, type: 3}
+    font: {fileID: 0}
     material: {fileID: 0}
     color: {r: 0.23, g: 0.15, b: 0.08, a: 1}
     size: 1.15
     characterSpacing: 0
     fontStyle: 0
   choiceText:
-    font: {fileID: 11400000, guid: 8a964902d18c52e47abd108ddb7a3e6c, type: 2}
+    fontFile: {fileID: 12800000, guid: 9fdaee4c6db1ab24ebba0c7b1756c82a, type: 3}
+    font: {fileID: 0}
     material: {fileID: 0}
     color: {r: 0.23, g: 0.15, b: 0.08, a: 1}
     size: 1.1

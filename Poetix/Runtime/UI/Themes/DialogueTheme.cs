@@ -27,10 +27,14 @@ namespace Poetix.UI.Themes
     [Serializable]
     public class ThemeTextStyle
     {
-        [Tooltip("Font for this text. Empty keeps the layout's font.")]
+        [Tooltip("Font file (.ttf or .otf) for this text. A TextMesh Pro font asset is made from it automatically. " +
+                 "Empty (with no Font Asset either) keeps the layout's font.")]
+        public Font? fontFile;
+
+        [Tooltip("Optional TextMesh Pro font asset, used instead of the font file (e.g. to use a material preset below).")]
         public TMP_FontAsset? font;
 
-        [Tooltip("Optional material preset of the font above (outline, shadow, glow). Empty uses the font's default material.")]
+        [Tooltip("Optional material preset of the Font Asset above (outline, shadow, glow). Empty uses the font's default material.")]
         public Material? material;
 
         public Color color = Color.white;

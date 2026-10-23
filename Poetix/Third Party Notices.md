@@ -59,11 +59,11 @@ The fonts are unmodified. Under the SIL Open Font License they may be used, bund
 ---
 
 ## Kenney Game Assets (`Runtime/UI/Themes/BuiltIn/`)
-* **Components**: sprites from *UI Pack: RPG Expansion* (Fantasy Parchment panels, buttons and arrows, with straightened edges) and *Game Icons* (lock icon); sounds from *Interface Sounds*, *UI Audio* and *RPG Audio* (Modern Minimal, Fantasy Parchment and High Contrast sounds).
+* **Components**: sprites from *UI Pack: RPG Expansion* (Fantasy Parchment panels, buttons and arrows, with straightened edges; Style Library hand and sword cursors), *Game Icons* (lock icon, Style Library arrows) and *Pixel UI Pack* (Style Library pixel panel); sounds from *Interface Sounds*, *UI Audio*, *UI Pack* and *RPG Audio* (theme and Style Library sounds).
 * **Author**: Kenney (www.kenney.nl)
 * **License**: Creative Commons Zero (CC0 1.0), public domain. Credit is not required; it is given here anyway. The license files are `Shared/Kenney-License.txt`, `Shared/Kenney-Audio-License.txt` and `FantasyParchment/Kenney-License.txt`.
 
 ---
 
 ## Poetix-made theme assets
-The Modern Minimal and High Contrast sprites, the Retro Pixel sprites and sounds, and the background gradient were made for this package and are covered by the package license.
+The Modern Minimal and High Contrast sprites, the Retro Pixel sprites and sounds, the background gradient, and the Style Library's generated shapes, dimmers and voice/beep typing sounds were made for this package and are covered by the package license.

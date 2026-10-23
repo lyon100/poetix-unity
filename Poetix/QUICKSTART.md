@@ -344,9 +344,9 @@ A theme is the complete look and feel of the dialogue box: fonts, panel, name pl
 On the Dialogue Box, open the **Theme** menu and pick one; the Scene view updates right away. **None** removes the theme.
 
 ### Making Your Own
-Built-in themes cannot be changed (package updates replace them). Click **Customize** next to the Theme menu: a copy is saved in `Assets/Poetix/Themes/` and used by the box. Select it (or click **Edit**) to change anything; the theme Inspector shows a live preview with a long name, a long line, four choices (one locked) and a portrait. Common changes: your game's font, the accent color, the sounds.
+Built-in themes cannot be changed (package updates replace them). Click **Customize** next to the Theme menu: a copy is saved in `Assets/Poetix/Themes/` and used by the box. Select it (or click **Edit**) to change anything; the theme Inspector shows a live preview with a long name, a long line, four choices (one locked) and a portrait. Common changes: your game's font (drop a `.ttf` or `.otf` into **Font File**), the accent color, the sounds. The **Style Library** (button in the theme Inspector) has extra panels, name plates, portrait shapes, markers, dimmers and sounds to mix in.
 
-You can also start from scratch with **Create > Poetix > Dialogue Theme**. Fonts must be TextMesh Pro font assets.
+You can also start from scratch with **Create > Poetix > Dialogue Theme**. To delete a theme, delete its asset; dialogue boxes that used it switch to Modern Minimal.
 
 ### Switching Themes at Runtime
 ```csharp

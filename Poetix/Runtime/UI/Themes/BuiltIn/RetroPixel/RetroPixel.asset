@@ -16,21 +16,24 @@ MonoBehaviour:
   description: 'A classic RPG text box: pixel font, white pixel border, blinking
     cursor and 8-bit sounds.'
   speakerName:
-    font: {fileID: 11400000, guid: 62ba8fada07f5ff41a17342a019d99e9, type: 2}
+    fontFile: {fileID: 12800000, guid: 1f3bf196d67fc6d40be41ef6e64dda90, type: 3}
+    font: {fileID: 0}
     material: {fileID: 0}
     color: {r: 1, g: 0.85, b: 0.25, a: 1}
     size: 0.9
     characterSpacing: 0
     fontStyle: 0
   body:
-    font: {fileID: 11400000, guid: 2848a6700ecf5ff47af1cbced116870c, type: 2}
+    fontFile: {fileID: 12800000, guid: 27011a713486d264b9148e454646bddf, type: 3}
+    font: {fileID: 0}
     material: {fileID: 0}
     color: {r: 1, g: 1, b: 1, a: 1}
     size: 1.1
     characterSpacing: 0
     fontStyle: 0
   choiceText:
-    font: {fileID: 11400000, guid: 2848a6700ecf5ff47af1cbced116870c, type: 2}
+    fontFile: {fileID: 12800000, guid: 27011a713486d264b9148e454646bddf, type: 3}
+    font: {fileID: 0}
     material: {fileID: 0}
     color: {r: 1, g: 1, b: 1, a: 1}
     size: 1.1

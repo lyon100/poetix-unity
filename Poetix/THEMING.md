@@ -42,13 +42,37 @@ Switching back and forth never leaves styling from the previous theme behind: th
 
 To start from nothing instead, use **Create > Poetix > Dialogue Theme**.
 
+**Deleting a theme:** delete its asset (in `Assets/Poetix/Themes/`). Dialogue boxes that used it switch to **Modern Minimal**; boxes set to **None** on purpose stay without a theme. The built-in themes cannot be deleted.
+
 ### Fonts
-Theme fonts are **TextMesh Pro font assets**. To use a `.ttf` or `.otf` file, select it in the Project window and choose **Create > TextMesh Pro > Font Asset**. A *dynamic* font asset (the default) adds letters as text needs them, so names and words in any language work.
+Drop a font file (`.ttf` or `.otf`) into a text style's **Font File** slot. The theme makes a TextMesh Pro font asset from it automatically when it is applied: it adds letters as text needs them, so names and words in any language work, and nothing is saved to your project. To use an existing TextMesh Pro font asset instead (for example to use its outline or shadow material presets), put it in **Font** (it wins over the font file).
 
 ### Sprites
 Panels, the name plate, frames and choice buttons look best with **9-slice sprites**: set the borders in the Sprite Editor, and the corners stay crisp however large the part is. Two tips:
 - Draw sprites **white** and color them with the theme's tint, so one sprite can serve many color variants.
 - For **pixel art**, set the texture's Filter Mode to *Point* and raise the part's **Border Scale** (3 or 4) so each pixel stays crisp and visible.
+
+---
+
+## Style Library
+
+Extra pieces to mix into your own themes, beyond what the four built-in themes use. They are in the package under `Runtime/UI/Themes/BuiltIn/Library` (the theme Inspector has a **Show Style Library** button). Sprites are white, so the theme's tint colors them.
+
+| Folder | Pieces | Use in |
+|---|---|---|
+| Panels | Sharp corners, soft rounded, thin outline, classic double border, sci-fi cut corners, bevelled pixel panel | Panel, Panel Inner, Choice Background, Name Plate, Portrait Frame |
+| NamePlates | Tab (rounded top), underline | Name Plate |
+| Portraits | Rounded square, hexagon | Portrait Frame or Portrait Mask |
+| Markers | Dot, arrow, pointing hand, sword | Choice Marker Sprite |
+| ContinuePrompts | Down arrow, three dots | Continue Sprite |
+| Dimmers | Vignette, cinematic letterbox bars | Background Dimmer |
+| Sounds/Typing | Soft tick, key click, tap, pluck, glass, beep, **voice** and **low voice** (a murmur like *Animal Crossing* or *Undertale*; raise Typing Pitch Variation for more expression) | Typing Sound |
+| Sounds/Open, Close | Chime, bong, creaking door, scroll, pop, soft close | Open / Close Sound |
+| Sounds/NextLine | Click, page turn, switch, drop, tap | Next Line Sound |
+| Sounds/Hover | Tick, glass, rollover, cloth | Choice Hover Sound |
+| Sounds/Select | Confirm, coins, latch, select, question | Choice Select Sound |
+
+Every built-in theme's own sprites and sounds can be used the same way (in `BuiltIn/<Theme>/`).
 
 ---
 
@@ -59,8 +83,9 @@ Panels, the name plate, frames and choice buttons look best with **9-slice sprit
 
 | Setting | What it does |
 |---|---|
-| Font | TextMesh Pro font asset. Empty keeps the layout's font. |
-| Material | Optional material preset of that font, for an outline, shadow or glow. |
+| Font File | `.ttf` or `.otf` font. Empty (with no Font either) keeps the layout's font. |
+| Font | Optional TextMesh Pro font asset, used instead of the font file. |
+| Material | Optional material preset of that font asset, for an outline, shadow or glow. |
 | Color | Text color. |
 | Size | Compared with the layout's size (1 = unchanged). |
 | Character Spacing | Extra space between letters. |
@@ -156,6 +181,6 @@ Missing parts are simply not styled.
 
 ## For SDK Maintainers
 
-The built-in themes are generated from code: **Tools > Poetix > Developer > Rebuild Built-in Themes** (`DialogueThemeBuilder`) sets the sprites' import settings, creates the font assets and writes the four theme assets in place (their GUIDs are kept). Rebuild the prefab afterwards (**Rebuild Built-in UI Prefabs**), since new dialogue boxes start with Modern Minimal applied.
+The built-in themes are generated from code: **Tools > Poetix > Developer > Rebuild Built-in Themes** (`DialogueThemeBuilder`) sets the import settings of the theme and library sprites and sounds, and writes the four theme assets in place (their GUIDs are kept). Rebuild the prefab afterwards (**Rebuild Built-in UI Prefabs**), since new dialogue boxes start with Modern Minimal applied.
 
-The fonts are dynamic, so showing text in the editor adds letters to their atlases. In a package linked from disk, Unity saves that into the package files (about 0.5 MB per font). Run **Tools > Poetix > Developer > Clear Built-in Font Atlases** before committing; a Core test fails while they are not empty.
+The package ships font files, not TextMesh Pro font assets: those are made in memory (`ThemeFonts`). A saved dynamic font asset would change whenever text is shown in the editor, and Unity 6 saves it in a format Unity 2021.3 cannot read; a Core test fails if one is added to the built-in themes.

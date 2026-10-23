@@ -16,21 +16,24 @@ MonoBehaviour:
   description: Dark, rounded and calm, with a soft gradient behind the box. Fits
     most games.
   speakerName:
-    font: {fileID: 11400000, guid: 5b32fc65e75c0bd43b6457f0ba3f7232, type: 2}
+    fontFile: {fileID: 12800000, guid: 2e5d7f144fb70f347a64ff7121274878, type: 3}
+    font: {fileID: 0}
     material: {fileID: 0}
     color: {r: 1, g: 1, b: 1, a: 1}
     size: 0.85
     characterSpacing: 0
     fontStyle: 0
   body:
-    font: {fileID: 11400000, guid: 823e0511534c2eb48945fc903c3da17c, type: 2}
+    fontFile: {fileID: 12800000, guid: e73c8358862ca0d449a47bcb904b6987, type: 3}
+    font: {fileID: 0}
     material: {fileID: 0}
     color: {r: 0.88, g: 0.9, b: 0.93, a: 1}
     size: 1.05
     characterSpacing: 0
     fontStyle: 0
   choiceText:
-    font: {fileID: 11400000, guid: 823e0511534c2eb48945fc903c3da17c, type: 2}
+    fontFile: {fileID: 12800000, guid: e73c8358862ca0d449a47bcb904b6987, type: 3}
+    font: {fileID: 0}
     material: {fileID: 0}
     color: {r: 0.9, g: 0.92, b: 0.95, a: 1}
     size: 1
