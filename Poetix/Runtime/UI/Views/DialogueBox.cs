@@ -77,42 +77,73 @@ namespace Poetix.UI
         [Obsolete("Use ShowDebugInfo instead.")]
         public bool showLockedChoicesInDebug { get => showDebugInfo; set => showDebugInfo = value; }
 
-        /// <summary>When true, digit keys (1-9) can be pressed to select dialogue choices directly.</summary>
-        [Tooltip("When true, digit keys (1-9) can be pressed to select dialogue choices directly.")]
-        public bool enableKeyboardShortcuts = true;
+        [Tooltip("Space shows the next line, or the rest of the line being typed.")]
+        public bool advanceWithSpace = true;
 
-        [Tooltip("Text placed before each choice while number-key shortcuts are on. {0} is replaced by the number. Leave empty to show no number.")]
-        [SerializeField] protected string choiceNumberFormat = "<color=#FFD700>[{0}]</color> ";
+        [Tooltip("Enter shows the next line, or the rest of the line being typed.")]
+        public bool advanceWithEnter = true;
 
-        /// <summary>When true, mouse clicks, screen taps, and gamepad button presses advance dialogue or skip typing.</summary>
-        [Tooltip("When true, mouse clicks, screen taps, and gamepad button presses advance dialogue or skip typing.")]
+        [Tooltip("E shows the next line. Off by default because the Dialogue Trigger starts conversations with E.")]
+        public bool advanceWithE = false;
+
+        /// <summary>When true, a mouse click or screen tap outside other UI advances the dialogue or finishes typing.</summary>
+        [Tooltip("A mouse click or screen tap (outside other UI) shows the next line, or the rest of the line being typed.")]
         public bool enableClickToAdvance = true;
 
-        [Tooltip("Grace period in seconds after choices appear during which confirmation inputs (Space/Enter) are ignored to prevent accidental mashing skips.")]
+        [Tooltip("Gamepad A (Cross) shows the next line, or the rest of the line being typed.")]
+        public bool advanceWithGamepad = true;
+
+        [Tooltip("Holding Ctrl fast-forwards.")]
+        public bool fastForwardWithCtrl = true;
+
+        [Tooltip("Holding Tab fast-forwards.")]
+        public bool fastForwardWithTab = true;
+
+        [Tooltip("Holding the gamepad's right shoulder button (RB / R1) fast-forwards.")]
+        public bool fastForwardWithGamepad = true;
+
+        /// <summary>When true, number keys 1-9 pick a choice directly.</summary>
+        [Tooltip("Number keys 1-9 pick a choice directly.")]
+        [UnityEngine.Serialization.FormerlySerializedAs("enableKeyboardShortcuts")]
+        public bool chooseWithNumberKeys = true;
+
+        [Tooltip("Text placed before each choice while number keys are on. {0} is replaced by the number. Leave empty to show no number.")]
+        [SerializeField] protected string choiceNumberFormat = "<color=#FFD700>[{0}]</color> ";
+
+        /// <summary>When true, arrow keys, W/S, Tab, the D-pad and the stick move between choices, and Enter or gamepad A picks the highlighted one.</summary>
+        [Tooltip("Arrow keys, W/S, Tab, the D-pad and the stick move between choices, and Enter or gamepad A picks the highlighted one.")]
+        public bool enableChoiceNavigation = true;
+
+        [Tooltip("Seconds after choices appear during which every way of picking one is ignored, so a player skipping through lines does not pick a choice by accident.")]
         [Range(0.0f, 1.0f)]
         public float choiceInputDelay = 0.25f;
 
-        /// <summary>When true, Spacebar can be used to select the currently focused choice. When false, only Enter, Gamepad South, or mouse clicks confirm choices.</summary>
-        [Tooltip("When true, Spacebar can be used to select the currently focused choice. When false, only Enter, Gamepad South, or mouse clicks confirm choices.")]
+        /// <summary>When true, Space picks the highlighted choice.</summary>
+        [Tooltip("Space picks the highlighted choice. Turn off if players use Space to skip lines and might pick a choice by accident.")]
         public bool allowSpaceToSubmitChoice = true;
 
-        /// <summary>When true, automatically focuses the first choice button when choices appear. When false, focus requires pressing an arrow key or Tab.</summary>
-        [Tooltip("When true, automatically focuses the first choice button when choices appear. When false, focus requires pressing an arrow key or Tab.")]
+        /// <summary>When true, the first choice is highlighted when choices appear, so Enter or gamepad A picks it right away.</summary>
+        [Tooltip("Highlight the first choice when choices appear, so Enter or gamepad A picks it right away.")]
         public bool autoFocusFirstChoice = true;
 
-        /// <summary>When true, choices cannot be confirmed with Space/Enter until the player has explicitly pressed a navigation key (Arrow/WASD) or hovered with the mouse.</summary>
-        [Tooltip("When true, choices cannot be confirmed with Space/Enter until the player has explicitly pressed a navigation key (Arrow/WASD) or hovered with the mouse.")]
+        /// <summary>When true, a choice can only be picked with a key after the player has moved between choices (or hovered one with the mouse).</summary>
+        [Tooltip("A choice can only be picked with a key after the player has moved between choices (or hovered one with the mouse).")]
         public bool requireNavigationBeforeSubmit = false;
 
-        [Tooltip("When true, holding the fast-forward key rapidly skips through dialogue until a choice appears.")]
+        [Tooltip("When true, holding a fast-forward key skips through lines until a choice appears.")]
         public bool enableFastForward = true;
 
         [Tooltip("Delay in seconds to display each line before automatically advancing while fast-forwarding.")]
         [Range(0.02f, 0.5f)]
         public float fastForwardLineDelay = 0.12f;
 
-        [Tooltip("Primary keyboard key for fast-forwarding.")]
-        public KeyCode fastForwardKey = KeyCode.LeftControl;
+#if ENABLE_INPUT_SYSTEM
+        [Tooltip("Optional Input System action that replaces the Advance keys (Click / Tap still applies). It also picks the highlighted choice.")]
+        [SerializeField] protected InputActionReference? advanceAction;
+
+        [Tooltip("Optional Input System action that replaces the Fast Forward keys. Fast-forwards while held.")]
+        [SerializeField] protected InputActionReference? fastForwardAction;
+#endif
 
         /// <summary>Returns true if dialogue is actively fast-forwarding through text lines.</summary>
         public bool IsFastForwarding { get; private set; }
@@ -141,7 +172,6 @@ namespace Poetix.UI
         protected int _choicesDisplayedFrame = -1;
         protected float _choicesDisplayedTime = -1f;
         protected bool _hasUserNavigatedChoices;
-        private static bool _legacyInputAvailable = true;
 
         protected readonly Dictionary<string, string> _characterNames = new(StringComparer.OrdinalIgnoreCase);
         protected Func<string, Sprite?>? _portraitResolver;
@@ -530,6 +560,10 @@ namespace Poetix.UI
                 }
             }
 
+#if ENABLE_INPUT_SYSTEM
+            DialogueKeys.Enable(advanceAction);
+            DialogueKeys.Enable(fastForwardAction);
+#endif
             audioConfig.Initialize(gameObject);
             // Theme audio clips are not serialized, so the active theme has to be re-applied at runtime.
             if (activeTheme != null) ApplyTheme(activeTheme);
@@ -659,143 +693,17 @@ namespace Poetix.UI
                 return;
             }
 
-            // 1. Check for number keys to pick choices directly
-            if (enableKeyboardShortcuts && _activeChoiceIds.Count > 0 && !_isTyping)
-            {
-#if ENABLE_INPUT_SYSTEM
-                var kb = Keyboard.current;
-                if (kb != null)
-                {
-                    if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) { SelectChoiceByIndex(0); return; }
-                    if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) { SelectChoiceByIndex(1); return; }
-                    if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) { SelectChoiceByIndex(2); return; }
-                    if (kb.digit4Key.wasPressedThisFrame || kb.numpad4Key.wasPressedThisFrame) { SelectChoiceByIndex(3); return; }
-                    if (kb.digit5Key.wasPressedThisFrame || kb.numpad5Key.wasPressedThisFrame) { SelectChoiceByIndex(4); return; }
-                    if (kb.digit6Key.wasPressedThisFrame || kb.numpad6Key.wasPressedThisFrame) { SelectChoiceByIndex(5); return; }
-                    if (kb.digit7Key.wasPressedThisFrame || kb.numpad7Key.wasPressedThisFrame) { SelectChoiceByIndex(6); return; }
-                    if (kb.digit8Key.wasPressedThisFrame || kb.numpad8Key.wasPressedThisFrame) { SelectChoiceByIndex(7); return; }
-                    if (kb.digit9Key.wasPressedThisFrame || kb.numpad9Key.wasPressedThisFrame) { SelectChoiceByIndex(8); return; }
-                }
-#else
-                if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1)) { SelectChoiceByIndex(0); return; }
-                if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2)) { SelectChoiceByIndex(1); return; }
-                if (Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Keypad3)) { SelectChoiceByIndex(2); return; }
-                if (Input.GetKeyDown(KeyCode.Alpha4) || Input.GetKeyDown(KeyCode.Keypad4)) { SelectChoiceByIndex(3); return; }
-                if (Input.GetKeyDown(KeyCode.Alpha5) || Input.GetKeyDown(KeyCode.Keypad5)) { SelectChoiceByIndex(4); return; }
-                if (Input.GetKeyDown(KeyCode.Alpha6) || Input.GetKeyDown(KeyCode.Keypad6)) { SelectChoiceByIndex(5); return; }
-                if (Input.GetKeyDown(KeyCode.Alpha7) || Input.GetKeyDown(KeyCode.Keypad7)) { SelectChoiceByIndex(6); return; }
-                if (Input.GetKeyDown(KeyCode.Alpha8) || Input.GetKeyDown(KeyCode.Keypad8)) { SelectChoiceByIndex(7); return; }
-                if (Input.GetKeyDown(KeyCode.Alpha9) || Input.GetKeyDown(KeyCode.Keypad9)) { SelectChoiceByIndex(8); return; }
-#endif
-            }
-
-            // 2. Choice display active: prevent clicks/keys from advancing text, and restore lost gamepad/keyboard focus
+            // Choices on screen: keys pick or move between choices instead of advancing.
             if (HasSelectableChoices)
             {
                 IsFastForwarding = false;
                 _fastForwardTimer = 0f;
-
-                var eventSys = UnityEngine.EventSystems.EventSystem.current;
-
-                bool submitPressed = false;
-                bool spacePressed = false;
-#if ENABLE_INPUT_SYSTEM
-                var kb = Keyboard.current;
-                var gp = Gamepad.current;
-                if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) submitPressed = true;
-                if (kb != null && kb.spaceKey.wasPressedThisFrame) spacePressed = true;
-                if (gp != null && gp.buttonSouth.wasPressedThisFrame) submitPressed = true;
-#else
-                if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.JoystickButton0)) submitPressed = true;
-                if (Input.GetKeyDown(KeyCode.Space)) spacePressed = true;
-#endif
-
-                // Track directional navigation inputs (Arrow keys, WASD, D-Pad, Left Stick, Tab)
-#if ENABLE_INPUT_SYSTEM
-                bool navTrigger = (kb != null && (kb.upArrowKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame)) ||
-                                  (gp != null && (gp.dpad.up.wasPressedThisFrame || gp.dpad.down.wasPressedThisFrame || gp.dpad.left.wasPressedThisFrame || gp.dpad.right.wasPressedThisFrame || Mathf.Abs(gp.leftStick.y.ReadValue()) > 0.5f || Mathf.Abs(gp.leftStick.x.ReadValue()) > 0.5f));
-#else
-                bool navTrigger = Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.DownArrow) ||
-                                  Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.RightArrow) ||
-                                  Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.S) ||
-                                  Input.GetKeyDown(KeyCode.Tab) ||
-                                  Mathf.Abs(Input.GetAxisRaw("Vertical")) > 0.5f || Mathf.Abs(Input.GetAxisRaw("Horizontal")) > 0.5f;
-#endif
-                if (navTrigger)
-                {
-                    _hasUserNavigatedChoices = true;
-                }
-
-                if (spacePressed && allowSpaceToSubmitChoice)
-                {
-                    submitPressed = true;
-                }
-
-                if (submitPressed)
-                {
-                    float currentTime = useUnscaledTime ? Time.unscaledTime : Time.time;
-                    float timeSinceShown = (_choicesDisplayedTime >= 0f) ? (currentTime - _choicesDisplayedTime) : 0f;
-
-                    bool isSpaceSubmit = spacePressed;
-                    bool acceptSubmit = ChoiceInputSafety.ShouldAcceptSubmit(
-                        timeSinceShown,
-                        choiceInputDelay,
-                        isSpaceSubmit,
-                        allowSpaceToSubmitChoice,
-                        _hasUserNavigatedChoices,
-                        requireNavigationBeforeSubmit,
-                        Time.frameCount,
-                        _choicesDisplayedFrame);
-
-                    if (!acceptSubmit)
-                    {
-                        submitPressed = false;
-                    }
-                }
-
-                if (submitPressed)
-                {
-                    Button? targetBtn = null;
-                    if (eventSys != null && eventSys.currentSelectedGameObject != null)
-                    {
-                        targetBtn = eventSys.currentSelectedGameObject.GetComponent<Button>() ??
-                                    eventSys.currentSelectedGameObject.GetComponentInChildren<Button>();
-                    }
-                    if (targetBtn == null && !_hasUserNavigatedChoices && requireNavigationBeforeSubmit)
-                    {
-                        return;
-                    }
-                    if (targetBtn == null)
-                    {
-                        var firstObj = _activeChoiceButtons.Find(b => b != null && b.activeInHierarchy && b.GetComponentInChildren<Button>() != null && b.GetComponentInChildren<Button>().interactable);
-                        if (firstObj != null) targetBtn = firstObj.GetComponentInChildren<Button>();
-                    }
-
-                    if (targetBtn != null && targetBtn.interactable)
-                    {
-                        targetBtn.onClick.Invoke();
-                        return;
-                    }
-                }
-
-                if (eventSys != null && eventSys.currentSelectedGameObject == null)
-                {
-                    if (navTrigger)
-                    {
-                        var first = _activeChoiceButtons.Find(b => b != null && b.activeInHierarchy && b.GetComponentInChildren<Button>() != null && b.GetComponentInChildren<Button>().interactable);
-                        if (first != null)
-                        {
-                            var btnComp = first.GetComponentInChildren<Button>();
-                            eventSys.SetSelectedGameObject(btnComp != null ? btnComp.gameObject : first);
-                        }
-                    }
-                }
+                HandleChoiceInput();
                 return;
             }
 
-            // 3. Fast-Forward / Skip Mode
-            bool isFastForwardHeld = enableFastForward && IsFastForwardHeld();
-            if (isFastForwardHeld)
+            // Fast forward: shows each line briefly and stops at the next choice.
+            if (IsFastForwardHeld())
             {
                 IsFastForwarding = true;
                 if (_isTyping)
@@ -820,158 +728,172 @@ namespace Poetix.UI
 
                 return;
             }
-            else
-            {
-                IsFastForwarding = false;
-                _fastForwardTimer = 0f;
-            }
 
-            // 4. Advance dialogue input checks (Keyboard, Gamepad, Mouse & Touch)
-            bool advancePressed = false;
-#if ENABLE_INPUT_SYSTEM
-            var keyboard = Keyboard.current;
-            if (keyboard != null && (keyboard.spaceKey.wasPressedThisFrame || keyboard.eKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame))
-            {
-                advancePressed = true;
-            }
+            IsFastForwarding = false;
+            _fastForwardTimer = 0f;
 
-            var gamepad = Gamepad.current;
-            if (gamepad != null && gamepad.buttonSouth.wasPressedThisFrame)
-            {
-                advancePressed = true;
-            }
-
-            if (enableClickToAdvance)
-            {
-                bool pointerOverUI = UnityEngine.EventSystems.EventSystem.current != null &&
-                                     UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject();
-                bool overOverlay = DialogueInput.IsPointerOverOverlay;
-
-                if (!pointerOverUI && !overOverlay && GUIUtility.hotControl == 0)
-                {
-                    var mouse = Mouse.current;
-                    if (mouse != null && mouse.leftButton.wasPressedThisFrame)
-                    {
-                        advancePressed = true;
-                    }
-                    var touchscreen = Touchscreen.current;
-                    if (touchscreen != null && touchscreen.primaryTouch.press.wasPressedThisFrame)
-                    {
-                        advancePressed = true;
-                    }
-                }
-            }
-#else
-            advancePressed = Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.JoystickButton0);
-            if (enableClickToAdvance)
-            {
-                bool pointerOverUI = UnityEngine.EventSystems.EventSystem.current != null &&
-                                     (UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject() ||
-                                      (Input.touchCount > 0 && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject(Input.GetTouch(0).fingerId)));
-                bool overOverlay = DialogueInput.IsPointerOverOverlay;
-
-                if (!pointerOverUI && !overOverlay && GUIUtility.hotControl == 0)
-                {
-                    if (Input.GetMouseButtonDown(0) || (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began))
-                    {
-                        advancePressed = true;
-                    }
-                }
-            }
-#endif
-
-            if (advancePressed)
+            if (WasAdvancePressed())
             {
                 AdvanceOrCompleteTyping();
             }
         }
 
-        /// <summary>
-        /// Checks whether the primary fast-forward key, secondary keys (Right Control, Tab),
-        /// or gamepad Right Shoulder are currently held down.
-        /// </summary>
-        protected virtual bool IsFastForwardHeld()
+        /// <summary>Number keys, moving between choices, and picking the highlighted choice.</summary>
+        protected virtual void HandleChoiceInput()
         {
-            if (!enableFastForward) return false;
+            if (chooseWithNumberKeys)
+            {
+                int index = DialogueKeys.NumberKeyPressed();
+                if (index >= 0)
+                {
+                    if (CanPickChoice(isSpaceKey: false, isDeliberate: true)) SelectChoiceByIndex(index);
+                    return;
+                }
+            }
 
-#if ENABLE_INPUT_SYSTEM
-            var gamepad = Gamepad.current;
-            if (gamepad != null && gamepad.rightShoulder.isPressed)
+            bool navigated = enableChoiceNavigation && DialogueKeys.WasNavigationPressed();
+            if (navigated) _hasUserNavigatedChoices = true;
+
+            bool spacePressed = allowSpaceToSubmitChoice && DialogueKeys.WasPressed(DialogueKey.Space);
+            bool submitPressed = spacePressed || WasAdvanceActionPressed() ||
+                                 (enableChoiceNavigation && (DialogueKeys.WasPressed(DialogueKey.Enter) || DialogueKeys.WasPressed(DialogueKey.GamepadSouth)));
+
+            var eventSys = UnityEngine.EventSystems.EventSystem.current;
+            if (submitPressed)
+            {
+                Button? targetBtn = null;
+                if (eventSys != null && eventSys.currentSelectedGameObject != null)
+                {
+                    targetBtn = eventSys.currentSelectedGameObject.GetComponent<Button>() ??
+                                eventSys.currentSelectedGameObject.GetComponentInChildren<Button>();
+                }
+                if (targetBtn == null && !_hasUserNavigatedChoices && requireNavigationBeforeSubmit)
+                {
+                    return;
+                }
+                if (targetBtn == null)
+                {
+                    targetBtn = FindFirstChoiceButton();
+                }
+
+                // The click goes through the same check as a mouse click (CanPickChoiceFromButton).
+                if (targetBtn != null && targetBtn.interactable)
+                {
+                    targetBtn.onClick.Invoke();
+                    return;
+                }
+            }
+
+            // Nothing highlighted yet: the first move highlights the first choice.
+            if (navigated && eventSys != null && eventSys.currentSelectedGameObject == null)
+            {
+                var first = FindFirstChoiceButton();
+                if (first != null) eventSys.SetSelectedGameObject(first.gameObject);
+            }
+        }
+
+        private Button? FindFirstChoiceButton()
+        {
+            foreach (var choiceObj in _activeChoiceButtons)
+            {
+                if (choiceObj == null || !choiceObj.activeInHierarchy) continue;
+                var button = choiceObj.GetComponentInChildren<Button>();
+                if (button != null && button.interactable) return button;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Whether a choice may be picked right now. Every way of picking one (number keys, Enter, Space, gamepad, mouse,
+        /// and the Event System pressing a highlighted button) goes through this, so <see cref="choiceInputDelay"/> always applies.
+        /// </summary>
+        /// <param name="isSpaceKey">The pick came from the Space key.</param>
+        /// <param name="isDeliberate">The player clearly aimed at a choice (a number key or the mouse), so "Must Move Before Picking" does not apply.</param>
+        protected virtual bool CanPickChoice(bool isSpaceKey, bool isDeliberate)
+        {
+            float now = useUnscaledTime ? Time.unscaledTime : Time.time;
+            float timeSinceShown = _choicesDisplayedTime >= 0f ? now - _choicesDisplayedTime : 0f;
+            return ChoiceInputSafety.ShouldAcceptSubmit(
+                timeSinceShown,
+                choiceInputDelay,
+                isSpaceKey,
+                allowSpaceToSubmitChoice,
+                isDeliberate || _hasUserNavigatedChoices,
+                requireNavigationBeforeSubmit,
+                Time.frameCount,
+                _choicesDisplayedFrame);
+        }
+
+        /// <summary>Called by a choice button before it is pressed, whether by the mouse, the Event System or this box.</summary>
+        private bool CanPickChoiceFromButton()
+        {
+            bool pointer = DialogueKeys.WasPointerClicked();
+            bool space = !pointer && DialogueKeys.WasPressed(DialogueKey.Space);
+            return CanPickChoice(space, isDeliberate: pointer);
+        }
+
+        /// <summary>True on the frame an Advance key, the Advance action, or a click / tap outside other UI was pressed.</summary>
+        protected virtual bool WasAdvancePressed()
+        {
+            if (HasAdvanceAction())
+            {
+                if (WasAdvanceActionPressed()) return true;
+            }
+            else if ((advanceWithSpace && DialogueKeys.WasPressed(DialogueKey.Space)) ||
+                     (advanceWithEnter && DialogueKeys.WasPressed(DialogueKey.Enter)) ||
+                     (advanceWithE && DialogueKeys.WasPressed(DialogueKey.E)) ||
+                     (advanceWithGamepad && DialogueKeys.WasPressed(DialogueKey.GamepadSouth)))
             {
                 return true;
             }
 
-            var keyboard = Keyboard.current;
-            if (keyboard != null)
-            {
-                if (keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed || keyboard.tabKey.isPressed)
-                {
-                    return true;
-                }
-                if (IsFastForwardKeyHeld(fastForwardKey))
-                {
-                    return true;
-                }
-            }
-#endif
-            if (_legacyInputAvailable)
-            {
-                try
-                {
-                    if (Input.GetKey(fastForwardKey) || Input.GetKey(KeyCode.RightControl) || Input.GetKey(KeyCode.Tab) || Input.GetKey(KeyCode.JoystickButton5))
-                    {
-                        return true;
-                    }
-                }
-                catch (InvalidOperationException)
-                {
-                    _legacyInputAvailable = false;
-                }
-                catch
-                {
-                    // Legacy InputManager not enabled or throwing
-                }
-            }
-
-            return false;
+            return enableClickToAdvance && DialogueKeys.WasPointerPressed() && !IsPointerOverOtherUI();
         }
 
+        private static bool IsPointerOverOtherUI()
+        {
+            var eventSys = UnityEngine.EventSystems.EventSystem.current;
+            if (eventSys != null)
+            {
+                if (eventSys.IsPointerOverGameObject()) return true;
+#if !ENABLE_INPUT_SYSTEM
+                if (Input.touchCount > 0 && eventSys.IsPointerOverGameObject(Input.GetTouch(0).fingerId)) return true;
+#endif
+            }
+            return DialogueInput.IsPointerOverOverlay || GUIUtility.hotControl != 0;
+        }
+
+        /// <summary>True while a Fast Forward key or the Fast Forward action is held (and fast forward is allowed).</summary>
+        protected virtual bool IsFastForwardHeld()
+        {
+            if (!enableFastForward) return false;
 #if ENABLE_INPUT_SYSTEM
-        private static bool IsFastForwardKeyHeld(KeyCode keyCode)
-        {
-            if (Keyboard.current == null || keyCode == KeyCode.None) return false;
-            return keyCode switch
-            {
-                KeyCode.LeftControl => Keyboard.current.leftCtrlKey.isPressed,
-                KeyCode.RightControl => Keyboard.current.rightCtrlKey.isPressed,
-                KeyCode.Tab => Keyboard.current.tabKey.isPressed,
-                KeyCode.Space => Keyboard.current.spaceKey.isPressed,
-                KeyCode.LeftShift => Keyboard.current.leftShiftKey.isPressed,
-                KeyCode.RightShift => Keyboard.current.rightShiftKey.isPressed,
-                KeyCode.LeftAlt => Keyboard.current.leftAltKey.isPressed,
-                KeyCode.RightAlt => Keyboard.current.rightAltKey.isPressed,
-                _ => TryCheckKeyHeldByName(keyCode)
-            };
+            var action = DialogueKeys.ActionOf(fastForwardAction);
+            if (action != null) return action.IsPressed();
+#endif
+            return (fastForwardWithCtrl && DialogueKeys.IsHeld(DialogueKey.Ctrl)) ||
+                   (fastForwardWithTab && DialogueKeys.IsHeld(DialogueKey.Tab)) ||
+                   (fastForwardWithGamepad && DialogueKeys.IsHeld(DialogueKey.GamepadRightShoulder));
         }
 
-        private static bool TryCheckKeyHeldByName(KeyCode keyCode)
+        private bool HasAdvanceAction()
         {
-            if (Keyboard.current == null || keyCode == KeyCode.None) return false;
-            try
-            {
-                if (Enum.TryParse<Key>(keyCode.ToString(), true, out var key) && key != Key.None)
-                {
-                    var control = Keyboard.current[key];
-                    return control != null && control.isPressed;
-                }
-            }
-            catch
-            {
-                // Key name does not directly map to InputSystem.Key
-            }
+#if ENABLE_INPUT_SYSTEM
+            return DialogueKeys.ActionOf(advanceAction) != null;
+#else
             return false;
-        }
 #endif
+        }
+
+        private bool WasAdvanceActionPressed()
+        {
+#if ENABLE_INPUT_SYSTEM
+            var action = DialogueKeys.ActionOf(advanceAction);
+            return action != null && action.WasPressedThisFrame();
+#else
+            return false;
+#endif
+        }
 
         /// <summary>
         /// Starts or resumes conversation using the specified StoryAsset and optional starting beat name.
@@ -1346,7 +1268,7 @@ namespace Poetix.UI
                 if (isConditionMet)
                 {
                     selectableIndex++;
-                    string hotkeyPrefix = (enableKeyboardShortcuts && selectableIndex <= 9 && !string.IsNullOrEmpty(choiceNumberFormat))
+                    string hotkeyPrefix = (chooseWithNumberKeys && selectableIndex <= 9 && !string.IsNullOrEmpty(choiceNumberFormat))
                         ? FormatChoiceNumber(selectableIndex)
                         : string.Empty;
                     labelText = hotkeyPrefix + choice.Text;
@@ -1374,7 +1296,8 @@ namespace Poetix.UI
                         {
                             _hasUserNavigatedChoices = true;
                             audioConfig.PlayChoiceHover();
-                        }
+                        },
+                        canSelect: CanPickChoiceFromButton
                     );
                 }
 
@@ -1387,23 +1310,30 @@ namespace Poetix.UI
                 _activeChoiceButtons.Add(btnObj);
             }
 
-            // Configure explicit vertical and horizontal navigation across interactable buttons
+            // Keyboard/gamepad navigation wraps around the interactable buttons; with navigation off, the Event System
+            // cannot move between them either.
             if (interactableButtons.Count > 0)
             {
                 for (int b = 0; b < interactableButtons.Count; b++)
                 {
                     var btn = interactableButtons[b];
                     var nav = btn.navigation;
-                    nav.mode = Navigation.Mode.Explicit;
-                    nav.selectOnUp = (b > 0) ? interactableButtons[b - 1] : interactableButtons[interactableButtons.Count - 1];
-                    nav.selectOnDown = (b < interactableButtons.Count - 1) ? interactableButtons[b + 1] : interactableButtons[0];
-                    nav.selectOnLeft = nav.selectOnUp;
-                    nav.selectOnRight = nav.selectOnDown;
+                    if (enableChoiceNavigation)
+                    {
+                        nav.mode = Navigation.Mode.Explicit;
+                        nav.selectOnUp = (b > 0) ? interactableButtons[b - 1] : interactableButtons[interactableButtons.Count - 1];
+                        nav.selectOnDown = (b < interactableButtons.Count - 1) ? interactableButtons[b + 1] : interactableButtons[0];
+                        nav.selectOnLeft = nav.selectOnUp;
+                        nav.selectOnRight = nav.selectOnDown;
+                    }
+                    else
+                    {
+                        nav.mode = Navigation.Mode.None;
+                    }
                     btn.navigation = nav;
                 }
 
-                // Automatically focus the first interactable button for gamepad/keyboard navigation if enabled
-                if (autoFocusFirstChoice)
+                if (enableChoiceNavigation && autoFocusFirstChoice)
                 {
                     var eventSystem = UnityEngine.EventSystems.EventSystem.current;
                     if (eventSystem != null)

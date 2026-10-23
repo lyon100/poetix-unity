@@ -210,16 +210,23 @@ MonoBehaviour:
     masterVolume: 1
   activeTheme: {fileID: 0}
   showDebugInfo: 0
-  enableKeyboardShortcuts: 1
-  choiceNumberFormat: '<color=#FFD700>[{0}]</color> '
+  advanceWithSpace: 1
+  advanceWithEnter: 1
+  advanceWithE: 0
   enableClickToAdvance: 1
+  advanceWithGamepad: 1
+  fastForwardWithCtrl: 1
+  fastForwardWithTab: 1
+  fastForwardWithGamepad: 1
+  chooseWithNumberKeys: 1
+  choiceNumberFormat: '<color=#FFD700>[{0}]</color> '
+  enableChoiceNavigation: 1
   choiceInputDelay: 0.25
   allowSpaceToSubmitChoice: 1
   autoFocusFirstChoice: 1
   requireNavigationBeforeSubmit: 0
   enableFastForward: 1
   fastForwardLineDelay: 0.12
-  fastForwardKey: 306
   _baseSpeakerFontSize: -1
   _baseBodyFontSize: -1
   _themeBaseline:

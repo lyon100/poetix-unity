@@ -77,7 +77,7 @@ Guiding principle: **one behavior system, a few intentional layouts, many reusab
    - Pool choice buttons instead of `Instantiate`/`Destroy` on every display.
    - Own the explicit navigation wiring, the number prefix and the locked-choice display.
 4. **Portrait resolution.** Move today's order into one method: story portrait (`FindPortrait`), then `SetPortraitResolver`, then the custom portrait from `StartConversation`. Keep the no-speaker rule.
-5. **Input: key toggles** (plain C# class). Replace hardcoded keys with on/off toggles per key, grouped by action, and keep the existing choice-safety settings next to them:
+5. ~~**Input: key toggles.**~~ **Done (2026-10-23).** Toggles, Custom Input Actions and the trigger's toggles are in; keys are read by `DialogueKeys` (Runtime/Unity), shared by the box and the trigger. With navigation off, choice buttons get `Navigation.Mode.None` because Unity's Event System cannot tell keyboard from gamepad navigation, so the two are one toggle. The input code still lives in `DialogueBox` (not yet a separate class). Original plan: Replace hardcoded keys with on/off toggles per key, grouped by action, and keep the existing choice-safety settings next to them:
    ```
    Input & Choices
      Advance        [x] Space  [x] Enter  [ ] E  [x] Click / Tap  [x] Gamepad A

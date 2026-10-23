@@ -66,14 +66,18 @@ namespace Poetix.Editor
         private const string DebuggingTitle = "Debugging";
         private const string EventsTitle = "Events";
         private const string AdvancedTitle = "Advanced";
+        private const string InputTitle = "Input & Choices";
 
         // Events, Debugging and Advanced also show the settings of the Dialogue Manager on the same object.
         private static readonly Section[] Sections =
         {
             new("Playback", "playTypewriterAudio", "blipCharacterFrequency", "usePunctuationPauses", "commaPauseMultiplier",
-                "sentencePauseMultiplier", "useUnscaledTime", "fastForwardLineDelay", "fastForwardKey"),
-            new("Input & Choices", "enableClickToAdvance", "enableKeyboardShortcuts", "autoFocusFirstChoice",
-                "allowSpaceToSubmitChoice", "requireNavigationBeforeSubmit", "choiceInputDelay", "choiceNumberFormat"),
+                "sentencePauseMultiplier", "useUnscaledTime", "fastForwardLineDelay"),
+            // Drawn by DrawInputSection; listed so they are not repeated under Additional Settings.
+            new(InputTitle, "advanceWithSpace", "advanceWithEnter", "advanceWithE", "enableClickToAdvance", "advanceWithGamepad",
+                "fastForwardWithCtrl", "fastForwardWithTab", "fastForwardWithGamepad", "chooseWithNumberKeys", "enableChoiceNavigation",
+                "choiceNumberFormat", "autoFocusFirstChoice", "allowSpaceToSubmitChoice", "requireNavigationBeforeSubmit",
+                "choiceInputDelay", "advanceAction", "fastForwardAction"),
             new("Audio", "audioConfig"),
             new(EventsTitle),
             new(DebuggingTitle, "showDebugInfo"),
@@ -304,9 +308,16 @@ namespace Poetix.Editor
                 EditorGUILayout.LabelField("React to conversations without code, e.g. pause player movement while one is open.",
                     EditorStyles.wordWrappedMiniLabel);
             }
-            foreach (string name in properties)
+            if (title == InputTitle)
             {
-                DrawProperty(name);
+                DrawInputSection();
+            }
+            else
+            {
+                foreach (string name in properties)
+                {
+                    DrawProperty(name);
+                }
             }
             if (_managerSo != null)
             {
@@ -317,6 +328,110 @@ namespace Poetix.Editor
             if (title == DebuggingTitle) DrawDebugMenuToggle();
             EditorGUI.indentLevel--;
             EditorGUILayout.Space(4);
+        }
+
+        /// <summary>
+        /// Which keys advance, fast-forward and pick choices, as a row of toggles per action, followed by the choice
+        /// settings that apply to the keys turned on.
+        /// </summary>
+        private void DrawInputSection()
+        {
+            bool hasAdvanceAction = HasObjectReference("advanceAction");
+            bool hasFastForwardAction = HasObjectReference("fastForwardAction");
+
+            DrawToggleRow("Advance", "Keys that show the next line, or the rest of the line being typed.",
+                ("advanceWithSpace", "Space", hasAdvanceAction),
+                ("advanceWithEnter", "Enter", hasAdvanceAction),
+                ("advanceWithE", "E", hasAdvanceAction),
+                ("enableClickToAdvance", "Click / Tap", false),
+                ("advanceWithGamepad", "Gamepad A", hasAdvanceAction));
+
+            bool fastForwardOn = serializedObject.FindProperty("enableFastForward")?.boolValue ?? true;
+            using (new EditorGUI.DisabledScope(!fastForwardOn))
+            {
+                DrawToggleRow("Fast Forward", fastForwardOn ? "Keys to hold to skip through lines." : "Turn on Allow Fast Forward to use these.",
+                    ("fastForwardWithCtrl", "Ctrl", hasFastForwardAction),
+                    ("fastForwardWithTab", "Tab", hasFastForwardAction),
+                    ("fastForwardWithGamepad", "Gamepad RB", hasFastForwardAction));
+            }
+
+            DrawToggleRow("Choices", "Ways to pick a choice besides clicking it.",
+                ("chooseWithNumberKeys", "Number Keys 1–9", false),
+                ("enableChoiceNavigation", "Keyboard / Gamepad Navigation", false));
+
+            var numberKeys = serializedObject.FindProperty("chooseWithNumberKeys");
+            var navigation = serializedObject.FindProperty("enableChoiceNavigation");
+            EditorGUI.indentLevel++;
+            if (numberKeys == null || numberKeys.boolValue || numberKeys.hasMultipleDifferentValues)
+            {
+                DrawProperty("choiceNumberFormat", "Number Hint Format");
+            }
+            bool navigationOn = navigation == null || navigation.boolValue || navigation.hasMultipleDifferentValues;
+            if (navigationOn) DrawProperty("autoFocusFirstChoice", "Highlight First Choice");
+            DrawProperty("allowSpaceToSubmitChoice", "Space Picks a Choice");
+            if (navigationOn) DrawProperty("requireNavigationBeforeSubmit", "Must Move Before Picking");
+            DrawProperty("choiceInputDelay", "Choice Input Delay");
+            EditorGUI.indentLevel--;
+
+            // Only present when the project uses the Input System.
+            if (serializedObject.FindProperty("advanceAction") == null) return;
+            const string actionsKey = "Poetix.DialogueBox.CustomInputActions";
+            bool expanded = SessionState.GetBool(actionsKey, hasAdvanceAction || hasFastForwardAction);
+            bool newExpanded = EditorGUILayout.Foldout(expanded, new GUIContent("Custom Input Actions",
+                "Optional Input System actions for full rebinding. An assigned action replaces that row's keys."), true);
+            if (newExpanded != expanded) SessionState.SetBool(actionsKey, newExpanded);
+            if (!newExpanded) return;
+            EditorGUI.indentLevel++;
+            DrawProperty("advanceAction", "Advance");
+            DrawProperty("fastForwardAction", "Fast Forward");
+            EditorGUI.indentLevel--;
+        }
+
+        private bool HasObjectReference(string name)
+        {
+            var prop = serializedObject.FindProperty(name);
+            return prop != null && (prop.objectReferenceValue != null || prop.hasMultipleDifferentValues);
+        }
+
+        /// <summary>A label followed by compact toggles that wrap onto further lines when the Inspector is narrow.</summary>
+        private void DrawToggleRow(string label, string tooltip, params (string Property, string Text, bool Disabled)[] toggles)
+        {
+            const float spacing = 8f;
+            var rect = EditorGUILayout.GetControlRect();
+            var area = EditorGUI.PrefixLabel(rect, new GUIContent(label, tooltip));
+            int indent = EditorGUI.indentLevel;
+            EditorGUI.indentLevel = 0;
+
+            float left = area.x;
+            float x = left;
+            foreach (var (propertyName, text, disabled) in toggles)
+            {
+                var prop = serializedObject.FindProperty(propertyName);
+                if (prop == null) continue;
+                var content = new GUIContent(text, prop.tooltip);
+                float width = EditorStyles.toggle.CalcSize(content).x;
+                if (x > left && x + width > area.xMax)
+                {
+                    area = EditorGUILayout.GetControlRect();
+                    area.xMin = left;
+                    x = left;
+                }
+
+                var toggleRect = new Rect(x, area.y, width, area.height);
+                using (new EditorGUI.DisabledScope(disabled))
+                {
+                    EditorGUI.BeginProperty(toggleRect, content, prop);
+                    EditorGUI.showMixedValue = prop.hasMultipleDifferentValues;
+                    EditorGUI.BeginChangeCheck();
+                    bool value = EditorGUI.ToggleLeft(toggleRect, content, prop.boolValue);
+                    if (EditorGUI.EndChangeCheck()) prop.boolValue = value;
+                    EditorGUI.showMixedValue = false;
+                    EditorGUI.EndProperty();
+                }
+                x += width + spacing;
+            }
+
+            EditorGUI.indentLevel = indent;
         }
 
         /// <summary>

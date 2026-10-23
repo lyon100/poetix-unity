@@ -25,6 +25,7 @@ namespace Poetix.UI
         private string _choiceId = string.Empty;
         private Action<string>? _onSelectedCallback;
         private Action? _onHoverCallback;
+        private Func<bool>? _canSelect;
         private bool _isLocked;
 
         /// <summary>Global event fired when any choice button is hovered or selected.</summary>
@@ -64,11 +65,14 @@ namespace Poetix.UI
         /// <param name="isLocked">True if the choice's condition was not satisfied.</param>
         /// <param name="lockReason">Optional description of the failed condition.</param>
         /// <param name="onHover">Optional callback invoked on pointer hover.</param>
-        public void Setup(string choiceId, string text, Action<string> onSelected, bool isLocked = false, string? lockReason = null, Action? onHover = null)
+        /// <param name="canSelect">Optional check run before each press; a press it rejects is ignored and the button stays usable.</param>
+        public void Setup(string choiceId, string text, Action<string> onSelected, bool isLocked = false, string? lockReason = null, Action? onHover = null,
+            Func<bool>? canSelect = null)
         {
             _choiceId = choiceId;
             _onSelectedCallback = onSelected;
             _onHoverCallback = onHover;
+            _canSelect = canSelect;
             _isLocked = isLocked;
 
             if (choiceText != null)
@@ -131,11 +135,10 @@ namespace Poetix.UI
 
         private void HandleClick()
         {
-            if (!_isLocked)
-            {
-                _isLocked = true;
-                _onSelectedCallback?.Invoke(_choiceId);
-            }
+            if (_isLocked) return;
+            if (_canSelect != null && !_canSelect()) return;
+            _isLocked = true;
+            _onSelectedCallback?.Invoke(_choiceId);
         }
     }
 }

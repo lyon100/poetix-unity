@@ -220,23 +220,37 @@ public class PlayerController : MonoBehaviour
 ### Advancing & Selecting Choices
 ```csharp
 // Advance to the next line in the active beat
-dialogueRunner.Continue();
+dialogueManager.Continue();
 
 // Select a branching choice by ID
-dialogueRunner.SelectChoice(choiceId);
+dialogueManager.SelectChoice(choiceId);
 ```
 
-### Fast-Forward / Skip Mode
-Players can rapidly fast-forward through previously read dialogue while preserving branching choice points:
-- **Default Shortcuts**: Hold **`LeftControl`**, **`Tab`**, or **Gamepad Right Shoulder (`RB` / `R1`)**.
-- **Choice Decision Barrier Safety**: Fast-forwarding streams text at accelerated speeds (`fastForwardLineDelay`, default 0.12s) but **always halts immediately when reaching a choice beat or terminal node**, preventing accidental choice selection!
-- **Zero-GC Polling**: Uses caching to eliminate per-frame garbage generation.
+### Choosing Keys (Dialogue Box > Input & Choices)
+Each action has a row of toggles, so you pick which keys players use without code:
 
-Configure on `DialogueBox`:
+| Row | Keys (default) |
+| :--- | :--- |
+| **Advance** | Space ✔, Enter ✔, E ✘, Click / Tap ✔, Gamepad A ✔ |
+| **Fast Forward** (hold) | Ctrl ✔, Tab ✔, Gamepad RB ✔ |
+| **Choices** | Number Keys 1–9 ✔, Keyboard / Gamepad Navigation ✔ (arrows, W/S, Tab, D-pad, stick to move; Enter or gamepad A to pick) |
+
+E is off by default because the Dialogue Trigger starts conversations with E. Below the Choices row:
+- **Number Hint Format**: the `[1]` shown before each choice while number keys are on.
+- **Highlight First Choice**: Enter or gamepad A picks the first choice right away.
+- **Space Picks a Choice**: turn off if players skip lines with Space and might pick a choice by accident.
+- **Must Move Before Picking**: a key only picks a choice after the player has moved between choices.
+- **Choice Input Delay**: seconds after choices appear during which every way of picking one (keys, mouse, gamepad) is ignored.
+
+Projects using the Input System also get **Custom Input Actions**: assign an action for Advance or Fast Forward to replace that row's keys (for full rebinding). The Dialogue Trigger has the same toggles for its interact keys (E, Enter, Gamepad A) and an optional Interact action.
+
+### Fast-Forward / Skip Mode
+Holding a Fast Forward key shows each line briefly (`fastForwardLineDelay`, default 0.12 s) and **always stops at the next choice**, so a choice is never picked by accident. **Allow Fast Forward** turns it off entirely.
+
 ```csharp
 ui.enableFastForward = true;
-ui.fastForwardLineDelay = 0.08f; // Rapid line progression delay
-ui.fastForwardKey = KeyCode.LeftControl;
+ui.fastForwardLineDelay = 0.08f;
+ui.fastForwardWithTab = false; // keep Tab for something else
 ```
 
 ### Blocking Dialogue Input (Pause Menus, Text Fields)
@@ -518,8 +532,8 @@ Turn on **Developer Debug Menu** in the Debugging section of `Dialogue Box` (or 
 | `StoryAsset` | `StoryAsset` | The compiled story asset containing dialogue graphs. |
 | `StartingBeatName` | `string` | Target starting beat name (supports `[BeatPicker]`). |
 | `TriggerOnEnter` | `bool` | When true, starts conversation immediately on volume entry. |
-| `InteractKey` | `KeyCode` | Primary keyboard interact key (default `E`). |
-| `AllowGamepadInteract` | `bool` | Enables Gamepad South button interaction. |
+| Interact With E / Enter / Gamepad | `bool` (Inspector) | Which keys start the conversation while in range (all on by default). |
+| Interact Action | `InputActionReference` (Inspector) | Optional Input System action that replaces the keys. |
 | `InteractionPrompt` | `GameObject` | World-space prompt indicator GameObject toggled when in range. |
 | `OnDialogueStarted` | `event Action` | Fired when dialogue begins. |
 | `OnDialogueEnded` | `event Action` | Fired when dialogue finishes. |

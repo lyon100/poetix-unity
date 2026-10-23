@@ -35,14 +35,20 @@ namespace Poetix
         [Tooltip("When true, conversation starts immediately upon entering the trigger. When false, player must press interact key.")]
         [SerializeField] private bool triggerOnEnter = false;
 
-        [Tooltip("Primary keyboard key to interact when in range (default E).")]
-        [SerializeField] private KeyCode interactKey = KeyCode.E;
+        [Tooltip("E starts the conversation while the player is in range.")]
+        [SerializeField] private bool interactWithE = true;
 
-        [Tooltip("Secondary keyboard key to interact when in range (default Return).")]
-        [SerializeField] private KeyCode secondaryInteractKey = KeyCode.Return;
+        [Tooltip("Enter starts the conversation while the player is in range.")]
+        [SerializeField] private bool interactWithEnter = true;
 
-        [Tooltip("If true, Gamepad South button (A / Cross) triggers interaction when in range.")]
-        [SerializeField] private bool allowGamepadInteract = true;
+        [Tooltip("Gamepad A (Cross) starts the conversation while the player is in range.")]
+        [UnityEngine.Serialization.FormerlySerializedAs("allowGamepadInteract")]
+        [SerializeField] private bool interactWithGamepad = true;
+
+#if ENABLE_INPUT_SYSTEM
+        [Tooltip("Optional Input System action that replaces the interact keys above.")]
+        [SerializeField] private InputActionReference? interactAction;
+#endif
 
         [Tooltip("Optional tag filter for triggering colliders. If empty, any collider triggers the volume (typically 'Player').")]
         [SerializeField] private string requiredTag = "Player";
@@ -123,6 +129,9 @@ namespace Poetix
         private void Awake()
         {
             _hasCollider = GetComponent<Collider>() != null || GetComponent<Collider2D>() != null;
+#if ENABLE_INPUT_SYSTEM
+            DialogueKeys.Enable(interactAction);
+#endif
         }
 
         private void Start()
@@ -305,76 +314,13 @@ namespace Poetix
         private bool WasInteractPressed()
         {
 #if ENABLE_INPUT_SYSTEM
-            if (allowGamepadInteract && Gamepad.current != null && Gamepad.current.buttonSouth.wasPressedThisFrame)
-            {
-                return true;
-            }
-
-            if (Keyboard.current != null)
-            {
-                if (IsKeyPressed(interactKey) || IsKeyPressed(secondaryInteractKey))
-                {
-                    return true;
-                }
-            }
+            var action = DialogueKeys.ActionOf(interactAction);
+            if (action != null) return action.WasPressedThisFrame();
 #endif
-            try
-            {
-                if (Input.GetKeyDown(interactKey) || Input.GetKeyDown(secondaryInteractKey))
-                {
-                    return true;
-                }
-
-                // Gamepad South (A / Cross) on the legacy Input Manager
-                if (allowGamepadInteract && Input.GetKeyDown(KeyCode.JoystickButton0))
-                {
-                    return true;
-                }
-            }
-            catch
-            {
-                // Legacy InputManager not enabled or throwing
-            }
-
-            return false;
+            return (interactWithE && DialogueKeys.WasPressed(DialogueKey.E)) ||
+                   (interactWithEnter && DialogueKeys.WasPressed(DialogueKey.Enter)) ||
+                   (interactWithGamepad && DialogueKeys.WasPressed(DialogueKey.GamepadSouth));
         }
-
-#if ENABLE_INPUT_SYSTEM
-        private static bool IsKeyPressed(KeyCode keyCode)
-        {
-            if (Keyboard.current == null) return false;
-            return keyCode switch
-            {
-                KeyCode.E => Keyboard.current.eKey.wasPressedThisFrame,
-                KeyCode.Return => Keyboard.current.enterKey.wasPressedThisFrame || Keyboard.current.numpadEnterKey.wasPressedThisFrame,
-                KeyCode.Space => Keyboard.current.spaceKey.wasPressedThisFrame,
-                KeyCode.F => Keyboard.current.fKey.wasPressedThisFrame,
-                KeyCode.C => Keyboard.current.cKey.wasPressedThisFrame,
-                KeyCode.X => Keyboard.current.xKey.wasPressedThisFrame,
-                KeyCode.Z => Keyboard.current.zKey.wasPressedThisFrame,
-                KeyCode.Q => Keyboard.current.qKey.wasPressedThisFrame,
-                KeyCode.Tab => Keyboard.current.tabKey.wasPressedThisFrame,
-                _ => TryCheckKeyByName(keyCode)
-            };
-        }
-
-        private static bool TryCheckKeyByName(KeyCode keyCode)
-        {
-            if (Keyboard.current == null) return false;
-            try
-            {
-                if (Enum.TryParse<Key>(keyCode.ToString(), true, out var key))
-                {
-                    return Keyboard.current[key].wasPressedThisFrame;
-                }
-            }
-            catch
-            {
-                // Key name does not directly map to InputSystem.Key
-            }
-            return false;
-        }
-#endif
 
         private void OnTriggerEnter2D(Collider2D other)
         {
