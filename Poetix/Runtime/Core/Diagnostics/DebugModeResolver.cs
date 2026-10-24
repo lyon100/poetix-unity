@@ -1,4 +1,4 @@
-namespace Poetix.Core.Diagnostics
+namespace PoetixSDK.Core.Diagnostics
 {
     /// <summary>
     /// Pure C# resolver for production safety and debug mode resolution across standard dialogue UI and debug tooling.

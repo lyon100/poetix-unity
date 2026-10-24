@@ -1,8 +1,8 @@
 using UnityEngine;
 using TMPro;
-using Poetix;
-using Poetix.Core;
-using Poetix.Generated;
+using PoetixSDK;
+using PoetixSDK.Core;
+using PoetixSDK.Generated;
 using PoetixDemo.Audio;
 
 namespace PoetixDemo.UI

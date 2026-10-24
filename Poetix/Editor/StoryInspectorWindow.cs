@@ -7,10 +7,10 @@ using System.IO;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
-using Poetix.Core;
-using Poetix.Core.Diagnostics;
+using PoetixSDK.Core;
+using PoetixSDK.Core.Diagnostics;
 
-namespace Poetix.Editor
+namespace PoetixSDK.Editor
 {
     /// <summary>
     /// Read-only Story Inspector window for Poetix stories: beats with their lines, choices, conditions and results,

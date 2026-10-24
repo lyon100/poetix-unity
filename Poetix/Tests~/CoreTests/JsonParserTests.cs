@@ -2,11 +2,11 @@ using System;
 using System.IO;
 using System.Text.Json;
 
-using Poetix.Core;
+using PoetixSDK.Core;
 
 using Xunit;
 
-namespace Poetix.Tests
+namespace PoetixSDK.Tests
 {
     public class JsonParserTests
     {

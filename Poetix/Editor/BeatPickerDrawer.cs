@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
-using Poetix.Core;
+using PoetixSDK.Core;
 
-namespace Poetix.Editor
+namespace PoetixSDK.Editor
 {
     /// <summary>
     /// Custom PropertyDrawer rendering a searchable/selectable dropdown of human-readable beat names

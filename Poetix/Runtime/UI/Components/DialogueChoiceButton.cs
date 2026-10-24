@@ -4,9 +4,9 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using TMPro;
-using Poetix.UI.Themes;
+using PoetixSDK.UI.Themes;
 
-namespace Poetix.UI
+namespace PoetixSDK.UI
 {
     /// <summary>
     /// Button spawned for each choice. With a theme it draws its own states (normal, highlighted, pressed, locked),
@@ -499,7 +499,7 @@ namespace Poetix.UI
                     numberBadge.color = lit && style.BadgeHighlightedColor.a > 0.001f ? style.BadgeHighlightedColor : style.BadgeColor;
                     if (numberBadgeText != null)
                     {
-                        string numeral = Poetix.Core.ChoiceDisplayBuilder.Numeral(_number, style.Numerals);
+                        string numeral = PoetixSDK.Core.ChoiceDisplayBuilder.Numeral(_number, style.Numerals);
                         numberBadgeText.text = string.IsNullOrEmpty(style.NumberFormat) ? numeral : SafeFormat(style.NumberFormat, numeral);
                         Color numberColor = lit ? style.NumberHighlightedColor : style.NumberColor;
                         numberBadgeText.color = numberColor.a > 0.001f ? numberColor : textColor;

@@ -1,11 +1,11 @@
 using UnityEngine;
-using Poetix;
-using Poetix.UI;
+using PoetixSDK;
+using PoetixSDK.UI;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
 
-namespace Poetix.Samples.Quickstart
+namespace PoetixSDK.Samples.Quickstart
 {
     /// <summary>
     /// Demonstrates how to start a dialogue conversation in response to player interaction.

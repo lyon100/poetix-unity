@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Poetix.Core
+namespace PoetixSDK.Core
 {
 
     /// <summary>A scene that groups a related set of beats together.</summary>

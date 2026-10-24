@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Poetix
+namespace PoetixSDK
 {
     /// <summary>
     /// Tells game code whether a conversation is playing, without finding a Dialogue Manager first. Poetix does not

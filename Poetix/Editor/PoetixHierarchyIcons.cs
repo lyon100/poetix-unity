@@ -2,9 +2,9 @@
 #nullable enable
 using UnityEditor;
 using UnityEngine;
-using Poetix.UI;
+using PoetixSDK.UI;
 
-namespace Poetix.Editor
+namespace PoetixSDK.Editor
 {
     /// <summary>
     /// Shows the Poetix badge at the right edge of Hierarchy rows for objects with a Dialogue Box, a Dialogue Starter or a

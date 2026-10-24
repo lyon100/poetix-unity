@@ -3,7 +3,7 @@ using System;
 
 using UnityEngine;
 
-namespace Poetix.UI.Audio
+namespace PoetixSDK.UI.Audio
 {
     /// <summary>
     /// Plays the dialogue box's sounds. The clips come from the active theme (<see cref="Themes.DialogueTheme"/>);

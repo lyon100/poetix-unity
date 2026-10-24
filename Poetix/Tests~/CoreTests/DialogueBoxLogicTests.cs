@@ -1,12 +1,12 @@
 using System.Collections.Generic;
 using System.Linq;
 
-using Poetix.Core;
-using Poetix.Core.Typewriter;
+using PoetixSDK.Core;
+using PoetixSDK.Core.Typewriter;
 
 using Xunit;
 
-namespace Poetix.Tests
+namespace PoetixSDK.Tests
 {
     public class AutoAdvanceCalculatorTests
     {

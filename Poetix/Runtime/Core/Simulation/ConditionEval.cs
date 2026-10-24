@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace Poetix.Core
+namespace PoetixSDK.Core
 {
     /// <summary>
     /// Represents a single evaluated condition clause within a <see cref="ConditionEval"/>.

@@ -1,6 +1,6 @@
 using System;
 
-namespace Poetix.Core.Input
+namespace PoetixSDK.Core.Input
 {
     /// <summary>
     /// Evaluates input safety guards for dialogue branching choices, preventing

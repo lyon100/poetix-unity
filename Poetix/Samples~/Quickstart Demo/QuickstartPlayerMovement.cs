@@ -1,14 +1,14 @@
 using UnityEngine;
-using Poetix.UI;
+using PoetixSDK.UI;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
 
-namespace Poetix.Samples.Quickstart
+namespace PoetixSDK.Samples.Quickstart
 {
     /// <summary>
     /// Demonstrates how to lock and unlock player input during dialogue
-    /// using Poetix static lifecycle events.
+    /// using PoetixSDK static lifecycle events.
     /// </summary>
     public class QuickstartPlayerMovement : MonoBehaviour
     {

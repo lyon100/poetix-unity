@@ -4,10 +4,10 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Events;
-using Poetix.UI;
+using PoetixSDK.UI;
 using Object = UnityEngine.Object;
 
-namespace Poetix.Editor
+namespace PoetixSDK.Editor
 {
     /// <summary>
     /// Custom Inspector for a <see cref="DialogueManager"/> on its own object (e.g. with a custom dialogue UI). On a

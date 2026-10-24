@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
 
-namespace Poetix.Core
+namespace PoetixSDK.Core
 {
 
     /// <summary>Immutable metadata for a story: title, characters, scenes, and the variable blackboard.</summary>

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Poetix
+namespace PoetixSDK
 {
     /// <summary>The portrait shown for one character of a story.</summary>
     [Serializable]

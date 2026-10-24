@@ -1,6 +1,6 @@
 {
     "name": "Poetix.Runtime",
-    "rootNamespace": "Poetix",
+    "rootNamespace": "PoetixSDK",
     "references": [
         "Unity.TextMeshPro",
         "UnityEngine.UI",

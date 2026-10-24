@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Poetix.Core
+namespace PoetixSDK.Core
 {
 
     /// <summary>Represents a character that can speak dialogue lines.</summary>

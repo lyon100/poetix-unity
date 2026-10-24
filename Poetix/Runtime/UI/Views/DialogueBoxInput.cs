@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 #endif
 
-namespace Poetix.UI
+namespace PoetixSDK.UI
 {
     /// <summary>What the player did this frame while choices are on screen.</summary>
     internal struct ChoiceInput

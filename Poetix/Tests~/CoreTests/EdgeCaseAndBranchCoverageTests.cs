@@ -2,14 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json;
 
-using Poetix.Core;
-using Poetix.Core.Diagnostics;
-using Poetix.Core.Themes;
-using Poetix.Core.Typewriter;
+using PoetixSDK.Core;
+using PoetixSDK.Core.Diagnostics;
+using PoetixSDK.Core.Themes;
+using PoetixSDK.Core.Typewriter;
 
 using Xunit;
 
-namespace Poetix.Tests.CoreTests
+namespace PoetixSDK.Tests.CoreTests
 {
     public class EdgeCaseAndBranchCoverageTests
     {

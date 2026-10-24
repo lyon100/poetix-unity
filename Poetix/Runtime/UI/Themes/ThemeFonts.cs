@@ -4,7 +4,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.TextCore.LowLevel;
 
-namespace Poetix.UI.Themes
+namespace PoetixSDK.UI.Themes
 {
     /// <summary>
     /// Turns a theme's font file (.ttf or .otf) into a TextMesh Pro font asset in memory, once per font. Nothing is

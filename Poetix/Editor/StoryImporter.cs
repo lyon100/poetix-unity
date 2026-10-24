@@ -4,10 +4,10 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.AssetImporters;
 using UnityEngine;
-using Poetix;
-using Poetix.Core;
+using PoetixSDK;
+using PoetixSDK.Core;
 
-namespace Poetix.Editor
+namespace PoetixSDK.Editor
 {
     [ScriptedImporter(3, "poetix")]
     public class StoryImporter : ScriptedImporter

@@ -2,10 +2,10 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using Poetix.Core.Layout;
-using Poetix.UI.Themes;
+using PoetixSDK.Core.Layout;
+using PoetixSDK.UI.Themes;
 
-namespace Poetix.UI.Layout
+namespace PoetixSDK.UI.Layout
 {
     /// <summary>
     /// Moves the parts of a dialogue box layout to where <see cref="DialogueLayoutCalculator"/> says. Parts are only moved,

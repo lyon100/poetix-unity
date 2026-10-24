@@ -1,11 +1,11 @@
 using System;
 using System.Linq;
 
-using Poetix.Core.Layout;
+using PoetixSDK.Core.Layout;
 
 using Xunit;
 
-namespace Poetix.Tests.CoreTests
+namespace PoetixSDK.Tests.CoreTests
 {
     public class DialogueLayoutTests
     {

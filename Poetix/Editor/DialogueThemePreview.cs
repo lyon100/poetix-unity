@@ -8,13 +8,13 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
-using Poetix.Core;
-using Poetix.Core.Layout;
-using Poetix.UI;
-using Poetix.UI.Themes;
+using PoetixSDK.Core;
+using PoetixSDK.Core.Layout;
+using PoetixSDK.UI;
+using PoetixSDK.UI.Themes;
 using Object = UnityEngine.Object;
 
-namespace Poetix.Editor
+namespace PoetixSDK.Editor
 {
     /// <summary>
     /// Renders the built-in dialogue box with a theme and sample content (a long name, a long line, three choices with
@@ -33,7 +33,7 @@ namespace Poetix.Editor
         /// <param name="layoutSettings">Exact layout settings to show (e.g. a dialogue box's own); wins over <paramref name="layout"/>.</param>
         /// <param name="showChoices">Show sample choices; when false, the line waits with the continue prompt.</param>
         public static Texture2D? Render(DialogueTheme? theme, int width, int height, Sprite? portrait = null, LayoutPreset? layout = null,
-            Poetix.UI.Layout.DialogueLayoutSettings? layoutSettings = null, bool showChoices = true)
+            PoetixSDK.UI.Layout.DialogueLayoutSettings? layoutSettings = null, bool showChoices = true)
         {
             var prefab = DialoguePrefabBuilder.LoadBuiltInDialogueBox();
             if (prefab == null) return null;
@@ -135,7 +135,7 @@ namespace Poetix.Editor
             }
         }
 
-        /// <summary>Batch-mode entry point: <c>-executeMethod Poetix.Editor.DialogueThemePreview.SavePreviewsFromCommandLine -previewFolder &lt;dir&gt;</c>.</summary>
+        /// <summary>Batch-mode entry point: <c>-executeMethod PoetixSDK.Editor.DialogueThemePreview.SavePreviewsFromCommandLine -previewFolder &lt;dir&gt;</c>.</summary>
         public static void SavePreviewsFromCommandLine()
         {
             var args = System.Environment.GetCommandLineArgs();

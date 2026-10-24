@@ -58,7 +58,7 @@ Generate strongly-typed C# constants with 1 click:
 
 This generates `Assets/Scripts/Generated/StoryConstants.cs`:
 ```csharp
-namespace Poetix.Generated
+namespace PoetixSDK.Generated
 {
     public static class StoryVariables
     {
@@ -167,9 +167,9 @@ When you need programmatic control or complex quest-driven branching before laun
 
 ```csharp
 using UnityEngine;
-using Poetix;
-using Poetix.UI;
-using Poetix.Generated;
+using PoetixSDK;
+using PoetixSDK.UI;
+using PoetixSDK.Generated;
 
 public class QuestNPC : MonoBehaviour
 {
@@ -204,7 +204,7 @@ Poetix does not stop the player, the camera or your own input while a conversati
 
 ```csharp
 using UnityEngine;
-using Poetix;
+using PoetixSDK;
 
 public class PlayerController : MonoBehaviour
 {
@@ -281,7 +281,7 @@ The Dialogue Box and Dialogue Starter ignore keys and clicks while the player is
 
 To block dialogue input yourself, for example while a pause menu is open, block it with any owner object and unblock it with the same one:
 ```csharp
-using Poetix;
+using PoetixSDK;
 
 void OpenPauseMenu()  => DialogueInput.Block(this);
 void ClosePauseMenu() => DialogueInput.Unblock(this);
@@ -296,9 +296,9 @@ using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
-using Poetix;
-using Poetix.Core;
-using Poetix.UI;
+using PoetixSDK;
+using PoetixSDK.Core;
+using PoetixSDK.UI;
 
 public class SimpleDialogueView : DialogueViewBase
 {

@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 #endif
 
-namespace Poetix
+namespace PoetixSDK
 {
     /// <summary>The fixed keys the Dialogue Box and Dialogue Starter can be set to use.</summary>
     internal enum DialogueKey

@@ -139,8 +139,8 @@ Download the latest `Poetix-v1.1.0.unitypackage` from [GitHub Releases](https://
 
 ```csharp
 using UnityEngine;
-using Poetix;
-using Poetix.UI;
+using PoetixSDK;
+using PoetixSDK.UI;
 
 public class QuestNPC : MonoBehaviour
 {

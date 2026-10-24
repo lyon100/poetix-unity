@@ -1,9 +1,9 @@
 using System;
 using System.IO;
 
-using Poetix.Core;
+using PoetixSDK.Core;
 
-namespace Poetix.Tests
+namespace PoetixSDK.Tests
 {
     /// <summary>
     /// Centralized fixture loader for story payload assets used across tests.

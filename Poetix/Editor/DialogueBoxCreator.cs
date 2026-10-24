@@ -4,11 +4,11 @@ using System;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
-using Poetix.UI;
-using Poetix.UI.Themes;
+using PoetixSDK.UI;
+using PoetixSDK.UI.Themes;
 using Object = UnityEngine.Object;
 
-namespace Poetix.Editor
+namespace PoetixSDK.Editor
 {
     /// <summary>
     /// Adds the built-in Dialogue Box to the open scene. The Dialogue Box is a single object that holds both the

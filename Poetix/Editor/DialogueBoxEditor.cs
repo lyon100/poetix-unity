@@ -6,12 +6,12 @@ using TMPro;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
-using Poetix.Core.Layout;
-using Poetix.UI;
-using Poetix.UI.Themes;
+using PoetixSDK.Core.Layout;
+using PoetixSDK.UI;
+using PoetixSDK.UI.Themes;
 using Object = UnityEngine.Object;
 
-namespace Poetix.Editor
+namespace PoetixSDK.Editor
 {
     /// <summary>
     /// Custom Inspector for <see cref="DialogueBox"/>. Shows the handful of settings most projects change,
@@ -121,7 +121,7 @@ namespace Poetix.Editor
 
         // Characters of the current story, cached by payload so the JSON is not parsed on every repaint.
         private string? _charactersPayload;
-        private List<Poetix.Core.Character> _characters = new();
+        private List<PoetixSDK.Core.Character> _characters = new();
         private bool _isImportingPortraits;
 
         private Texture2D? _preview;
@@ -248,11 +248,11 @@ namespace Poetix.Editor
                 _charactersPayload = story.JsonPayload;
                 try
                 {
-                    _characters = Poetix.Core.JsonParser.ParseStory(story.JsonPayload).Characters ?? new List<Poetix.Core.Character>();
+                    _characters = PoetixSDK.Core.JsonParser.ParseStory(story.JsonPayload).Characters ?? new List<PoetixSDK.Core.Character>();
                 }
                 catch (Exception)
                 {
-                    _characters = new List<Poetix.Core.Character>();
+                    _characters = new List<PoetixSDK.Core.Character>();
                 }
             }
             if (_characters.Count == 0) return;

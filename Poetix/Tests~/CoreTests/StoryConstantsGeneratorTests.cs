@@ -1,11 +1,11 @@
 using System;
 using System.IO;
 
-using Poetix.Core;
+using PoetixSDK.Core;
 
 using Xunit;
 
-namespace Poetix.Tests.CoreTests
+namespace PoetixSDK.Tests.CoreTests
 {
     public class StoryConstantsGeneratorTests
     {

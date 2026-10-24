@@ -1,6 +1,6 @@
 {
     "name": "Poetix.Tests",
-    "rootNamespace": "Poetix.Tests",
+    "rootNamespace": "PoetixSDK.Tests",
     "references": [
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",

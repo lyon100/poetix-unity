@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 
-namespace Poetix.Core
+namespace PoetixSDK.Core
 {
     /// <summary>
     /// Configuration options for the C# story constants generator.
@@ -11,7 +11,7 @@ namespace Poetix.Core
     public class StoryConstantsGeneratorOptions
     {
         /// <summary>Target namespace for the generated C# classes.</summary>
-        public string Namespace { get; set; } = "Poetix.Generated";
+        public string Namespace { get; set; } = "PoetixSDK.Generated";
 
         /// <summary>Class prefix prepended to generated type names (e.g. "Story" -> "StoryVariables", "StoryBeats").</summary>
         public string ClassPrefix { get; set; } = "Story";

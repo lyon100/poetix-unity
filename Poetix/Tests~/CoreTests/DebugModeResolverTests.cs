@@ -1,8 +1,8 @@
-using Poetix.Core.Diagnostics;
+using PoetixSDK.Core.Diagnostics;
 
 using Xunit;
 
-namespace Poetix.Tests.CoreTests
+namespace PoetixSDK.Tests.CoreTests
 {
     public class DebugModeResolverTests
     {

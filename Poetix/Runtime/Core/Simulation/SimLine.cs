@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Poetix.Core
+namespace PoetixSDK.Core
 {
     /// <summary>
     /// Describes an unresolved or ambiguous <c>{{variable}}</c> token encountered during text interpolation.

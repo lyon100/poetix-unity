@@ -1,4 +1,4 @@
-namespace Poetix.Core.Diagnostics
+namespace PoetixSDK.Core.Diagnostics
 {
     /// <summary>
     /// Controls whether developer diagnostics, debug hotkeys, HUD overlays, and internal condition expressions

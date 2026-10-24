@@ -1,6 +1,6 @@
 using System;
 
-namespace Poetix.Core
+namespace PoetixSDK.Core
 {
     /// <summary>
     /// Immutable record of a dialogue turn displayed to the player,

@@ -1,4 +1,4 @@
-namespace Poetix.Core
+namespace PoetixSDK.Core
 {
 
     /// <summary>Represents a diagnostic severity level.</summary>

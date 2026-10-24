@@ -1,9 +1,9 @@
 #nullable enable
 using System;
 using TMPro;
-using Poetix.Core.Typewriter;
+using PoetixSDK.Core.Typewriter;
 
-namespace Poetix.UI
+namespace PoetixSDK.UI
 {
     /// <summary>The typewriter settings used for one line.</summary>
     internal struct TypewriterSettings

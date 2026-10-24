@@ -4,11 +4,11 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 
-using Poetix.Core.Themes;
+using PoetixSDK.Core.Themes;
 
 using Xunit;
 
-namespace Poetix.Tests.CoreTests
+namespace PoetixSDK.Tests.CoreTests
 {
     public class ColorContrastTests
     {

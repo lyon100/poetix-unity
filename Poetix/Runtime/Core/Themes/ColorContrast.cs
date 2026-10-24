@@ -1,6 +1,6 @@
 using System;
 
-namespace Poetix.Core.Themes
+namespace PoetixSDK.Core.Themes
 {
     /// <summary>
     /// Pure C# RGB color representation for engine-agnostic theme checks.

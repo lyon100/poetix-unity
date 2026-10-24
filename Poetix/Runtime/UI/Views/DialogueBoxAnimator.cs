@@ -2,9 +2,9 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using Poetix.UI.Themes;
+using PoetixSDK.UI.Themes;
 
-namespace Poetix.UI
+namespace PoetixSDK.UI
 {
     /// <summary>
     /// The theme's motion: opening and closing the dialogue box, the continue prompt's idle animation, and choices

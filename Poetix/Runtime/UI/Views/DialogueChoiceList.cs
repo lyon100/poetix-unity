@@ -4,9 +4,9 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
-using Poetix.Core;
+using PoetixSDK.Core;
 
-namespace Poetix.UI
+namespace PoetixSDK.UI
 {
     /// <summary>
     /// The choice buttons on screen. Buttons are kept and reused between choice sets instead of being created and

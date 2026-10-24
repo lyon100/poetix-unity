@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace Poetix.Core
+namespace PoetixSDK.Core
 {
     /// <summary>How choice numbers are written.</summary>
     public enum ChoiceNumerals

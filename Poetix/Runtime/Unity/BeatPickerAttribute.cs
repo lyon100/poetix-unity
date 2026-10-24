@@ -2,7 +2,7 @@ using System;
 
 using UnityEngine;
 
-namespace Poetix
+namespace PoetixSDK
 {
     /// <summary>
     /// Displays a dropdown of human-readable beat names from an assigned StoryAsset or DialogueManager

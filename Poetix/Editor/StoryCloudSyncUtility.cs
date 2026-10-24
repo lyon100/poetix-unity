@@ -6,9 +6,9 @@ using System.IO;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Networking;
-using Poetix.Core;
+using PoetixSDK.Core;
 
-namespace Poetix.Editor
+namespace PoetixSDK.Editor
 {
     /// <summary>
     /// Configuration options for syncing story data from a remote URL.
@@ -320,7 +320,7 @@ namespace Poetix.Editor
                 string targetFile = Path.Combine(targetFolder, $"{prefix}Constants.cs");
                 var options = new StoryConstantsGeneratorOptions
                 {
-                    Namespace = "Poetix.Generated",
+                    Namespace = "PoetixSDK.Generated",
                     ClassPrefix = prefix
                 };
 

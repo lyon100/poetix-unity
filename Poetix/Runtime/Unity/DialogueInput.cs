@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-namespace Poetix
+namespace PoetixSDK
 {
     /// <summary>
     /// Decides when the Dialogue Box and Dialogue Starter ignore the player's keys and clicks: while the player is typing

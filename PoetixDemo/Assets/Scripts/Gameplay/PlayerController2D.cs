@@ -2,8 +2,8 @@ using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
-using Poetix;
-using Poetix.UI;
+using PoetixSDK;
+using PoetixSDK.UI;
 
 namespace PoetixDemo.Gameplay
 {

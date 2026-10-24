@@ -4,9 +4,9 @@ using System.IO;
 using System.Threading.Tasks;
 using UnityEditor;
 using UnityEngine;
-using Poetix.Core;
+using PoetixSDK.Core;
 
-namespace Poetix.Editor
+namespace PoetixSDK.Editor
 {
     /// <summary>Outcome of a character portrait import.</summary>
     public class CharacterPortraitImportResult

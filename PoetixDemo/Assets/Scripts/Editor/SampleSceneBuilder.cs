@@ -8,9 +8,9 @@ using TMPro;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem.UI;
 #endif
-using Poetix;
-using Poetix.UI;
-using Poetix.Generated;
+using PoetixSDK;
+using PoetixSDK.UI;
+using PoetixSDK.Generated;
 using PoetixDemo.Audio;
 using PoetixDemo.Gameplay;
 using PoetixDemo.Interaction;
@@ -392,7 +392,7 @@ namespace PoetixDemo.Editor
             dialSo.ApplyModifiedProperties();
 
             // Developer Debug HUD (F1 / ~)
-            var debugHud = canvasObj.AddComponent<Poetix.UI.DeveloperDebugHUD>();
+            var debugHud = canvasObj.AddComponent<PoetixSDK.UI.DeveloperDebugHUD>();
             SerializedObject debugSo = new SerializedObject(debugHud);
             debugSo.FindProperty("dialogueRunner").objectReferenceValue = runner;
             debugSo.FindProperty("dialogueUI").objectReferenceValue = dialUI;
@@ -575,7 +575,7 @@ namespace PoetixDemo.Editor
             tmp.color = new Color(0.95f, 0.95f, 0.98f);
             tmp.raycastTarget = false;
 
-            var choiceComp = btnObj.AddComponent<Poetix.UI.DialogueChoiceButton>();
+            var choiceComp = btnObj.AddComponent<PoetixSDK.UI.DialogueChoiceButton>();
             SerializedObject so = new SerializedObject(choiceComp);
             so.FindProperty("button").objectReferenceValue = btn;
             so.FindProperty("choiceText").objectReferenceValue = tmp;

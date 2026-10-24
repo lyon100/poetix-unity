@@ -5,10 +5,10 @@ using TMPro;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
-using Poetix.UI;
-using Poetix.UI.Themes;
+using PoetixSDK.UI;
+using PoetixSDK.UI.Themes;
 
-namespace Poetix.Editor
+namespace PoetixSDK.Editor
 {
     /// <summary>
     /// Single source of truth for the built-in dialogue UI layout. Builds the hierarchy in code and saves it as

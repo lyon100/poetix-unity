@@ -6,7 +6,7 @@ using UnityEngine.Events;
 using UnityEngine.InputSystem;
 #endif
 
-namespace Poetix
+namespace PoetixSDK
 {
     /// <summary>
     /// Remembers which story and beat an object (an NPC, a doorway, a sign) starts, and starts it: when game code or a

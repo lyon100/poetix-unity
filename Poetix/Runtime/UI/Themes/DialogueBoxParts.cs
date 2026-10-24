@@ -4,7 +4,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Poetix.UI.Themes
+namespace PoetixSDK.UI.Themes
 {
     /// <summary>
     /// The parts of a dialogue box layout that a theme styles. The required parts come from the Dialogue Box's UI

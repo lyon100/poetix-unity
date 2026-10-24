@@ -1,6 +1,6 @@
 using System;
 
-namespace Poetix.Core
+namespace PoetixSDK.Core
 {
 
     /// <summary>

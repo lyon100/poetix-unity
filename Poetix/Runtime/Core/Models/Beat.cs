@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
 
-namespace Poetix.Core
+namespace PoetixSDK.Core
 {
 
     /// <summary>Represents a single beat (node) in the story graph.</summary>

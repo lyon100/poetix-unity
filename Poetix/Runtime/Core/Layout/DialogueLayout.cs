@@ -1,6 +1,6 @@
 using System;
 
-namespace Poetix.Core.Layout
+namespace PoetixSDK.Core.Layout
 {
     /// <summary>Named starting points for a dialogue box layout. Custom means the settings were changed after picking one.</summary>
     public enum LayoutPreset

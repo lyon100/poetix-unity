@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 
 using Xunit;
 
-namespace Poetix.Tests.CoreTests
+namespace PoetixSDK.Tests.CoreTests
 {
     /// <summary>
     /// The package must work in a project that does not contain the demo. These tests fail if anything shipped in

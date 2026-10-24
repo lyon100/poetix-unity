@@ -37,7 +37,7 @@ The pure C# narrative simulation engine powering the Poetix SDK. Built with **ze
 ```csharp
 using System;
 using System.IO;
-using Poetix.Core;
+using PoetixSDK.Core;
 
 class Program
 {
@@ -81,10 +81,10 @@ class Program
 
 ## 🎙️ Natural Typewriter Cadence Calculation
 
-`Poetix.Core.Typewriter.TypewriterCadenceCalculator` computes character-by-character breathing timing without any Unity dependencies:
+`PoetixSDK.Core.Typewriter.TypewriterCadenceCalculator` computes character-by-character breathing timing without any Unity dependencies:
 
 ```csharp
-using Poetix.Core.Typewriter;
+using PoetixSDK.Core.Typewriter;
 
 string dialogue = "Wait, traveler! Are you certain about this?";
 var timings = TypewriterCadenceCalculator.CalculateTiming(

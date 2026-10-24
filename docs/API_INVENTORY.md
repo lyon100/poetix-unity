@@ -161,7 +161,7 @@ A developer needs a different entry point for each kind of task:
 - Way 3 is for unusual cases: tools, servers, tests, or a UI that doesn't follow the line-by-line flow at all (for example a chat log that shows several lines at once). The Core README covers it.
 - The static entry point is shared by ways 1 and 2. It holds nothing about display.
 
-## 3a. Proposal: one simple entry point
+## 3a. The entry point: `Poetix` (added 2026-10-24)
 
 Most game code only needs a dozen calls. Today they are spread over `DialogueManager.Instance`, `DialogueState` and `DialogueInput`. A single static class would cover the common cases with no `Instance` and no references:
 
@@ -187,7 +187,7 @@ string save = Poetix.SaveState();  Poetix.LoadState(save);
 Poetix.ResetState();               // New Game
 ```
 
-- The name is open: `Poetix`, `Dialogue` or `Story`. The class can't be called `Poetix`, because that is also the namespace; `PoetixDialogue` or `Dialogue` would work.
+- Named `Poetix`; the namespaces became `PoetixSDK` so `Poetix.Play()` compiles in game code (`using PoetixSDK;`). As built, saving is `SaveState()` / `LoadState(state)`, input is `BlockInput` / `UnblockInput` / `IsInputBlocked`, history is `History`, `HistoryAdded`, `ClearHistory()`, and the custom-UI path is `LineReady`, `ChoicesReady`, `CurrentLine`, `CurrentChoices`, `Continue()`, `Choose(choice)`, `Choose(index)`. `WatchVar` comes with roadmap 5.3.
 - It talks to the current manager, so it works when the box was created later or kept between scenes. Calls that need a manager before one exists give a clear error naming the fix ("Add a Dialogue Box to the scene").
 - `DialogueState` and `DialogueInput` become part of it, or stay as the detailed versions it forwards to.
 - The component APIs (`DialogueManager`, `DialogueBox`) stay for advanced cases: several managers, custom UIs, per-box themes.
@@ -219,4 +219,5 @@ Poetix.ResetState();               // New Game
   - `OnChoiceSelected` passes the choice, not a string
   - `SelectChoice` by index
   - history records beat names and picked choices
-- [ ] Add the static entry point (section 3) and `WatchVar`.
+- [x] Add the static entry point `Poetix` (done 2026-10-24).
+- [ ] `WatchVar` (roadmap 5.3).

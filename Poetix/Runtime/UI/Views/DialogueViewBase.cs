@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using Poetix.Core;
+using PoetixSDK.Core;
 
-namespace Poetix.UI
+namespace PoetixSDK.UI
 {
     /// <summary>
     /// Abstract base class for any UI presentation component that renders dialogue lines and choices.

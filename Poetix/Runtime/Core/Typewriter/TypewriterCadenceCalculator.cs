@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 
-namespace Poetix.Core.Typewriter
+namespace PoetixSDK.Core.Typewriter
 {
     /// <summary>
     /// Represents the calculated typing timing for a single visible character in a dialogue line.

@@ -2,10 +2,10 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
-using Poetix.Core;
-using Poetix.UI;
+using PoetixSDK.Core;
+using PoetixSDK.UI;
 
-namespace Poetix
+namespace PoetixSDK
 {
     /// <summary>
     /// Unity MonoBehaviour wrapper orchestrating dialogue simulation, event routing,
@@ -85,8 +85,17 @@ namespace Poetix
         /// <summary>Fired when dialogue conversation begins.</summary>
         public event Action? OnDialogueStarted;
 
-        /// <summary>Fired when a new dialogue line has been prepared and evaluated for presentation.</summary>
+        /// <summary>
+        /// Fired when the next line is ready to show: its condition passed, its results were applied and its
+        /// <c>{{variables}}</c> are filled in. Lines that are skipped (empty, or their condition failed) never fire it.
+        /// </summary>
         public event Action<SimLine>? OnLineReady;
+
+        /// <summary>
+        /// Fired after the last line of a beat with the beat's choices, each with its condition already checked
+        /// (<see cref="SimChoice.ConditionEval"/>): hide the ones that failed, or show them locked.
+        /// </summary>
+        public event Action<IReadOnlyList<SimChoice>>? OnChoicesReady;
 
         /// <summary>Fired when a dialogue choice is selected by its choice ID.</summary>
         public event Action<string>? OnChoiceSelected;
@@ -165,6 +174,20 @@ namespace Poetix
 
         /// <summary>Gets the currently active spoken line and choices.</summary>
         public SimLine? CurrentLine => _currentLine;
+
+        /// <summary>
+        /// The choices waiting for the player, or an empty list while a line is showing. Useful for a dialogue UI that
+        /// is turned on in the middle of a conversation.
+        /// </summary>
+        public IReadOnlyList<SimChoice> CurrentChoices =>
+            _isDialogueActive && _currentLine != null && _currentLine.IsLastLine && _currentLine.Choices != null
+                ? _currentLine.Choices
+                : Array.Empty<SimChoice>();
+
+        // The frame the current line and choices were shown in. Poetix.Continue/Choose ignore a call in that same frame,
+        // so one key press handled by two scripts cannot also answer the line or choices it just brought up.
+        internal int LineShownFrame { get; private set; } = -1;
+        internal int ChoicesShownFrame { get; private set; } = -1;
 
         /// <summary>Gets the underlying pure C# simulation engine instance.</summary>
         public SceneSimulatorManager? Simulator => _simulator;
@@ -550,11 +573,12 @@ namespace Poetix
             NotifyDialogueEnded();
         }
 
-        /// <summary>
-        /// Dispatches branching choices to all registered dialogue presentation views.
-        /// </summary>
-        public void PresentChoices(IReadOnlyList<SimChoice> choices)
+        private void ShowChoices(IReadOnlyList<SimChoice> choices)
         {
+            ChoicesShownFrame = Time.frameCount;
+            OnChoicesReady?.Invoke(choices);
+            Poetix.RaiseChoicesReady(this, choices);
+
             var onChoiceSelected = CreateChoiceCallback();
             for (int i = 0; i < dialogueViews.Count; i++)
             {
@@ -660,6 +684,7 @@ namespace Poetix
             }
 
             OnHistoryEntryAdded?.Invoke(entry);
+            Poetix.RaiseHistoryAdded(this, entry);
         }
 
         // =========================================================================
@@ -963,7 +988,9 @@ namespace Poetix
                                 RecordHistoryEntry(restoredLine);
                             }
 
+                            LineShownFrame = Time.frameCount;
                             OnLineReady?.Invoke(restoredLine);
+                            Poetix.RaiseLineReady(this, restoredLine);
                             onLineShown?.Invoke(restoredLine.Text);
 
                             var onRestoredContinue = CreateLineContinueCallback();
@@ -978,7 +1005,7 @@ namespace Poetix
 
                         if (restoredLine.IsLastLine && restoredLine.Choices != null && restoredLine.Choices.Count > 0)
                         {
-                            PresentChoices(restoredLine.Choices);
+                            ShowChoices(restoredLine.Choices);
                         }
 
                         if (restoredLine.IsLastLine)
@@ -1090,7 +1117,9 @@ namespace Poetix
                             RecordHistoryEntry(_currentLine);
                         }
 
+                        LineShownFrame = Time.frameCount;
                         OnLineReady?.Invoke(_currentLine);
+                        Poetix.RaiseLineReady(this, _currentLine);
                         onLineShown?.Invoke(_currentLine.Text);
 
                         var onContinue = CreateLineContinueCallback();
@@ -1105,7 +1134,7 @@ namespace Poetix
 
                     if (_currentLine.IsLastLine && _currentLine.Choices != null && _currentLine.Choices.Count > 0)
                     {
-                        PresentChoices(_currentLine.Choices);
+                        ShowChoices(_currentLine.Choices);
                     }
 
                     if (_currentLine.IsLastLine)

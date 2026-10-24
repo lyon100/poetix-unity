@@ -103,8 +103,8 @@ Poetix includes a self-contained **Quickstart Demo** directly inside the package
 In your scene, select **Tools > Poetix > Create Dialogue Box** (or attach `DialogueBox` to an existing Canvas). Start a conversation with a single call:
 ```csharp
 using UnityEngine;
-using Poetix;
-using Poetix.UI;
+using PoetixSDK;
+using PoetixSDK.UI;
 
 public class QuestNPC : MonoBehaviour
 {
@@ -128,7 +128,7 @@ public class QuestNPC : MonoBehaviour
 Listen to static lifecycle events anywhere in your gameplay code:
 ```csharp
 using UnityEngine;
-using Poetix;
+using PoetixSDK;
 
 public class PlayerMovement : MonoBehaviour
 {
@@ -153,8 +153,8 @@ public class PlayerMovement : MonoBehaviour
 
 ### Step 3: Mutate Variables from Code
 ```csharp
-using Poetix;
-using Poetix.Generated;
+using PoetixSDK;
+using PoetixSDK.Generated;
 
 // Access DialogueManager in your scene
 DialogueManager runner = FindFirstObjectByType<DialogueManager>();

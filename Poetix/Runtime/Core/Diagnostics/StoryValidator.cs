@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 
-namespace Poetix.Core
+namespace PoetixSDK.Core
 {
     /// <summary>
     /// Validates story graph topology, referencing integrity, and semantic rules,

@@ -1,10 +1,10 @@
 using System;
 
-using Poetix.Core.Typewriter;
+using PoetixSDK.Core.Typewriter;
 
 using Xunit;
 
-namespace Poetix.Tests.CoreTests
+namespace PoetixSDK.Tests.CoreTests
 {
     public class TypewriterCadenceCalculatorTests
     {

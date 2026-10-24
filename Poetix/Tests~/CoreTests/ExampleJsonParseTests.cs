@@ -1,10 +1,10 @@
 using System.IO;
 
-using Poetix.Core;
+using PoetixSDK.Core;
 
 using Xunit;
 
-namespace Poetix.Tests
+namespace PoetixSDK.Tests
 {
     public class ExampleJsonParseTests
     {

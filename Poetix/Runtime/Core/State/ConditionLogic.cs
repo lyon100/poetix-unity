@@ -1,4 +1,4 @@
-namespace Poetix.Core
+namespace PoetixSDK.Core
 {
 
     /// <summary>Determines how multiple <see cref="Condition"/>s within a <see cref="Conditional"/> are combined.</summary>

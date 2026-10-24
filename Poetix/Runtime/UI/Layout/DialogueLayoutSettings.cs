@@ -1,9 +1,9 @@
 #nullable enable
 using System;
 using UnityEngine;
-using Poetix.Core.Layout;
+using PoetixSDK.Core.Layout;
 
-namespace Poetix.UI.Layout
+namespace PoetixSDK.UI.Layout
 {
     /// <summary>
     /// Where the dialogue box's parts go: box position and size, choices, portrait and name. Pick a preset or change the

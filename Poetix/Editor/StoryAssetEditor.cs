@@ -4,9 +4,9 @@ using System.IO;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
-using Poetix.Core;
+using PoetixSDK.Core;
 
-namespace Poetix.Editor
+namespace PoetixSDK.Editor
 {
     /// <summary>
     /// Custom Inspector for StoryAsset ScriptableObjects imported from Poetix .poetix files.
@@ -244,7 +244,7 @@ namespace Poetix.Editor
                 string targetFile = Path.Combine(targetFolder, $"{prefix}Constants.cs");
                 var options = new StoryConstantsGeneratorOptions
                 {
-                    Namespace = "Poetix.Generated",
+                    Namespace = "PoetixSDK.Generated",
                     ClassPrefix = prefix
                 };
 

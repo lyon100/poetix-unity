@@ -154,13 +154,15 @@ Tasks:
 - [ ] Choose one "is dialogue playing" API (`DialogueState`) and delete the others, or make them clearly secondary. Delete the obsolete members, since nobody uses the SDK yet.
 - [ ] Make settings consistent: private serialized fields with public properties.
 - [ ] Remove `StartingBeatSelector` and `IStartingBeatProvider` if they only duplicate `DialogueStarter` (Manual mode). The question of ready-made starting objects is in 5.4.
-- [ ] Add the static entry point **`PoetixDialogue`** (decided 2026-10-24). Still to decide: whether it holds the variables (5.7).
+- [x] Rename the namespaces to `PoetixSDK` (`.UI`, `.Core`, `.Editor`) so the entry point can be called `Poetix` (done 2026-10-24).
+- [x] Add the static entry point **`Poetix`** (`Runtime/Unity/Poetix.cs`, done 2026-10-24). Still to decide: whether it holds the variables (5.7). `WatchVar` comes with 5.3.
 - [ ] **One public path for custom UIs: events + calls** (decided 2026-10-24).
-  - Any script subscribes to `PoetixDialogue.LineReady` / `ChoicesReady` and calls `PoetixDialogue.Continue()` / `Choose(choice or index)`. Nothing to inherit.
+  - [x] Any script subscribes to `Poetix.LineReady` / `ChoicesReady` and calls `Poetix.Continue()` / `Choose(choice or index)`. Nothing to inherit. Done 2026-10-24, together with `CurrentLine` / `CurrentChoices` for catching up and a same-frame guard against double answers.
   - `DialogueViewBase` stops being a public extension point. The built-in Dialogue Box is rebuilt on the same public events and calls, which proves the custom path can do everything the box does.
-  - Add `ChoicesReady` (today the choices are hidden on `CurrentLine` when `IsLastLine`).
-  - `Choose` takes the choice or its index, not an ID.
-  - The manager must work with zero views; today it searches the scene for views when it has none.
+  - [x] Add `ChoicesReady` (`DialogueManager.OnChoicesReady` too).
+  - [x] `Choose` takes the choice or its index, not an ID.
+  - [x] The manager works with zero views (checked: it plays without any; it still searches the scene for a view when it has none, which goes away with `DialogueViewBase`).
+  - [ ] Rebuild the built-in Dialogue Box on the public events and calls, then remove `DialogueViewBase` and the view list. Rewrite QUICKSTART's "Building your own dialogue UI" for the event path.
   - Keep what the view mechanism gives today:
     - a line can't be advanced twice by a double press (the single-use callbacks)
     - a UI enabled mid-conversation can catch up through `CurrentLine` / `CurrentChoices`
@@ -256,16 +258,25 @@ Tasks:
 
 ### 5.5 Game input while a conversation is open
 
-**Finding:**
-- While dialogue is open, the arrow keys move the player character and navigate choices at the same time. Poetix never pauses the game (a decision made on purpose).
-- Games are expected to check `DialogueState.IsActive` or listen to `Started`/`Ended`.
-- `DialogueInput.Block`/`Unblock` covers the opposite direction: game UI blocking dialogue.
+**Background:** in Unity every script reads the keyboard on its own, and no script can "eat" a key press. So when dialogue and the game want the same keys, one side has to be told to ignore them. Poetix never decides this by itself; it offers the tools.
+
+There are two directions:
+- **A. Dialogue keys also control the game** (arrows pick a choice *and* move the player). The game reacts to dialogue: `Poetix.IsPlaying`, `Poetix.Started` / `Ended`.
+- **B. Game menus also control dialogue** (Space in the pause menu advances a line). Dialogue is told to ignore input: `Poetix.BlockInput(this)` / `UnblockInput(this)`. Owners exist so several menus open at once work, and a destroyed owner releases its block on its own.
+
+**Decided (2026-10-24):**
+- **Choice navigation keys are a setting:** Arrows, W/S, Gamepad (D-pad / stick), any combination, or none. Mouse and number keys still work. Games where arrows move the player pick W/S or none.
+- `BlockInput` stays on `Poetix`. Not done automatically when `Time.timeScale` is 0 (many games set it to 0 *because* dialogue is open), and not guessed from the Event System's selection (a HUD button click would freeze dialogue).
 
 Tasks:
-- [ ] Docs: a short "Pausing your game during dialogue" recipe for player movement, using `DialogueState`. QUICKSTART has one; check that it's current.
-- [ ] Consider an **optional** helper that keeps the "SDK doesn't decide" rule. For example, a **Disable While Dialogue Is Open** component (a list of components or objects to switch off, such as the player controller), or a UnityEvent pair on the Dialogue Box. It's off unless added.
-- [ ] Check the opposite case: the game's own Space/E/Enter bindings firing on the same press that advances a line. Document `DialogueState.IsActive` checks, and possibly a "consumed this frame" flag.
-- [ ] Decide whether choice navigation should use only Up/Down (or W/S) when Left/Right are in use, for side-choice layouts.
+- [ ] **Navigation key setting** on the Dialogue Box (Input & Choices): Arrows / W/S / Gamepad toggles, replacing the single Keyboard / Gamepad Navigation toggle. Unity's Event System navigation must follow it (it moves selection with arrows and the stick on its own), so the box drives choice selection itself.
+- [ ] **Fix: clicks and Submit ignore `BlockInput`.** The continue button, the panel click and the choice buttons are Unity buttons that don't check the block, and the Event System can press a highlighted choice with Enter while a menu is open. Check the block in the box's button handlers and in `CanPickChoiceFromButton`.
+- [ ] **Custom Input Actions for choices** (Input System projects): add **Navigate** and **Pick** slots next to Advance and Fast Forward, so with actions assigned all of the box's input follows the game's action maps. Stop the box from enabling assigned actions in `Awake`; enabling them is the game's job, like its other actions.
+- [ ] Optional no-code helpers, decide whether to ship them or only show the code in the docs:
+  - **Pause Dialogue While Open**: on a menu panel; calls `BlockInput(this)` in `OnEnable` and `UnblockInput(this)` in `OnDisable`.
+  - **Turn Off During Dialogue**: on the player, camera or HUD; a list of components to switch off from `Started` to `Ended`.
+- [ ] Check the game's own Space/E/Enter bindings firing on the same press that advances a line (for example the press that ends a conversation also triggers the game's interact). Document the `Poetix.IsPlaying` check, and consider ignoring the game's interact for one frame after `Ended`.
+- [ ] Docs: "Pausing your game during dialogue" (events first), "Keeping dialogue quiet during your menus" (`BlockInput`, the helper), and "Using your own Input Actions" (advanced).
 
 ### 5.6 How the story plays: empty lines, results and beats
 
@@ -517,8 +528,8 @@ Prefabs must be generated with the **oldest supported Unity (2021.3.45f1)**, bec
 3. Add TMP Essential Resources by extracting `Library/PackageCache/com.unity.textmeshpro@3.0.6/Package Resources/TMP Essential Resources.unitypackage` (a gzipped tar) into `Assets/`. `AssetDatabase.ImportPackage` finishes too late in batch mode.
 4. Run the themes first (the prefab starts with Modern Minimal applied), then the prefabs:
    ```
-   Unity.exe -batchmode -quit -projectPath <proj> -executeMethod Poetix.Editor.DialogueThemeBuilder.RebuildBuiltInThemes -logFile <log>
-   Unity.exe -batchmode -quit -projectPath <proj> -executeMethod Poetix.Editor.DialoguePrefabBuilder.RebuildBuiltInPrefabs -logFile <log>
+   Unity.exe -batchmode -quit -projectPath <proj> -executeMethod PoetixSDK.Editor.DialogueThemeBuilder.RebuildBuiltInThemes -logFile <log>
+   Unity.exe -batchmode -quit -projectPath <proj> -executeMethod PoetixSDK.Editor.DialoguePrefabBuilder.RebuildBuiltInPrefabs -logFile <log>
    ```
    Theme previews (`DialogueThemePreview.SaveBuiltInPreviews`) need a graphics device, so leave out `-nographics`.
 5. Existing prefab files are overwritten in place, so their GUIDs stay the same. For a **new** prefab, copy the GUID from its `.meta` into a constant in `DialoguePrefabBuilder` and add it to `BuiltInPrefabTests`.

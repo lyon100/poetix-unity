@@ -2,9 +2,9 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using Poetix.Core;
+using PoetixSDK.Core;
 
-namespace Poetix.UI.Themes
+namespace PoetixSDK.UI.Themes
 {
     /// <summary>How choice buttons look, built from a theme and handed to every <see cref="DialogueChoiceButton"/>.</summary>
     public sealed class DialogueChoiceStyle

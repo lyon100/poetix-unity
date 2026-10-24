@@ -1,4 +1,4 @@
-namespace Poetix.Core
+namespace PoetixSDK.Core
 {
     /// <summary>
     /// Why <see cref="SceneSimulatorManager.GoToNextBeatAndApplyResults"/> ended the current dialogue path

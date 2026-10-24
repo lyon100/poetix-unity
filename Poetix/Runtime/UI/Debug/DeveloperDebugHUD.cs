@@ -5,13 +5,13 @@ using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
-using Poetix.Core;
-using Poetix.Core.Diagnostics;
+using PoetixSDK.Core;
+using PoetixSDK.Core.Diagnostics;
 
-namespace Poetix.UI
+namespace PoetixSDK.UI
 {
     /// <summary>
-    /// Generic, story-agnostic Developer Debug Suite for any Unity project using Poetix SDK.
+    /// Generic, story-agnostic Developer Debug Suite for any Unity project using PoetixSDK SDK.
     /// Provides dynamic blackboard variable inspection & editing, story beat graph explorer & jumping,
     /// live simulation trace logging with condition evaluation reasons, and save-state persistence.
     /// Toggle via [F1], [~], or the on-screen [Dev Tools] button.

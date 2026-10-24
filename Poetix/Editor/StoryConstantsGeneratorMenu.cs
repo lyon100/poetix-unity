@@ -2,10 +2,10 @@ using System;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
-using Poetix;
-using Poetix.Core;
+using PoetixSDK;
+using PoetixSDK.Core;
 
-namespace Poetix.Editor
+namespace PoetixSDK.Editor
 {
     public static class StoryConstantsGeneratorMenu
     {
@@ -40,7 +40,7 @@ namespace Poetix.Editor
 
                     var options = new StoryConstantsGeneratorOptions
                     {
-                        Namespace = "Poetix.Generated",
+                        Namespace = "PoetixSDK.Generated",
                         ClassPrefix = multipleFiles ? StoryConstantsGenerator.SanitizeIdentifier(fileName) : "Story"
                     };
 
@@ -77,7 +77,7 @@ namespace Poetix.Editor
 
                             var options = new StoryConstantsGeneratorOptions
                             {
-                                Namespace = "Poetix.Generated",
+                                Namespace = "PoetixSDK.Generated",
                                 ClassPrefix = multipleAssets ? StoryConstantsGenerator.SanitizeIdentifier(asset.name) : "Story"
                             };
 
@@ -131,7 +131,7 @@ namespace Poetix.Editor
 
                 var options = new StoryConstantsGeneratorOptions
                 {
-                    Namespace = "Poetix.Generated",
+                    Namespace = "PoetixSDK.Generated",
                     ClassPrefix = "Story"
                 };
 

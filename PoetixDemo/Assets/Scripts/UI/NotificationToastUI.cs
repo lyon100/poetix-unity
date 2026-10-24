@@ -4,8 +4,8 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
-using Poetix;
-using Poetix.Core;
+using PoetixSDK;
+using PoetixSDK.Core;
 using PoetixDemo.Audio;
 
 namespace PoetixDemo.UI

@@ -2,9 +2,9 @@
 using System;
 using UnityEngine;
 using TMPro;
-using Poetix.Core;
+using PoetixSDK.Core;
 
-namespace Poetix.UI.Themes
+namespace PoetixSDK.UI.Themes
 {
     /// <summary>How the dialogue box appears and disappears.</summary>
     public enum DialogueOpenAnimation
@@ -145,7 +145,7 @@ namespace Poetix.UI.Themes
         public string description = string.Empty;
 
         [Tooltip("The layout this theme is designed for. The Dialogue Box offers to switch to it, and previews use it.")]
-        public Poetix.Core.Layout.LayoutPreset suggestedLayout = Poetix.Core.Layout.LayoutPreset.Classic;
+        public PoetixSDK.Core.Layout.LayoutPreset suggestedLayout = PoetixSDK.Core.Layout.LayoutPreset.Classic;
 
         // ---------------------------------------------------------------- Text
         public ThemeTextStyle speakerName = new() { color = new Color(1f, 0.88f, 0.45f), fontStyle = FontStyles.Bold };

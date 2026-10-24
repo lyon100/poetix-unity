@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Poetix.Core
+namespace PoetixSDK.Core
 {
 
     /// <summary>Canvas coordinates for a beat node in the story editor.</summary>

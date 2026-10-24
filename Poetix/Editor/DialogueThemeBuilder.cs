@@ -6,10 +6,10 @@ using System.IO;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
-using Poetix.UI.Themes;
+using PoetixSDK.UI.Themes;
 using Object = UnityEngine.Object;
 
-namespace Poetix.Editor
+namespace PoetixSDK.Editor
 {
     /// <summary>
     /// Single source of truth for the built-in themes. Sets the import settings of their sprites and sounds, and writes
@@ -302,7 +302,7 @@ namespace Poetix.Editor
             t.shadowOnChoices = false;
             t.namePlate = new ThemeImageStyle(s("FantasyParchment/Sprites/Ribbon.png"), Color.white);
             t.namePlatePadding = new ThemePadding(44, 44, 9, 18);
-            t.suggestedLayout = Poetix.Core.Layout.LayoutPreset.Storybook;
+            t.suggestedLayout = PoetixSDK.Core.Layout.LayoutPreset.Storybook;
             t.portraitFrame = new ThemeImageStyle(s("FantasyParchment/Sprites/ArchFrame.png"), Color.white);
             t.portraitMask = s("FantasyParchment/Sprites/ArchMask.png");
             t.portraitPadding = 9f;
@@ -321,7 +321,7 @@ namespace Poetix.Editor
             t.choiceTextInset = 22f;
             t.choiceHighlightScale = 1f;
             t.choiceNumberStyle = ChoiceNumberStyle.Badge;
-            t.choiceNumerals = Poetix.Core.ChoiceNumerals.Roman;
+            t.choiceNumerals = PoetixSDK.Core.ChoiceNumerals.Roman;
             t.choiceNumberFormat = "{0}.";
             t.choiceNumberBadge = new ThemeImageStyle(null, Color.clear);
             t.choiceNumberBadgeSize = new Vector2(40f, 28f);
@@ -360,7 +360,7 @@ namespace Poetix.Editor
             t.contentPadding = new ThemePadding(30, 30, 24, 24);
             t.namePlate = new ThemeImageStyle(s("RetroPixel/Sprites/RoundBox.png"), Color.white, 3f);
             t.namePlatePadding = new ThemePadding(18, 18, 8, 10);
-            t.suggestedLayout = Poetix.Core.Layout.LayoutPreset.JRPG;
+            t.suggestedLayout = PoetixSDK.Core.Layout.LayoutPreset.JRPG;
             t.portraitFrame = new ThemeImageStyle(s("RetroPixel/Sprites/PixelFrame.png"), Color.white, 2f);
             t.portraitMask = null;
             t.portraitPadding = 6f;
@@ -417,7 +417,7 @@ namespace Poetix.Editor
             t.namePlateDecoration = new ThemeImageStyle(s("SciFiHud/Sprites/Stripes.png"), cyan);
             t.namePlateDecorationSize = new Vector2(36f, 15f);
             t.namePlateDecorationOffset = new Vector2(4f, 0f);
-            t.suggestedLayout = Poetix.Core.Layout.LayoutPreset.SideChoices;
+            t.suggestedLayout = PoetixSDK.Core.Layout.LayoutPreset.SideChoices;
             t.portraitFrame = new ThemeImageStyle(s("SciFiHud/Sprites/HudPortrait.png"), Color.white);
             t.portraitPadding = 0f;
             t.portraitOverlay = new ThemeImageStyle(s("SciFiHud/Sprites/Brackets.png"), cyan);
@@ -481,7 +481,7 @@ namespace Poetix.Editor
             t.namePlate = new ThemeImageStyle(s("ComicPop/Sprites/ComicBanner.png"), Color.white);
             t.namePlatePadding = new ThemePadding(18, 22, 4, 4);
             t.namePlateRotation = 3f;
-            t.suggestedLayout = Poetix.Core.Layout.LayoutPreset.SideChoices;
+            t.suggestedLayout = PoetixSDK.Core.Layout.LayoutPreset.SideChoices;
             t.portraitFrame = new ThemeImageStyle(s("ComicPop/Sprites/ComicFrame.png"), Color.white);
             t.portraitPadding = 10f;
             t.portraitBackdrop = new ThemeImageStyle(s("ComicPop/Sprites/Halftone.png"), Rgb(0.85f, 0.65f, 0f)) { tiled = true };

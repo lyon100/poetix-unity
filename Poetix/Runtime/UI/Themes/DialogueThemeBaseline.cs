@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
-namespace Poetix.UI.Themes
+namespace PoetixSDK.UI.Themes
 {
     /// <summary>
     /// Snapshot of the un-themed look of a dialogue box's parts. Captured the first time a theme (or the player text size)

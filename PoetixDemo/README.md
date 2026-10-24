@@ -95,7 +95,7 @@ DialogueBox.Instance.StartConversation(storyAsset, startingBeatName, portraitSpr
 In [`BlackboardHUD.cs`](Assets/Scripts/UI/BlackboardHUD.cs), gameplay HUD badges and audio chimes react to blackboard events without polling, using strongly-typed `StoryVariables` constants:
 
 ```csharp
-using Poetix.Generated;
+using PoetixSDK.Generated;
 
 private void Start()
 {

@@ -2,11 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json;
 
-using Poetix.Core;
+using PoetixSDK.Core;
 
 using Xunit;
 
-namespace Poetix.Tests
+namespace PoetixSDK.Tests
 {
     public class BranchCoverageTests
     {
@@ -120,7 +120,7 @@ namespace Poetix.Tests
 
             // options == null triggers default initialization
             var codeDefault = StoryConstantsGenerator.GenerateSource(story, null);
-            Assert.Contains("namespace Poetix.Generated", codeDefault);
+            Assert.Contains("namespace PoetixSDK.Generated", codeDefault);
 
             // custom options
             var codeCustom = StoryConstantsGenerator.GenerateSource(story, new StoryConstantsGeneratorOptions

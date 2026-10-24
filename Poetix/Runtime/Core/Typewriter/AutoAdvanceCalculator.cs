@@ -1,6 +1,6 @@
 using System;
 
-namespace Poetix.Core.Typewriter
+namespace PoetixSDK.Core.Typewriter
 {
     /// <summary>
     /// How long a fully shown line stays on screen before auto-advance moves to the next one: a base delay plus a

@@ -6,7 +6,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
-namespace Poetix.Editor
+namespace PoetixSDK.Editor
 {
     /// <summary>
     /// Editor utility for exporting the Poetix SDK package as a standalone .unitypackage
@@ -52,7 +52,7 @@ namespace Poetix.Editor
 
         /// <summary>
         /// Headless command-line entry point for automated CI/CD builds:
-        /// Unity.exe -batchmode -quit -projectPath &lt;path&gt; -executeMethod Poetix.Editor.PackageExporter.ExportCommandLine
+        /// Unity.exe -batchmode -quit -projectPath &lt;path&gt; -executeMethod PoetixSDK.Editor.PackageExporter.ExportCommandLine
         /// </summary>
         public static void ExportCommandLine()
         {

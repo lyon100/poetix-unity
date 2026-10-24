@@ -8,16 +8,16 @@ using TMPro;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 #endif
-using Poetix.Core;
-using Poetix.Core.Diagnostics;
-using Poetix.Core.Input;
-using Poetix.Core.Typewriter;
-using Poetix.Core.Layout;
-using Poetix.UI.Audio;
-using Poetix.UI.Layout;
-using Poetix.UI.Themes;
+using PoetixSDK.Core;
+using PoetixSDK.Core.Diagnostics;
+using PoetixSDK.Core.Input;
+using PoetixSDK.Core.Typewriter;
+using PoetixSDK.Core.Layout;
+using PoetixSDK.UI.Audio;
+using PoetixSDK.UI.Layout;
+using PoetixSDK.UI.Themes;
 
-namespace Poetix.UI
+namespace PoetixSDK.UI
 {
     /// <summary>How the Dialogue Box shows choices whose condition is not met.</summary>
     public enum LockedChoiceDisplay

@@ -3,7 +3,7 @@
 // Changes to this file may be overwritten if regenerated.
 // </auto-generated>
 
-namespace Poetix.Generated
+namespace PoetixSDK.Generated
 {
     /// <summary>
     /// Strongly-typed constant names for Blackboard story variables.

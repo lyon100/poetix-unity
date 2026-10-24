@@ -2,11 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-using Poetix.Core;
+using PoetixSDK.Core;
 
 using Xunit;
 
-namespace Poetix.Tests
+namespace PoetixSDK.Tests
 {
     /// <summary>
     /// Mirrors the Web App's "graceful endings" tests in manager.test.ts: the ways a dialogue path can end

@@ -2,11 +2,11 @@
 #nullable enable
 using UnityEditor;
 using UnityEngine;
-using Poetix.UI;
-using Poetix.UI.Themes;
+using PoetixSDK.UI;
+using PoetixSDK.UI.Themes;
 using Object = UnityEngine.Object;
 
-namespace Poetix.Editor
+namespace PoetixSDK.Editor
 {
     /// <summary>
     /// Inspector for <see cref="DialogueTheme"/>: a live preview, a Customize button for the built-in themes (which are

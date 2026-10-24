@@ -1,8 +1,8 @@
-using Poetix.Core.Input;
+using PoetixSDK.Core.Input;
 
 using Xunit;
 
-namespace Poetix.Tests
+namespace PoetixSDK.Tests
 {
     public class ChoiceInputSafetyTests
     {
