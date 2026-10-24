@@ -47,11 +47,46 @@ namespace PoetixSDK.Editor
             }),
             ("Background Dimmer", new[] { "dimmer" }),
             ("Motion", new[] { "openAnimation", "openDuration", "closeDuration", "choiceStagger" }),
-            ("Sounds", new[] { "openSound", "closeSound", "nextLineSound", "choiceHoverSound", "choiceSelectSound", "typingSound", "typingPitchVariation" }),
+            // Drawn by DrawSounds: each clip with its volume on the same row.
+            (SoundsTitle, new[] { "typingPitchVariation" }),
+        };
+
+        private const string SoundsTitle = "Sounds";
+
+        private static readonly (string Clip, string Volume, string Label)[] Sounds =
+        {
+            ("openSound", "openVolume", "Open"),
+            ("closeSound", "closeVolume", "Close"),
+            ("nextLineSound", "nextLineVolume", "Next Line"),
+            ("choiceHoverSound", "choiceHoverVolume", "Choice Highlight"),
+            ("choiceSelectSound", "choiceSelectVolume", "Choice Pick"),
+            ("typingSound", "typingVolume", "Typing"),
         };
 
         private Texture2D? _preview;
         private bool _previewDirty = true;
+
+        /// <summary>Each sound as one row: the clip, then its volume.</summary>
+        private void DrawSounds()
+        {
+            EditorGUILayout.LabelField("Each sound's volume is multiplied by the Dialogue Box's Volume.", EditorStyles.wordWrappedMiniLabel);
+            foreach (var (clipName, volumeName, label) in Sounds)
+            {
+                var clip = serializedObject.FindProperty(clipName);
+                var volume = serializedObject.FindProperty(volumeName);
+                if (clip == null || volume == null) continue;
+
+                var rect = EditorGUILayout.GetControlRect();
+                const float volumeWidth = 110f;
+                var clipRect = new Rect(rect.x, rect.y, rect.width - volumeWidth - 4f, rect.height);
+                var volumeRect = new Rect(rect.xMax - volumeWidth, rect.y, volumeWidth, rect.height);
+                EditorGUI.PropertyField(clipRect, clip, new GUIContent(label, clip.tooltip));
+                int indent = EditorGUI.indentLevel;
+                EditorGUI.indentLevel = 0;
+                EditorGUI.Slider(volumeRect, volume, 0f, 1f, GUIContent.none);
+                EditorGUI.indentLevel = indent;
+            }
+        }
 
         private void OnEnable()
         {
@@ -106,6 +141,7 @@ namespace PoetixSDK.Editor
                     if (!newExpanded) continue;
 
                     EditorGUI.indentLevel++;
+                    if (title == SoundsTitle) DrawSounds();
                     foreach (string name in properties)
                     {
                         var prop = serializedObject.FindProperty(name);

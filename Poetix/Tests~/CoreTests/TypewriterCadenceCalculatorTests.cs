@@ -26,79 +26,65 @@ namespace PoetixSDK.Tests.CoreTests
         }
 
         [Theory]
-        [InlineData(',', 4f)]
-        [InlineData(';', 4f)]
-        [InlineData(':', 4f)]
-        [InlineData('—', 4f)]
-        [InlineData('–', 4f)]
-        public void GetPunctuationMultiplier_CommaAndMidSentenceMarks_ReturnCommaMultiplier(char mark, float expectedMultiplier)
+        [InlineData(',')]
+        [InlineData(';')]
+        [InlineData(':')]
+        [InlineData('—')]
+        [InlineData('–')]
+        public void GetPunctuationPause_CommaAndMidSentenceMarks_ReturnCommaPause(char mark)
         {
-            float mult = TypewriterCadenceCalculator.GetPunctuationMultiplier(mark, ' ');
-            Assert.Equal(expectedMultiplier, mult);
+            float pause = TypewriterCadenceCalculator.GetPunctuationPause(mark, ' ');
+            Assert.Equal(TypewriterCadenceCalculator.DefaultPauseAfterCommas, pause);
         }
 
         [Theory]
-        [InlineData('.', 8f)]
-        [InlineData('!', 8f)]
-        [InlineData('?', 8f)]
-        public void GetPunctuationMultiplier_SentenceTerminals_ReturnSentenceMultiplier(char mark, float expectedMultiplier)
+        [InlineData('.')]
+        [InlineData('!')]
+        [InlineData('?')]
+        public void GetPunctuationPause_SentenceTerminals_ReturnSentencePause(char mark)
         {
-            float mult = TypewriterCadenceCalculator.GetPunctuationMultiplier(mark, ' ');
-            Assert.Equal(expectedMultiplier, mult);
+            float pause = TypewriterCadenceCalculator.GetPunctuationPause(mark, ' ');
+            Assert.Equal(TypewriterCadenceCalculator.DefaultPauseAfterSentences, pause);
         }
 
         [Fact]
-        public void GetPunctuationMultiplier_Ellipsis_OnlyPausesOnFinalDot()
+        public void GetPunctuationPause_Ellipsis_OnlyPausesOnFinalDot()
         {
-            // First dot followed by dot -> 1.0f
-            float dot1 = TypewriterCadenceCalculator.GetPunctuationMultiplier('.', '.');
-            Assert.Equal(1f, dot1);
-
-            // Second dot followed by dot -> 1.0f
-            float dot2 = TypewriterCadenceCalculator.GetPunctuationMultiplier('.', '.');
-            Assert.Equal(1f, dot2);
-
-            // Third dot followed by space -> 8.0f
-            float dot3 = TypewriterCadenceCalculator.GetPunctuationMultiplier('.', ' ');
-            Assert.Equal(8f, dot3);
+            Assert.Equal(0f, TypewriterCadenceCalculator.GetPunctuationPause('.', '.'));
+            Assert.Equal(0.3f, TypewriterCadenceCalculator.GetPunctuationPause('.', ' ', pauseAfterSentences: 0.3f));
         }
 
         [Fact]
-        public void GetPunctuationMultiplier_PunctuationCluster_OnlyPausesOnLastChar()
+        public void GetPunctuationPause_PunctuationCluster_OnlyPausesOnLastChar()
         {
             // "?!" -> '?' followed by '!' should not pause
-            float q = TypewriterCadenceCalculator.GetPunctuationMultiplier('?', '!');
-            Assert.Equal(1f, q);
-
-            // '!' followed by space -> pauses
-            float ex = TypewriterCadenceCalculator.GetPunctuationMultiplier('!', ' ');
-            Assert.Equal(8f, ex);
+            Assert.Equal(0f, TypewriterCadenceCalculator.GetPunctuationPause('?', '!'));
+            Assert.Equal(0.3f, TypewriterCadenceCalculator.GetPunctuationPause('!', ' ', pauseAfterSentences: 0.3f));
         }
 
         [Fact]
-        public void GetPunctuationMultiplier_WhenDisabled_AlwaysReturnsOne()
+        public void GetPunctuationPause_ZeroOrNegative_MeansNoPause()
         {
-            float comma = TypewriterCadenceCalculator.GetPunctuationMultiplier(',', ' ', usePunctuationPauses: false);
-            float period = TypewriterCadenceCalculator.GetPunctuationMultiplier('.', ' ', usePunctuationPauses: false);
-
-            Assert.Equal(1f, comma);
-            Assert.Equal(1f, period);
+            Assert.Equal(0f, TypewriterCadenceCalculator.GetPunctuationPause(',', ' ', pauseAfterCommas: 0f));
+            Assert.Equal(0f, TypewriterCadenceCalculator.GetPunctuationPause('.', ' ', pauseAfterSentences: -1f));
         }
 
         [Fact]
-        public void CalculateTimings_ProducesCorrectVisibleCountAndDelays()
+        public void CalculateTimings_AddsThePauseToTheLetterTime()
         {
             string line = "Wait, look!";
-            var timings = TypewriterCadenceCalculator.CalculateTimings(line, baseSpeed: 0.02f, commaMultiplier: 3f, sentenceMultiplier: 5f);
+            var timings = TypewriterCadenceCalculator.CalculateTimings(line, secondsPerLetter: 0.02f, pauseAfterCommas: 0.04f,
+                pauseAfterSentences: 0.08f);
 
             Assert.Equal(11, timings.Count);
 
-            // Character at index 4 is ',' -> delay should be 0.02 * 3 = 0.06
+            // ',' -> 0.02 + 0.04
             Assert.Equal(',', timings[4].Character);
             Assert.Equal(0.06f, timings[4].Delay, precision: 4);
+            Assert.Equal(0.04f, timings[4].Pause, precision: 4);
             Assert.True(timings[4].IsPunctuationPause);
 
-            // Character at index 10 is '!' -> delay should be 0.02 * 5 = 0.10
+            // '!' -> 0.02 + 0.08
             Assert.Equal('!', timings[10].Character);
             Assert.Equal(0.10f, timings[10].Delay, precision: 4);
             Assert.True(timings[10].IsPunctuationPause);
@@ -113,7 +99,7 @@ namespace PoetixSDK.Tests.CoreTests
         public void CalculateTimings_IgnoresRichTextTagsInCharacterCount()
         {
             string raw = "<b>Go!</b>";
-            var timings = TypewriterCadenceCalculator.CalculateTimings(raw, baseSpeed: 0.01f);
+            var timings = TypewriterCadenceCalculator.CalculateTimings(raw, secondsPerLetter: 0.01f);
 
             // Visible chars are: 'G', 'o', '!'
             Assert.Equal(3, timings.Count);
@@ -126,8 +112,9 @@ namespace PoetixSDK.Tests.CoreTests
         public void GetTotalDuration_CalculatesSumOfDelays()
         {
             string line = "A, B.";
-            // 'A' (0.01) + ',' (0.04) + ' ' (0.01) + 'B' (0.01) + '.' (0.08) = 0.15
-            float total = TypewriterCadenceCalculator.GetTotalDuration(line, baseSpeed: 0.01f, commaMultiplier: 4f, sentenceMultiplier: 8f);
+            // 5 letters (0.05) + comma pause (0.03) + sentence pause (0.07) = 0.15
+            float total = TypewriterCadenceCalculator.GetTotalDuration(line, secondsPerLetter: 0.01f, pauseAfterCommas: 0.03f,
+                pauseAfterSentences: 0.07f);
 
             Assert.Equal(0.15f, total, precision: 3);
         }
@@ -136,19 +123,17 @@ namespace PoetixSDK.Tests.CoreTests
         [InlineData('.', '0')]
         [InlineData('.', '5')]
         [InlineData('.', '9')]
-        public void GetPunctuationMultiplier_DecimalNumbers_DoNotTriggerSentencePause(char mark, char nextDigit)
+        public void GetPunctuationPause_DecimalNumbers_DoNotTriggerSentencePause(char mark, char nextDigit)
         {
-            float mult = TypewriterCadenceCalculator.GetPunctuationMultiplier(mark, nextDigit);
-            Assert.Equal(1f, mult);
+            Assert.Equal(0f, TypewriterCadenceCalculator.GetPunctuationPause(mark, nextDigit));
         }
 
         [Theory]
         [InlineData(',', '0')]
         [InlineData(',', '5')]
-        public void GetPunctuationMultiplier_DigitSeparatorCommas_DoNotTriggerCommaPause(char mark, char nextDigit)
+        public void GetPunctuationPause_DigitSeparatorCommas_DoNotTriggerCommaPause(char mark, char nextDigit)
         {
-            float mult = TypewriterCadenceCalculator.GetPunctuationMultiplier(mark, nextDigit);
-            Assert.Equal(1f, mult);
+            Assert.Equal(0f, TypewriterCadenceCalculator.GetPunctuationPause(mark, nextDigit));
         }
 
         [Fact]
@@ -163,7 +148,7 @@ namespace PoetixSDK.Tests.CoreTests
         public void CalculateTimings_NumbersWithDecimalsAndCommas_DoNotPauseOnSeparators()
         {
             string line = "Cost: $1,250.50!";
-            var timings = TypewriterCadenceCalculator.CalculateTimings(line, baseSpeed: 0.01f, commaMultiplier: 4f, sentenceMultiplier: 8f);
+            var timings = TypewriterCadenceCalculator.CalculateTimings(line, secondsPerLetter: 0.01f);
 
             // Find ',' at index 8 and '.' at index 12
             var commaTiming = timings[8];
@@ -171,16 +156,13 @@ namespace PoetixSDK.Tests.CoreTests
             var exTiming = timings[15];
 
             Assert.Equal(',', commaTiming.Character);
-            Assert.Equal(1f, commaTiming.Multiplier);
             Assert.False(commaTiming.IsPunctuationPause);
 
             Assert.Equal('.', dotTiming.Character);
-            Assert.Equal(1f, dotTiming.Multiplier);
             Assert.False(dotTiming.IsPunctuationPause);
 
             Assert.Equal('!', exTiming.Character);
-            Assert.Equal(8f, exTiming.Multiplier);
-            Assert.True(exTiming.IsPunctuationPause);
+            Assert.Equal(TypewriterCadenceCalculator.DefaultPauseAfterSentences, exTiming.Pause);
         }
     }
 }

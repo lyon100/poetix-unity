@@ -366,12 +366,25 @@ namespace PoetixSDK.UI.Themes
         public float choiceStagger = 0.04f;
 
         // ---------------------------------------------------------------- Sounds
+        // Each sound's volume (0 to 1) is multiplied by the Dialogue Box's Volume.
+        [Tooltip("Played when a conversation opens.")]
         public AudioClip? openSound;
+        [Range(0f, 1f)] public float openVolume = 0.75f;
+        [Tooltip("Played when a conversation closes.")]
         public AudioClip? closeSound;
+        [Range(0f, 1f)] public float closeVolume = 0.75f;
+        [Tooltip("Played when the player moves to the next line.")]
         public AudioClip? nextLineSound;
+        [Range(0f, 1f)] public float nextLineVolume = 0.65f;
+        [Tooltip("Played when a choice is highlighted.")]
         public AudioClip? choiceHoverSound;
+        [Range(0f, 1f)] public float choiceHoverVolume = 0.55f;
+        [Tooltip("Played when a choice is picked. Empty: the next-line sound plays.")]
         public AudioClip? choiceSelectSound;
+        [Range(0f, 1f)] public float choiceSelectVolume = 0.75f;
+        [Tooltip("Played while letters appear (the Dialogue Box sets how often).")]
         public AudioClip? typingSound;
+        [Range(0f, 1f)] public float typingVolume = 0.35f;
 
         [Tooltip("Random pitch change of the typing sound, so it does not sound mechanical.")]
         [Range(0f, 0.3f)]

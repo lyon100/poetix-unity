@@ -275,7 +275,7 @@ E is off by default because the Dialogue Starter starts conversations with E. On
 Projects using the Input System also get **Custom Input Actions** for full rebinding: **Advance**, **Fast Forward**, **Move Highlight** (a Vector2 such as the UI Navigate action, or an axis) and **Pick Choice**. An assigned action replaces that row's keys. The Dialogue Box switches assigned actions on when it starts; after that, switching their action map off (for example while your menu is open) also turns these keys off. The Dialogue Starter has an **Interact Action** too, which replaces its Interact Key and Gamepad A.
 
 ### Fast-Forward / Skip Mode
-Holding a Fast Forward key shows each line briefly (`fastForwardLineDelay`, default 0.12 s) and **always stops at the next choice**, so a choice is never picked by accident. **Allow Fast Forward** turns it off entirely.
+Holding a Fast Forward key shows each line briefly (**Text & Pacing > Fast Forward > Time per Line**, default 0.12 s) and **always stops at the next choice**, so a choice is never picked by accident. Turning **Fast Forward** off disables it entirely; its keys are under Input & Choices.
 
 ```csharp
 dialogueBox.EnableFastForward = true;
@@ -425,27 +425,52 @@ For every theme setting, see [THEMING.md](THEMING.md).
 
 ---
 
-## 🎙️ 7. Studio-Grade Typewriter & Natural Cadence
+## 🎙️ 7. Text, Pacing & Sounds
 
-Poetix includes a specialized typewriter cadence engine (`TypewriterCadenceCalculator`) that breathes life into dialogue text:
+The Dialogue Box's **Text & Pacing** section sets how lines appear and move on. Each setting sits under the feature it belongs to and shows only while that feature is on.
 
-### Natural Punctuation Breathing Pauses
-- **Short Pauses (`commaPauseMultiplier`, default 4x)**: Automatically pauses on commas (`,`), semicolons (`;`), and colons (`:`).
-- **Long Pauses (`sentencePauseMultiplier`, default 8x)**: Automatically pauses on sentence terminals (`.`, `!`, `?`) and ellipses (`...`).
-- **Mathematical & Decimal Protection**: Does **not** pause inside numbers like `3.14` or `$10.50`.
-- **Rich Text Tag Stripping**: Ignores formatting tags (e.g. `<color=#FF0000>`, `<b>`, `<i>`, `<size=20>`), calculating timing strictly based on visible characters.
+| Setting | Default | What it does |
+| :--- | :--- | :--- |
+| **Text Reveal** | Typewriter | **Typewriter** types each line letter by letter; **Instant** shows it in full. |
+| ↳ **Speed** | 0.025 s | Seconds per letter. Lower is faster. |
+| ↳ **Pause After Commas** | 0.1 s | Extra pause after `,` `;` `:` and dashes. 0 for none. |
+| ↳ **Pause After Sentences** | 0.2 s | Extra pause after `.` `!` `?`. 0 for none. |
+| **Auto Advance** | off | Lines move on by themselves (below). |
+| ↳ **Wait After Line** | 1 s | How long a finished line stays up. |
+| ↳ **+ Per Letter** | 0.05 s | Extra wait per letter, so long lines stay up longer. |
+| **Fast Forward** | on | Holding a Fast Forward key skips through lines ([above](#fast-forward--skip-mode)). |
+| ↳ **Time per Line** | 0.12 s | How long each line shows while skipping. |
 
-### Unscaled Time Support (`UseUnscaledTime`)
-When `useUnscaledTime = true` (default), the typewriter remains completely responsive even if gameplay is paused (`Time.timeScale = 0f`), allowing pause-menu conversations or cinematic freeze-frames to play naturally.
+Punctuation pauses skip numbers (`3.14`, `10,000`), pause once at the end of `...` or `?!`, and ignore rich-text tags such as `<b>` or `<color=red>`.
 
-### Auto-Advance (Dialogue Box > Playback)
-Turn on **Auto Advance** to move to the next line by itself, for cutscenes or hands-off playback. A line waits until it has finished typing, then for **Delay** (default 1 s) plus **Per Letter** (default 0.05 s) for each letter, so a 40-letter line stays up 3 s.
+### Auto-Advance
+Turn on **Auto Advance** to move to the next line by itself, for cutscenes or hands-off playback. A line waits until it has finished typing, then for **Wait After Line** (default 1 s) plus **Per Letter** (default 0.05 s) for each letter, so a 40-letter line stays up 3 s.
 - Choices always wait for the player.
 - An Advance key still moves on right away.
 - The wait pauses while dialogue input is blocked (`Poetix.BlockInput`, e.g. a pause menu).
 
 ```csharp
 dialogueBox.AutoAdvance = true;   // e.g. only during a cutscene
+```
+
+### When the Game Stops Time
+Dialogue keeps running while `Time.timeScale` is 0, so a pause menu that stops time can still show a conversation. To freeze dialogue along with the game instead (typing, auto-advance and fast-forward wait until time runs again), turn on **Advanced > Pause With Game Time** (`dialogueBox.PauseWithGameTime`). Blocking input (`Poetix.BlockInput`) never stops typing; it only stops keys and clicks.
+
+### Sounds
+The sounds themselves (open, close, next line, choice highlight, choice pick, typing) and each one's volume are part of the **theme**: select the theme (**Audio > Open Theme**) and look under **Sounds**. The Dialogue Box's **Audio** section has:
+- **Volume**: all dialogue sounds, multiplied with each sound's own volume.
+- **Output**: an Audio Mixer group, e.g. your SFX group, so your game's sound volume setting applies to dialogue.
+- **Typing Sound** and **Every N Letters**: the typing sound plays once every N letters (spaces are skipped). Shown only with the typewriter.
+
+The box plays sounds from a 2D Audio Source it adds to itself. For 3D sound or effects, assign your own in code: `dialogueBox.AudioConfig.AudioSource = mySource;`.
+
+**Using FMOD, Wwise or your own audio code:** set a hook and the box calls it instead of playing the theme's sound.
+
+```csharp
+var audio = dialogueBox.AudioConfig;
+audio.CustomPlayOpen = () => FMODUnity.RuntimeManager.PlayOneShot("event:/UI/DialogueOpen");
+audio.CustomPlayTypewriterBlip = () => myVoices.PlayBlip(Poetix.CurrentLine?.CharacterId);
+// Also: CustomPlayClose, CustomPlayNext, CustomPlayChoiceHover, CustomPlayChoiceSelect. Set one to null to go back to the theme's sound.
 ```
 
 ---
@@ -695,12 +720,14 @@ For games with several Dialogue Managers at once, or settings `Poetix` does not 
 | `AdvanceOrCompleteTyping()`| Method | Skips typewriter if running, or continues dialogue. |
 | `SelectChoiceByIndex(int)` | Method | Selects an active choice by 0-based index (e.g. keyboard hotkey). |
 | `UseTypewriter` / `TypingSpeed` | `bool` / `float` | Type lines letter by letter, and how fast. |
+| `PauseAfterCommas` / `PauseAfterSentences` | `float` | Extra seconds after punctuation while typing (0 for none). |
 | `AutoAdvance` / `AutoAdvanceDelay` / `AutoAdvancePerCharacter` | `bool` / `float` | Lines move on by themselves, e.g. during a cutscene. |
 | `EnableFastForward` / `FastForwardLineDelay` | `bool` / `float` | Hold-to-skip fast-forward mode. |
+| `PlayTypingSound` / `TypingSoundEvery` | `bool` / `int` | The typing sound, and how many letters apart it plays. |
+| `AudioConfig` | `DialogueAudioConfig` | `Volume`, `Output` (Audio Mixer group), `AudioSource`, and the `CustomPlay*` hooks. |
 | `AdvanceWithSpace`, `NavigateWithArrows`, `ChooseWithNumberKeys`, … | `bool` | The key toggles of the Input & Choices section, one property each. |
 | `LockedChoices` | `LockedChoiceDisplay` | How choices whose condition failed are shown. |
-| `UseUnscaledTime` | `bool` | When true, dialogue remains interactive during game pauses. |
-| `UsePunctuationPauses` | `bool` | Enables natural punctuation breathing pauses. |
+| `PauseWithGameTime` | `bool` | When true, dialogue stops while `Time.timeScale` is 0. |
 
 ### `DialogueState`
 `Poetix.IsPlaying`, `Started` and `Ended` are the same; `DialogueState` also counts several Dialogue Managers playing at once.

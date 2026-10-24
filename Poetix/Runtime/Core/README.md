@@ -87,16 +87,16 @@ class Program
 using PoetixSDK.Core.Typewriter;
 
 string dialogue = "Wait, traveler! Are you certain about this?";
-var timings = TypewriterCadenceCalculator.CalculateTiming(
+var timings = TypewriterCadenceCalculator.CalculateTimings(
     dialogue,
-    baseCharacterDelay: 0.03f,
-    commaPauseMultiplier: 4f,
-    sentencePauseMultiplier: 8f
+    secondsPerLetter: 0.03f,
+    pauseAfterCommas: 0.1f,
+    pauseAfterSentences: 0.2f
 );
 
 foreach (var timing in timings)
 {
-    Console.WriteLine($"Char '{timing.Character}' delay: {timing.Delay:F3}s (Punctuation pause: {timing.IsPunctuationPause})");
+    Console.WriteLine($"Char '{timing.Character}' delay: {timing.Delay:F3}s (pause: {timing.Pause:F3}s)");
 }
 ```
 

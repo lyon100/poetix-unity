@@ -69,7 +69,7 @@ graph TD
    - Includes **DialogueStarter** for zero-code 2D/3D interaction, **StoryConstantsGenerator** for compile-time constants (`StoryVariables`, `StoryBeats`, `StoryScenes`), **StoryInspectorWindow** for visual story browsing, **StoryCloudSyncUtility** for 1-click web sync, and `[BeatPicker]` dropdowns.
    - **422 Automated Unit Tests**: Runs in **<150ms** via CLI (`dotnet test`).
 2. **[Adaptable UI, Theming & Developer Suite (`Poetix/Runtime/UI`)](Poetix/QUICKSTART.md#6-adaptable-ui--presentation-layer-poetixui)**:
-   - Drop-in presentation layer with studio-grade typewriter streaming, natural punctuation cadence, unscaled time support, portrait presentation, character voices, and fast-forward skipping (`Ctrl`/`Tab`/Gamepad `RB`).
+   - Drop-in presentation layer with studio-grade typewriter streaming, natural punctuation pauses, dialogue that keeps running in pause menus, portrait presentation, theme sounds that can go through your Audio Mixer, and fast-forward skipping (`Ctrl`/`Tab`/Gamepad `RB`).
    - **6 Built-in Themes**: Modern Minimal, Fantasy Parchment, Retro Pixel, Sci-Fi HUD, Comic Pop and High Contrast, each with its own fonts, art, motion and sounds.
    - **1-Click Dialogue Box**: In any scene, select **Tools > Poetix > Create Dialogue Box** to add a complete dialogue system as a single object.
    - Full diagnostic suite (`DeveloperDebugHUD`) toggled via `[F1]` or `[Tab]` with production safety modes (`DialogueDebugMode`).

@@ -65,19 +65,21 @@ namespace PoetixSDK.UI
         [SerializeField] private float typingSpeed = 0.025f;
         [Tooltip("When false, each line appears in full immediately.")]
         [SerializeField] private bool useTypewriter = true;
-        [Tooltip("Play the typewriter blip sound while text is revealed.")]
-        [SerializeField] private bool playTypewriterAudio = true;
-        [Tooltip("Play a blip every N revealed characters.")]
-        [SerializeField] private int blipCharacterFrequency = 2;
-        [Tooltip("When true, typewriter uses unscaled time so pausing the game (Time.timeScale = 0) does not freeze dialogue.")]
-        [SerializeField] private bool useUnscaledTime = true;
+        [Tooltip("Play the theme's typing sound while letters appear.")]
+        [SerializeField] private bool playTypingSound = true;
+        [Tooltip("Play the typing sound once every this many letters (spaces are skipped).")]
+        [Min(1)]
+        [SerializeField] private int typingSoundEvery = 2;
+        [Tooltip("Dialogue stops while the game's time is stopped (Time.timeScale = 0): typing, auto-advance and fast-forward " +
+                 "wait until time runs again. Off: dialogue keeps running, e.g. in a pause menu that stops time.")]
+        [SerializeField] private bool pauseWithGameTime = false;
 
-        [Tooltip("When enabled, typewriter adds natural breathing pauses after punctuation marks.")]
-        [SerializeField] private bool usePunctuationPauses = true;
-        [Tooltip("Typing speed multiplier applied when pausing after commas, semicolons, and colons (e.g. 4x).")]
-        [SerializeField] private float commaPauseMultiplier = 4f;
-        [Tooltip("Typing speed multiplier applied when pausing after sentence terminals . ! ? (e.g. 8x).")]
-        [SerializeField] private float sentencePauseMultiplier = 8f;
+        [Tooltip("Extra seconds after commas, semicolons, colons and dashes while typing. 0 for no pause.")]
+        [Range(0f, 0.5f)]
+        [SerializeField] private float pauseAfterCommas = TypewriterCadenceCalculator.DefaultPauseAfterCommas;
+        [Tooltip("Extra seconds after . ! ? while typing. 0 for no pause.")]
+        [Range(0f, 1f)]
+        [SerializeField] private float pauseAfterSentences = TypewriterCadenceCalculator.DefaultPauseAfterSentences;
 
         /// <summary>When true, each line moves on by itself after it has been shown for a while. Choices still wait for the player.</summary>
         [Tooltip("Move to the next line by itself once a line has been shown for a while. Choices still wait for the player, " +
@@ -182,10 +184,10 @@ namespace PoetixSDK.UI
         [Tooltip("A choice can only be picked with a key after the player has moved between choices (or hovered one with the mouse).")]
         [SerializeField] private bool requireNavigationBeforeSubmit = false;
 
-        [Tooltip("When true, holding a fast-forward key skips through lines until a choice appears.")]
+        [Tooltip("Holding a fast-forward key (set under Input & Choices) skips through lines until a choice appears.")]
         [SerializeField] private bool enableFastForward = true;
 
-        [Tooltip("Delay in seconds to display each line before automatically advancing while fast-forwarding.")]
+        [Tooltip("Seconds each line is shown while fast-forwarding.")]
         [Range(0.02f, 0.5f)]
         [SerializeField] private float fastForwardLineDelay = 0.12f;
 
@@ -204,8 +206,11 @@ namespace PoetixSDK.UI
         /// <summary>When false, each line appears in full immediately.</summary>
         public bool UseTypewriter { get => useTypewriter; set => useTypewriter = value; }
 
-        /// <summary>Plays the typing sound while a line is typed.</summary>
-        public bool PlayTypewriterAudio { get => playTypewriterAudio; set => playTypewriterAudio = value; }
+        /// <summary>Plays the theme's typing sound while a line is typed.</summary>
+        public bool PlayTypingSound { get => playTypingSound; set => playTypingSound = value; }
+
+        /// <summary>Plays the typing sound once every this many letters (spaces are skipped).</summary>
+        public int TypingSoundEvery { get => typingSoundEvery; set => typingSoundEvery = Mathf.Max(1, value); }
 
         /// <summary>Space shows the next line, or the rest of the line being typed.</summary>
         public bool AdvanceWithSpace { get => advanceWithSpace; set => advanceWithSpace = value; }
@@ -337,8 +342,11 @@ namespace PoetixSDK.UI
 
         private bool _isDialogueActive;
 
-        /// <summary>Gets or sets whether the typewriter uses unscaled time to remain responsive during game pauses.</summary>
-        public bool UseUnscaledTime { get => useUnscaledTime; set => useUnscaledTime = value; }
+        /// <summary>
+        /// When true, dialogue stops while <c>Time.timeScale</c> is 0 (typing, auto-advance and fast-forward wait). When
+        /// false (the default), dialogue keeps running, e.g. in a pause menu that stops time.
+        /// </summary>
+        public bool PauseWithGameTime { get => pauseWithGameTime; set => pauseWithGameTime = value; }
 
         /// <summary>
         /// Returns the portrait for a character from the story being played (set on the story asset's Characters list),
@@ -353,14 +361,11 @@ namespace PoetixSDK.UI
         /// <summary>Gets the audio effects configuration for dialogue transitions and typewriter sounds.</summary>
         public DialogueAudioConfig AudioConfig => audioConfig;
 
-        /// <summary>Gets or sets whether natural breathing pauses are applied to punctuation marks during typewriter playback.</summary>
-        public bool UsePunctuationPauses { get => usePunctuationPauses; set => usePunctuationPauses = value; }
+        /// <summary>Extra seconds after commas, semicolons, colons and dashes while typing (0 for no pause).</summary>
+        public float PauseAfterCommas { get => pauseAfterCommas; set => pauseAfterCommas = Mathf.Max(0f, value); }
 
-        /// <summary>Gets or sets the multiplier applied to typing speed after commas, semicolons, and colons.</summary>
-        public float CommaPauseMultiplier { get => commaPauseMultiplier; set => commaPauseMultiplier = value; }
-
-        /// <summary>Gets or sets the multiplier applied to typing speed after sentence terminal punctuation (.!?).</summary>
-        public float SentencePauseMultiplier { get => sentencePauseMultiplier; set => sentencePauseMultiplier = value; }
+        /// <summary>Extra seconds after . ! ? while typing (0 for no pause).</summary>
+        public float PauseAfterSentences { get => pauseAfterSentences; set => pauseAfterSentences = Mathf.Max(0f, value); }
 
         /// <summary>
         /// Gets or sets whether locked choices are shown with their failed conditions.
@@ -519,15 +524,13 @@ namespace PoetixSDK.UI
 
             if (theme != null)
             {
-                audioConfig.SetThemeClips(theme.openSound, theme.closeSound, theme.nextLineSound, theme.choiceHoverSound,
-                    theme.choiceSelectSound, theme.typingSound, theme.typingPitchVariation);
                 _choiceStyle = DialogueChoiceStyle.From(theme, ChoiceBaseFontSize(), textScale);
             }
             else
             {
                 _choiceStyle = null;
-                audioConfig.ClearThemeClips();
             }
+            audioConfig.UseTheme(theme);
             _animator.SetContinueAnimation(theme != null ? theme.continueAnimation : ContinuePromptAnimation.None);
             RefreshContinueKey();
             _choices.DiscardPooledButtons();
@@ -1003,9 +1006,9 @@ namespace PoetixSDK.UI
             }
         }
 
-        private float DeltaTime => useUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime;
+        private float DeltaTime => pauseWithGameTime ? Time.deltaTime : Time.unscaledDeltaTime;
 
-        private float Now => useUnscaledTime ? Time.unscaledTime : Time.time;
+        private float Now => pauseWithGameTime ? Time.time : Time.unscaledTime;
 
         private void Update()
         {
@@ -1020,7 +1023,7 @@ namespace PoetixSDK.UI
             if (_typewriter.IsTyping)
             {
                 _playBlip ??= () => audioConfig.PlayTypewriterBlip();
-                if (_typewriter.Tick(DeltaTime, playTypewriterAudio ? _playBlip : null)) DisplayChoicesIfReady();
+                if (_typewriter.Tick(DeltaTime, playTypingSound ? _playBlip : null)) DisplayChoicesIfReady();
             }
 
             if (DialogueInput.IsBlocked)
@@ -1286,10 +1289,9 @@ namespace PoetixSDK.UI
                 _typewriter.Begin(dialogueBodyText, line.Text, new TypewriterSettings
                 {
                     SecondsPerCharacter = typingSpeed,
-                    PunctuationPauses = usePunctuationPauses,
-                    CommaPauseMultiplier = commaPauseMultiplier,
-                    SentencePauseMultiplier = sentencePauseMultiplier,
-                    BlipEvery = Mathf.Max(1, blipCharacterFrequency),
+                    PauseAfterCommas = pauseAfterCommas,
+                    PauseAfterSentences = pauseAfterSentences,
+                    BlipEvery = Mathf.Max(1, typingSoundEvery),
                 });
                 _currentLineLength = _typewriter.VisibleCharacterCount;
             }

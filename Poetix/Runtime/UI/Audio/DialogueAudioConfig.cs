@@ -2,12 +2,16 @@
 using System;
 
 using UnityEngine;
+using UnityEngine.Audio;
+
+using PoetixSDK.UI.Themes;
 
 namespace PoetixSDK.UI.Audio
 {
     /// <summary>
-    /// Plays the dialogue box's sounds. The clips come from the active theme (<see cref="Themes.DialogueTheme"/>);
-    /// this holds the audio source and volume, and lets code replace any sound through the <c>CustomPlay*</c> hooks.
+    /// Plays the dialogue box's sounds. The clips and their volumes come from the active theme
+    /// (<see cref="DialogueTheme"/>); this holds the overall volume and output, and lets code replace any sound through
+    /// the <c>CustomPlay*</c> hooks (e.g. to play it through FMOD or Wwise).
     /// </summary>
     [Serializable]
     public class DialogueAudioConfig
@@ -15,47 +19,50 @@ namespace PoetixSDK.UI.Audio
         [Tooltip("Audio source used for playback. If unassigned, one is added to the dialogue box.")]
         [SerializeField] private AudioSource? audioSource;
 
-        [Tooltip("Volume of all dialogue sounds.")]
-        [Range(0f, 1f)][SerializeField] private float masterVolume = 1f;
+        [Tooltip("Volume of all dialogue sounds. Each sound's own volume is set in the theme.")]
+        [Range(0f, 1f)][SerializeField] private float volume = 1f;
 
-        /// <summary>Gets or sets the AudioSource component used for audio playback.</summary>
+        [Tooltip("The Audio Mixer group dialogue sounds play through, e.g. your SFX group so the game's sound volume " +
+                 "setting applies to them. Empty: they play straight to the output.")]
+        [SerializeField] private AudioMixerGroup? output;
+
+        /// <summary>
+        /// The Audio Source the sounds play from. When none is set, the dialogue box adds a 2D one to itself. Set your own
+        /// for 3D sound or effects.
+        /// </summary>
         public AudioSource? AudioSource
         {
             get => audioSource;
-            set => audioSource = value;
+            set
+            {
+                audioSource = value;
+                ApplyOutput();
+            }
         }
 
-        /// <summary>Gets or sets the volume of all dialogue sounds (0 to 1).</summary>
-        public float MasterVolume
+        /// <summary>Volume of all dialogue sounds (0 to 1). Each sound's own volume is set in the theme.</summary>
+        public float Volume
         {
-            get => masterVolume;
-            set => masterVolume = Mathf.Clamp01(value);
+            get => volume;
+            set => volume = Mathf.Clamp01(value);
         }
 
-        // Theme clips; not serialized because they belong to the theme.
-        [NonSerialized] private AudioClip? _openClip;
-        [NonSerialized] private AudioClip? _closeClip;
-        [NonSerialized] private AudioClip? _nextClip;
-        [NonSerialized] private AudioClip? _choiceHoverClip;
-        [NonSerialized] private AudioClip? _choiceSelectClip;
-        [NonSerialized] private AudioClip? _typingClip;
-        [NonSerialized] private float _typingPitchVariation = 0.08f;
-
-        /// <summary>Sets the clips to play (from the theme). Pass null for any clip to play nothing for it.</summary>
-        public void SetThemeClips(AudioClip? open, AudioClip? close, AudioClip? next, AudioClip? choiceHover, AudioClip? choiceSelect,
-            AudioClip? typing, float typingPitchVariation = 0.08f)
+        /// <summary>The Audio Mixer group dialogue sounds play through, or null to play straight to the output.</summary>
+        public AudioMixerGroup? Output
         {
-            _openClip = open;
-            _closeClip = close;
-            _nextClip = next;
-            _choiceHoverClip = choiceHover;
-            _choiceSelectClip = choiceSelect;
-            _typingClip = typing;
-            _typingPitchVariation = typingPitchVariation;
+            get => output;
+            set
+            {
+                output = value;
+                ApplyOutput();
+            }
         }
 
-        /// <summary>Removes all clips (no theme).</summary>
-        public void ClearThemeClips() => SetThemeClips(null, null, null, null, null, null);
+        // The theme's sounds; not serialized because they belong to the theme.
+        [NonSerialized] private DialogueTheme? _theme;
+
+        /// <summary>Plays the sounds of this theme, or none when null.</summary>
+        public void UseTheme(DialogueTheme? theme) => _theme = theme;
 
         /// <summary>Optional custom delegate to override open SFX playback.</summary>
         public Action? CustomPlayOpen { get; set; }
@@ -86,41 +93,50 @@ namespace PoetixSDK.UI.Audio
                 audioSource.spatialBlend = 0f; // 2D UI sound
                 audioSource.playOnAwake = false;
             }
+            ApplyOutput();
+        }
+
+        // An empty Output leaves the source's own group alone, so a source set up by hand keeps its routing.
+        private void ApplyOutput()
+        {
+            if (audioSource != null && output != null) audioSource.outputAudioMixerGroup = output;
         }
 
         /// <summary>Plays the dialogue open SFX.</summary>
         public void PlayOpen()
         {
             if (CustomPlayOpen != null) { CustomPlayOpen.Invoke(); return; }
-            Play(_openClip, 0.75f);
+            if (_theme != null) Play(_theme.openSound, _theme.openVolume);
         }
 
         /// <summary>Plays the dialogue close SFX.</summary>
         public void PlayClose()
         {
             if (CustomPlayClose != null) { CustomPlayClose.Invoke(); return; }
-            Play(_closeClip, 0.75f);
+            if (_theme != null) Play(_theme.closeSound, _theme.closeVolume);
         }
 
         /// <summary>Plays the dialogue line progression SFX.</summary>
         public void PlayNext()
         {
             if (CustomPlayNext != null) { CustomPlayNext.Invoke(); return; }
-            Play(_nextClip, 0.65f);
+            if (_theme != null) Play(_theme.nextLineSound, _theme.nextLineVolume);
         }
 
         /// <summary>Plays the choice button hover SFX.</summary>
         public void PlayChoiceHover()
         {
             if (CustomPlayChoiceHover != null) { CustomPlayChoiceHover.Invoke(); return; }
-            Play(_choiceHoverClip, 0.55f);
+            if (_theme != null) Play(_theme.choiceHoverSound, _theme.choiceHoverVolume);
         }
 
-        /// <summary>Plays the choice button confirmation SFX.</summary>
+        /// <summary>Plays the choice button confirmation SFX (the next-line sound when the theme has none).</summary>
         public void PlayChoiceSelect()
         {
             if (CustomPlayChoiceSelect != null) { CustomPlayChoiceSelect.Invoke(); return; }
-            Play(_choiceSelectClip != null ? _choiceSelectClip : _nextClip, 0.75f);
+            if (_theme == null) return;
+            if (_theme.choiceSelectSound != null) Play(_theme.choiceSelectSound, _theme.choiceSelectVolume);
+            else Play(_theme.nextLineSound, _theme.nextLineVolume);
         }
 
         /// <summary>Plays a pitch-varied typewriter blip, optionally overriding the clip and base pitch.</summary>
@@ -132,23 +148,24 @@ namespace PoetixSDK.UI.Audio
                 return;
             }
 
-            var clipToPlay = overrideClip != null ? overrideClip : _typingClip;
+            var clipToPlay = overrideClip != null ? overrideClip : _theme != null ? _theme.typingSound : null;
             if (audioSource == null || clipToPlay == null) return;
 
+            float pitchVariation = _theme != null ? _theme.typingPitchVariation : 0f;
             float originalPitch = audioSource.pitch;
             float targetPitch = basePitch > 0f ? basePitch : 1.0f;
-            audioSource.pitch = _typingPitchVariation > 0f
-                ? UnityEngine.Random.Range(targetPitch - _typingPitchVariation, targetPitch + _typingPitchVariation)
+            audioSource.pitch = pitchVariation > 0f
+                ? UnityEngine.Random.Range(targetPitch - pitchVariation, targetPitch + pitchVariation)
                 : targetPitch;
-            audioSource.PlayOneShot(clipToPlay, masterVolume * 0.35f);
+            audioSource.PlayOneShot(clipToPlay, volume * (_theme != null ? _theme.typingVolume : 1f));
             audioSource.pitch = originalPitch;
         }
 
-        private void Play(AudioClip? clip, float volume = 1f)
+        private void Play(AudioClip? clip, float clipVolume)
         {
             if (audioSource != null && clip != null)
             {
-                audioSource.PlayOneShot(clip, masterVolume * volume);
+                audioSource.PlayOneShot(clip, volume * clipVolume);
             }
         }
     }

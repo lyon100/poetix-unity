@@ -117,7 +117,7 @@ Each area lists what was found, the tasks and the open questions. Tasks are chec
 
 These areas look good. Each needs one last pass for smaller issues.
 
-- [ ] **Dialogue Box Inspector.** The Audio and Playback sections still need decluttering (see 5.12). Check every tooltip against the app's wording.
+- [ ] **Dialogue Box Inspector.** Audio and Text & Pacing (was Playback) are decluttered (5.12). Check every tooltip against the app's wording.
 - [ ] **Debug menu** (`DeveloperDebugHUD`). Check it at small and large resolutions and with each theme, and check its keyboard focus against `DialogueInput`.
 - [ ] **Story Inspector.** Check how a character with an empty name is shown, and how lines with no character are shown (no name, never "Narrator"). Check a story with zero roots and a story with several roots.
 - [ ] **Themes.**
@@ -378,10 +378,11 @@ Tasks:
 - `DialogueAudioConfig` has `CustomPlay*` hooks for custom audio.
 
 Tasks:
-- [ ] Declutter the Audio and Playback sections, in the same way as the other sections.
-- [ ] Add an output AudioMixer group, so games can route dialogue sounds to their SFX volume slider.
-- [ ] Decide on per-character typing sounds (a blip clip and pitch per character, on the story's Characters list next to the portrait).
-- [ ] Document the `CustomPlay*` hooks for audio middleware (FMOD, Wwise).
+- [x] Declutter the Audio and Playback sections (done 2026-10-24). Playback is now **Text & Pacing**, open by default: Text Reveal (Speed, Pause After Commas, Pause After Sentences), Auto Advance (Wait After Line, + Per Letter), Fast Forward (Time per Line), each shown only while on. Punctuation pauses are seconds instead of multipliers. `useUnscaledTime` became **Pause With Game Time** under Advanced (off = keeps running, as before). Audio has Volume, Output, Typing Sound (Every N Letters), a no-typing-sound note and **Open Theme**; the Audio Source field is hidden (code only).
+- [x] Add an output AudioMixer group (**Audio > Output**, done 2026-10-24).
+- [x] Per-sound volumes moved from code into the theme, next to each clip (done 2026-10-24). Built-in theme assets don't store them yet, so they use the field defaults (the old fixed volumes); regenerating the themes writes them out.
+- [ ] **Later:** per-character typing sounds (a blip clip and pitch per character, on the story's Characters list next to the portrait). Do it with the Story asset Inspector (5.14).
+- [x] Document the `CustomPlay*` hooks for audio middleware (QUICKSTART section 7, done 2026-10-24).
 - [ ] `Story.EnableVoiceover` is parsed but unused. Leave it until the app supports voice lines (see 6).
 
 ### 5.13 Themes and layouts: what's left

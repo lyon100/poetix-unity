@@ -1445,8 +1445,8 @@ MonoBehaviour:
   choiceButtonPrefab: {fileID: 0}
   typingSpeed: 0.025
   useTypewriter: 1
-  playTypewriterAudio: 1
-  blipCharacterFrequency: 2
+  playTypingSound: 1
+  typingSoundEvery: 2
   audioConfig:
     audioSource: {fileID: 0}
     dialogueOpenClip: {fileID: 0}
@@ -1456,7 +1456,7 @@ MonoBehaviour:
     choiceSelectClip: {fileID: 0}
     typewriterBlipClip: {fileID: 0}
     typewriterPitchJitter: 0.08
-    masterVolume: 1
+    volume: 1
   showLockedChoicesInDebug: 1
 --- !u!114 &1938633389
 MonoBehaviour:

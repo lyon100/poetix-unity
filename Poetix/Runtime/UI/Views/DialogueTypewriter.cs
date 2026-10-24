@@ -9,9 +9,8 @@ namespace PoetixSDK.UI
     internal struct TypewriterSettings
     {
         public float SecondsPerCharacter;
-        public bool PunctuationPauses;
-        public float CommaPauseMultiplier;
-        public float SentencePauseMultiplier;
+        public float PauseAfterCommas;
+        public float PauseAfterSentences;
 
         /// <summary>Play a blip every N letters; 0 for no blips.</summary>
         public int BlipEvery;
@@ -68,10 +67,8 @@ namespace PoetixSDK.UI
                 char? next = _revealed < VisibleCharacterCount && _revealed < characters.Length ? characters[_revealed].character : (char?)null;
                 if (_settings.BlipEvery > 0 && _revealed % _settings.BlipEvery == 0 && !char.IsWhiteSpace(current)) blip = true;
 
-                float multiplier = _settings.PunctuationPauses
-                    ? TypewriterCadenceCalculator.GetPunctuationMultiplier(current, next, _settings.CommaPauseMultiplier, _settings.SentencePauseMultiplier, true)
-                    : 1f;
-                _wait += _settings.SecondsPerCharacter * multiplier;
+                _wait += _settings.SecondsPerCharacter +
+                         TypewriterCadenceCalculator.GetPunctuationPause(current, next, _settings.PauseAfterCommas, _settings.PauseAfterSentences);
             }
 
             if (blip) onBlip?.Invoke();

@@ -569,9 +569,9 @@ namespace PoetixSDK.Tests.CoreTests
         [Fact]
         public void TypewriterCharacterTiming_EqualsAndToString_WorkAccurately()
         {
-            var t1 = new TypewriterCharacterTiming('A', 0, 0.05f, 1.0f, false);
-            var t2 = new TypewriterCharacterTiming('A', 0, 0.05f, 1.0f, false);
-            var t3 = new TypewriterCharacterTiming('B', 1, 0.20f, 4.0f, true);
+            var t1 = new TypewriterCharacterTiming('A', 0, 0.05f, 0f);
+            var t2 = new TypewriterCharacterTiming('A', 0, 0.05f, 0f);
+            var t3 = new TypewriterCharacterTiming('B', 1, 0.20f, 0.15f);
 
             Assert.True(t1.Equals(t2));
             Assert.True(t1.Equals((object)t2));

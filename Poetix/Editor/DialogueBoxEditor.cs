@@ -35,7 +35,7 @@ namespace PoetixSDK.Editor
 
         private static readonly string[] MainProperties =
         {
-            "dialogueManager", "activeTheme", "typingSpeed", "useTypewriter", "enableFastForward"
+            "dialogueManager", "activeTheme"
         };
 
         private const string LayoutTitle = "Layout";
@@ -44,26 +44,28 @@ namespace PoetixSDK.Editor
         private const string EventsTitle = "Events";
         private const string AdvancedTitle = "Advanced";
         private const string InputTitle = "Input & Choices";
+        private const string PacingTitle = "Text & Pacing";
+        private const string AudioTitle = "Audio";
 
         // Events, Debugging and Advanced also show the settings of the Dialogue Manager on the same object.
         private static readonly Section[] Sections =
         {
             // Drawn by DrawLayoutSection: the preset, the settings and the Arrange Pieces by Hand toggle.
             new(LayoutTitle, "layout"),
-            new("Playback", "usePunctuationPauses", "commaPauseMultiplier",
-                "sentencePauseMultiplier", "useUnscaledTime", "fastForwardLineDelay", "autoAdvance", "autoAdvanceDelay",
-                "autoAdvancePerCharacter"),
+            // Drawn by DrawPacingSection: how lines appear and move on, each setting under the feature it belongs to.
+            new(PacingTitle, "useTypewriter", "typingSpeed", "pauseAfterCommas", "pauseAfterSentences", "autoAdvance",
+                "autoAdvanceDelay", "autoAdvancePerCharacter", "enableFastForward", "fastForwardLineDelay"),
             // Drawn by DrawInputSection; listed so they are not repeated under Additional Settings.
             new(InputTitle, "advanceWithSpace", "advanceWithEnter", "advanceWithE", "enableClickToAdvance", "advanceWithGamepad",
                 "fastForwardWithCtrl", "fastForwardWithTab", "fastForwardWithGamepad", "chooseWithNumberKeys", "navigateWithArrows",
                 "navigateWithWS", "navigateWithGamepad", "choiceNumberFormat", "autoFocusFirstChoice", "allowSpaceToSubmitChoice",
                 "requireNavigationBeforeSubmit", "choiceInputDelay", "lockedChoices", "advanceAction", "fastForwardAction",
                 "navigateAction", "pickAction"),
-            // Sound clips come from the theme; the box keeps the volume and the typing sound settings.
-            new("Audio", "audioConfig", "playTypewriterAudio", "blipCharacterFrequency"),
+            // Drawn by DrawAudioSection. Sound clips come from the theme; the box keeps the volume, output and typing sound.
+            new(AudioTitle, "audioConfig", "playTypingSound", "typingSoundEvery"),
             new(EventsTitle),
             new(DebuggingTitle, "showDebugInfo"),
-            new(AdvancedTitle),
+            new(AdvancedTitle, "pauseWithGameTime"),
             // The objects the script drives; already connected in the built-in box, so last and collapsed.
             new(ReferencesTitle, "dialoguePanel", "speakerNameText", "dialogueBodyText", "portraitImage",
                 "continueIndicator", "continueButton", "choicesContainer", "choiceButtonPrefab"),
@@ -86,13 +88,6 @@ namespace PoetixSDK.Editor
             ("portrait", "Portrait"),
             ("name", "Speaker Name"),
             ("lineAlignment", "Line Alignment"),
-        };
-
-        // Settings drawn indented, and only while the toggle they belong to is on: (property, toggle, label).
-        private static readonly Dictionary<string, (string Toggle, string Label)> DependentProperties = new()
-        {
-            ["autoAdvanceDelay"] = ("autoAdvance", "Delay"),
-            ["autoAdvancePerCharacter"] = ("autoAdvance", "Per Letter"),
         };
 
         private static readonly GUIContent[] RevealOptions = { new("Typewriter"), new("Instant") };
@@ -188,8 +183,6 @@ namespace PoetixSDK.Editor
             }
 
             DrawThemeRow();
-            DrawTextReveal();
-            DrawProperty("enableFastForward", "Allow Fast Forward");
             if (manager != null) DrawCharacters(manager);
 
             EditorGUILayout.Space(8);
@@ -204,7 +197,6 @@ namespace PoetixSDK.Editor
             EditorGUILayout.Space(6);
             foreach (var section in Sections)
             {
-                if (section.Title == AdvancedTitle && _managerSo == null) continue;
                 DrawSection(section.Title, section.Properties);
             }
             DrawExtraProperties();
@@ -213,24 +205,101 @@ namespace PoetixSDK.Editor
             _managerSo?.ApplyModifiedProperties();
         }
 
-        /// <summary>Typewriter or instant text, with the speed shown only for the typewriter.</summary>
-        private void DrawTextReveal()
+        private static string? AdvancedLabel(string name) => name == "pauseWithGameTime" ? "Pause With Game Time" : null;
+
+        /// <summary>True when the toggle is on, or differs between the selected boxes.</summary>
+        private static bool IsOn(SerializedProperty? toggle) => toggle != null && (toggle.boolValue || toggle.hasMultipleDifferentValues);
+
+        /// <summary>
+        /// How lines appear and move on: Text Reveal with its speed and punctuation pauses, then Auto Advance and
+        /// Fast Forward, each with its settings indented under it and shown only while it is on.
+        /// </summary>
+        private void DrawPacingSection()
         {
             var useTypewriter = serializedObject.FindProperty("useTypewriter");
-            var typingSpeed = serializedObject.FindProperty("typingSpeed");
-            if (useTypewriter == null || typingSpeed == null) return;
+            if (useTypewriter != null)
+            {
+                EditorGUI.showMixedValue = useTypewriter.hasMultipleDifferentValues;
+                EditorGUI.BeginChangeCheck();
+                int choice = EditorGUILayout.Popup(new GUIContent("Text Reveal", "Typewriter reveals each line letter by letter; Instant shows it in full."),
+                    useTypewriter.boolValue ? 0 : 1, RevealOptions);
+                if (EditorGUI.EndChangeCheck()) useTypewriter.boolValue = choice == 0;
+                EditorGUI.showMixedValue = false;
 
-            EditorGUI.showMixedValue = useTypewriter.hasMultipleDifferentValues;
-            EditorGUI.BeginChangeCheck();
-            int choice = EditorGUILayout.Popup(new GUIContent("Text Reveal", "Typewriter reveals each line letter by letter; Instant shows it in full."),
-                useTypewriter.boolValue ? 0 : 1, RevealOptions);
-            if (EditorGUI.EndChangeCheck()) useTypewriter.boolValue = choice == 0;
-            EditorGUI.showMixedValue = false;
+                if (IsOn(useTypewriter))
+                {
+                    EditorGUI.indentLevel++;
+                    var typingSpeed = serializedObject.FindProperty("typingSpeed");
+                    if (typingSpeed != null)
+                    {
+                        EditorGUILayout.Slider(typingSpeed, 0.005f, 0.1f, new GUIContent("Speed", "Seconds per letter. Lower is faster."));
+                    }
+                    DrawProperty("pauseAfterCommas", "Pause After Commas");
+                    DrawProperty("pauseAfterSentences", "Pause After Sentences");
+                    EditorGUI.indentLevel--;
+                }
+            }
 
-            if (useTypewriter.boolValue || useTypewriter.hasMultipleDifferentValues)
+            EditorGUILayout.Space(2);
+            var autoAdvance = serializedObject.FindProperty("autoAdvance");
+            DrawProperty("autoAdvance", "Auto Advance");
+            if (IsOn(autoAdvance))
             {
                 EditorGUI.indentLevel++;
-                EditorGUILayout.Slider(typingSpeed, 0.005f, 0.1f, new GUIContent("Speed", "Seconds per letter. Lower is faster."));
+                DrawProperty("autoAdvanceDelay", "Wait After Line");
+                DrawProperty("autoAdvancePerCharacter", "+ Per Letter");
+                EditorGUI.indentLevel--;
+            }
+
+            EditorGUILayout.Space(2);
+            var fastForward = serializedObject.FindProperty("enableFastForward");
+            DrawProperty("enableFastForward", "Fast Forward");
+            if (IsOn(fastForward))
+            {
+                EditorGUI.indentLevel++;
+                DrawProperty("fastForwardLineDelay", "Time per Line");
+                EditorGUI.indentLevel--;
+            }
+        }
+
+        /// <summary>
+        /// The box's sound settings. The clips (and each one's volume) are in the theme, so this has the overall
+        /// volume, the mixer output and how often the typing sound plays.
+        /// </summary>
+        private void DrawAudioSection()
+        {
+            var theme = targets.Length == 1 ? ((DialogueBox)target).EffectiveTheme : null;
+
+            EditorGUILayout.BeginHorizontal();
+            EditorGUILayout.LabelField("Sounds come from the theme.", EditorStyles.wordWrappedMiniLabel);
+            using (new EditorGUI.DisabledScope(theme == null))
+            {
+                if (GUILayout.Button(new GUIContent("Open Theme", "Select the theme to see or change its sounds."), EditorStyles.miniButton,
+                        GUILayout.Width(90f)) && theme != null)
+                {
+                    Selection.activeObject = theme;
+                    EditorGUIUtility.PingObject(theme);
+                }
+            }
+            EditorGUILayout.EndHorizontal();
+
+            var volume = serializedObject.FindProperty("audioConfig.volume");
+            if (volume != null) EditorGUILayout.PropertyField(volume, new GUIContent("Volume", volume.tooltip));
+            var output = serializedObject.FindProperty("audioConfig.output");
+            if (output != null) EditorGUILayout.PropertyField(output, new GUIContent("Output", output.tooltip));
+
+            // The typing sound plays only with the typewriter.
+            if (!IsOn(serializedObject.FindProperty("useTypewriter"))) return;
+            var playTypingSound = serializedObject.FindProperty("playTypingSound");
+            DrawProperty("playTypingSound", "Typing Sound");
+            if (IsOn(playTypingSound))
+            {
+                EditorGUI.indentLevel++;
+                DrawProperty("typingSoundEvery", "Every N Letters");
+                if (theme != null && theme.typingSound == null)
+                {
+                    EditorGUILayout.LabelField("This theme has no typing sound.", EditorStyles.wordWrappedMiniLabel);
+                }
                 EditorGUI.indentLevel--;
             }
         }
@@ -424,7 +493,7 @@ namespace PoetixSDK.Editor
         {
             string key = $"Poetix.DialogueBox.{title}";
             string label = title == EventsTitle ? EventsLabel() : title;
-            bool expanded = SessionState.GetBool(key, false);
+            bool expanded = SessionState.GetBool(key, title == PacingTitle);
             bool newExpanded = EditorGUILayout.Foldout(expanded, label, true, EditorStyles.foldoutHeader);
             if (newExpanded != expanded) SessionState.SetBool(key, newExpanded);
             if (!newExpanded) return;
@@ -450,21 +519,17 @@ namespace PoetixSDK.Editor
             {
                 DrawLayoutSection();
             }
+            else if (title == PacingTitle)
+            {
+                DrawPacingSection();
+            }
+            else if (title == AudioTitle)
+            {
+                DrawAudioSection();
+            }
             else
             {
-                foreach (string name in properties)
-                {
-                    if (DependentProperties.TryGetValue(name, out var dependency))
-                    {
-                        var toggle = serializedObject.FindProperty(dependency.Toggle);
-                        if (toggle != null && !toggle.boolValue && !toggle.hasMultipleDifferentValues) continue;
-                        EditorGUI.indentLevel++;
-                        DrawProperty(name, dependency.Label);
-                        EditorGUI.indentLevel--;
-                        continue;
-                    }
-                    DrawProperty(name);
-                }
+                foreach (string name in properties) DrawProperty(name, title == AdvancedTitle ? AdvancedLabel(name) : null);
             }
             if (_managerSo != null)
             {

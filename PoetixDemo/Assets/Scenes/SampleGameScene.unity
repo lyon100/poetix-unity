@@ -491,9 +491,9 @@ MonoBehaviour:
   choiceButtonPrefab: {fileID: 8682385624419763910, guid: 0961186057f2dca4dbf8d85a527b88ce, type: 3}
   typingSpeed: 0.025
   useTypewriter: 1
-  playTypewriterAudio: 1
-  blipCharacterFrequency: 2
-  useUnscaledTime: 1
+  playTypingSound: 1
+  typingSoundEvery: 2
+  pauseWithGameTime: 0
   characterProfiles:
   - characterId: 66d02001a1b2c3d4e5f60001
     displayName: Old Hunter Kael
@@ -517,9 +517,8 @@ MonoBehaviour:
   onDialogueClosed:
     m_PersistentCalls:
       m_Calls: []
-  usePunctuationPauses: 1
-  commaPauseMultiplier: 4
-  sentencePauseMultiplier: 8
+  pauseAfterCommas: 0.1
+  pauseAfterSentences: 0.2
   audioConfig:
     audioSource: {fileID: 0}
     dialogueOpenClip: {fileID: 8300000, guid: 3215584d81214991a6550cb7c24e177d, type: 3}
@@ -529,7 +528,7 @@ MonoBehaviour:
     choiceSelectClip: {fileID: 8300000, guid: 566bbfb9a884467b97b9215b79533634, type: 3}
     typewriterBlipClip: {fileID: 8300000, guid: 7097bb462aecc8649a82c25caf5516ee, type: 3}
     typewriterPitchJitter: 0.08
-    masterVolume: 1
+    volume: 1
   activeTheme: {fileID: 0}
   debugMode: 0
   showLockedChoicesInDebug: 1

@@ -15,23 +15,22 @@ namespace PoetixSDK.Core.Typewriter
         /// <summary>Zero-based index of this character in the visible character stream.</summary>
         public int VisibleIndex { get; }
 
-        /// <summary>Calculated delay in seconds before or after typing this character.</summary>
+        /// <summary>Seconds before the next character appears: the letter time plus <see cref="Pause"/>.</summary>
         public float Delay { get; }
 
-        /// <summary>Multiplier applied to the base typing speed.</summary>
-        public float Multiplier { get; }
+        /// <summary>Extra seconds of pause after this character (0 when it is not a pausing punctuation mark).</summary>
+        public float Pause { get; }
 
-        /// <summary>True if this character triggered an extended punctuation cadence pause.</summary>
-        public bool IsPunctuationPause { get; }
+        /// <summary>True if this character is followed by a punctuation pause.</summary>
+        public bool IsPunctuationPause => Pause > 0f;
 
         /// <summary>Creates a new character timing record.</summary>
-        public TypewriterCharacterTiming(char character, int visibleIndex, float delay, float multiplier, bool isPunctuationPause)
+        public TypewriterCharacterTiming(char character, int visibleIndex, float delay, float pause)
         {
             Character = character;
             VisibleIndex = visibleIndex;
             Delay = delay;
-            Multiplier = multiplier;
-            IsPunctuationPause = isPunctuationPause;
+            Pause = pause;
         }
 
         /// <summary>Checks equality against another timing instance.</summary>
@@ -40,36 +39,35 @@ namespace PoetixSDK.Core.Typewriter
             return Character == other.Character &&
                    VisibleIndex == other.VisibleIndex &&
                    Math.Abs(Delay - other.Delay) < 0.0001f &&
-                   Math.Abs(Multiplier - other.Multiplier) < 0.0001f &&
-                   IsPunctuationPause == other.IsPunctuationPause;
+                   Math.Abs(Pause - other.Pause) < 0.0001f;
         }
 
         /// <summary>Checks equality against another object.</summary>
         public override bool Equals(object? obj) => obj is TypewriterCharacterTiming other && Equals(other);
 
         /// <summary>Gets the hash code for this timing instance.</summary>
-        public override int GetHashCode() => HashCode.Combine(Character, VisibleIndex, Delay, Multiplier, IsPunctuationPause);
+        public override int GetHashCode() => HashCode.Combine(Character, VisibleIndex, Delay, Pause);
 
         /// <summary>Returns a formatted debug string representing this character timing.</summary>
-        public override string ToString() => $"['{Character}' #{VisibleIndex} Delay={Delay:F3}s x{Multiplier:F1}]";
+        public override string ToString() => $"['{Character}' #{VisibleIndex} Delay={Delay:F3}s Pause={Pause:F3}s]";
     }
 
     /// <summary>
-    /// Studio-grade typewriter cadence engine that calculates natural breathing pauses for punctuation
-    /// (commas, semicolons, sentence terminals, ellipses) while cleanly ignoring rich-text formatting tags.
+    /// Typewriter cadence: the short pauses after punctuation (commas, semicolons, sentence ends, ellipses) that make
+    /// typed lines read naturally, ignoring rich-text formatting tags.
     /// </summary>
     public static class TypewriterCadenceCalculator
     {
         private static readonly Regex RichTextRegex = new Regex(@"</?[a-zA-Z#][^>]*>", RegexOptions.Compiled);
 
-        /// <summary>Default base typing delay per character (seconds).</summary>
-        public const float DefaultBaseTypingSpeed = 0.025f;
+        /// <summary>Default seconds per letter.</summary>
+        public const float DefaultSecondsPerLetter = 0.025f;
 
-        /// <summary>Default multiplier for mid-sentence punctuation pauses (comma, semicolon, colon, dashes).</summary>
-        public const float DefaultCommaMultiplier = 4f;
+        /// <summary>Default extra seconds after mid-sentence punctuation (comma, semicolon, colon, dashes).</summary>
+        public const float DefaultPauseAfterCommas = 0.1f;
 
-        /// <summary>Default multiplier for sentence terminal punctuation pauses (period, question mark, exclamation point).</summary>
-        public const float DefaultSentenceMultiplier = 8f;
+        /// <summary>Default extra seconds after a sentence end (period, question mark, exclamation point).</summary>
+        public const float DefaultPauseAfterSentences = 0.2f;
 
         /// <summary>
         /// Strips all rich-text formatting tags (e.g. &lt;color=...&gt;, &lt;b&gt;, &lt;size=...&gt;)
@@ -86,64 +84,55 @@ namespace PoetixSDK.Core.Typewriter
         }
 
         /// <summary>
-        /// Determines the typing pause multiplier for a character in context.
-        /// Pauses naturally on commas/semicolons and sentence terminals (.!?),
-        /// while intelligently deferring ellipsis and repeated punctuation clusters to their final character,
-        /// and ignoring decimal points and digit separator commas in numbers.
+        /// The extra seconds to pause after a character. Pauses on commas and similar marks and on sentence ends (.!?),
+        /// moving the pause of an ellipsis or a cluster like "?!" to its last mark, and ignoring decimal points and
+        /// thousands separators in numbers.
         /// </summary>
         /// <param name="current">The current visible character.</param>
-        /// <param name="nextChar">The subsequent visible character, or null if end of line.</param>
-        /// <param name="commaMultiplier">Multiplier for mid-sentence pauses.</param>
-        /// <param name="sentenceMultiplier">Multiplier for sentence terminal pauses.</param>
-        /// <param name="usePunctuationPauses">When false, returns 1.0f for all characters.</param>
-        /// <returns>The calculated multiplier to apply to the base typing speed.</returns>
-        public static float GetPunctuationMultiplier(
+        /// <param name="nextChar">The next visible character, or null at the end of the line.</param>
+        /// <param name="pauseAfterCommas">Seconds after mid-sentence punctuation; 0 for none.</param>
+        /// <param name="pauseAfterSentences">Seconds after a sentence end; 0 for none.</param>
+        public static float GetPunctuationPause(
             char current,
             char? nextChar = null,
-            float commaMultiplier = DefaultCommaMultiplier,
-            float sentenceMultiplier = DefaultSentenceMultiplier,
-            bool usePunctuationPauses = true)
+            float pauseAfterCommas = DefaultPauseAfterCommas,
+            float pauseAfterSentences = DefaultPauseAfterSentences)
         {
-            if (!usePunctuationPauses)
-            {
-                return 1f;
-            }
-
-            if (commaMultiplier < 1f) commaMultiplier = 1f;
-            if (sentenceMultiplier < 1f) sentenceMultiplier = 1f;
+            pauseAfterCommas = Math.Max(0f, pauseAfterCommas);
+            pauseAfterSentences = Math.Max(0f, pauseAfterSentences);
 
             // Ignore decimal points in numbers (e.g. 3.14, 0.5)
             if (current == '.' && nextChar.HasValue && char.IsDigit(nextChar.Value))
             {
-                return 1f;
+                return 0f;
             }
 
             // Sentence terminals: . ! ?
             if (current == '.' || current == '!' || current == '?')
             {
-                // If followed by another punctuation mark of the same group (e.g. in ellipsis "..." or "?!"),
-                // keep the fast base speed and defer the long breath to the terminal character.
+                // If followed by another mark of the same group (e.g. in an ellipsis "..." or "?!"),
+                // keep typing and pause after the last mark.
                 if (nextChar.HasValue && (nextChar.Value == '.' || nextChar.Value == '!' || nextChar.Value == '?'))
                 {
-                    return 1f;
+                    return 0f;
                 }
 
-                return sentenceMultiplier;
+                return pauseAfterSentences;
             }
 
             // Ignore digit separator commas in numbers (e.g. 10,000, 1,000,000)
             if (current == ',' && nextChar.HasValue && char.IsDigit(nextChar.Value))
             {
-                return 1f;
+                return 0f;
             }
 
             // Mid-sentence punctuation: , ; : — –
             if (current == ',' || current == ';' || current == ':' || current == '—' || current == '–')
             {
-                return commaMultiplier;
+                return pauseAfterCommas;
             }
 
-            return 1f;
+            return 0f;
         }
 
         /// <summary>
@@ -152,17 +141,16 @@ namespace PoetixSDK.Core.Typewriter
         /// </summary>
         public static IReadOnlyList<TypewriterCharacterTiming> CalculateTimings(
             string? text,
-            float baseSpeed = DefaultBaseTypingSpeed,
-            float commaMultiplier = DefaultCommaMultiplier,
-            float sentenceMultiplier = DefaultSentenceMultiplier,
-            bool usePunctuationPauses = true)
+            float secondsPerLetter = DefaultSecondsPerLetter,
+            float pauseAfterCommas = DefaultPauseAfterCommas,
+            float pauseAfterSentences = DefaultPauseAfterSentences)
         {
             if (string.IsNullOrEmpty(text))
             {
                 return Array.Empty<TypewriterCharacterTiming>();
             }
 
-            float safeBaseSpeed = Math.Max(0.001f, baseSpeed);
+            float letter = Math.Max(0.001f, secondsPerLetter);
             string visibleText = StripRichText(text);
 
             if (visibleText.Length == 0)
@@ -177,11 +165,8 @@ namespace PoetixSDK.Core.Typewriter
                 char c = visibleText[i];
                 char? nextC = (i + 1 < visibleText.Length) ? visibleText[i + 1] : (char?)null;
 
-                float multiplier = GetPunctuationMultiplier(c, nextC, commaMultiplier, sentenceMultiplier, usePunctuationPauses);
-                float delay = safeBaseSpeed * multiplier;
-                bool isPause = multiplier > 1.05f;
-
-                timings.Add(new TypewriterCharacterTiming(c, i, delay, multiplier, isPause));
+                float pause = GetPunctuationPause(c, nextC, pauseAfterCommas, pauseAfterSentences);
+                timings.Add(new TypewriterCharacterTiming(c, i, letter + pause, pause));
             }
 
             return timings;
@@ -192,12 +177,11 @@ namespace PoetixSDK.Core.Typewriter
         /// </summary>
         public static float GetTotalDuration(
             string? text,
-            float baseSpeed = DefaultBaseTypingSpeed,
-            float commaMultiplier = DefaultCommaMultiplier,
-            float sentenceMultiplier = DefaultSentenceMultiplier,
-            bool usePunctuationPauses = true)
+            float secondsPerLetter = DefaultSecondsPerLetter,
+            float pauseAfterCommas = DefaultPauseAfterCommas,
+            float pauseAfterSentences = DefaultPauseAfterSentences)
         {
-            var timings = CalculateTimings(text, baseSpeed, commaMultiplier, sentenceMultiplier, usePunctuationPauses);
+            var timings = CalculateTimings(text, secondsPerLetter, pauseAfterCommas, pauseAfterSentences);
             float total = 0f;
             for (int i = 0; i < timings.Count; i++)
             {

@@ -121,9 +121,9 @@ A developer needs a different entry point for each kind of task:
 | `DialogueBox.TextScale`, `DialogueBox.ReduceMotion`, `PlayerSettingsChanged` | Static. For a game's options menu |
 | `SetPortrait(sprite)`, `SetPortraitResolver(func)`, `FindPortrait(id)` | On DialogueBox |
 | `StoryAsset.GetPortrait(id)`, `CharacterPortraits`, `SetPortraits(...)` | On StoryAsset |
-| `useTypewriter`, `typingSpeed` (serialized), `UseUnscaledTime`, `UsePunctuationPauses`, `CommaPauseMultiplier`, `SentencePauseMultiplier` | On DialogueBox. ⚠️ Typing speed and on/off have no property |
+| `UseTypewriter`, `TypingSpeed`, `PauseAfterCommas`, `PauseAfterSentences`, `PauseWithGameTime` | On DialogueBox (renamed 2026-10-24 from `UseUnscaledTime`, `UsePunctuationPauses` and the pause multipliers) |
 | `autoAdvance`, `autoAdvanceDelay`, `autoAdvancePerCharacter` | On DialogueBox. ⚠️ Public fields |
-| `AudioConfig`: `AudioSource`, `MasterVolume`, `CustomPlayOpen/Close/Next/ChoiceHover/ChoiceSelect/TypewriterBlip` | On DialogueBox |
+| `AudioConfig`: `AudioSource`, `Volume`, `Output`, `CustomPlayOpen/Close/Next/ChoiceHover/ChoiceSelect/TypewriterBlip`; `PlayTypingSound`, `TypingSoundEvery` | On DialogueBox. Clips and per-sound volumes are in the theme |
 | `Parts`, `ContinueButton`, `ChoiceButtonPrefab` | On DialogueBox. For editable copies |
 | `ResolveSafeIndicatorText(...)` | 🔒 Static helper |
 
