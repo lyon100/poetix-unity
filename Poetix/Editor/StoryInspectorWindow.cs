@@ -2,6 +2,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -12,9 +13,9 @@ using Poetix.Core.Diagnostics;
 namespace Poetix.Editor
 {
     /// <summary>
-    /// Visual Story Inspector Editor Window for Poetix dialogue stories.
-    /// Provides deep narrative inspection: story beat exploration with visual jump shortcuts,
-    /// character directory, blackboard variable tables, and graph health validation diagnostics.
+    /// Read-only Story Inspector window for Poetix stories: beats with their lines, choices, conditions and results,
+    /// scenes, characters, the blackboard, and story issues shown both where they occur and in an Issues tab.
+    /// Wording follows the Poetix app's story tester, and IDs are never shown.
     /// </summary>
     public class StoryInspectorWindow : EditorWindow
     {
@@ -26,6 +27,18 @@ namespace Poetix.Editor
             public string JsonPayload;
         }
 
+        private readonly struct Issue
+        {
+            public readonly SimulatorDiagnostic Diagnostic;
+            public readonly bool IsCleanup;
+
+            public Issue(SimulatorDiagnostic diagnostic, bool isCleanup)
+            {
+                Diagnostic = diagnostic;
+                IsCleanup = isCleanup;
+            }
+        }
+
         private readonly List<DiscoveredStory> _discoveredStories = new();
         private string[] _storyNames = Array.Empty<string>();
         private int _selectedStoryIndex = 0;
@@ -33,9 +46,16 @@ namespace Poetix.Editor
         private Story? _activeStory;
         private string _activeStoryPayload = string.Empty;
         private ValidationReport? _validationReport;
+        private List<SimulatorDiagnostic> _cleanup = new();
 
-        private int _selectedTab = 0; // 0: Beats, 1: Scenes, 2: Characters, 3: Blackboard, 4: Health
-        private readonly string[] _tabTitles = new[] { "Beats Explorer", "Scenes", "Characters", "Blackboard Variables", "Graph Health" };
+        // Derived from the active story when it loads
+        private List<Beat> _activeBeats = new();
+        private readonly Dictionary<string, Beat> _beatsById = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, List<Issue>> _issuesByBeatId = new(StringComparer.Ordinal);
+        private readonly HashSet<string> _speakingCharIds = new(StringComparer.Ordinal);
+        private readonly HashSet<string> _unusedVarIds = new(StringComparer.Ordinal);
+
+        private int _selectedTab = 0; // 0: Beats, 1: Scenes, 2: Characters, 3: Blackboard, 4: Issues
 
         private string _searchFilter = string.Empty;
         private string? _selectedBeatId;
@@ -44,16 +64,20 @@ namespace Poetix.Editor
         private Vector2 _scenesScroll;
         private Vector2 _charScroll;
         private Vector2 _blackboardScroll;
-        private Vector2 _healthScroll;
+        private Vector2 _issuesScroll;
 
+        // Window labels may use rich text; story text never does, so markup in a line is shown as written.
         private static GUIStyle? s_RichBoldLabel;
-        private static GUIStyle? s_RichLabel;
-        private static GUIStyle? s_RichWordWrappedLabel;
-        private static GUIStyle? s_RichMiniLabel;
         private static GUIStyle? s_HeaderTitleStyle;
         private static GUIStyle? s_BeatTitleStyle;
-        private static GUIStyle? s_BeatButtonNormal;
+        private static GUIStyle? s_BeatButton;
         private static GUIStyle? s_InitialAvatarBox;
+        private static GUIStyle? s_Text;
+        private static GUIStyle? s_ItalicText;
+        private static GUIStyle? s_Name;
+        private static GUIStyle? s_GreyMini;
+        private static GUIStyle? s_GreyItalic;
+        private static GUIStyle? s_Tag;
 
         private readonly Dictionary<string, Texture2D?> _portraitCache = new(StringComparer.OrdinalIgnoreCase);
         private Texture2D? _cachedThumbnailTex;
@@ -61,32 +85,21 @@ namespace Poetix.Editor
 
         private static void EnsureStyles()
         {
-            if (s_RichBoldLabel != null && s_RichBoldLabel.normal != null && s_BeatButtonNormal != null) return;
+            if (s_RichBoldLabel != null && s_RichBoldLabel.normal != null && s_BeatButton != null) return;
 
             s_RichBoldLabel = new GUIStyle(EditorStyles.boldLabel) { richText = true };
-            s_RichLabel = new GUIStyle(EditorStyles.label) { richText = true };
-            s_RichWordWrappedLabel = new GUIStyle(EditorStyles.wordWrappedLabel) { richText = true };
-            s_RichMiniLabel = new GUIStyle(EditorStyles.miniLabel) { richText = true };
 
             s_HeaderTitleStyle = new GUIStyle(EditorStyles.boldLabel)
             {
                 fontSize = 15,
-                richText = true,
                 alignment = TextAnchor.MiddleLeft
             };
 
-            s_BeatTitleStyle = new GUIStyle(EditorStyles.boldLabel)
-            {
-                fontSize = 15,
-                richText = true
-            };
+            s_BeatTitleStyle = new GUIStyle(EditorStyles.boldLabel) { fontSize = 15, wordWrap = true };
 
-            s_BeatButtonNormal = new GUIStyle(GUI.skin.button)
+            s_BeatButton = new GUIStyle(GUI.skin.button)
             {
-                alignment = TextAnchor.MiddleLeft,
-                richText = true,
-                margin = new RectOffset(2, 2, 1, 1),
-                padding = new RectOffset(6, 6, 4, 4)
+                margin = new RectOffset(2, 2, 1, 1)
             };
 
             s_InitialAvatarBox = new GUIStyle(GUI.skin.box)
@@ -95,6 +108,24 @@ namespace Poetix.Editor
                 fontSize = 22,
                 fontStyle = FontStyle.Bold
             };
+
+            s_Text = new GUIStyle(EditorStyles.wordWrappedLabel) { richText = false };
+            s_ItalicText = new GUIStyle(s_Text) { fontStyle = FontStyle.Italic };
+            s_Name = new GUIStyle(EditorStyles.boldLabel) { richText = false };
+
+            var grey = EditorStyles.label.normal.textColor;
+            grey.a = 0.6f;
+            s_GreyMini = new GUIStyle(EditorStyles.wordWrappedMiniLabel) { richText = false };
+            s_GreyMini.normal.textColor = grey;
+            s_GreyItalic = new GUIStyle(s_Text) { fontStyle = FontStyle.Italic };
+            s_GreyItalic.normal.textColor = grey;
+
+            s_Tag = new GUIStyle(EditorStyles.miniLabel)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                padding = new RectOffset(4, 4, 0, 0)
+            };
+            s_Tag.normal.background = EditorGUIUtility.whiteTexture;
         }
 
         private Texture2D? GetStoryThumbnailTexture(string? thumbnail)
@@ -131,15 +162,13 @@ namespace Poetix.Editor
 
             if (!string.IsNullOrEmpty(_activeStory.Logline))
             {
-                string logline = FormatWithDefaultBlackboard(_activeStory.Logline, _activeStory.Blackboard);
-                GUILayout.Label(logline, s_RichWordWrappedLabel);
+                GUILayout.Label(FormatWithDefaultBlackboard(_activeStory.Logline, _activeStory.Blackboard), s_Text);
             }
 
             if (!string.IsNullOrEmpty(_activeStory.Synopsis))
             {
                 EditorGUILayout.Space(2);
-                string synopsis = FormatWithDefaultBlackboard(_activeStory.Synopsis, _activeStory.Blackboard);
-                GUILayout.Label($"<i>{synopsis}</i>", s_RichWordWrappedLabel);
+                GUILayout.Label(FormatWithDefaultBlackboard(_activeStory.Synopsis, _activeStory.Blackboard), s_ItalicText);
             }
 
             EditorGUILayout.EndVertical();
@@ -250,8 +279,16 @@ namespace Poetix.Editor
             RefreshStoryList();
         }
 
+        // Picks up re-imports and Cloud Syncs without pressing Refresh.
+        private void OnProjectChange()
+        {
+            RefreshStoryList();
+            Repaint();
+        }
+
         public void RefreshStoryList()
         {
+            string? selectedPath = _selectedStoryIndex < _discoveredStories.Count ? _discoveredStories[_selectedStoryIndex].FilePath : null;
             _discoveredStories.Clear();
 
             // 1. Search for StoryAsset assets
@@ -264,7 +301,7 @@ namespace Poetix.Editor
                 {
                     _discoveredStories.Add(new DiscoveredStory
                     {
-                        DisplayName = $"{asset.name} (StoryAsset)",
+                        DisplayName = asset.name,
                         FilePath = path,
                         Asset = asset,
                         JsonPayload = asset.JsonPayload
@@ -272,7 +309,7 @@ namespace Poetix.Editor
                 }
             }
 
-            // 2. Search for loose .poetix files on disk
+            // 2. Loose .poetix files on disk. Any .poetix under Assets imports as a StoryAsset, so these are files that failed to import.
             if (Directory.Exists(Application.dataPath))
             {
                 string[] files = Directory.GetFiles(Application.dataPath, "*.poetix", SearchOption.AllDirectories);
@@ -290,7 +327,7 @@ namespace Poetix.Editor
                         string fileName = Path.GetFileNameWithoutExtension(f);
                         _discoveredStories.Add(new DiscoveredStory
                         {
-                            DisplayName = $"{fileName} (.poetix)",
+                            DisplayName = $"{fileName} (not imported)",
                             FilePath = relPath,
                             Asset = null,
                             JsonPayload = content
@@ -304,7 +341,15 @@ namespace Poetix.Editor
             }
 
             _storyNames = _discoveredStories.Select(s => s.DisplayName).ToArray();
-            if (_selectedStoryIndex >= _discoveredStories.Count)
+
+            int previous = selectedPath != null
+                ? _discoveredStories.FindIndex(s => string.Equals(s.FilePath, selectedPath, StringComparison.OrdinalIgnoreCase))
+                : -1;
+            if (previous >= 0)
+            {
+                _selectedStoryIndex = previous;
+            }
+            else if (_selectedStoryIndex >= _discoveredStories.Count)
             {
                 _selectedStoryIndex = Math.Max(0, _discoveredStories.Count - 1);
             }
@@ -312,57 +357,107 @@ namespace Poetix.Editor
             LoadActiveStory();
         }
 
+        private StoryAsset? ActiveAsset =>
+            _selectedStoryIndex < _discoveredStories.Count ? _discoveredStories[_selectedStoryIndex].Asset : null;
+
         private void LoadActiveStory()
         {
-            _cachedThumbnailTex = null;
-            _cachedThumbnailPath = null;
-            _portraitCache.Clear();
-
             if (_discoveredStories.Count == 0 || _selectedStoryIndex >= _discoveredStories.Count)
             {
                 _activeStory = null;
                 _activeStoryPayload = string.Empty;
                 _validationReport = null;
+                _cleanup = new List<SimulatorDiagnostic>();
+                RebuildDerivedData();
                 return;
             }
 
+            // Unchanged content (including content that failed to parse) is not re-read, so a broken file logs once.
             var storyInfo = _discoveredStories[_selectedStoryIndex];
-            if (string.Equals(_activeStoryPayload, storyInfo.JsonPayload, StringComparison.Ordinal) && _activeStory != null)
+            if (string.Equals(_activeStoryPayload, storyInfo.JsonPayload, StringComparison.Ordinal))
             {
                 return;
             }
+
+            _cachedThumbnailTex = null;
+            _cachedThumbnailPath = null;
+            _portraitCache.Clear();
 
             try
             {
                 _activeStory = JsonParser.ParseStory(storyInfo.JsonPayload);
                 _activeStoryPayload = storyInfo.JsonPayload;
                 _validationReport = StoryValidator.Validate(_activeStory);
-
-                if (_activeStory?.Beats != null && _activeStory.Beats.Count > 0)
-                {
-                    if (string.IsNullOrEmpty(_selectedBeatId) || !_activeStory.Beats.Any(b => b.Id == _selectedBeatId))
-                    {
-                        var rootIds = GetRootBeatIds(_activeStory.Beats);
-                        var firstRoot = _activeStory.Beats.FirstOrDefault(b => b != null && b.DeletedAt == null && rootIds.Contains(b.Id));
-                        _selectedBeatId = firstRoot != null ? firstRoot.Id : _activeStory.Beats[0].Id;
-                    }
-                }
+                _cleanup = StoryValidator.FindCleanup(_activeStory);
             }
             catch (Exception ex)
             {
                 _activeStory = null;
+                _activeStoryPayload = storyInfo.JsonPayload;
                 _validationReport = null;
-                Debug.LogError($"[StoryInspector] Failed to parse story JSON: {ex.Message}");
+                _cleanup = new List<SimulatorDiagnostic>();
+                Debug.LogError($"[StoryInspector] Failed to read story '{storyInfo.DisplayName}': {ex.Message}");
+            }
+
+            RebuildDerivedData();
+
+            if (_activeBeats.Count > 0 && (string.IsNullOrEmpty(_selectedBeatId) || !_beatsById.ContainsKey(_selectedBeatId!)))
+            {
+                var rootIds = GetRootBeatIds(_activeBeats);
+                var firstRoot = _activeBeats.FirstOrDefault(b => rootIds.Contains(b.Id));
+                SelectBeat((firstRoot ?? _activeBeats[0]).Id);
             }
         }
 
-        private static HashSet<string> GetRootBeatIds(IReadOnlyList<Beat>? beats)
+        private void RebuildDerivedData()
+        {
+            _activeBeats = _activeStory?.Beats?.Where(b => b != null && b.DeletedAt == null).ToList() ?? new List<Beat>();
+            _beatsById.Clear();
+            foreach (var beat in _activeBeats)
+            {
+                if (!string.IsNullOrEmpty(beat.Id) && !_beatsById.ContainsKey(beat.Id)) _beatsById[beat.Id] = beat;
+            }
+
+            _issuesByBeatId.Clear();
+            if (_validationReport != null)
+            {
+                foreach (var d in _validationReport.Errors.Concat(_validationReport.Warnings)) AddBeatIssue(new Issue(d, false));
+            }
+            foreach (var d in _cleanup) AddBeatIssue(new Issue(d, true));
+
+            _speakingCharIds.Clear();
+            foreach (var beat in _activeBeats)
+            {
+                if (beat.Lines == null) continue;
+                foreach (var line in beat.Lines)
+                {
+                    if (line != null && !string.IsNullOrEmpty(line.CharacterId)) _speakingCharIds.Add(line.CharacterId);
+                }
+            }
+
+            _unusedVarIds.Clear();
+            foreach (var d in _cleanup)
+            {
+                if (!string.IsNullOrEmpty(d.StoryVarId)) _unusedVarIds.Add(d.StoryVarId!);
+            }
+        }
+
+        private void AddBeatIssue(Issue issue)
+        {
+            string? beatId = issue.Diagnostic.BeatId;
+            if (string.IsNullOrEmpty(beatId) || !_beatsById.ContainsKey(beatId!)) return;
+            if (!_issuesByBeatId.TryGetValue(beatId!, out var list))
+            {
+                list = new List<Issue>();
+                _issuesByBeatId[beatId!] = list;
+            }
+            list.Add(issue);
+        }
+
+        private static HashSet<string> GetRootBeatIds(IReadOnlyList<Beat> activeBeats)
         {
             var rootIds = new HashSet<string>(StringComparer.Ordinal);
-            if (beats == null || beats.Count == 0) return rootIds;
-
             var nonRootIds = new HashSet<string>(StringComparer.Ordinal);
-            var activeBeats = beats.Where(b => b != null && b.DeletedAt == null).ToList();
             foreach (var beat in activeBeats)
             {
                 if (beat.Choices == null) continue;
@@ -386,6 +481,20 @@ namespace Poetix.Editor
             return rootIds;
         }
 
+        private void SelectBeat(string? beatId)
+        {
+            if (string.Equals(_selectedBeatId, beatId, StringComparison.Ordinal)) return;
+            _selectedBeatId = beatId;
+            _beatDetailScroll = Vector2.zero;
+        }
+
+        private void ViewBeat(string? beatId)
+        {
+            SelectBeat(beatId);
+            _selectedTab = 0;
+            GUI.FocusControl(null);
+        }
+
         private void OnGUI()
         {
             EnsureStyles();
@@ -393,7 +502,10 @@ namespace Poetix.Editor
 
             if (_activeStory == null)
             {
-                EditorGUILayout.HelpBox("No valid story selected or loaded. Create or import a .poetix file to begin.", MessageType.Info);
+                string message = _discoveredStories.Count == 0
+                    ? "No stories found. Import a .poetix file from the Poetix app to begin."
+                    : "This story file couldn't be read. See the Console for details.";
+                EditorGUILayout.HelpBox(message, MessageType.Info);
                 return;
             }
 
@@ -403,11 +515,11 @@ namespace Poetix.Editor
 
             switch (_selectedTab)
             {
-                case 0: DrawBeatsExplorerTab(); break;
+                case 0: DrawBeatsTab(); break;
                 case 1: DrawScenesTab(); break;
                 case 2: DrawCharactersTab(); break;
                 case 3: DrawBlackboardTab(); break;
-                case 4: DrawGraphHealthTab(); break;
+                case 4: DrawIssuesTab(); break;
             }
         }
 
@@ -451,327 +563,416 @@ namespace Poetix.Editor
         private void DrawTabNavigation()
         {
             EditorGUILayout.Space(2);
-            int beatsCount = _activeStory?.Beats?.Count ?? 0;
-            int scenesCount = _activeStory?.Scenes?.Count ?? 0;
-            int charsCount = _activeStory?.Characters?.Count ?? 0;
-            int varsCount = _activeStory?.Blackboard?.Count ?? 0;
-            int issueCount = (_validationReport?.Errors.Count ?? 0) + (_validationReport?.Warnings.Count ?? 0);
+            int problemCount = ProblemCount();
 
-            string healthTitle = issueCount > 0 ? $"Graph Health ({issueCount} ⚠)" : "Graph Health (✔)";
-
-            string[] dynamicTitles = new[]
+            string[] titles =
             {
-                $"Beats ({beatsCount})",
-                $"Scenes ({scenesCount})",
-                $"Characters ({charsCount})",
-                $"Blackboard ({varsCount})",
-                healthTitle
+                $"Beats ({_activeBeats.Count})",
+                $"Scenes ({_activeStory?.Scenes?.Count ?? 0})",
+                $"Characters ({_activeStory?.Characters?.Count ?? 0})",
+                $"Blackboard ({_activeStory?.Blackboard?.Count ?? 0})",
+                problemCount > 0 ? $"Issues ({problemCount})" : "Issues ✔"
             };
 
-            _selectedTab = GUILayout.Toolbar(_selectedTab, dynamicTitles, GUILayout.Height(26));
+            _selectedTab = GUILayout.Toolbar(_selectedTab, titles, GUILayout.Height(26));
         }
 
-        private void DrawBeatsExplorerTab()
+        private int ProblemCount() => (_validationReport?.Errors.Count ?? 0) + (_validationReport?.Warnings.Count ?? 0);
+
+        private bool Matches(string? text) =>
+            !string.IsNullOrEmpty(text) && text!.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0;
+
+        private bool BeatMatchesSearch(Beat b) =>
+            string.IsNullOrEmpty(_searchFilter) ||
+            Matches(b.Name) ||
+            (b.Lines != null && b.Lines.Any(l => l != null && (Matches(l.Txt) || Matches(ResolveCharacterName(l.CharacterId))))) ||
+            (b.Choices != null && b.Choices.Any(c => c != null && Matches(c.Txt)));
+
+        // ---------------------------------------------------------------- Beats
+
+        private void DrawBeatsTab()
         {
-            if (_activeStory?.Beats == null || _activeStory.Beats.Count == 0)
+            if (_activeBeats.Count == 0)
             {
-                EditorGUILayout.HelpBox("This story contains no beats.", MessageType.Info);
+                EditorGUILayout.HelpBox("This story has no beats.", MessageType.Info);
                 return;
             }
 
-            var allBeats = _activeStory.Beats.Where(b => b != null && b.DeletedAt == null).ToList();
-            var rootIds = GetRootBeatIds(allBeats);
-
-            // Filter beats based on search term across beat id, name, line text, character, and choices
-            var filteredBeats = allBeats.Where(b =>
-                string.IsNullOrEmpty(_searchFilter) ||
-                (b.Name != null && b.Name.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0) ||
-                (b.Id != null && b.Id.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0) ||
-                (b.Lines != null && b.Lines.Any(l =>
-                    (l.Txt != null && l.Txt.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0) ||
-                    (l.CharacterId != null && l.CharacterId.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0))) ||
-                (b.Choices != null && b.Choices.Any(c =>
-                    (c.Txt != null && c.Txt.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0) ||
-                    (c.NextBeatId != null && c.NextBeatId.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0)))
-            ).ToList();
-
             EditorGUILayout.BeginHorizontal();
 
-            // Left Pane: Beat List
-            EditorGUILayout.BeginVertical(GUILayout.Width(310));
-            GUILayout.Label("<b>Beats</b>", s_RichBoldLabel);
-
+            EditorGUILayout.BeginVertical(GUILayout.Width(290));
             _beatListScroll = EditorGUILayout.BeginScrollView(_beatListScroll, EditorStyles.helpBox);
-            foreach (var beat in filteredBeats)
+            bool anyShown = false;
+            foreach (var beat in _activeBeats)
             {
-                bool isSelected = string.Equals(_selectedBeatId, beat.Id, StringComparison.Ordinal);
-                bool isRoot = rootIds.Contains(beat.Id);
-
-                string badge = isRoot ? "★ Root" : (beat.AutoChoice ? "⚡ Auto" : "");
-                string title = string.IsNullOrEmpty(beat.Name) ? beat.Id : beat.Name;
-                int lineCount = beat.Lines?.Count ?? 0;
-                int choiceCount = beat.Choices?.Count ?? 0;
-
-                string label = $"<b>{title}</b>  <color=#888888>[{lineCount}L/{choiceCount}C]</color>  <color=#FFD700>{badge}</color>";
-                var prevBg = GUI.backgroundColor;
-                if (isSelected) GUI.backgroundColor = new Color(0.35f, 0.65f, 1f, 1f);
-                if (GUILayout.Button(label, s_BeatButtonNormal!))
-                {
-                    _selectedBeatId = beat.Id;
-                }
-                GUI.backgroundColor = prevBg;
+                if (!BeatMatchesSearch(beat)) continue;
+                anyShown = true;
+                DrawBeatListRow(beat);
+            }
+            if (!anyShown)
+            {
+                GUILayout.Label("No beats match the search.", s_GreyMini);
             }
             EditorGUILayout.EndScrollView();
             EditorGUILayout.EndVertical();
 
-            // Right Pane: Detail View for Selected Beat
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
-            var selectedBeat = allBeats.FirstOrDefault(b => string.Equals(b.Id, _selectedBeatId, StringComparison.Ordinal));
-            if (selectedBeat != null)
+            if (_selectedBeatId != null && _beatsById.TryGetValue(_selectedBeatId, out var selectedBeat))
             {
                 DrawBeatDetail(selectedBeat);
             }
             else
             {
-                GUILayout.Label("Select a beat from the explorer on the left to inspect details.", EditorStyles.centeredGreyMiniLabel);
+                GUILayout.Label("Select a beat on the left to see its lines and choices.", EditorStyles.centeredGreyMiniLabel);
             }
             EditorGUILayout.EndVertical();
 
             EditorGUILayout.EndHorizontal();
         }
 
+        private void DrawBeatListRow(Beat beat)
+        {
+            bool isSelected = string.Equals(_selectedBeatId, beat.Id, StringComparison.Ordinal);
+            Rect row = GUILayoutUtility.GetRect(0, 36, GUILayout.ExpandWidth(true));
+
+            var prevBg = GUI.backgroundColor;
+            if (isSelected) GUI.backgroundColor = new Color(0.35f, 0.65f, 1f, 1f);
+            if (GUI.Button(row, GUIContent.none, s_BeatButton!))
+            {
+                SelectBeat(beat.Id);
+                GUI.FocusControl(null);
+            }
+            GUI.backgroundColor = prevBg;
+
+            var icon = IssueIcon(beat.Id);
+            float iconWidth = icon != null ? 20f : 0f;
+            var nameRect = new Rect(row.x + 6, row.y + 2, row.width - 12 - iconWidth, 18);
+            var metaRect = new Rect(row.x + 6, row.y + 18, row.width - 12 - iconWidth, 16);
+            GUI.Label(nameRect, BeatLabel(beat), s_Name);
+
+            string meta = $"{Count(beat.Lines?.Count ?? 0, "line")} · {Count(beat.Choices?.Count ?? 0, "choice")}";
+            if (beat.AutoChoice) meta += " · Auto";
+            GUI.Label(metaRect, meta, EditorStyles.miniLabel);
+
+            if (icon != null)
+            {
+                GUI.Label(new Rect(row.xMax - 24, row.y + (row.height - 18) / 2, 18, 18), icon);
+            }
+        }
+
+        private GUIContent? IssueIcon(string beatId)
+        {
+            if (!_issuesByBeatId.TryGetValue(beatId, out var issues)) return null;
+            if (issues.Any(i => !i.IsCleanup && i.Diagnostic.Level == DiagnosticLevel.Error))
+                return EditorGUIUtility.IconContent("console.erroricon.sml");
+            if (issues.Any(i => !i.IsCleanup))
+                return EditorGUIUtility.IconContent("console.warnicon.sml");
+            return null;
+        }
+
         private void DrawBeatDetail(Beat beat)
         {
             _beatDetailScroll = EditorGUILayout.BeginScrollView(_beatDetailScroll);
+            _issuesByBeatId.TryGetValue(beat.Id, out var beatIssues);
 
-            string title = string.IsNullOrEmpty(beat.Name) ? beat.Id : beat.Name;
-            GUILayout.Label($"Beat: <b>{title}</b>", s_BeatTitleStyle);
-            GUILayout.Label($"ID: <color=#888888>{beat.Id}</color> | AutoChoice: {beat.AutoChoice}", s_RichMiniLabel);
+            EditorGUILayout.BeginHorizontal();
+            GUILayout.Label(BeatLabel(beat), s_BeatTitleStyle);
+            GUILayout.FlexibleSpace();
+            if (beat.AutoChoice) DrawTag("Auto");
+            EditorGUILayout.EndHorizontal();
+
+            string? sceneName = ResolveSceneName(beat.SceneId);
+            if (sceneName != null)
+            {
+                GUILayout.Label($"Scene: {sceneName}", s_GreyMini);
+            }
+
+            if (beat.AutoChoice)
+            {
+                GUILayout.Label("Auto: moves on by itself to the choice whose conditions pass. The player doesn't see these choices.", s_GreyMini);
+            }
+
+            DrawIssues(beatIssues, i => i.Diagnostic.LineId == null && i.Diagnostic.ChoiceId == null);
             EditorGUILayout.Space(6);
 
-            // Spoken Lines
-            GUILayout.Label("<b>Spoken Lines:</b>", s_RichBoldLabel);
+            GUILayout.Label("Lines", s_RichBoldLabel);
             if (beat.Lines == null || beat.Lines.Count == 0)
             {
-                GUILayout.Label("<color=#888888>(No lines in this beat)</color>", s_RichMiniLabel);
+                GUILayout.Label("No lines", s_GreyMini);
             }
             else
             {
                 for (int i = 0; i < beat.Lines.Count; i++)
                 {
                     var line = beat.Lines[i];
+                    if (line == null) continue;
                     EditorGUILayout.BeginVertical("box");
-                    string speaker = string.IsNullOrEmpty(line.CharacterId)
-                        ? "<color=#888888>(no speaker)</color>"
-                        : $"<color=#FFD700>{ResolveCharacterName(line.CharacterId)}</color>";
-                    GUILayout.Label($"<b>{speaker}</b> <color=#888888>(#{i + 1})</color>:", s_RichLabel);
-                    GUILayout.Label($"\"{line.Txt}\"", s_RichWordWrappedLabel);
 
-                    if (line.Conditions != null && line.Conditions.Count > 0)
+                    EditorGUILayout.BeginHorizontal();
+                    GUILayout.Label($"Line {i + 1}", EditorStyles.miniLabel, GUILayout.Width(46));
+                    if (!string.IsNullOrEmpty(line.CharacterId))
                     {
-                        GUILayout.Label($"<color=#77AAFF>↳ Condition ({line.Logic}): {FormatConditions(line.Conditions, line.Logic)}</color>", s_RichMiniLabel);
+                        GUILayout.Label(ResolveCharacterName(line.CharacterId), s_Name);
                     }
+                    GUILayout.FlexibleSpace();
+                    EditorGUILayout.EndHorizontal();
+
+                    DrawConditionGate(line, "Plays if");
+                    if (string.IsNullOrWhiteSpace(line.Txt))
+                        GUILayout.Label("<empty line>", s_GreyItalic);
+                    else
+                        GUILayout.Label(line.Txt, s_Text);
+                    DrawResults(line.Results);
+                    DrawIssues(beatIssues, issue => issue.Diagnostic.LineId != null && issue.Diagnostic.LineId == line.Id);
 
                     EditorGUILayout.EndVertical();
-                    EditorGUILayout.Space(2);
                 }
             }
 
             EditorGUILayout.Space(8);
 
-            // Outgoing Choices
-            GUILayout.Label("<b>Outgoing Choices & Transitions:</b>", s_RichBoldLabel);
+            GUILayout.Label("Choices", s_RichBoldLabel);
             if (beat.Choices == null || beat.Choices.Count == 0)
             {
-                GUILayout.Label("<color=#888888>(Terminal beat — no outgoing choices)</color>", s_RichMiniLabel);
+                GUILayout.Label("No choices — the path ends after this beat.", s_GreyMini);
             }
             else
             {
                 for (int i = 0; i < beat.Choices.Count; i++)
                 {
                     var choice = beat.Choices[i];
+                    if (choice == null) continue;
                     EditorGUILayout.BeginVertical("box");
 
-                    string choiceText = string.IsNullOrEmpty(choice.Txt) ? "(Untitled Choice)" : choice.Txt;
-                    GUILayout.Label($"<b>[{i + 1}]</b> \"{choiceText}\"", s_RichWordWrappedLabel);
-
-                    if (choice.Conditions != null && choice.Conditions.Count > 0)
+                    GUILayout.Label($"Choice {i + 1}", EditorStyles.miniLabel);
+                    DrawConditionGate(choice, "Available if");
+                    if (!string.IsNullOrWhiteSpace(choice.Txt))
                     {
-                        GUILayout.Label($"<color=#FFAA55>↳ Requires ({choice.Logic}): {FormatConditions(choice.Conditions, choice.Logic)}</color>", s_RichMiniLabel);
+                        GUILayout.Label(choice.Txt, s_Text);
                     }
-
-                    if (choice.Results != null && choice.Results.Count > 0)
+                    else if (!beat.AutoChoice)
                     {
-                        GUILayout.Label($"<color=#88DD88>↳ Mutates: {FormatResults(choice.Results)}</color>", s_RichMiniLabel);
+                        GUILayout.Label("<no text>", s_GreyItalic);
                     }
+                    DrawResults(choice.Results);
 
-                    EditorGUILayout.Space(3);
-
-                    if (!string.IsNullOrEmpty(choice.NextBeatId))
+                    EditorGUILayout.Space(2);
+                    if (string.IsNullOrEmpty(choice.NextBeatId))
                     {
-                        var targetBeat = _activeStory?.Beats?.FirstOrDefault(b => string.Equals(b.Id, choice.NextBeatId, StringComparison.OrdinalIgnoreCase) || string.Equals(b.Name, choice.NextBeatId, StringComparison.OrdinalIgnoreCase));
-                        string targetName = targetBeat != null ? (!string.IsNullOrEmpty(targetBeat.Name) ? targetBeat.Name : targetBeat.Id) : choice.NextBeatId;
-
-                        var jumpContent = new GUIContent($"↳ Jump to Beat:  {targetName}", $"Jump to beat '{targetName}' ({choice.NextBeatId})");
-                        if (GUILayout.Button(jumpContent, GUILayout.Height(24), GUILayout.ExpandWidth(true)))
+                        string ending = beat.AutoChoice
+                            ? "No target beat — the path ends here if this choice passes."
+                            : "No target beat — picking it ends this path.";
+                        GUILayout.Label(ending, s_GreyMini);
+                    }
+                    else if (_beatsById.TryGetValue(choice.NextBeatId, out var target))
+                    {
+                        if (GUILayout.Button($"→  {BeatLabel(target)}", GUILayout.Height(22), GUILayout.ExpandWidth(true)))
                         {
-                            _selectedBeatId = targetBeat != null ? targetBeat.Id : choice.NextBeatId;
+                            SelectBeat(target.Id);
+                            GUI.FocusControl(null);
                         }
                     }
                     else
                     {
-                        GUILayout.Label("<color=#FF8888>↳ Terminal Choice (No Target Beat)</color>", s_RichMiniLabel);
+                        GUILayout.Label("→  (missing beat)", s_GreyMini);
                     }
 
+                    DrawIssues(beatIssues, issue => issue.Diagnostic.ChoiceId != null && issue.Diagnostic.ChoiceId == choice.Id);
+
                     EditorGUILayout.EndVertical();
-                    EditorGUILayout.Space(2);
                 }
             }
 
             EditorGUILayout.EndScrollView();
         }
 
-        private void DrawScenesTab()
+        private void DrawTag(string text)
         {
-            _scenesScroll = EditorGUILayout.BeginScrollView(_scenesScroll);
+            var prev = GUI.backgroundColor;
+            GUI.backgroundColor = new Color(0.5f, 0.5f, 0.5f, 0.35f);
+            GUILayout.Label(text, s_Tag, GUILayout.ExpandWidth(false));
+            GUI.backgroundColor = prev;
+        }
 
-            var scenes = _activeStory?.Scenes;
-            var beats = _activeStory?.Beats ?? new List<Beat>();
-
-            if (scenes == null || scenes.Count == 0)
+        private void DrawConditionGate(Conditional item, string label)
+        {
+            if (item.Conditions == null || item.Conditions.Count == 0) return;
+            var conditions = item.Conditions.Where(c => c != null).ToList();
+            if (conditions.Count == 1)
             {
-                EditorGUILayout.HelpBox("No scenes are declared in this story. Beats are currently organized in the root story graph.", MessageType.Info);
-
-                if (beats.Count > 0)
-                {
-                    EditorGUILayout.Space(6);
-                    EditorGUILayout.LabelField($"<b>All Beats ({beats.Count}):</b>", s_RichBoldLabel);
-                    foreach (var beat in beats)
-                    {
-                        DrawSceneBeatItem(beat);
-                    }
-                }
-                EditorGUILayout.EndScrollView();
+                GUILayout.Label($"{label} · {FormatCondition(conditions[0])}", s_GreyMini);
                 return;
             }
 
-            var filteredScenes = scenes.Where(s =>
-                string.IsNullOrEmpty(_searchFilter) ||
-                (s.Name != null && s.Name.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0) ||
-                (s.Id != null && s.Id.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0) ||
-                beats.Any(b => b.SceneId == s.Id && (
-                    (b.Name != null && b.Name.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0) ||
-                    (b.Id != null && b.Id.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0)
-                ))
-            ).ToList();
-
-            var assignedSceneIds = new HashSet<string>(scenes.Select(s => s.Id));
-            var unassignedBeats = beats.Where(b => string.IsNullOrEmpty(b.SceneId) || !assignedSceneIds.Contains(b.SceneId)).ToList();
-
-            foreach (var scene in filteredScenes)
+            string combine = item.Logic == "||" ? "needs any of" : "needs all of";
+            GUILayout.Label($"{label} · {combine}", s_GreyMini);
+            foreach (var c in conditions)
             {
-                EditorGUILayout.BeginVertical("box");
+                GUILayout.Label($"      {FormatCondition(c)}", s_GreyMini);
+            }
+        }
 
-                string sceneName = string.IsNullOrEmpty(scene.Name) ? scene.Id : scene.Name;
-                var sceneBeats = beats.Where(b => string.Equals(b.SceneId, scene.Id, StringComparison.Ordinal)).ToList();
+        private void DrawResults(List<Result>? results)
+        {
+            if (results == null) return;
+            foreach (var r in results)
+            {
+                if (r != null) GUILayout.Label(FormatResult(r), s_GreyMini);
+            }
+        }
 
-                EditorGUILayout.BeginHorizontal();
-                GUILayout.Label($"<b><size=13>🎬 {sceneName}</size></b>", s_RichBoldLabel);
-                GUILayout.FlexibleSpace();
-                GUILayout.Label($"ID: <color=#888888>{scene.Id}</color>  ({sceneBeats.Count} beats)", s_RichMiniLabel);
-                EditorGUILayout.EndHorizontal();
+        private static void DrawIssues(List<Issue>? issues, Func<Issue, bool> where)
+        {
+            if (issues == null) return;
+            foreach (var issue in issues)
+            {
+                if (where(issue)) DrawIssue(issue);
+            }
+        }
 
-                EditorGUILayout.Space(2);
-
-                if (sceneBeats.Count == 0)
-                {
-                    GUILayout.Label("<i>(No beats assigned to this scene)</i>", s_RichMiniLabel);
-                }
-                else
-                {
-                    foreach (var beat in sceneBeats)
-                    {
-                        DrawSceneBeatItem(beat);
-                    }
-                }
-
-                EditorGUILayout.EndVertical();
-                EditorGUILayout.Space(4);
+        private static void DrawIssue(Issue issue)
+        {
+            if (issue.IsCleanup)
+            {
+                GUILayout.Label(issue.Diagnostic.Message, s_GreyMini);
+                return;
             }
 
-            if (unassignedBeats.Count > 0 && (string.IsNullOrEmpty(_searchFilter) || unassignedBeats.Any(b => (b.Name != null && b.Name.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0) || (b.Id != null && b.Id.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0))))
+            var type = issue.Diagnostic.Level == DiagnosticLevel.Error ? MessageType.Error : MessageType.Warning;
+            EditorGUILayout.HelpBox(issue.Diagnostic.Message, type);
+        }
+
+        // ---------------------------------------------------------------- Scenes
+
+        private void DrawScenesTab()
+        {
+            var scenes = _activeStory?.Scenes;
+            if (scenes == null || scenes.Count == 0)
             {
-                EditorGUILayout.BeginVertical("box");
-                GUILayout.Label("<b><size=13>General / Unassigned Beats</size></b>", s_RichBoldLabel);
-                GUILayout.Label($"{unassignedBeats.Count} beat(s) not bound to a declared scene.", s_RichMiniLabel);
-                EditorGUILayout.Space(2);
+                EditorGUILayout.HelpBox("This story has no scenes.", MessageType.Info);
+                return;
+            }
 
-                foreach (var beat in unassignedBeats)
-                {
-                    DrawSceneBeatItem(beat);
-                }
+            _scenesScroll = EditorGUILayout.BeginScrollView(_scenesScroll);
+            bool searching = !string.IsNullOrEmpty(_searchFilter);
+            bool anyShown = false;
 
-                EditorGUILayout.EndVertical();
+            var sceneIds = new HashSet<string>(scenes.Where(s => s != null).Select(s => s.Id), StringComparer.Ordinal);
+            foreach (var scene in scenes)
+            {
+                if (scene == null) continue;
+                var sceneBeats = _activeBeats.Where(b => string.Equals(b.SceneId, scene.Id, StringComparison.Ordinal)).ToList();
+                bool sceneMatches = !searching || Matches(scene.Name);
+                var shownBeats = sceneMatches ? sceneBeats : sceneBeats.Where(BeatMatchesSearch).ToList();
+                if (!sceneMatches && shownBeats.Count == 0) continue;
+
+                anyShown = true;
+                DrawSceneGroup(SceneLabel(scene), sceneBeats.Count, shownBeats, "No beats in this scene");
+            }
+
+            var unassigned = _activeBeats.Where(b => string.IsNullOrEmpty(b.SceneId) || !sceneIds.Contains(b.SceneId)).ToList();
+            var shownUnassigned = searching ? unassigned.Where(BeatMatchesSearch).ToList() : unassigned;
+            if (shownUnassigned.Count > 0)
+            {
+                anyShown = true;
+                DrawSceneGroup("Beats without a scene", unassigned.Count, shownUnassigned, string.Empty);
+            }
+
+            if (!anyShown)
+            {
+                GUILayout.Label("No scenes or beats match the search.", s_GreyMini);
             }
 
             EditorGUILayout.EndScrollView();
+        }
+
+        private void DrawSceneGroup(string title, int beatCount, List<Beat> shownBeats, string emptyText)
+        {
+            EditorGUILayout.BeginVertical("box");
+
+            EditorGUILayout.BeginHorizontal();
+            GUILayout.Label(title, s_Name, GUILayout.ExpandWidth(false));
+            GUILayout.Label($"· {Count(beatCount, "beat")}", EditorStyles.miniLabel);
+            GUILayout.FlexibleSpace();
+            EditorGUILayout.EndHorizontal();
+
+            if (shownBeats.Count == 0)
+            {
+                GUILayout.Label(emptyText, s_GreyMini);
+            }
+            foreach (var beat in shownBeats)
+            {
+                DrawSceneBeatItem(beat);
+            }
+
+            EditorGUILayout.EndVertical();
+            EditorGUILayout.Space(4);
         }
 
         private void DrawSceneBeatItem(Beat beat)
         {
             EditorGUILayout.BeginHorizontal(EditorStyles.helpBox);
-            string bName = string.IsNullOrEmpty(beat.Name) ? beat.Id : beat.Name;
-            GUILayout.Label($"• <b>{bName}</b> <color=#888888>({beat.Id})</color> - {beat.Lines?.Count ?? 0} line(s), {beat.Choices?.Count ?? 0} choice(s)", s_RichLabel);
+            GUILayout.Label(BeatLabel(beat), EditorStyles.label, GUILayout.ExpandWidth(false));
+            GUILayout.Label($"— {Count(beat.Lines?.Count ?? 0, "line")} · {Count(beat.Choices?.Count ?? 0, "choice")}{(beat.AutoChoice ? " · Auto" : string.Empty)}", EditorStyles.miniLabel);
             GUILayout.FlexibleSpace();
 
-            if (GUILayout.Button("↳ View in Explorer", EditorStyles.miniButton, GUILayout.Width(120)))
+            var icon = IssueIcon(beat.Id);
+            if (icon != null) GUILayout.Label(icon, GUILayout.Width(18), GUILayout.Height(18));
+
+            if (GUILayout.Button("View", EditorStyles.miniButton, GUILayout.Width(60)))
             {
-                _selectedBeatId = beat.Id;
-                _selectedTab = 0;
+                ViewBeat(beat.Id);
             }
             EditorGUILayout.EndHorizontal();
         }
+
+        // ---------------------------------------------------------------- Characters
 
         private void DrawCharactersTab()
         {
             if (_activeStory?.Characters == null || _activeStory.Characters.Count == 0)
             {
-                EditorGUILayout.HelpBox("No characters are declared in this story blackboard.", MessageType.Info);
+                EditorGUILayout.HelpBox("This story has no characters.", MessageType.Info);
                 return;
             }
 
             _charScroll = EditorGUILayout.BeginScrollView(_charScroll);
 
-            var filtered = _activeStory.Characters.Where(c =>
-                string.IsNullOrEmpty(_searchFilter) ||
-                (c.Name != null && c.Name.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0) ||
-                (c.Id != null && c.Id.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0)
-            ).ToList();
+            var filtered = _activeStory.Characters.Where(c => c != null && (
+                string.IsNullOrEmpty(_searchFilter) || Matches(c.Name) || Matches(c.Description))).ToList();
+            if (filtered.Count == 0)
+            {
+                GUILayout.Label("No characters match the search.", s_GreyMini);
+            }
 
             foreach (var c in filtered)
             {
                 EditorGUILayout.BeginVertical("box");
                 EditorGUILayout.BeginHorizontal();
 
-                // Dynamic portrait preview or monogram avatar
-                string name = string.IsNullOrEmpty(c.Name) ? c.Id : c.Name;
-                Texture2D? portraitTex = FindPortraitTexture(c);
-                if (portraitTex != null)
+                string name = CharacterLabel(c);
+                Rect portraitRect = GUILayoutUtility.GetRect(64, 64, GUILayout.Width(64), GUILayout.Height(64));
+                if (!DrawPortrait(portraitRect, c))
                 {
-                    GUI.DrawTexture(GUILayoutUtility.GetRect(64, 64, GUILayout.Width(64), GUILayout.Height(64)), portraitTex, ScaleMode.ScaleToFit);
+                    string initial = !string.IsNullOrWhiteSpace(c.Name) ? c.Name.Trim().Substring(0, 1).ToUpperInvariant() : "?";
+                    GUI.Box(portraitRect, initial, s_InitialAvatarBox);
+                }
+                EditorGUILayout.Space(6);
+
+                EditorGUILayout.BeginVertical();
+                GUILayout.Label(name, s_Name);
+                if (!string.IsNullOrWhiteSpace(c.Description))
+                {
+                    GUILayout.Label(c.Description, s_Text);
                 }
                 else
                 {
-                    string initial = !string.IsNullOrEmpty(name) ? name.Substring(0, 1).ToUpperInvariant() : "?";
-                    GUILayout.Box(initial, s_InitialAvatarBox, GUILayout.Width(64), GUILayout.Height(64));
+                    GUILayout.Label("No description", s_GreyMini);
                 }
 
-                EditorGUILayout.BeginVertical();
-                GUILayout.Label($"<b><size=14>{name}</size></b>", s_RichBoldLabel);
-                GUILayout.Label($"ID: <color=#888888>{c.Id}</color>", s_RichMiniLabel);
-                if (!string.IsNullOrEmpty(c.Description))
+                if (!_speakingCharIds.Contains(c.Id))
                 {
-                    GUILayout.Label($"Description: {c.Description}", s_RichMiniLabel);
+                    GUILayout.Label("No lines in this story", s_GreyMini);
                 }
                 EditorGUILayout.EndVertical();
 
@@ -783,154 +984,246 @@ namespace Poetix.Editor
             EditorGUILayout.EndScrollView();
         }
 
+        /// <summary>
+        /// Draws the character's portrait: the one assigned on the StoryAsset first (what the Dialogue Box uses),
+        /// otherwise a project texture matching the character's image, name or ID. Returns false when none is found.
+        /// </summary>
+        private bool DrawPortrait(Rect rect, Character character)
+        {
+            var sprite = ActiveAsset != null ? ActiveAsset.GetPortrait(character.Id) : null;
+            if (sprite != null && sprite.texture != null)
+            {
+                DrawSprite(rect, sprite);
+                return true;
+            }
+
+            var tex = FindPortraitTexture(character);
+            if (tex == null) return false;
+            GUI.DrawTexture(rect, tex, ScaleMode.ScaleToFit);
+            return true;
+        }
+
+        private static void DrawSprite(Rect rect, Sprite sprite)
+        {
+            var tex = sprite.texture;
+            Rect source;
+            try
+            {
+                source = sprite.textureRect;
+            }
+            catch
+            {
+                // Tightly packed sprites have no rectangle; fall back to the whole texture.
+                GUI.DrawTexture(rect, tex, ScaleMode.ScaleToFit);
+                return;
+            }
+
+            var uv = new Rect(source.x / tex.width, source.y / tex.height, source.width / tex.width, source.height / tex.height);
+            float aspect = source.width / source.height;
+            Rect fitted = rect;
+            if (aspect > 1f)
+            {
+                fitted.height = rect.width / aspect;
+                fitted.y += (rect.height - fitted.height) / 2f;
+            }
+            else
+            {
+                fitted.width = rect.height * aspect;
+                fitted.x += (rect.width - fitted.width) / 2f;
+            }
+            GUI.DrawTextureWithTexCoords(fitted, tex, uv);
+        }
+
+        // ---------------------------------------------------------------- Blackboard
+
         private void DrawBlackboardTab()
         {
             if (_activeStory?.Blackboard == null || _activeStory.Blackboard.Count == 0)
             {
-                EditorGUILayout.HelpBox("No blackboard state variables are declared in this story.", MessageType.Info);
+                EditorGUILayout.HelpBox("This story has no variables.", MessageType.Info);
                 return;
             }
 
             _blackboardScroll = EditorGUILayout.BeginScrollView(_blackboardScroll);
 
-            var filtered = _activeStory.Blackboard.Where(v =>
-                string.IsNullOrEmpty(_searchFilter) ||
-                (v.Name != null && v.Name.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0) ||
-                (v.Id != null && v.Id.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0) ||
-                (v.Type != null && v.Type.IndexOf(_searchFilter, StringComparison.OrdinalIgnoreCase) >= 0)
-            ).ToList();
+            var filtered = _activeStory.Blackboard.Where(v => v != null && (
+                string.IsNullOrEmpty(_searchFilter) || Matches(v.Name) || Matches(v.Type))).ToList();
 
             EditorGUILayout.BeginHorizontal("box");
-            GUILayout.Label("<b>Variable Name</b>", s_RichBoldLabel, GUILayout.Width(220));
-            GUILayout.Label("<b>Type</b>", s_RichBoldLabel, GUILayout.Width(100));
-            GUILayout.Label("<b>Default Value</b>", s_RichBoldLabel, GUILayout.ExpandWidth(true));
+            GUILayout.Label("Name", s_Name, GUILayout.Width(220));
+            GUILayout.Label("Type", s_Name, GUILayout.Width(90));
+            GUILayout.Label("Starting value", s_Name, GUILayout.ExpandWidth(true));
             EditorGUILayout.EndHorizontal();
+
+            if (filtered.Count == 0)
+            {
+                GUILayout.Label("No variables match the search.", s_GreyMini);
+            }
 
             foreach (var v in filtered)
             {
                 EditorGUILayout.BeginHorizontal(EditorStyles.helpBox);
-                string vName = string.IsNullOrEmpty(v.Name) ? v.Id : v.Name;
-                GUILayout.Label($"<b>{vName}</b>", s_RichLabel, GUILayout.Width(220));
-                string vType = v.Type ?? "unknown";
-                GUILayout.Label(vType, s_RichLabel, GUILayout.Width(100));
-
-                string valStr = v.Value.ToString();
-                GUILayout.Label(valStr, s_RichLabel, GUILayout.ExpandWidth(true));
-
+                GUILayout.Label(VariableLabel(v), EditorStyles.label, GUILayout.Width(220));
+                GUILayout.Label(v.Type ?? "unknown", EditorStyles.label, GUILayout.Width(90));
+                GUILayout.Label(FormatValue(v.Value), EditorStyles.label, GUILayout.ExpandWidth(true));
+                if (_unusedVarIds.Contains(v.Id))
+                {
+                    GUILayout.Label("Not used in the story", EditorStyles.miniLabel, GUILayout.ExpandWidth(false));
+                }
                 EditorGUILayout.EndHorizontal();
             }
 
             EditorGUILayout.EndScrollView();
         }
 
-        private void DrawGraphHealthTab()
+        // ---------------------------------------------------------------- Issues
+
+        private void DrawIssuesTab()
         {
-            _healthScroll = EditorGUILayout.BeginScrollView(_healthScroll);
+            _issuesScroll = EditorGUILayout.BeginScrollView(_issuesScroll);
 
-            if (_validationReport == null)
-            {
-                GUILayout.Label("Validation not performed yet.");
-                EditorGUILayout.EndScrollView();
-                return;
-            }
+            int errors = _validationReport?.Errors.Count ?? 0;
+            int warnings = _validationReport?.Warnings.Count ?? 0;
 
-            if (_validationReport.IsValid && _validationReport.Warnings.Count == 0)
+            if (errors + warnings == 0)
             {
-                EditorGUILayout.HelpBox("✔ Story Graph is 100% Healthy! 0 errors, 0 warnings found.", MessageType.Info);
+                GUILayout.Label("No problems found", s_Name);
             }
             else
             {
-                if (!_validationReport.IsValid)
-                {
-                    EditorGUILayout.HelpBox($"{_validationReport.Errors.Count} Validation Error(s) Detected:", MessageType.Error);
-                    foreach (var err in _validationReport.Errors)
-                    {
-                        DrawDiagnosticEntry(err);
-                    }
-                }
+                var parts = new List<string>();
+                if (errors > 0) parts.Add(Count(errors, "error"));
+                if (warnings > 0) parts.Add(Count(warnings, "warning"));
+                GUILayout.Label(string.Join(" · ", parts), s_Name);
+            }
 
-                if (_validationReport.Warnings.Count > 0)
-                {
-                    EditorGUILayout.HelpBox($"{_validationReport.Warnings.Count} Validation Warning(s) Detected:", MessageType.Warning);
-                    foreach (var warn in _validationReport.Warnings)
-                    {
-                        DrawDiagnosticEntry(warn);
-                    }
-                }
+            if (errors > 0)
+            {
+                EditorGUILayout.HelpBox("This story can't be imported until these errors are fixed in the Poetix app.", MessageType.Info);
+            }
+
+            if (_validationReport != null && errors + warnings > 0)
+            {
+                EditorGUILayout.Space(6);
+                GUILayout.Label("Problems", s_RichBoldLabel);
+                GUILayout.Label("These break or look wrong in the game.", s_GreyMini);
+                var problems = _validationReport.Errors.Concat(_validationReport.Warnings).Select(d => new Issue(d, false));
+                DrawIssueGroups(problems.ToList());
+            }
+
+            if (_cleanup.Count > 0)
+            {
+                EditorGUILayout.Space(10);
+                GUILayout.Label("Cleanup", s_RichBoldLabel);
+                GUILayout.Label("Harmless, but worth tidying up.", s_GreyMini);
+                DrawIssueGroups(_cleanup.Select(d => new Issue(d, true)).ToList());
             }
 
             EditorGUILayout.EndScrollView();
         }
 
-        private void DrawDiagnosticEntry(SimulatorDiagnostic diag)
+        /// <summary>Draws issues grouped by beat, in story order, with story-wide issues first.</summary>
+        private void DrawIssueGroups(List<Issue> issues)
         {
-            EditorGUILayout.BeginVertical("box");
-            EditorGUILayout.BeginHorizontal();
-
-            GUILayout.Label($"• [{diag.Level}] {diag.Message}", s_RichWordWrappedLabel);
-
-            // If the diagnostic references a beat, offer a 1-click jump button
-            if (!string.IsNullOrEmpty(diag.BeatId))
+            var storyWide = issues.Where(i => string.IsNullOrEmpty(i.Diagnostic.BeatId) || !_beatsById.ContainsKey(i.Diagnostic.BeatId!)).ToList();
+            if (storyWide.Count > 0)
             {
-                if (GUILayout.Button($"↳ Jump to Beat ({diag.BeatId})", GUILayout.MinWidth(180), GUILayout.ExpandWidth(false)))
-                {
-                    _selectedTab = 0;
-                    _selectedBeatId = diag.BeatId;
-                }
+                EditorGUILayout.BeginVertical("box");
+                GUILayout.Label("Story", s_Name);
+                foreach (var issue in storyWide) DrawIssueRow(issue);
+                EditorGUILayout.EndVertical();
             }
 
-            EditorGUILayout.EndHorizontal();
-            EditorGUILayout.EndVertical();
-            EditorGUILayout.Space(2);
+            foreach (var beat in _activeBeats)
+            {
+                var beatIssues = issues.Where(i => string.Equals(i.Diagnostic.BeatId, beat.Id, StringComparison.Ordinal)).ToList();
+                if (beatIssues.Count == 0) continue;
+
+                EditorGUILayout.BeginVertical("box");
+                EditorGUILayout.BeginHorizontal();
+                GUILayout.Label(BeatLabel(beat), s_Name);
+                GUILayout.FlexibleSpace();
+                if (GUILayout.Button("View beat", EditorStyles.miniButton, GUILayout.Width(80)))
+                {
+                    ViewBeat(beat.Id);
+                }
+                EditorGUILayout.EndHorizontal();
+                foreach (var issue in beatIssues) DrawIssueRow(issue);
+                EditorGUILayout.EndVertical();
+            }
         }
+
+        private static void DrawIssueRow(Issue issue)
+        {
+            EditorGUILayout.BeginHorizontal();
+            if (!issue.IsCleanup)
+            {
+                string iconName = issue.Diagnostic.Level == DiagnosticLevel.Error ? "console.erroricon.sml" : "console.warnicon.sml";
+                GUILayout.Label(EditorGUIUtility.IconContent(iconName), GUILayout.Width(18), GUILayout.Height(18));
+            }
+            GUILayout.Label(issue.Diagnostic.Message, issue.IsCleanup ? s_GreyMini : s_Text);
+            EditorGUILayout.EndHorizontal();
+        }
+
+        // ---------------------------------------------------------------- Formatting
 
         private string ResolveVarName(string varId)
         {
-            if (string.IsNullOrEmpty(varId)) return string.Empty;
-            if (_activeStory?.Blackboard != null)
-            {
-                var v = _activeStory.Blackboard.Find(x =>
-                    string.Equals(x.Id, varId, StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(x.Name, varId, StringComparison.OrdinalIgnoreCase));
-                if (v != null && !string.IsNullOrEmpty(v.Name))
-                {
-                    return v.Name;
-                }
-            }
-            return varId;
+            if (string.IsNullOrEmpty(varId)) return "(no variable)";
+            var v = _activeStory?.Blackboard?.Find(x => x != null && string.Equals(x.Id, varId, StringComparison.Ordinal));
+            if (v == null) return "(missing variable)";
+            return VariableLabel(v);
         }
 
-        private string FormatConditions(IReadOnlyList<Condition>? conditions, string logic)
+        private string FormatCondition(Condition c) =>
+            $"{ResolveVarName(c.StoryVarId)} {c.Operator ?? "=="} {FormatValue(c.Value)}";
+
+        private string FormatResult(Result r)
         {
-            if (conditions == null || conditions.Count == 0) return string.Empty;
-            var list = new List<string>(conditions.Count);
-            foreach (var c in conditions)
+            string varName = ResolveVarName(r.StoryVarId);
+            return r.Action switch
             {
-                string varName = ResolveVarName(c.StoryVarId);
-                string opStr = c.Operator ?? "==";
-                string valStr = c.Value.ToString();
-                list.Add($"{varName} {opStr} {valStr}");
-            }
-            string sep = logic == "||" ? " || " : " && ";
-            return string.Join(sep, list);
+                "set" => $"{varName} → {FormatValue(r.Value)}",
+                "increment" => $"{varName} +{FormatValue(r.Value)}",
+                "decrement" => $"{varName} -{FormatValue(r.Value)}",
+                _ => $"{varName} {r.Action} {FormatValue(r.Value)}"
+            };
         }
 
-        private string FormatResults(IReadOnlyList<Result>? results)
+        /// <summary>Formats a value the way the Poetix app shows it: strings quoted, booleans lowercase.</summary>
+        private static string FormatValue(StoryValue value) => value.Type switch
         {
-            if (results == null || results.Count == 0) return string.Empty;
-            var list = new List<string>(results.Count);
-            foreach (var r in results)
-            {
-                string varName = ResolveVarName(r.StoryVarId);
-                string act = r.Action == "set" ? "=" : r.Action;
-                list.Add($"{varName} {act} {r.Value}");
-            }
-            return string.Join(", ", list);
+            StoryVarType.Number => value.NumberValue.ToString(CultureInfo.InvariantCulture),
+            StoryVarType.Boolean => value.BoolValue ? "true" : "false",
+            _ => $"\"{value.StringValue}\""
+        };
+
+        private static string Count(int count, string word) => $"{count} {word}{(count == 1 ? string.Empty : "s")}";
+
+        private static string BeatLabel(Beat beat) => !string.IsNullOrWhiteSpace(beat.Name) ? beat.Name : "(unnamed beat)";
+
+        private static string SceneLabel(Scene scene) => !string.IsNullOrWhiteSpace(scene.Name) ? scene.Name : "(unnamed scene)";
+
+        private static string CharacterLabel(Character c) => !string.IsNullOrWhiteSpace(c.Name) ? c.Name : "(unnamed character)";
+
+        private static string VariableLabel(StoryVar v) => !string.IsNullOrWhiteSpace(v.Name) ? v.Name : "(unnamed variable)";
+
+        private string? ResolveSceneName(string? sceneId)
+        {
+            if (string.IsNullOrEmpty(sceneId)) return null;
+            var scene = _activeStory?.Scenes?.FirstOrDefault(s => s != null && string.Equals(s.Id, sceneId, StringComparison.Ordinal));
+            return scene != null ? SceneLabel(scene) : null;
+        }
+
+        private string ResolveCharacterName(string? charId)
+        {
+            if (string.IsNullOrEmpty(charId)) return string.Empty;
+            var match = _activeStory?.Characters?.FirstOrDefault(c => c != null && string.Equals(c.Id, charId, StringComparison.OrdinalIgnoreCase));
+            return match != null ? CharacterLabel(match) : "(missing character)";
         }
 
         private Texture2D? FindPortraitTexture(Character character)
         {
-            if (character == null) return null;
             string cacheKey = $"{character.Id}_{character.Img}_{character.Name}";
             if (_portraitCache.TryGetValue(cacheKey, out var cached))
             {
@@ -998,13 +1291,6 @@ namespace Poetix.Editor
             }
 
             return null;
-        }
-
-        private string ResolveCharacterName(string charId)
-        {
-            if (_activeStory?.Characters == null) return charId;
-            var match = _activeStory.Characters.FirstOrDefault(c => string.Equals(c.Id, charId, StringComparison.OrdinalIgnoreCase));
-            return match != null && !string.IsNullOrEmpty(match.Name) ? match.Name : charId;
         }
 
         private static string FormatWithDefaultBlackboard(string? text, IEnumerable<StoryVar>? blackboard)

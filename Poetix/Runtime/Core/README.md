@@ -27,7 +27,7 @@ The pure C# narrative simulation engine powering the Poetix SDK. Built with **ze
 | **`TypewriterCadenceCalculator`** | High-performance calculation engine for natural punctuation pauses (commas, sentence terminals) while ignoring rich text tags. |
 | **`SimLine`** | Immutable spoken turn containing dialogue text, character ID, `LineId` (for voiceover matching and localization), and choices. |
 | **`SimChoice`** | Branching choice option containing target beat name, text, and condition evaluation metadata. |
-| **`StoryValidator`** | Static diagnostics tool checking story graphs for dangling IDs, missing root beats, circular dead ends, or invalid variable references. |
+| **`StoryValidator`** | `Validate` checks for choices leading to missing beats, missing characters, scenes and variables, duplicate IDs and beat names, wrong value types in conditions and results, `{{name}}` text matching no variable, Auto beats with several choices without conditions, and choices with no text. `FindCleanup` lists unused variables, characters with no lines, and empty lines that change nothing. |
 | **`JsonParser`** | High-speed JSON serializer/deserializer built on `System.Text.Json`. |
 
 ---

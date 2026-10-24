@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using Poetix.Core;
@@ -9,7 +10,7 @@ namespace Poetix.Editor
 {
     /// <summary>
     /// Custom Inspector for StoryAsset ScriptableObjects imported from Poetix .poetix files.
-    /// Provides story metadata diagnostics, beat/variable stats, and 1-click validation and constants generation.
+    /// Shows the story's title, characters, counts and an issue summary, opens the Story Inspector, and generates constants.
     /// </summary>
     [CustomEditor(typeof(StoryAsset))]
     public class StoryAssetEditor : UnityEditor.Editor
@@ -100,10 +101,17 @@ namespace Poetix.Editor
 
             // --- Stats Card ---
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
-            EditorGUILayout.LabelField("Story Statistics", EditorStyles.boldLabel);
-            EditorGUILayout.LabelField($"• Beats:", $"{_cachedStory.Beats?.Count ?? 0} narrative beats");
-            EditorGUILayout.LabelField($"• Characters:", $"{_cachedStory.Characters?.Count ?? 0} declared characters");
-            EditorGUILayout.LabelField($"• Blackboard Variables:", $"{_cachedStory.Blackboard?.Count ?? 0} state variables");
+            EditorGUILayout.LabelField("Story", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("Beats", (_cachedStory.Beats?.Count(b => b != null && b.DeletedAt == null) ?? 0).ToString());
+            EditorGUILayout.LabelField("Characters", (_cachedStory.Characters?.Count ?? 0).ToString());
+            EditorGUILayout.LabelField("Variables", (_cachedStory.Blackboard?.Count ?? 0).ToString());
+
+            _lastValidationReport ??= StoryValidator.Validate(_cachedStory);
+            int problems = _lastValidationReport.Errors.Count + _lastValidationReport.Warnings.Count;
+            string summary = problems == 0
+                ? "No problems found"
+                : $"{problems} {(problems == 1 ? "problem" : "problems")} — see Issues in the Story Inspector";
+            EditorGUILayout.LabelField("Issues", summary);
             EditorGUILayout.EndVertical();
 
             EditorGUILayout.Space(8);
@@ -111,9 +119,9 @@ namespace Poetix.Editor
             // --- Action Buttons ---
             EditorGUILayout.BeginHorizontal();
 
-            if (GUILayout.Button("Validate Story Graph", GUILayout.Height(28)))
+            if (GUILayout.Button("Open in Story Inspector", GUILayout.Height(28)))
             {
-                _lastValidationReport = StoryValidator.Validate(_cachedStory);
+                StoryInspectorWindow.OpenWithAsset(asset);
             }
 
             if (GUILayout.Button("Generate Story Constants", GUILayout.Height(28)))
@@ -122,35 +130,6 @@ namespace Poetix.Editor
             }
 
             EditorGUILayout.EndHorizontal();
-
-            // --- Validation Results Display ---
-            if (_lastValidationReport != null)
-            {
-                EditorGUILayout.Space(6);
-                if (_lastValidationReport.IsValid && _lastValidationReport.Warnings.Count == 0)
-                {
-                    EditorGUILayout.HelpBox("Story graph is 100% valid! (0 errors, 0 warnings)", MessageType.Info);
-                }
-                else
-                {
-                    if (!_lastValidationReport.IsValid)
-                    {
-                        EditorGUILayout.HelpBox($"{_lastValidationReport.Errors.Count} Validation Error(s) Found:", MessageType.Error);
-                        foreach (var err in _lastValidationReport.Errors)
-                        {
-                            EditorGUILayout.LabelField($"• [{err.Level}] {err.Message}", EditorStyles.wordWrappedMiniLabel);
-                        }
-                    }
-                    if (_lastValidationReport.Warnings.Count > 0)
-                    {
-                        EditorGUILayout.HelpBox($"{_lastValidationReport.Warnings.Count} Warning(s) Found:", MessageType.Warning);
-                        foreach (var warn in _lastValidationReport.Warnings)
-                        {
-                            EditorGUILayout.LabelField($"• [{warn.Level}] {warn.Message}", EditorStyles.wordWrappedMiniLabel);
-                        }
-                    }
-                }
-            }
 
             // --- Raw JSON Foldout ---
             EditorGUILayout.Space(10);

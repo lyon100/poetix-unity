@@ -141,10 +141,10 @@ namespace Poetix.Tests
             // 6) missing choice result var missing_var_4
             Assert.Equal(6, report.Errors.Count);
 
-            Assert.Contains(report.Errors, e => e.Message.Contains("ghost_npc") && e.LineId == "l1");
+            Assert.Contains(report.Errors, e => e.Message == "Line 1 in '(unnamed beat)' is spoken by a character that doesn't exist." && e.LineId == "l1");
             Assert.Contains(report.Errors, e => e.StoryVarId == "missing_var_1" && e.LineId == "l1");
             Assert.Contains(report.Errors, e => e.StoryVarId == "missing_var_2" && e.LineId == "l1");
-            Assert.Contains(report.Errors, e => e.ChoiceId == "c1" && e.Message.Contains("nonexistent_beat"));
+            Assert.Contains(report.Errors, e => e.ChoiceId == "c1" && e.Message == "Choice 1 in '(unnamed beat)' leads to a beat that doesn't exist.");
             Assert.Contains(report.Errors, e => e.StoryVarId == "missing_var_3" && e.ChoiceId == "c1");
             Assert.Contains(report.Errors, e => e.StoryVarId == "missing_var_4" && e.ChoiceId == "c1");
         }
@@ -164,7 +164,7 @@ namespace Poetix.Tests
             var report = StoryValidator.Validate(story);
             Assert.False(report.IsValid);
             Assert.Single(report.Errors);
-            Assert.Contains("Duplicate beat ID", report.Errors[0].Message);
+            Assert.Equal("Beat 'Duplicate Beat 1' has the same ID as another beat.", report.Errors[0].Message);
         }
 
         [Fact]
@@ -180,7 +180,7 @@ namespace Poetix.Tests
 
             var report = StoryValidator.Validate(story);
             Assert.False(report.IsValid);
-            Assert.Contains(report.Errors, e => e.Message.Contains("missing an ID"));
+            Assert.Contains(report.Errors, e => e.Message == "Beat 'Nameless Beat' has no ID.");
         }
 
         [Fact]
@@ -242,7 +242,7 @@ namespace Poetix.Tests
             var report = StoryValidator.Validate(story);
             Assert.True(report.IsValid); // Still valid (not an error)
             Assert.Single(report.Warnings);
-            Assert.Contains("Duplicate beat name", report.Warnings[0].Message);
+            Assert.Equal("Two beats are named 'Intro'. Dialogues are started by beat name, so it's unclear which one starts.", report.Warnings[0].Message);
             Assert.Equal("Intro", report.Warnings[0].BeatName);
             Assert.Equal("b2", report.Warnings[0].BeatId);
         }
@@ -262,7 +262,7 @@ namespace Poetix.Tests
             var report = StoryValidator.Validate(story);
             Assert.True(report.IsValid);
             Assert.Single(report.Warnings);
-            Assert.Contains("Duplicate blackboard variable name", report.Warnings[0].Message);
+            Assert.Equal("Two variables are named 'Gold'.", report.Warnings[0].Message);
             Assert.Equal("v2", report.Warnings[0].StoryVarId);
         }
 
@@ -304,7 +304,7 @@ namespace Poetix.Tests
             var report = StoryValidator.Validate(story);
             Assert.False(report.IsValid);
             Assert.Single(report.Errors);
-            Assert.Contains("references undefined Scene 'scene_nonexistent'", report.Errors[0].Message);
+            Assert.Equal("Beat 'Start' belongs to a scene that doesn't exist.", report.Errors[0].Message);
             Assert.Equal("b1", report.Errors[0].BeatId);
         }
 
@@ -323,7 +323,7 @@ namespace Poetix.Tests
             var report = StoryValidator.Validate(story);
             Assert.True(report.IsValid);
             Assert.Single(report.Warnings);
-            Assert.Contains("Duplicate scene ID declared: 's1'", report.Warnings[0].Message);
+            Assert.Equal("Scene 'Act 1 Duplicate' has the same ID as another scene.", report.Warnings[0].Message);
         }
 
         [Fact]
@@ -452,11 +452,11 @@ namespace Poetix.Tests
             var report = StoryValidator.Validate(story, allowEmptyNextBeatId: false);
             Assert.False(report.IsValid);
             Assert.Equal(5, report.Errors.Count);
-            Assert.Contains(report.Errors, e => e.Message.Contains("Condition has no variable selected"));
-            Assert.Contains(report.Errors, e => e.Message.Contains("relational operator '>' requires numeric variable"));
-            Assert.Contains(report.Errors, e => e.Message.Contains("Result has no variable selected"));
-            Assert.Contains(report.Errors, e => e.Message.Contains("action 'increment' requires numeric variable"));
-            Assert.Contains(report.Errors, e => e.Message.Contains("empty NextBeatId"));
+            Assert.Contains(report.Errors, e => e.Message == "A condition on line 1 in 'Start' has no variable selected.");
+            Assert.Contains(report.Errors, e => e.Message == "A condition on line 1 in 'Start' uses '>' on 'Flag', which isn't a number.");
+            Assert.Contains(report.Errors, e => e.Message == "A result on line 1 in 'Start' has no variable selected.");
+            Assert.Contains(report.Errors, e => e.Message == "A result on line 1 in 'Start' uses increment on 'Flag', which isn't a number.");
+            Assert.Contains(report.Errors, e => e.Message == "Choice 1 in 'Start' has no target beat.");
         }
 
         [Fact]
@@ -489,9 +489,166 @@ namespace Poetix.Tests
 
             var report = StoryValidator.Validate(story);
             Assert.True(report.IsValid);
-            Assert.Contains(report.Warnings, w => w.LineId == "l1" && w.Message.Contains("missing template variable '{{MissingVar}}'"));
-            Assert.Contains(report.Warnings, w => w.LineId == "l1" && w.Message.Contains("ambiguous template variable '{{Dup}}'"));
-            Assert.Contains(report.Warnings, w => w.ChoiceId == "c1" && w.Message.Contains("missing template variable '{{ChoiceMissing}}'"));
+            Assert.Contains(report.Warnings, w => w.LineId == "l1" && w.Message == "Variable 'MissingVar' used in line 1 of 'Start' does not exist.");
+            Assert.Contains(report.Warnings, w => w.LineId == "l1" && w.Message == "Variable 'Dup' used in line 1 of 'Start' matches multiple variables.");
+            Assert.Contains(report.Warnings, w => w.ChoiceId == "c1" && w.Message == "Variable 'ChoiceMissing' used in choice 1 of 'Start' does not exist.");
+        }
+
+        [Fact]
+        public void Validate_AutoBeatWithSeveralUnconditionalChoices_ReportsWarning()
+        {
+            var story = new Story
+            {
+                Blackboard = new List<StoryVar>
+                {
+                    new() { Id = "v1", Name = "Gold", Type = "number", Value = 0 }
+                },
+                Beats = new List<Beat>
+                {
+                    new()
+                    {
+                        Id = "b1",
+                        Name = "Router",
+                        AutoChoice = true,
+                        Choices = new List<Choice>
+                        {
+                            new() { Id = "c1", NextBeatId = "b2" },
+                            new() { Id = "c2", NextBeatId = "b2" },
+                            new()
+                            {
+                                Id = "c3",
+                                NextBeatId = "b2",
+                                Conditions = new List<Condition> { new() { StoryVarId = "v1", Operator = ">", Value = 5 } }
+                            }
+                        }
+                    },
+                    new() { Id = "b2", Name = "End" }
+                }
+            };
+
+            var report = StoryValidator.Validate(story);
+            Assert.True(report.IsValid);
+            var warning = Assert.Single(report.Warnings);
+            Assert.Equal("b1", warning.BeatId);
+            Assert.Equal("Beat 'Router' is set to Auto, but 2 of its choices have no conditions. Only one choice can pass in an Auto beat, so reaching it stops the dialogue with an error.", warning.Message);
+        }
+
+        [Fact]
+        public void Validate_AutoBeatWithOneUnconditionalChoice_IsClean()
+        {
+            var story = new Story
+            {
+                Beats = new List<Beat>
+                {
+                    new()
+                    {
+                        Id = "b1",
+                        Name = "Redirect",
+                        AutoChoice = true,
+                        Choices = new List<Choice> { new() { Id = "c1", NextBeatId = "b2" } }
+                    },
+                    new() { Id = "b2", Name = "End" }
+                }
+            };
+
+            var report = StoryValidator.Validate(story);
+            Assert.Empty(report.Errors);
+            Assert.Empty(report.Warnings);
+        }
+
+        [Fact]
+        public void Validate_ChoiceWithoutTextInPlayerBeat_ReportsWarning()
+        {
+            var story = new Story
+            {
+                Beats = new List<Beat>
+                {
+                    new()
+                    {
+                        Id = "b1",
+                        Name = "Crossroads",
+                        Choices = new List<Choice>
+                        {
+                            new() { Id = "c1", Txt = "Go left", NextBeatId = "b1" },
+                            new() { Id = "c2", Txt = "  ", NextBeatId = "b1" }
+                        }
+                    }
+                }
+            };
+
+            var report = StoryValidator.Validate(story);
+            Assert.True(report.IsValid);
+            var warning = Assert.Single(report.Warnings);
+            Assert.Equal("c2", warning.ChoiceId);
+            Assert.Equal("Choice 2 in 'Crossroads' has no text.", warning.Message);
+        }
+
+        [Fact]
+        public void FindCleanup_NullStory_ReturnsEmpty()
+        {
+            Assert.Empty(StoryValidator.FindCleanup(null));
+        }
+
+        [Fact]
+        public void FindCleanup_ReportsUnusedVariablesSilentCharactersAndEmptyLines()
+        {
+            var story = new Story
+            {
+                Logline = "A tale about {{Hero}}",
+                Characters = new List<Character>
+                {
+                    new() { Id = "ch1", Name = "Kael" },
+                    new() { Id = "ch2", Name = "Bram" }
+                },
+                Blackboard = new List<StoryVar>
+                {
+                    new() { Id = "v_cond", Name = "Gold", Type = "number", Value = 0 },
+                    new() { Id = "v_result", Name = "Trust", Type = "number", Value = 0 },
+                    new() { Id = "v_text", Name = "Mood", Type = "string", Value = "calm" },
+                    new() { Id = "v_logline", Name = "Hero", Type = "string", Value = "Mira" },
+                    new() { Id = "v_unused", Name = "Unused", Type = "boolean", Value = false }
+                },
+                Beats = new List<Beat>
+                {
+                    new()
+                    {
+                        Id = "b1",
+                        Name = "Tavern",
+                        Lines = new List<Line>
+                        {
+                            new() { Id = "l1", CharacterId = "ch1", Txt = "I feel {{ Mood }}." },
+                            new() { Id = "l2", Txt = "", Results = new List<Result> { new() { StoryVarId = "v_result", Action = "increment", Value = 1 } } },
+                            new() { Id = "l3", Txt = "   " }
+                        },
+                        Choices = new List<Choice>
+                        {
+                            new()
+                            {
+                                Id = "c1",
+                                Txt = "Pay",
+                                NextBeatId = "b1",
+                                Conditions = new List<Condition> { new() { StoryVarId = "v_cond", Operator = ">=", Value = 1 } }
+                            }
+                        }
+                    },
+                    // Deleted beats don't count as using anything.
+                    new()
+                    {
+                        Id = "b_deleted",
+                        Name = "Old",
+                        DeletedAt = 1,
+                        Lines = new List<Line> { new() { Id = "l_old", CharacterId = "ch2", Txt = "{{Unused}}" } }
+                    }
+                }
+            };
+
+            var hints = StoryValidator.FindCleanup(story);
+
+            Assert.Equal(3, hints.Count);
+            Assert.All(hints, h => Assert.Equal(DiagnosticLevel.Warning, h.Level));
+            Assert.Contains(hints, h => h.StoryVarId == "v_unused" && h.Message == "Variable 'Unused' isn't used by any line or choice. Your game code may still use it.");
+            Assert.Contains(hints, h => h.Message == "Character 'Bram' has no lines.");
+            Assert.Contains(hints, h => h.LineId == "l3" && h.BeatId == "b1" && h.Message == "Line 3 in 'Tavern' is empty and changes no variables.");
         }
     }
 }

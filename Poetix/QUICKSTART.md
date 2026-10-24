@@ -469,22 +469,25 @@ Each **Dialogue Starter** also has **On Dialogue Started** / **On Dialogue Ended
 
 ## 🔍 10. Visual Story Inspector (`Tools > Poetix > Story Inspector`)
 
-Poetix provides an in-engine visual browser for inspecting your entire narrative graph without leaving Unity:
+A read-only view of a whole story, in the same words as the Poetix app's tester. It never runs the story: variables always show their starting values.
 
 ### How to Open:
 - In the Unity menu, select **`Tools > Poetix > Story Inspector`**
-- Or double-click any `.poetix` asset in your Project view!
+- Double-click any `.poetix` asset in your Project view
+- Or select a story and click **Open in Story Inspector**
 
-### Inspector Features & Tabs:
-1. **Story Selector & Global Search**: Dropdown of all `.poetix` files in the project and real-time search across beats, characters, variables, and line text.
-2. **Beats Explorer**:
-   - Lists all beats with root badges (`★ Root`) and auto-choice badges (`[Auto]`).
-   - Detail view showing speaker names, spoken lines, conditions, and results.
-   - **Interactive Jump Links**: Click any outgoing choice's target beat button to instantly navigate directly to that beat in the graph!
-3. **Scenes Tab**: Lists scene groupings, total beat counts, and root beats.
-4. **Characters Tab**: Lists all characters, IDs, display names, and spoken line counts.
-5. **Blackboard Variables Tab**: Complete directory of state variables, types (`Number`, `Boolean`, `String`), and default values.
-6. **Graph Health & Validation**: Runs `StoryValidator` in real time, detecting dangling links, circular dead ends, or missing variables with jump buttons.
+### Tabs:
+1. **Story picker and Search**: every story in the project (a file that failed to import is marked **(not imported)**). Search matches beat names, line and choice text, and character names.
+2. **Beats**: each beat with its line and choice counts, an **Auto** tag, and an icon when it has a problem. Selecting a beat shows:
+   - each line with its speaker, its condition (`Plays if · gold >= 3`, or `needs all of` / `needs any of` for several), its text and its results (`gold +5`, `hasMap → true`)
+   - each choice with its condition (`Available if · …`), text, results, and a button to its target beat, or "No target beat — picking it ends this path."
+   - problems shown right under the line, choice or beat they belong to
+3. **Scenes**: beats grouped by scene, with a **View** button for each.
+4. **Characters**: portrait (the one assigned on the story), name and description.
+5. **Blackboard**: each variable's type and starting value, and a note when no line or choice uses it.
+6. **Issues**: everything at once, grouped by beat, with **View beat** buttons.
+   - **Problems** break or look wrong in the game: a choice leading to a beat that doesn't exist, `{{name}}` text that matches no variable (or several), conditions and results on missing variables or the wrong type, two beats with the same name (dialogues start by beat name), an Auto beat with more than one choice without conditions, and a choice with no text. A story with errors can't be imported until they are fixed in the Poetix app.
+   - **Cleanup** is harmless but worth tidying up: variables no line or choice uses (your game code may still use them), characters with no lines, and empty lines that change no variables.
 
 ---
 

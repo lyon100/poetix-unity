@@ -265,8 +265,8 @@ namespace Poetix.Tests
             var report = StoryValidator.Validate(story);
 
             Assert.False(report.IsValid);
-            Assert.Contains(report.Warnings, w => w.Message.Contains("Duplicate character ID declared"));
-            Assert.Contains(report.Errors, e => e.Message.Contains("Duplicate blackboard variable ID declared"));
+            Assert.Contains(report.Warnings, w => w.Message == "Character 'Kael Clone' has the same ID as another character.");
+            Assert.Contains(report.Errors, e => e.Message == "Variable 'Gold Clone' has the same ID as another variable.");
         }
 
         [Fact]

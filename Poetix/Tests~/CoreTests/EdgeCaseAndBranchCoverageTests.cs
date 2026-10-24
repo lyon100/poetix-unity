@@ -151,8 +151,8 @@ namespace Poetix.Tests.CoreTests
 
             var report = StoryValidator.Validate(story);
             Assert.False(report.IsValid);
-            Assert.Contains(report.Errors, e => e.Message.Contains("default value does not match declared type"));
-            Assert.Contains(report.Errors, e => e.Message.Contains("has invalid type 'not_a_type'"));
+            Assert.Contains(report.Errors, e => e.Message == "Variable 'Bad Value' has a starting value that doesn't match its type (number).");
+            Assert.Contains(report.Errors, e => e.Message == "Variable 'Bad Type' has an unknown type 'not_a_type'.");
         }
 
         [Fact]
@@ -199,10 +199,10 @@ namespace Poetix.Tests.CoreTests
             var report = StoryValidator.Validate(story);
             Assert.False(report.IsValid);
 
-            Assert.Contains(report.Errors, e => e.Message.Contains("invalid operator 'INVALID_OP'"));
-            Assert.Contains(report.Warnings, w => w.Message.Contains("does not match variable 'v_str' type 'String'"));
-            Assert.Contains(report.Errors, e => e.Message.Contains("invalid action 'INVALID_ACTION'"));
-            Assert.Contains(report.Errors, e => e.Message.Contains("Result value type 'Boolean' does not match variable 'v_num' type 'Number'"));
+            Assert.Contains(report.Errors, e => e.Message == "A condition on line 1 in 'Start' has an unknown comparison 'INVALID_OP'.");
+            Assert.Contains(report.Warnings, w => w.Message == "A condition on line 1 in 'Start' compares 'Player Name' (string) with a boolean value.");
+            Assert.Contains(report.Errors, e => e.Message == "A result on line 1 in 'Start' has an unknown action 'INVALID_ACTION'.");
+            Assert.Contains(report.Errors, e => e.Message == "A result on line 1 in 'Start' sets 'Gold' (number) to a boolean value.");
         }
 
         // -------------------------------------------------------------
