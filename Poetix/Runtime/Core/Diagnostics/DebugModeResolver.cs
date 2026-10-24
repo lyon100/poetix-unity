@@ -53,7 +53,7 @@ namespace Poetix.Core.Diagnostics
         }
 
         /// <summary>
-        /// Determines whether the Developer Debug HUD and its keyboard shortcuts (F1/Tab/~, F5/F9) should be active.
+        /// Determines whether the Developer Debug HUD and its keyboard shortcuts (F1/~) should be active.
         /// </summary>
         /// <param name="mode">The configured debug mode.</param>
         /// <param name="isEditorOrDebugBuild">True if running inside the Editor or in a development/debug build.</param>

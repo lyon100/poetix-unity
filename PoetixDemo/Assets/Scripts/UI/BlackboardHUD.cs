@@ -9,7 +9,7 @@ namespace PoetixDemo.UI
 {
     /// <summary>
     /// Live HUD in the top-left corner displaying runtime blackboard variables (Gold, Blade, Relic, Karma)
-    /// with interactive audio feedback whenever gold or items change, and instant updates on QuickLoad / state resets.
+    /// with interactive audio feedback whenever gold or items change, and instant updates when a snapshot is restored or the state is reset.
     /// </summary>
     public class BlackboardHUD : MonoBehaviour
     {

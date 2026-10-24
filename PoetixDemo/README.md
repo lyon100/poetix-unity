@@ -27,9 +27,7 @@ A complete 2D top-down / platformer showcase game built with Unity to demonstrat
 | **Interact with NPC** | `E` | `Space` / `Enter` |
 | **Pick Dialogue Choice** | `1`, `2`, `3`, `4` | Left Mouse Click |
 | **Advance Dialogue Line** | `Space`, `Enter`, `E` | Left Mouse Click |
-| **Toggle Developer Debug HUD**| `F1` | `Tab` or `~` |
-| **QuickSave State** | `F5` | HUD Button |
-| **QuickLoad State** | `F9` | HUD Button |
+| **Toggle Developer Debug HUD**| `F1` | `~` |
 
 ---
 

@@ -521,15 +521,17 @@ Story variables (choices, gold, karma, quest flags) always carry over between co
 
 ### 1-Line Save & Load Integration
 ```csharp
-// Save Game: Export all variables and active beat as JSON
+// Save Game: Export all variables, plus the beat and line if a conversation is playing
 string saveStateJson = DialogueManager.Instance.ExportStateJson();
 PlayerPrefs.SetString("SaveGame_Dialogue", saveStateJson);
 PlayerPrefs.Save();
 
-// Load Game: Restore dialogue state and variables instantly
+// Load Game: Restore the variables, and the conversation if the save was made during one
 string loadedJson = PlayerPrefs.GetString("SaveGame_Dialogue");
 DialogueManager.Instance.ImportStateJson(loadedJson);
 ```
+
+A save made between conversations holds only the variables; loading it ends any conversation that is playing and opens none. `ResetState()` resets the variables and ends any conversation; `ResetBlackboard()` resets only the variables.
 
 ---
 
@@ -587,14 +589,14 @@ A beat flagged with `"autoChoice": true` functions as an automated state router:
 
 ---
 
-## 🛠️ 15. In-Game Developer Debug Suite (`F1` / `Tab`)
+## 🛠️ 15. In-Game Developer Debug Suite (`F1` / `~`)
 
 Turn on **Developer Debug Menu** in the Debugging section of `Dialogue Box` (or add the `DeveloperDebugHUD` component yourself) for an instant diagnostic suite:
-* **Toggle Shortcut:** Press **`[F1]`**, **`[Tab]`**, or **`[~]`** anytime in Play Mode.
+* **Toggle Shortcut:** Press **`[F1]`** or **`[~]`** anytime in Play Mode.
 * **Live Variable Editing:** Inspect all runtime variables and click `[-10]`, `[-1]`, `[+1]`, `[+10]`, or toggle booleans to test branching conditions on the fly.
+* **Snapshots:** **Take Snapshot**, try changes, then **Restore Snapshot** to return to the same variables and the same point in the conversation. **Reset Variables** sets every variable back to its starting value. Snapshots last for the play session.
 * **Instant Beat Jumping:** Teleport and test dialogue beats without walking across levels.
-* **Execution Trace Feed:** Inspect real-time execution logs with dedicated sub-filters (All, Skips & Lines, Auto-Choices, Vars).
-* **QuickSave & QuickLoad:** Press **`[F5]`** to quick-save and **`[F9]`** to quick-load state.
+* **Log:** Inspect real-time execution logs with dedicated sub-filters (All, Skips & Lines, Auto-Choices, Vars).
 
 ---
 

@@ -46,7 +46,7 @@
 * **View Abstraction (`DialogueViewBase`)**: Connected to `DialogueManager` with polymorphic dispatch for custom 3D floating speech bubbles or visual novel panels.
 * **`[BeatPicker]` Inspector Attribute**: Select story beats from a searchable Inspector dropdown populated directly from the `.poetix` asset.
 * **Debug Features, Off by Default**: Show unmet choices with their failed conditions, and add an in-game debug menu, each from one switch in the Inspector. Neither ever appears in release builds.
-* **In-Game Developer Debug Suite (`DeveloperDebugHUD`)**: Toggle live variable editing, beat jumping, and trace diagnostics with `[F1]` or `[Tab]`.
+* **In-Game Developer Debug Suite (`DeveloperDebugHUD`)**: Toggle live variable editing, snapshots, beat jumping, and an event log with `[F1]` or `[~]`.
 
 ---
 

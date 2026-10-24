@@ -184,16 +184,18 @@ namespace Poetix.UI
         }
 
         private readonly List<SimulatorTraceEvent> _liveTraces = new();
-        private string _saveNotification = "";
-        private float _saveNotificationTimer = 0f;
+        private string _notification = "";
+        private float _notificationTimer = 0f;
         private Texture2D? _logo;
         private Vector2 _scrollPos;
         private Vector2 _traceScrollPos;
         private Vector2 _beatsScrollPos;
-        private int _selectedTab = 0; // 0: Blackboard, 1: Story Beat Explorer, 2: Log, 3: Settings & Save/Load
+        private int _selectedTab = 0; // 0: Blackboard, 1: Story Beat Explorer, 2: Log
 
-        // Tab 1: Blackboard search
+        // Tab 1: Blackboard search & snapshot (kept in memory for this play session only)
         private string _varSearchFilter = "";
+        private string? _snapshotJson;
+        private string _snapshotLabel = "";
         private readonly Dictionary<string, string> _stringEditBuffers = new();
         private readonly Dictionary<string, string> _numberEditBuffers = new();
 
@@ -249,8 +251,6 @@ namespace Poetix.UI
             }
 
             bool togglePressed = false;
-            bool savePressed = false;
-            bool loadPressed = false;
 
 #if ENABLE_INPUT_SYSTEM
             var kb = Keyboard.current;
@@ -260,27 +260,11 @@ namespace Poetix.UI
                 {
                     togglePressed = true;
                 }
-                if (kb.f5Key.wasPressedThisFrame)
-                {
-                    savePressed = true;
-                }
-                if (kb.f9Key.wasPressedThisFrame)
-                {
-                    loadPressed = true;
-                }
             }
 #else
             if (Input.GetKeyDown(KeyCode.F1) || Input.GetKeyDown(KeyCode.BackQuote))
             {
                 togglePressed = true;
-            }
-            if (Input.GetKeyDown(KeyCode.F5))
-            {
-                savePressed = true;
-            }
-            if (Input.GetKeyDown(KeyCode.F9))
-            {
-                loadPressed = true;
             }
 #endif
 
@@ -289,19 +273,9 @@ namespace Poetix.UI
                 IsOpen = !IsOpen;
             }
 
-            if (savePressed)
+            if (_notificationTimer > 0)
             {
-                QuickSave();
-            }
-
-            if (loadPressed)
-            {
-                QuickLoad();
-            }
-
-            if (_saveNotificationTimer > 0)
-            {
-                _saveNotificationTimer -= Time.deltaTime;
+                _notificationTimer -= Time.deltaTime;
             }
         }
 
@@ -312,35 +286,57 @@ namespace Poetix.UI
             if (_liveTraces.Count > 150) _liveTraces.RemoveAt(0);
         }
 
-        public void QuickSave()
+        /// <summary>Remembers the variables and the place in the conversation, so <see cref="RestoreSnapshot"/> can return to them.</summary>
+        public void TakeSnapshot()
         {
-            if (dialogueManager != null)
-            {
-                string json = dialogueManager.ExportStateJson();
-                PlayerPrefs.SetString("Poetix_Generic_SaveState", json);
-                PlayerPrefs.Save();
-                ShowNotification("<color=#88FF88>✔ State QuickSaved (F5)</color>");
-            }
+            if (dialogueManager == null) return;
+            _snapshotJson = dialogueManager.ExportStateJson();
+            _snapshotLabel = $"Snapshot from {DateTime.Now:HH:mm:ss} · {DescribePosition()}";
+            ShowNotification("<color=#88FF88>✔ Snapshot taken</color>");
         }
 
-        public void QuickLoad()
+        /// <summary>Returns the variables and the place in the conversation to the last snapshot.</summary>
+        public void RestoreSnapshot()
         {
-            if (dialogueManager != null && PlayerPrefs.HasKey("Poetix_Generic_SaveState"))
-            {
-                string json = PlayerPrefs.GetString("Poetix_Generic_SaveState");
-                dialogueManager.ImportStateJson(json);
-                ShowNotification("<color=#00FFFF>✔ State QuickLoaded (F9)</color>");
-            }
-            else
-            {
-                ShowNotification("<color=#FF8888>⚠ No QuickSave data found</color>");
-            }
+            if (dialogueManager == null || _snapshotJson == null) return;
+            GUIUtility.keyboardControl = 0;
+            dialogueManager.ImportStateJson(_snapshotJson);
+            ClearEditBuffers();
+            ShowNotification("<color=#00FFFF>✔ Snapshot restored</color>");
+        }
+
+        private void ResetVariables()
+        {
+            if (dialogueManager == null) return;
+            GUIUtility.keyboardControl = 0;
+            dialogueManager.ResetBlackboard();
+            ClearEditBuffers();
+            ShowNotification("<color=#FF8888>Variables reset to their starting values</color>");
+        }
+
+        // The variable cards keep typed text between frames; drop it so they show the new values.
+        private void ClearEditBuffers()
+        {
+            _numberEditBuffers.Clear();
+            _stringEditBuffers.Clear();
+        }
+
+        private string DescribePosition()
+        {
+            var sim = dialogueManager != null && dialogueManager.IsDialogueActive ? dialogueManager.Simulator : null;
+            var beat = sim?.CurrentBeat;
+            if (sim == null || beat == null) return "between conversations";
+
+            string name = string.IsNullOrEmpty(beat.Name) ? beat.Id : beat.Name;
+            int lineCount = beat.Lines?.Count ?? 0;
+            int line = Mathf.Clamp(sim.ExportState().NextLineIndex, 1, Mathf.Max(1, lineCount));
+            return lineCount > 0 ? $"Beat \"{name}\", line {line} of {lineCount}" : $"Beat \"{name}\"";
         }
 
         private void ShowNotification(string msg)
         {
-            _saveNotification = msg;
-            _saveNotificationTimer = 2.5f;
+            _notification = msg;
+            _notificationTimer = 2.5f;
         }
 
         private Story? GetOrParseStory()
@@ -377,10 +373,10 @@ namespace Poetix.UI
             float screenW = Screen.width / scale;
 
             // Notification Box
-            if (_saveNotificationTimer > 0)
+            if (_notificationTimer > 0)
             {
                 GUI.Box(new Rect(screenW / 2 - 160, 20, 320, 38), "");
-                GUI.Label(new Rect(screenW / 2 - 150, 26, 300, 26), _saveNotification);
+                GUI.Label(new Rect(screenW / 2 - 150, 26, 300, 26), _notification);
             }
 
             if (GUI.skin != null && GUI.skin.label != null)
@@ -413,7 +409,7 @@ namespace Poetix.UI
             GUILayout.Space(6);
 
             // Tab Bar
-            _selectedTab = GUILayout.Toolbar(_selectedTab, new[] { "Blackboard", "Story Beats", "Log", "Save/Settings" });
+            _selectedTab = GUILayout.Toolbar(_selectedTab, new[] { "Blackboard", "Story Beats", "Log" });
             GUILayout.Space(6);
 
             switch (_selectedTab)
@@ -421,7 +417,6 @@ namespace Poetix.UI
                 case 0: DrawGenericBlackboardTab(); break;
                 case 1: DrawGenericStoryBeatsTab(); break;
                 case 2: DrawGenericTracesTab(); break;
-                case 3: DrawGenericSettingsTab(); break;
             }
 
             GUILayout.EndArea();
@@ -437,6 +432,23 @@ namespace Poetix.UI
                 GUILayout.Label("<color=#FF8888>DialogueManager not found in scene.</color>");
                 return;
             }
+
+            // Snapshot: try changes, then come back to this moment
+            GUILayout.BeginVertical("box");
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Take Snapshot")) TakeSnapshot();
+            bool prevEnabled = GUI.enabled;
+            GUI.enabled = _snapshotJson != null;
+            if (GUILayout.Button("Restore Snapshot")) RestoreSnapshot();
+            GUI.enabled = prevEnabled;
+            if (GUILayout.Button("Reset Variables")) ResetVariables();
+            GUILayout.EndHorizontal();
+            GUILayout.Label(_snapshotJson != null
+                ? $"<size=11><color=#CCCCCC>{_snapshotLabel}</color></size>"
+                : "<size=11><color=#888888>No snapshot yet.</color></size>");
+            GUILayout.Label("<size=11><color=#888888>Take a snapshot, try changes, then restore it to undo them. Restoring also returns to that point in the conversation.</color></size>");
+            GUILayout.EndVertical();
+            GUILayout.Space(4);
 
             // Search Bar
             GUILayout.BeginHorizontal();
@@ -561,7 +573,7 @@ namespace Poetix.UI
 
             foreach (var beat in filteredBeats)
             {
-                bool isCurrent = dialogueManager != null && dialogueManager.Simulator != null &&
+                bool isCurrent = dialogueManager != null && dialogueManager.IsDialogueActive && dialogueManager.Simulator != null &&
                                  string.Equals(dialogueManager.Simulator.CurrentBeat?.Id, beat.Id, StringComparison.OrdinalIgnoreCase);
 
                 var prevBg = GUI.backgroundColor;
@@ -669,55 +681,6 @@ namespace Poetix.UI
             {
                 _liveTraces.Clear();
             }
-        }
-
-        private void DrawGenericSettingsTab()
-        {
-            _scrollPos = GUILayout.BeginScrollView(_scrollPos);
-
-            GUILayout.Label("<b>Dialogue Engine Settings:</b>");
-
-            if (dialogueUI != null)
-            {
-                GUILayout.BeginVertical("box");
-                dialogueUI.ShowDebugInfo = GUILayout.Toggle(dialogueUI.ShowDebugInfo, "<b>Show Locked Choices with Unmet Conditions</b>");
-                GUILayout.Label("<size=11><color=#AAAAAA>Displays unavailable choices in gray with their unmet condition expression.</color></size>");
-                GUILayout.EndVertical();
-            }
-
-            GUILayout.Space(10);
-
-            GUILayout.Label("<b>State Persistence:</b>");
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button("QuickSave State (F5)")) QuickSave();
-            if (GUILayout.Button("QuickLoad State (F9)")) QuickLoad();
-            GUILayout.EndHorizontal();
-
-            if (GUILayout.Button("Reset State to Initial Defaults"))
-            {
-                if (dialogueManager != null)
-                {
-                    dialogueManager.ResetState();
-                    PlayerPrefs.DeleteKey("Poetix_Generic_SaveState");
-                    ShowNotification("<color=#FF8888>State Reset to Defaults</color>");
-                }
-            }
-
-            GUILayout.Space(10);
-
-            GUILayout.Label("<b>Raw Save State JSON:</b>");
-            if (dialogueManager != null)
-            {
-                string json = dialogueManager.ExportStateJson();
-                GUILayout.TextArea(json, GUILayout.Height(120));
-                if (GUILayout.Button("Copy JSON to Clipboard"))
-                {
-                    GUIUtility.systemCopyBuffer = json;
-                    ShowNotification("<color=#88FF88>State JSON copied to clipboard!</color>");
-                }
-            }
-
-            GUILayout.EndScrollView();
         }
     }
 }

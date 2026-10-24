@@ -391,7 +391,7 @@ namespace PoetixDemo.Editor
             dialSo.FindProperty("audioConfig.typewriterBlipClip").objectReferenceValue = sfxBlip;
             dialSo.ApplyModifiedProperties();
 
-            // Developer Debug HUD (F1 / Tab Drawer & F5/F9 QuickSave/QuickLoad)
+            // Developer Debug HUD (F1 / ~)
             var debugHud = canvasObj.AddComponent<Poetix.UI.DeveloperDebugHUD>();
             SerializedObject debugSo = new SerializedObject(debugHud);
             debugSo.FindProperty("dialogueRunner").objectReferenceValue = runner;
