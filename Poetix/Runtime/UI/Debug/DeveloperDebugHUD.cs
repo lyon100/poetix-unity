@@ -183,7 +183,18 @@ namespace Poetix.UI
             panelRect = new Rect(w - PanelW - Margin, 56, PanelW, Mathf.Min(h - 70, PanelMaxH));
         }
 
-        private readonly List<SimulatorTraceEvent> _liveTraces = new();
+        private enum LogEntryKind { Trace, ConversationStarted, ConversationEnded, Marker }
+
+        // One row of the Log tab: an engine event, a conversation's start or end, or a marker such as "Snapshot restored".
+        private sealed class LogEntry
+        {
+            public LogEntryKind Kind;
+            public SimulatorTraceEvent? Trace;
+            public string? Separator;
+        }
+
+        private const int MaxLogEntries = 150;
+        private readonly List<LogEntry> _log = new();
         private string _notification = "";
         private float _notificationTimer = 0f;
         private Texture2D? _logo;
@@ -205,7 +216,7 @@ namespace Poetix.UI
         private string? _cachedStoryPayload = "";
 
         // Tab 3: Log filter
-        private int _traceFilter = 0; // 0: All, 1: Conditions & Skips, 2: Auto-Choices, 3: Variables
+        private int _logFilter = 0; // 0: All, 1: Lines, 2: Choices, 3: Variables
 
         private void Start()
         {
@@ -221,11 +232,13 @@ namespace Poetix.UI
 
             if (dialogueManager != null)
             {
-                dialogueManager.OnTrace += HandleTraceReceived;
                 foreach (var t in dialogueManager.TraceHistory)
                 {
-                    _liveTraces.Add(t);
+                    HandleTraceReceived(t);
                 }
+                dialogueManager.OnTrace += HandleTraceReceived;
+                dialogueManager.OnDialogueStarted += HandleDialogueStarted;
+                dialogueManager.OnDialogueEnded += HandleDialogueEnded;
             }
         }
 
@@ -235,6 +248,8 @@ namespace Poetix.UI
             if (dialogueManager != null)
             {
                 dialogueManager.OnTrace -= HandleTraceReceived;
+                dialogueManager.OnDialogueStarted -= HandleDialogueStarted;
+                dialogueManager.OnDialogueEnded -= HandleDialogueEnded;
             }
         }
 
@@ -281,9 +296,31 @@ namespace Poetix.UI
 
         private void HandleTraceReceived(SimulatorTraceEvent trace)
         {
-            if (trace == null) return;
-            _liveTraces.Add(trace);
-            if (_liveTraces.Count > 150) _liveTraces.RemoveAt(0);
+            // Lines with no text are passed over silently; any variable they change is logged on its own.
+            if (trace == null || trace.Type == SimulatorTraceType.LineFastForwarded) return;
+            AddLogEntry(new LogEntry { Kind = LogEntryKind.Trace, Trace = trace });
+        }
+
+        private void HandleDialogueStarted() =>
+            AddLogEntry(new LogEntry { Kind = LogEntryKind.ConversationStarted, Separator = WithCurrentBeat("Conversation started") });
+
+        private void HandleDialogueEnded() =>
+            AddLogEntry(new LogEntry { Kind = LogEntryKind.ConversationEnded, Separator = WithCurrentBeat("Conversation ended") });
+
+        // "Conversation started at Tavern": the beat the conversation is in right now.
+        private string WithCurrentBeat(string text)
+        {
+            var beat = dialogueManager != null ? dialogueManager.Simulator?.CurrentBeat : null;
+            string name = beat == null ? "" : (string.IsNullOrEmpty(beat.Name) ? beat.Id : beat.Name);
+            return string.IsNullOrEmpty(name) ? text : $"{text} at {name}";
+        }
+
+        private void AddMarker(string text) => AddLogEntry(new LogEntry { Kind = LogEntryKind.Marker, Separator = text });
+
+        private void AddLogEntry(LogEntry entry)
+        {
+            _log.Add(entry);
+            if (_log.Count > MaxLogEntries) _log.RemoveAt(0);
         }
 
         /// <summary>Remembers the variables and the place in the conversation, so <see cref="RestoreSnapshot"/> can return to them.</summary>
@@ -300,6 +337,7 @@ namespace Poetix.UI
         {
             if (dialogueManager == null || _snapshotJson == null) return;
             GUIUtility.keyboardControl = 0;
+            AddMarker("Snapshot restored");
             dialogueManager.ImportStateJson(_snapshotJson);
             ClearEditBuffers();
             ShowNotification("<color=#00FFFF>✔ Snapshot restored</color>");
@@ -309,6 +347,7 @@ namespace Poetix.UI
         {
             if (dialogueManager == null) return;
             GUIUtility.keyboardControl = 0;
+            AddMarker("Variables reset");
             dialogueManager.ResetBlackboard();
             ClearEditBuffers();
             ShowNotification("<color=#FF8888>Variables reset to their starting values</color>");
@@ -630,57 +669,100 @@ namespace Poetix.UI
             GUILayout.Label("<b>Live Event Log:</b>");
 
             GUILayout.BeginHorizontal();
-            if (GUILayout.Toggle(_traceFilter == 0, "All", "Button")) _traceFilter = 0;
-            if (GUILayout.Toggle(_traceFilter == 1, "Skips & Lines", "Button")) _traceFilter = 1;
-            if (GUILayout.Toggle(_traceFilter == 2, "Auto-Choices", "Button")) _traceFilter = 2;
-            if (GUILayout.Toggle(_traceFilter == 3, "Vars", "Button")) _traceFilter = 3;
+            if (GUILayout.Toggle(_logFilter == 0, "All", "Button")) _logFilter = 0;
+            if (GUILayout.Toggle(_logFilter == 1, "Lines", "Button")) _logFilter = 1;
+            if (GUILayout.Toggle(_logFilter == 2, "Choices", "Button")) _logFilter = 2;
+            if (GUILayout.Toggle(_logFilter == 3, "Variables", "Button")) _logFilter = 3;
             GUILayout.EndHorizontal();
 
             _traceScrollPos = GUILayout.BeginScrollView(_traceScrollPos, "box");
 
-            var filteredTraces = _liveTraces.Where(t =>
+            var shown = VisibleLogEntries();
+            if (!shown.Any(e => e.Kind == LogEntryKind.Trace))
             {
-                if (_traceFilter == 1) return t.Type == SimulatorTraceType.LineSkipped || t.Type == SimulatorTraceType.LineFastForwarded || t.Type == SimulatorTraceType.LineExecuted;
-                if (_traceFilter == 2) return t.Type == SimulatorTraceType.AutoChoiceSelected;
-                if (_traceFilter == 3) return t.Type == SimulatorTraceType.VariableMutated;
-                return true;
-            }).ToList();
-
-            if (filteredTraces.Count == 0)
-            {
-                GUILayout.Label("<color=#888888>No events matching filter. Start a conversation to view execution logs.</color>");
+                GUILayout.Label("<color=#888888>No events yet. Start a conversation to see what the story does and why.</color>");
             }
-            else
-            {
-                for (int i = filteredTraces.Count - 1; i >= 0; i--)
-                {
-                    var trace = filteredTraces[i];
-                    string colorTag = trace.Type switch
-                    {
-                        SimulatorTraceType.LineSkipped => "<color=#FF6666>",
-                        SimulatorTraceType.LineFastForwarded => "<color=#FFAA00>",
-                        SimulatorTraceType.AutoChoiceSelected => "<color=#00FFFF>",
-                        SimulatorTraceType.ChoiceSelected => "<color=#88FF88>",
-                        SimulatorTraceType.VariableMutated => "<color=#FFD700>",
-                        _ => "<color=#FFFFFF>"
-                    };
 
-                    GUILayout.BeginVertical("box");
-                    GUILayout.Label($"{colorTag}<b>[{trace.Timestamp:HH:mm:ss}] [{trace.Type}]</b></color> {trace.Message}");
-                    if (!string.IsNullOrEmpty(trace.Reason))
-                    {
-                        GUILayout.Label($"  <color=#CCCCCC>↳ <b>Reason:</b> {trace.Reason}</color>");
-                    }
-                    GUILayout.EndVertical();
+            // Newest first
+            for (int i = shown.Count - 1; i >= 0; i--)
+            {
+                var entry = shown[i];
+                if (entry.Trace == null)
+                {
+                    GUILayout.Label($"<color=#888888>── {entry.Separator} ──</color>");
+                    continue;
                 }
+
+                var trace = entry.Trace;
+                string color = trace.Type switch
+                {
+                    SimulatorTraceType.LineSkipped => "#FF6666",
+                    SimulatorTraceType.AutoChoiceSelected => "#00FFFF",
+                    SimulatorTraceType.ChoiceSelected => "#88FF88",
+                    SimulatorTraceType.VariableMutated => "#FFD700",
+                    _ => "#FFFFFF"
+                };
+                string beat = string.IsNullOrEmpty(trace.BeatName) ? "" : $"<color=#888888>{trace.BeatName} ·</color> ";
+
+                GUILayout.BeginVertical("box");
+                GUILayout.Label($"<size=10><color=#888888>{trace.Timestamp:HH:mm:ss}</color></size>  {beat}<color={color}>{trace.Message}</color>");
+                if (!string.IsNullOrEmpty(trace.Reason))
+                {
+                    GUILayout.Label($"<color=#AAAAAA>  ↳ {trace.Reason}</color>");
+                }
+                GUILayout.EndVertical();
             }
 
             GUILayout.EndScrollView();
 
             if (GUILayout.Button("Clear Log"))
             {
-                _liveTraces.Clear();
+                _log.Clear();
             }
         }
+
+        // Entries that match the filter, plus the start and end of each conversation that has any of them, so a
+        // filter does not fill the log with empty "started / ended" pairs. Markers always show.
+        private List<LogEntry> VisibleLogEntries()
+        {
+            var visible = new List<LogEntry>();
+            LogEntry? pendingStart = null;
+            bool hasContent = false;
+
+            foreach (var entry in _log)
+            {
+                switch (entry.Kind)
+                {
+                    case LogEntryKind.ConversationStarted:
+                        pendingStart = entry;
+                        hasContent = false;
+                        break;
+                    case LogEntryKind.ConversationEnded:
+                        if (hasContent) visible.Add(entry);
+                        pendingStart = null;
+                        hasContent = false;
+                        break;
+                    default:
+                        if (entry.Kind == LogEntryKind.Trace && !MatchesFilter(entry.Trace!)) break;
+                        if (pendingStart != null)
+                        {
+                            visible.Add(pendingStart);
+                            pendingStart = null;
+                        }
+                        visible.Add(entry);
+                        hasContent = true;
+                        break;
+                }
+            }
+            return visible;
+        }
+
+        private bool MatchesFilter(SimulatorTraceEvent trace) => _logFilter switch
+        {
+            1 => trace.Type == SimulatorTraceType.LineExecuted || trace.Type == SimulatorTraceType.LineSkipped,
+            2 => trace.Type == SimulatorTraceType.ChoiceSelected || trace.Type == SimulatorTraceType.AutoChoiceSelected,
+            3 => trace.Type == SimulatorTraceType.VariableMutated,
+            _ => true
+        };
     }
 }

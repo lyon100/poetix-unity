@@ -87,7 +87,7 @@ namespace Poetix.Tests
 
             var autoTrace = traces.Find(t => t.Type == SimulatorTraceType.AutoChoiceSelected);
             Assert.NotNull(autoTrace);
-            Assert.Contains("Guardian - Seal Assessment", autoTrace.Message);
+            Assert.Equal("Guardian - Seal Assessment", autoTrace.BeatName);
             Assert.Contains("Guardian - Relic Path Victory", autoTrace.Message);
             Assert.Contains("(Seal Dissolves)", autoTrace.Message);
             Assert.Contains("Has Ancient Relic (true) == true", autoTrace.Reason);
@@ -224,13 +224,13 @@ namespace Poetix.Tests
 
             var goldTrace = varTraces.Find(t => t.Message.Contains("Gold"));
             Assert.NotNull(goldTrace);
-            Assert.Contains("40 ➔ 30", goldTrace.Message);
-            Assert.Contains("Kael - Campfire Greeting", goldTrace.Message);
+            Assert.Contains("40 → 30", goldTrace.Message);
+            Assert.Equal("Kael - Campfire Greeting", goldTrace.BeatName);
             Assert.Contains("decrement Gold by 10", goldTrace.Reason);
 
             var karmaTrace = varTraces.Find(t => t.Message.Contains("Karma"));
             Assert.NotNull(karmaTrace);
-            Assert.Contains("0 ➔ 2", karmaTrace.Message);
+            Assert.Contains("0 → 2", karmaTrace.Message);
             Assert.Contains("increment Karma by 2", karmaTrace.Reason);
         }
 
@@ -247,8 +247,8 @@ namespace Poetix.Tests
             var varTrace = traces.Find(t => t.Type == SimulatorTraceType.VariableMutated);
             Assert.NotNull(varTrace);
             Assert.Contains("Karma", varTrace.Message);
-            Assert.Contains("0 ➔ 5", varTrace.Message);
-            Assert.Equal("Variable value modified", varTrace.Reason);
+            Assert.Contains("0 → 5", varTrace.Message);
+            Assert.Equal("Set from code or the Debug Menu", varTrace.Reason);
         }
 
         [Fact]
@@ -446,8 +446,8 @@ namespace Poetix.Tests
             // Traces confirm both auto-choice selections were recorded
             var autoTraces = traces.FindAll(t => t.Type == SimulatorTraceType.AutoChoiceSelected);
             Assert.True(autoTraces.Count >= 2);
-            Assert.Contains(autoTraces, t => t.Message.Contains("Guardian - Trial Judgment"));
-            Assert.Contains(autoTraces, t => t.Message.Contains("Guardian - Trial Ascendance"));
+            Assert.Contains(autoTraces, t => t.BeatName == "Guardian - Trial Judgment" || t.Message.Contains("Guardian - Trial Judgment"));
+            Assert.Contains(autoTraces, t => t.BeatName == "Guardian - Trial Ascendance" || t.Message.Contains("Guardian - Trial Ascendance"));
         }
     }
 }

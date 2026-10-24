@@ -261,10 +261,10 @@ namespace Poetix.Tests
             Assert.Equal("c1", l4.CharId);
 
             // Verify trace messages resolved the speakers correctly
-            Assert.Contains("Speaker: '(no speaker)'", traces[0].Message);
-            Assert.Contains("Speaker: 'unknown_speaker'", traces[1].Message);
-            Assert.Contains("Speaker: 'c2'", traces[2].Message);
-            Assert.Contains("Speaker: 'Alex'", traces[3].Message);
+            Assert.Equal("\"Narrator line\"", traces[0].Message);
+            Assert.Equal("unknown_speaker: \"Unknown speaker line\"", traces[1].Message);
+            Assert.Equal("c2: \"Empty name speaker line\"", traces[2].Message);
+            Assert.Equal("Alex: \"Alex line\"", traces[3].Message);
 
             // Empty choice text advance
             sim.GoToNextBeatAndApplyResults("c1");

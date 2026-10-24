@@ -596,7 +596,7 @@ Turn on **Developer Debug Menu** in the Debugging section of `Dialogue Box` (or 
 * **Live Variable Editing:** Inspect all runtime variables and click `[-10]`, `[-1]`, `[+1]`, `[+10]`, or toggle booleans to test branching conditions on the fly.
 * **Snapshots:** **Take Snapshot**, try changes, then **Restore Snapshot** to return to the same variables and the same point in the conversation. **Reset Variables** sets every variable back to its starting value. Snapshots last for the play session.
 * **Instant Beat Jumping:** Teleport and test dialogue beats without walking across levels.
-* **Log:** Inspect real-time execution logs with dedicated sub-filters (All, Skips & Lines, Auto-Choices, Vars).
+* **Log:** What the story did and why, newest first, filtered by **All**, **Lines** (shown and skipped, with the condition that failed), **Choices** (player and automatic, with the beat they lead to) and **Variables** (old and new value, and the line or choice that changed it). Separators mark where conversations start and end, and where a snapshot was restored or the variables were reset.
 
 ---
 

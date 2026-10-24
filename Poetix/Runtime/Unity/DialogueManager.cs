@@ -767,8 +767,8 @@ namespace Poetix
                     HandleTrace(new SimulatorTraceEvent
                     {
                         Type = SimulatorTraceType.VariableMutated,
-                        Message = $"Variable '{match.Name}' changed: {prev} ➔ {match.Value}",
-                        Reason = "Direct SetVar / Developer tool modification"
+                        Message = $"{match.Name}: {prev} → {match.Value}",
+                        Reason = "Set from code or the Debug Menu"
                     });
                     return;
                 }
