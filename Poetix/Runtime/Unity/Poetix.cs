@@ -39,6 +39,7 @@ namespace PoetixSDK
             LineReady = null;
             ChoicesReady = null;
             HistoryAdded = null;
+            s_watches.Clear();
         }
 
         // =========================================================================
@@ -167,6 +168,33 @@ namespace PoetixSDK
         /// <summary>Changes a story variable by name. The value is converted to the variable's type.</summary>
         public static void SetVar(string name, object value) => Manager.SetVar(name, value);
 
+        /// <summary>
+        /// Calls <paramref name="onChange"/> with the old and the new value whenever a story variable changes: from the
+        /// story, from <see cref="SetVar"/>, after <see cref="LoadState"/> or <see cref="ResetState"/>, and when a newly
+        /// loaded scene's Dialogue Manager starts from other values. With <paramref name="callNow"/> it is also called
+        /// once right away (old and new are then the same), so a HUD shows the current value from the start.
+        /// </summary>
+        /// <returns>
+        /// A handle: call <c>Dispose()</c> on it to stop watching. Watching also stops by itself when the object the
+        /// callback belongs to is destroyed.
+        /// </returns>
+        /// <example>
+        /// <code>
+        /// Poetix.WatchVar&lt;int&gt;("Gold", (before, after) => goldLabel.text = after.ToString(), callNow: true);
+        /// </code>
+        /// </example>
+        public static IDisposable WatchVar<T>(string name, Action<T, T> onChange, bool callNow = false)
+        {
+            if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("A variable name is required.", nameof(name));
+            if (onChange == null) throw new ArgumentNullException(nameof(onChange));
+
+            var watch = new VarWatch<T>(name, onChange, callNow);
+            s_watches.Add(watch);
+            var manager = Current;
+            if (manager != null) watch.Sync(manager);
+            return watch;
+        }
+
         // =========================================================================
         // INPUT
         // =========================================================================
@@ -236,6 +264,103 @@ namespace PoetixSDK
         internal static void RaiseHistoryAdded(DialogueManager source, DialogueHistoryEntry entry)
         {
             if (source == Current) HistoryAdded?.Invoke(entry);
+        }
+
+        private static readonly List<VarWatch> s_watches = new();
+
+        internal static void RaiseVarChanged(DialogueManager source, OnVarChangedDetails details)
+        {
+            if (source != Current || s_watches.Count == 0) return;
+            foreach (var watch in s_watches.ToArray())
+            {
+                if (watch.Matches(details)) watch.Sync(source);
+            }
+        }
+
+        /// <summary>Re-reads every watched variable, after values changed without a change event (load, reset, new scene).</summary>
+        internal static void SyncWatchedVars(DialogueManager source)
+        {
+            if (source != Current || s_watches.Count == 0) return;
+            foreach (var watch in s_watches.ToArray()) watch.Sync(source);
+        }
+
+        private abstract class VarWatch : IDisposable
+        {
+            protected readonly string Name;
+
+            protected VarWatch(string name) => Name = name;
+
+            public bool Matches(OnVarChangedDetails details) =>
+                string.Equals(details.Name, Name, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(details.Id, Name, StringComparison.OrdinalIgnoreCase);
+
+            public abstract void Sync(DialogueManager manager);
+
+            public void Dispose() => s_watches.Remove(this);
+        }
+
+        // Remembers the last value it reported, so a change is reported once however it was detected.
+        private sealed class VarWatch<T> : VarWatch
+        {
+            private readonly Action<T, T> _onChange;
+            private bool _callOnFirstSync;
+            private bool _hasValue;
+            private T _value = default!;
+
+            public VarWatch(string name, Action<T, T> onChange, bool callNow) : base(name)
+            {
+                _onChange = onChange;
+                _callOnFirstSync = callNow;
+            }
+
+            public override void Sync(DialogueManager manager)
+            {
+                // A callback on a destroyed object (a HUD from an unloaded scene) stops the watch instead of throwing.
+                if (_onChange.Target is UnityEngine.Object owner && owner == null)
+                {
+                    Dispose();
+                    return;
+                }
+
+                T now = manager.GetVar<T>(Name);
+                if (!_hasValue)
+                {
+                    _hasValue = true;
+                    _value = now;
+                    if (!HasVariable(manager)) Debug.LogWarning($"[Poetix] WatchVar: the story has no variable named \"{Name}\".");
+                    if (_callOnFirstSync) Invoke(now, now);
+                    _callOnFirstSync = false;
+                    return;
+                }
+
+                if (EqualityComparer<T>.Default.Equals(_value, now)) return;
+                T before = _value;
+                _value = now;
+                Invoke(before, now);
+            }
+
+            private bool HasVariable(DialogueManager manager)
+            {
+                foreach (var variable in manager.GetAllVariables())
+                {
+                    if (string.Equals(variable.Name, Name, StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(variable.Id, Name, StringComparison.OrdinalIgnoreCase)) return true;
+                }
+                return false;
+            }
+
+            // A broken callback must not stop the story, which may be in the middle of applying a line's results.
+            private void Invoke(T before, T after)
+            {
+                try
+                {
+                    _onChange(before, after);
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogException(ex);
+                }
+            }
         }
     }
 }

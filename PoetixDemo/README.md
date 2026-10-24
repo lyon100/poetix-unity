@@ -62,7 +62,7 @@ PoetixDemo/Assets/Scripts/
 ├── Gameplay/
 │   └── PlayerController2D.cs      <-- Listens to DialogueState.Started to freeze movement
 ├── Interaction/
-│   ├── NPCInteractable2D.cs       <-- Displays floating prompt; triggers DialogueBox.StartConversation
+│   ├── NPCInteractable2D.cs       <-- Displays floating prompt; starts the conversation with Poetix.Play
 │   └── FloatingPrompt2D.cs        <-- World-space prompt hovering over NPCs
 ├── Audio/
 │   └── AudioSFXManager.cs         <-- Sound effects for footsteps, jump, dialogue open, and coin chimes
@@ -88,7 +88,7 @@ private void OnEnable()
 In [`NPCInteractable2D.cs`](Assets/Scripts/Interaction/NPCInteractable2D.cs), starting dialogue is a single line with `[BeatPicker]` support and human-readable beat names:
 
 ```csharp
-DialogueBox.Instance.StartConversation(storyAsset, startingBeatName, portraitSprite);
+Poetix.Play(storyAsset, startingBeatName);
 ```
 
 ### 3. Reactive HUD & Audio SFX

@@ -156,7 +156,8 @@ namespace PoetixDemo.Interaction
 
             if (DialogueBox.Instance != null)
             {
-                DialogueBox.Instance.StartConversation(storyAsset, startingBeatName, portraitSprite);
+                if (portraitSprite != null) DialogueBox.Instance.SetPortrait(portraitSprite);
+                Poetix.Play(storyAsset, startingBeatName);
             }
             else
             {

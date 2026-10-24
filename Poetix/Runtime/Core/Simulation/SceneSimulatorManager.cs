@@ -261,6 +261,7 @@ namespace PoetixSDK.Core
             {
                 LineId = line.Id,
                 CharId = line.CharacterId,
+                SpeakerName = SpeakerNameOf(line.CharacterId),
                 Text = interpolated.Text,
                 InterpolationIssues = interpolated.Issues,
                 IsLastLine = IsAtLastLine(),
@@ -318,6 +319,7 @@ namespace PoetixSDK.Core
             {
                 LineId = nextLine.Id,
                 CharId = nextLine.CharacterId,
+                SpeakerName = SpeakerNameOf(nextLine.CharacterId),
                 Text = interpolated.Text,
                 InterpolationIssues = interpolated.Issues,
                 IsLastLine = IsAtLastLine(),
@@ -473,6 +475,7 @@ namespace PoetixSDK.Core
             {
                 LineId = nextLine.Id,
                 CharId = nextLine.CharacterId,
+                SpeakerName = SpeakerNameOf(nextLine.CharacterId),
                 Text = interpolated.Text,
                 InterpolationIssues = interpolated.Issues,
                 IsLastLine = IsAtLastLine(),
@@ -600,6 +603,20 @@ namespace PoetixSDK.Core
 
         /// <summary>Gets a value indicating whether the current beat automatically transitions via autoChoice.</summary>
         public bool CurrentBeatHasAutoChoice => _currentBeat.AutoChoice;
+
+        // The name shown for a line; never the character ID.
+        private string SpeakerNameOf(string characterId)
+        {
+            if (string.IsNullOrEmpty(characterId) || _story.Characters == null) return string.Empty;
+            foreach (var character in _story.Characters)
+            {
+                if (character != null && string.Equals(character.Id, characterId, StringComparison.OrdinalIgnoreCase))
+                {
+                    return character.Name ?? string.Empty;
+                }
+            }
+            return string.Empty;
+        }
 
         /// <summary>Determines whether the current beat has at least one dialogue line.</summary>
         /// <returns>True if the current beat contains one or more lines; otherwise false.</returns>

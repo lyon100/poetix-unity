@@ -72,7 +72,7 @@ namespace PoetixSDK.Editor
         {
             if (EditorUtility.IsPersistent(manager)) return;
 
-            var boxes = Application.isPlaying ? LiveViews(manager) : PredictViews(manager);
+            var boxes = Application.isPlaying ? LiveBoxes(manager) : PredictBoxes(manager);
 
             EditorGUILayout.BeginHorizontal();
             EditorGUILayout.PrefixLabel(new GUIContent("Dialogue Boxes",
@@ -98,7 +98,8 @@ namespace PoetixSDK.Editor
 
             if (boxes.Count == 0)
             {
-                EditorGUILayout.HelpBox("No dialogue box is connected, so lines will not be shown.", MessageType.Warning);
+                EditorGUILayout.HelpBox("No Dialogue Box is connected, so lines are only shown if your own dialogue UI " +
+                                        "listens to Poetix.LineReady.", MessageType.Warning);
                 if (!Application.isPlaying && GUILayout.Button("Create Dialogue Box"))
                 {
                     DialogueBoxCreator.CreateDialogueBoxMenu();
@@ -107,46 +108,30 @@ namespace PoetixSDK.Editor
             }
         }
 
-        private static List<DialogueViewBase> LiveViews(DialogueManager manager)
+        private static List<DialogueBox> LiveBoxes(DialogueManager manager)
         {
-            var result = new List<DialogueViewBase>();
-            foreach (var view in manager.DialogueViews)
+            var result = new List<DialogueBox>();
+            foreach (var box in DialogueBox.EnabledBoxes)
             {
-                if (view != null) result.Add(view);
+                if (box != null && box.ConnectedManager == manager) result.Add(box);
             }
             return result;
         }
 
-        // Mirrors play-time behavior: the manager uses its own list, or every view in the scene when that list is empty,
-        // and each DialogueBox registers itself with its assigned manager (or the scene's manager when unassigned).
-        private static List<DialogueViewBase> PredictViews(DialogueManager manager)
+        // Mirrors play-time behavior: each Dialogue Box connects to its assigned manager, else the one on its own object,
+        // else the scene's manager.
+        private static List<DialogueBox> PredictBoxes(DialogueManager manager)
         {
-            var result = new List<DialogueViewBase>();
+            var result = new List<DialogueBox>();
             var scene = manager.gameObject.scene;
-
-            foreach (var view in manager.DialogueViews)
-            {
-                if (view != null && IsLive(view) && !result.Contains(view)) result.Add(view);
-            }
-
             var sceneManager = FindManagerInScene();
-            foreach (var view in FindAllViews())
+            foreach (var box in FindAllBoxes())
             {
-                if (!IsLive(view) || view.gameObject.scene != scene || result.Contains(view)) continue;
-
-                bool connects;
-                if (view is DialogueBox)
-                {
-                    var assigned = new SerializedObject(view).FindProperty("dialogueManager")?.objectReferenceValue;
-                    if (assigned == null) assigned = view.GetComponent<DialogueManager>();
-                    connects = assigned != null ? assigned == manager : sceneManager == manager;
-                }
-                else
-                {
-                    connects = manager.DialogueViews.Count == 0;
-                }
-
-                if (connects) result.Add(view);
+                if (!IsLive(box) || box.gameObject.scene != scene) continue;
+                var assigned = new SerializedObject(box).FindProperty("dialogueManager")?.objectReferenceValue;
+                if (assigned == null) assigned = box.GetComponent<DialogueManager>();
+                bool connects = assigned != null ? assigned == manager : sceneManager == manager;
+                if (connects) result.Add(box);
             }
             return result;
         }
@@ -172,14 +157,14 @@ namespace PoetixSDK.Editor
         // isActiveAndEnabled is not reliable in edit mode for components that do not run in the editor.
         private static bool IsLive(Behaviour behaviour) => behaviour.enabled && behaviour.gameObject.activeInHierarchy;
 
-        private static DialogueViewBase[] FindAllViews()
+        private static DialogueBox[] FindAllBoxes()
         {
 #if UNITY_6000_6_OR_NEWER
-            return Object.FindObjectsByType<DialogueViewBase>();
+            return Object.FindObjectsByType<DialogueBox>();
 #elif UNITY_2023_1_OR_NEWER
-            return Object.FindObjectsByType<DialogueViewBase>(FindObjectsSortMode.None);
+            return Object.FindObjectsByType<DialogueBox>(FindObjectsSortMode.None);
 #else
-            return Object.FindObjectsOfType<DialogueViewBase>();
+            return Object.FindObjectsOfType<DialogueBox>();
 #endif
         }
 
@@ -209,7 +194,7 @@ namespace PoetixSDK.Editor
         {
             "m_Script", "storyAsset", "startingBeatName", "playOnStart", "persistBlackboardState", "dontDestroyOnLoad",
             "onDialogueStarted", "onDialogueEnded", "onLineShown", "onChoicePicked", "strictMode",
-            "maxHistoryCapacity", "dialogueViews"
+            "maxHistoryCapacity"
         };
 
         private static string[] s_storyPaths = System.Array.Empty<string>();

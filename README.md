@@ -9,7 +9,7 @@
 
 **Poetix SDK** is a high-performance, graph-based narrative dialogue and simulation engine for **Unity** and **pure C# applications**. Built from the ground up for commercial games requiring branching dialogue, stateful blackboards, conditional logic trees, auto-choice evaluation, and instant 1-line save/load persistence.
 
-> 🎨 **Author your stories visually at [poetix.app](https://www.poetix.app)**  
+> 🎨 **Author your stories visually at [poetix.app](https://www.poetix.app)**
 > **Poetix** is a non-linear story editor for game writers. Design branching dialogue and plot on one simple primitive &mdash; **the beat**. Co-write with an AI assistant, test every path in the browser simulator, and export straight into Unity. Free to use with full commercial rights.
 
 ---
@@ -140,17 +140,15 @@ Download the latest `Poetix-v1.1.0.unitypackage` from [GitHub Releases](https://
 ```csharp
 using UnityEngine;
 using PoetixSDK;
-using PoetixSDK.UI;
 
 public class QuestNPC : MonoBehaviour
 {
     [SerializeField] private StoryAsset storyAsset;
     [SerializeField, BeatPicker("storyAsset")] private string startingBeat = "Greeting";
-    [SerializeField] private Sprite npcPortrait;
 
     public void OnInteract()
     {
-        DialogueBox.Instance.StartConversation(storyAsset, startingBeat, npcPortrait);
+        Poetix.Play(storyAsset, startingBeat);
     }
 }
 ```
@@ -160,7 +158,7 @@ public class QuestNPC : MonoBehaviour
 ```csharp
 private void Update()
 {
-    if (DialogueState.IsActive) return;
+    if (Poetix.IsPlaying) return;
     // ... movement ...
 }
 ```

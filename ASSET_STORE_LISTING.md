@@ -7,7 +7,7 @@ Use the text, tags, and technical specs below when submitting **Poetix SDK** to 
 ## 🏷️ Metadata & Overview
 
 - **Asset Title:** Poetix - Narrative Dialogue & Visual Fiction Engine
-- **Short Description (max 255 chars):**  
+- **Short Description (max 255 chars):**
   High-performance dialogue engine for Unity. Pure C# core, zero-code triggers, 4 art-directed themes, story inspector, cloud sync, typewriter cadence, skip mode, typed constants, rich conditions, and 1-line save/load persistence.
 - **Category:** Tools / Visual Scripting & Narrative
 - **Keywords / Tags:** `dialogue`, `narrative`, `story`, `rpg`, `branching`, `visual-novel`, `quest`, `typewriter`, `save-system`, `theming`, `fast-forward`, `poetix`
@@ -52,7 +52,7 @@ Whether you're developing branching NPC dialogue, complex quest condition trees,
 * **Dialogue Cancellation / Abort API**: Cancel or interrupt conversations cleanly with `StopDialogue()` and `CloseDialogue()`.
 * **Production Safety (`DialogueDebugMode`)**: `AutoDetect`, `AlwaysOn`, `AlwaysOff` automatically silences unmet condition reasons and dev HUD cheat keys in release builds.
 * **Out-of-the-Box Presentation UI**: Drop-in uGUI window (`DialogueBox`) with customizable typewriter streaming, speaker portrait display, choice hotkeys (`1-9`), and click-anywhere advance.
-* **Extensible View Abstraction (`DialogueViewBase`)**: Create custom 3D speech bubbles, visual novel panels, or UI Toolkit views by inheriting from one base class.
+* **Your Own Dialogue UI in a Few Lines**: Build speech bubbles, visual novel panels or UI Toolkit views by listening to `Poetix.LineReady` and `Poetix.ChoicesReady`. Nothing to inherit; Poetix still runs the story logic.
 * **`[BeatPicker]` Inspector Attribute**: Pick story beats directly from searchable dropdown menus in the Unity Inspector.
 * **Static Story Graph Validator**: Catches broken transitions, missing variables, and orphaned beats at design time.
 * **Live In-Game Developer Debug HUD**: Press `[F1]` or `[Tab]` during play to inspect live variables, teleport to any story beat, and trace narrative state mutations.

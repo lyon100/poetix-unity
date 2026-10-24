@@ -654,11 +654,7 @@ namespace PoetixSDK.UI
         private void JumpToBeat(string beatNameOrId)
         {
             GUIUtility.keyboardControl = 0;
-            if (dialogueUI != null && dialogueManager != null && dialogueManager.storyAsset != null)
-            {
-                dialogueUI.StartConversation(dialogueManager.storyAsset, beatNameOrId, restart: true);
-            }
-            else if (dialogueManager != null)
+            if (dialogueManager != null && dialogueManager.storyAsset != null)
             {
                 dialogueManager.StartDialogue(beatNameOrId, restart: true);
             }

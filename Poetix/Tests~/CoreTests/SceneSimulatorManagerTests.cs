@@ -10,6 +10,34 @@ namespace PoetixSDK.Tests
     public class SceneSimulatorManagerTests
     {
         [Fact]
+        public void Lines_CarryTheSpeakersName_AndNeverTheCharacterId()
+        {
+            var story = new Story
+            {
+                Characters = new List<Character> { new() { Id = "c_kael", Name = "Kael" } },
+                Beats = new List<Beat>
+                {
+                    new()
+                    {
+                        Id = "b1",
+                        Name = "B1",
+                        Lines = new List<Line>
+                        {
+                            new() { Id = "l1", Order = "a0", CharacterId = "C_KAEL", Txt = "Hello." },
+                            new() { Id = "l2", Order = "a1", CharacterId = "", Txt = "The wind howls." },
+                            new() { Id = "l3", Order = "a2", CharacterId = "c_deleted", Txt = "Who said that?" },
+                        }
+                    }
+                }
+            };
+            var simulator = new SceneSimulatorManager(story, "B1");
+
+            Assert.Equal("Kael", simulator.GetNextLineAndApplyResults().SpeakerName);
+            Assert.Equal(string.Empty, simulator.GetNextLineAndApplyResults().SpeakerName);
+            Assert.Equal(string.Empty, simulator.GetNextLineAndApplyResults().SpeakerName);
+        }
+
+        [Fact]
         public void Constructor_ThrowsArgumentNullException_WhenStoryBeatsIsNull()
         {
             var story = new Story { Beats = null! };

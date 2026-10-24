@@ -59,6 +59,12 @@ namespace PoetixSDK.Core
         /// <summary>Gets or sets the ID of the character speaking this line.</summary>
         public string CharId { get; set; } = string.Empty;
 
+        /// <summary>
+        /// The speaking character's name from the story, ready to show. Empty for a line with no character (no name is
+        /// shown then) and for a character the story no longer has.
+        /// </summary>
+        public string SpeakerName { get; set; } = string.Empty;
+
         /// <summary>Gets or sets the dialogue text to display to the player.</summary>
         public string Text { get; set; } = string.Empty;
 

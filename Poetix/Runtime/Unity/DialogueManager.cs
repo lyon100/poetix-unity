@@ -73,11 +73,6 @@ namespace PoetixSDK
         private SimLine? _currentLine;
         private bool _isDialogueActive;
 
-        // Incremented each time a line or a set of choices is sent to the views. The callbacks handed to views
-        // capture the value, so when several views (or repeated input) answer the same line, only the first
-        // answer advances the story and the rest are ignored.
-        private int _lineVersion;
-        private int _choiceVersion;
         private Story? _cachedStory;
         private string? _cachedStoryPayload;
 
@@ -200,13 +195,6 @@ namespace PoetixSDK
 
         private readonly List<SimulatorTraceEvent> _traceHistory = new();
 
-        [Header("Dialogue Presentation Views")]
-        [Tooltip("Dialogue boxes that show this story's lines. Dialogue boxes connect themselves, so this is normally left empty.")]
-        [SerializeField] private List<DialogueViewBase> dialogueViews = new();
-
-        /// <summary>Gets the list of registered dialogue views.</summary>
-        public List<DialogueViewBase> DialogueViews => dialogueViews;
-
         /// <summary>
         /// Returns the runner a component should talk to: <paramref name="preferred"/> while it is usable, otherwise
         /// <see cref="Instance"/>. A preferred runner is unusable once destroyed, or when it is the new scene's copy that is
@@ -216,49 +204,6 @@ namespace PoetixSDK
         {
             if (preferred != null && !preferred._isReplaced) return preferred;
             return Instance != null ? Instance : null;
-        }
-
-        /// <summary>
-        /// Registers a dialogue view for receiving line, choice, and lifecycle presentation events. A view added while a
-        /// conversation is playing (e.g. a dialogue box in a newly loaded scene) is shown the current line and choices.
-        /// </summary>
-        public void AddDialogueView(DialogueViewBase view)
-        {
-            if (view != null && !dialogueViews.Contains(view))
-            {
-                dialogueViews.Add(view);
-                if (_isDialogueActive && Application.isPlaying)
-                {
-                    CatchUpView(view);
-                }
-            }
-        }
-
-        private void CatchUpView(DialogueViewBase view)
-        {
-            view.OnDialogueStarted();
-            if (_currentLine == null) return;
-
-            bool isSyntheticTransitionLine = string.IsNullOrEmpty(_currentLine.LineId) && string.IsNullOrWhiteSpace(_currentLine.Text);
-            if (!isSyntheticTransitionLine)
-            {
-                // Share the current line's callback so whichever view answers first advances the story.
-                view.PresentLine(_currentLine, LineContinueCallback(_lineVersion));
-            }
-
-            if (_currentLine.IsLastLine && _currentLine.Choices != null && _currentLine.Choices.Count > 0)
-            {
-                view.PresentChoices(_currentLine.Choices, ChoiceCallback(_choiceVersion));
-            }
-        }
-
-        /// <summary>Unregisters a dialogue view from receiving presentation events.</summary>
-        public void RemoveDialogueView(DialogueViewBase view)
-        {
-            if (view != null)
-            {
-                dialogueViews.Remove(view);
-            }
         }
 
         private void Awake()
@@ -292,30 +237,9 @@ namespace PoetixSDK
             }
 
             InitializeBlackboardIfNeeded();
-            DiscoverDialogueViewsIfNeeded();
-        }
 
-        private void DiscoverDialogueViewsIfNeeded()
-        {
-            if (dialogueViews == null) dialogueViews = new List<DialogueViewBase>();
-            if (dialogueViews.Count == 0)
-            {
-                dialogueViews.AddRange(GetComponentsInChildren<DialogueViewBase>(true));
-                if (dialogueViews.Count == 0)
-                {
-#if UNITY_6000_6_OR_NEWER
-                    var foundInScene = FindObjectsByType<DialogueViewBase>();
-#elif UNITY_2023_1_OR_NEWER
-                    var foundInScene = FindObjectsByType<DialogueViewBase>(FindObjectsSortMode.None);
-#else
-                    var foundInScene = FindObjectsOfType<DialogueViewBase>();
-#endif
-                    if (foundInScene != null && foundInScene.Length > 0)
-                    {
-                        dialogueViews.AddRange(foundInScene);
-                    }
-                }
-            }
+            // A manager in a newly loaded scene can start from different values than the one before it.
+            if (Instance == this) Poetix.SyncWatchedVars(this);
         }
 
         private void InitializeBlackboardIfNeeded()
@@ -349,7 +273,6 @@ namespace PoetixSDK
         private void Start()
         {
             if (_isReplaced) return;
-            DiscoverDialogueViewsIfNeeded();
             if (playOnStart && storyAsset != null)
             {
                 StartDialogue(string.IsNullOrEmpty(startingBeatName) ? null : startingBeatName);
@@ -476,14 +399,6 @@ namespace PoetixSDK
             _pendingAutoChoiceTransition = false;
             _isDialogueActive = true;
 
-            for (int i = 0; i < dialogueViews.Count; i++)
-            {
-                if (dialogueViews[i] != null)
-                {
-                    dialogueViews[i].OnDialogueStarted();
-                }
-            }
-
             onDialogueStarted?.Invoke();
             OnDialogueStarted?.Invoke();
             DialogueState.RaiseStarted();
@@ -578,53 +493,6 @@ namespace PoetixSDK
             ChoicesShownFrame = Time.frameCount;
             OnChoicesReady?.Invoke(choices);
             Poetix.RaiseChoicesReady(this, choices);
-
-            var onChoiceSelected = CreateChoiceCallback();
-            for (int i = 0; i < dialogueViews.Count; i++)
-            {
-                if (dialogueViews[i] != null)
-                {
-                    dialogueViews[i].PresentChoices(choices, onChoiceSelected);
-                }
-            }
-        }
-
-        /// <summary>Creates a continue callback that only works once, and only while its line is still current.</summary>
-        private Action CreateLineContinueCallback() => LineContinueCallback(++_lineVersion);
-
-        private Action LineContinueCallback(int version)
-        {
-            return () =>
-            {
-                if (version != _lineVersion) return;
-                // Invalidate before continuing so a second view answering the same line is ignored.
-                _lineVersion++;
-                var lineBefore = _currentLine;
-                Continue();
-                // Nothing happened (e.g. still waiting for a choice): keep this callback usable.
-                if (_isDialogueActive && ReferenceEquals(_currentLine, lineBefore) && _lineVersion == version + 1)
-                {
-                    _lineVersion = version;
-                }
-            };
-        }
-
-        /// <summary>Creates a choice callback that only works once, and only while its choices are still current.</summary>
-        private Action<string> CreateChoiceCallback() => ChoiceCallback(++_choiceVersion);
-
-        private Action<string> ChoiceCallback(int version)
-        {
-            return choiceId =>
-            {
-                if (version != _choiceVersion) return;
-                _choiceVersion++;
-                var lineBefore = _currentLine;
-                SelectChoice(choiceId);
-                if (_isDialogueActive && ReferenceEquals(_currentLine, lineBefore) && _choiceVersion == version + 1)
-                {
-                    _choiceVersion = version;
-                }
-            };
         }
 
         private void NotifyDialogueEnded()
@@ -639,19 +507,10 @@ namespace PoetixSDK
             _isDialogueActive = false;
             _currentLine = null;
 
-            for (int i = 0; i < dialogueViews.Count; i++)
-            {
-                if (dialogueViews[i] != null)
-                {
-                    dialogueViews[i].OnDialogueEnded();
-                }
-            }
-
             onDialogueEnded?.Invoke();
             OnDialogueEnded?.Invoke();
             DialogueState.RaiseEnded();
         }
-
 
         // =========================================================================
         // DIALOGUE HISTORY & BACKLOG API
@@ -765,7 +624,7 @@ namespace PoetixSDK
                     {
                         s_globalBlackboardCache = _persistedBlackboard;
                     }
-                    OnVarChanged?.Invoke(new OnVarChangedDetails
+                    RaiseVarChanged(new OnVarChangedDetails
                     {
                         Id = match.Id,
                         Name = match.Name,
@@ -936,7 +795,7 @@ namespace PoetixSDK
                 {
                     _simulator.RestoreBlackboard(dto.BlackboardState);
                 }
-                OnStateRestored?.Invoke();
+                RaiseStateRestored();
                 return;
             }
 
@@ -968,10 +827,6 @@ namespace PoetixSDK
                     _pendingDialogueEnd = false;
                     _pendingAutoChoiceTransition = false;
 
-                    for (int i = 0; i < dialogueViews.Count; i++)
-                    {
-                        if (dialogueViews[i] != null) dialogueViews[i].OnDialogueStarted();
-                    }
                     onDialogueStarted?.Invoke();
                     OnDialogueStarted?.Invoke();
                     DialogueState.RaiseStarted();
@@ -992,15 +847,6 @@ namespace PoetixSDK
                             OnLineReady?.Invoke(restoredLine);
                             Poetix.RaiseLineReady(this, restoredLine);
                             onLineShown?.Invoke(restoredLine.Text);
-
-                            var onRestoredContinue = CreateLineContinueCallback();
-                            for (int i = 0; i < dialogueViews.Count; i++)
-                            {
-                                if (dialogueViews[i] != null)
-                                {
-                                    dialogueViews[i].PresentLine(restoredLine, onRestoredContinue);
-                                }
-                            }
                         }
 
                         if (restoredLine.IsLastLine && restoredLine.Choices != null && restoredLine.Choices.Count > 0)
@@ -1015,7 +861,7 @@ namespace PoetixSDK
                                 if (isSyntheticTransitionLine)
                                 {
                                     NotifyDialogueEnded();
-                                    OnStateRestored?.Invoke();
+                                    RaiseStateRestored();
                                     return;
                                 }
                                 _pendingDialogueEnd = true;
@@ -1032,10 +878,6 @@ namespace PoetixSDK
                     _isDialogueActive = true;
                     _pendingDialogueEnd = false;
                     _pendingAutoChoiceTransition = false;
-                    for (int i = 0; i < dialogueViews.Count; i++)
-                    {
-                        if (dialogueViews[i] != null) dialogueViews[i].OnDialogueStarted();
-                    }
                     onDialogueStarted?.Invoke();
                     OnDialogueStarted?.Invoke();
                     DialogueState.RaiseStarted();
@@ -1043,7 +885,7 @@ namespace PoetixSDK
                 }
             }
 
-            OnStateRestored?.Invoke();
+            RaiseStateRestored();
         }
 
         /// <summary>
@@ -1054,7 +896,7 @@ namespace PoetixSDK
         {
             if (_isDialogueActive) StopDialogue();
             ResetBlackboard();
-            OnStateRestored?.Invoke();
+            RaiseStateRestored();
         }
 
         /// <summary>
@@ -1071,6 +913,7 @@ namespace PoetixSDK
             {
                 _simulator!.RestoreBlackboard(new RuntimeBlackboard(story.Blackboard).GetSnapshots());
             }
+            Poetix.SyncWatchedVars(this);
         }
 
         // =========================================================================
@@ -1121,15 +964,6 @@ namespace PoetixSDK
                         OnLineReady?.Invoke(_currentLine);
                         Poetix.RaiseLineReady(this, _currentLine);
                         onLineShown?.Invoke(_currentLine.Text);
-
-                        var onContinue = CreateLineContinueCallback();
-                        for (int i = 0; i < dialogueViews.Count; i++)
-                        {
-                            if (dialogueViews[i] != null)
-                            {
-                                dialogueViews[i].PresentLine(_currentLine, onContinue);
-                            }
-                        }
                     }
 
                     if (_currentLine.IsLastLine && _currentLine.Choices != null && _currentLine.Choices.Count > 0)
@@ -1188,7 +1022,19 @@ namespace PoetixSDK
                 _persistedBlackboard = _simulator.GetCopyOfStateVars();
                 s_globalBlackboardCache = _persistedBlackboard;
             }
+            RaiseVarChanged(details);
+        }
+
+        private void RaiseVarChanged(OnVarChangedDetails details)
+        {
             OnVarChanged?.Invoke(details);
+            Poetix.RaiseVarChanged(this, details);
+        }
+
+        private void RaiseStateRestored()
+        {
+            OnStateRestored?.Invoke();
+            Poetix.SyncWatchedVars(this);
         }
 
         private void HandleConditionEvaluated(ConditionEval eval)

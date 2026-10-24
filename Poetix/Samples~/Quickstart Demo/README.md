@@ -13,13 +13,13 @@ This sample demonstrates a clean, out-of-the-box integration of **Poetix SDK** i
      - Conditional choices (`Gold <= 100`)
      - Variable mutations (adding 25 gold on gift, setting boolean quest flags)
 2. **`QuickstartDialogueTrigger.cs`**:
-   - Demonstrates calling `DialogueBox.Instance.StartConversation(storyAsset, startingBeat, portraitSprite)`
+   - Demonstrates calling `Poetix.Play(storyAsset, startingBeat)`
    - Uses the `[BeatPicker("storyAsset")]` attribute for Inspector beat selection
    - Triggers via `[E]` key or proximity trigger (or drop in `DialogueStarter` for zero-code interaction)
 3. **`QuickstartPlayerMovement.cs`**:
    - Demonstrates freezing and unfreezing player movement during dialogue via static events:
-     - `DialogueState.Started`
-     - `DialogueState.Ended`
+     - `Poetix.Started`
+     - `Poetix.Ended`
 
 ---
 
@@ -27,7 +27,7 @@ This sample demonstrates a clean, out-of-the-box integration of **Poetix SDK** i
 
 If you imported this sample from the Unity Package Manager:
 
-1. In the Project window, navigate to:  
+1. In the Project window, navigate to:
    `Assets/Samples/Poetix SDK/1.1.0/Quickstart Demo/QuickstartDemo.unity` *(or your imported sample directory)*
 2. Double-click **`QuickstartDemo.unity`** to open the pre-configured demo scene.
 3. Press **Play** in the Unity Editor:

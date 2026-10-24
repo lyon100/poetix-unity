@@ -33,13 +33,14 @@ namespace PoetixSDK.UI
     }
 
     /// <summary>
-    /// Out-of-the-box, adaptable uGUI Dialogue Window managing typewriter text streaming,
-    /// character portrait display, branching choices, keyboard/mouse controls, and audio playback.
-    /// Inherits from <see cref="DialogueViewBase"/>.
+    /// The built-in dialogue box: shows the Dialogue Manager's lines and choices with typing, portraits, themes, layouts,
+    /// keys and sounds. It is built on the same public events and calls as a custom dialogue UI
+    /// (<see cref="DialogueManager.OnLineReady"/>, <see cref="DialogueManager.OnChoicesReady"/>,
+    /// <see cref="DialogueManager.Continue"/>, <see cref="DialogueManager.SelectChoice"/>).
     /// </summary>
     [AddComponentMenu("Poetix/Dialogue Box")]
     [DisallowMultipleComponent]
-    public class DialogueBox : DialogueViewBase
+    public class DialogueBox : MonoBehaviour
     {
         // Field groups are laid out by DialogueBoxEditor; keep its section lists in sync when adding fields.
         [Tooltip("The Dialogue Manager whose story this box shows. Leave empty to use the one on this object, or else the one in the scene.")]
@@ -209,9 +210,11 @@ namespace PoetixSDK.UI
 
         protected SimLine? _currentLine;
         protected int _currentLineLength;
-        protected Action? _onContinueCallback;
-        protected Action<string>? _onChoiceSelectedCallback;
         protected IReadOnlyList<SimChoice>? _pendingChoices;
+
+        // The manager whose events this box listens to (dialogueManager once resolved in Start).
+        private DialogueManager? _connectedManager;
+        private static readonly List<DialogueBox> s_enabledBoxes = new();
 
         /// <summary>True while the current line is still being typed out.</summary>
         protected bool IsTyping => _typewriter.IsTyping;
@@ -236,15 +239,10 @@ namespace PoetixSDK.UI
         private static void ResetDomainReload()
         {
             Instance = null;
+            s_enabledBoxes.Clear();
         }
 
         protected bool _isDialogueActive;
-
-        /// <summary>Raised when this dialogue UI instance opens.</summary>
-        public event Action? OnDialogueOpened;
-
-        /// <summary>Raised when this dialogue UI instance closes.</summary>
-        public event Action? OnDialogueClosed;
 
         /// <summary>Gets or sets whether the typewriter uses unscaled time to remain responsive during game pauses.</summary>
         public bool UseUnscaledTime { get => useUnscaledTime; set => useUnscaledTime = value; }
@@ -718,14 +716,14 @@ namespace PoetixSDK.UI
 
             if (continueButton != null)
             {
-                continueButton.onClick.AddListener(AdvanceOrCompleteTyping);
+                continueButton.onClick.AddListener(AdvanceFromClick);
             }
             if (continueIndicator != null)
             {
                 var indicatorBtn = continueIndicator.GetComponent<Button>();
                 if (indicatorBtn != null && indicatorBtn != continueButton)
                 {
-                    indicatorBtn.onClick.AddListener(AdvanceOrCompleteTyping);
+                    indicatorBtn.onClick.AddListener(AdvanceFromClick);
                 }
             }
             if (dialoguePanel != null)
@@ -733,7 +731,7 @@ namespace PoetixSDK.UI
                 var panelBtn = dialoguePanel.GetComponent<Button>();
                 if (panelBtn != null && panelBtn != continueButton)
                 {
-                    panelBtn.onClick.AddListener(AdvanceOrCompleteTyping);
+                    panelBtn.onClick.AddListener(AdvanceFromClick);
                 }
             }
 
@@ -808,11 +806,13 @@ namespace PoetixSDK.UI
         protected virtual void OnEnable()
         {
             PlayerSettingsChanged += HandlePlayerSettingsChanged;
+            if (!s_enabledBoxes.Contains(this)) s_enabledBoxes.Add(this);
         }
 
         protected virtual void OnDisable()
         {
             PlayerSettingsChanged -= HandlePlayerSettingsChanged;
+            s_enabledBoxes.Remove(this);
             // Typing is driven by Update, so it simply waits while the box is disabled and resumes afterwards.
             ResetFastForward();
         }
@@ -833,16 +833,51 @@ namespace PoetixSDK.UI
 
             if (dialogueManager != null)
             {
-                dialogueManager.AddDialogueView(this);
+                Connect(dialogueManager);
                 WarnIfRunnerHasOtherDialogueBox(dialogueManager);
             }
         }
 
+        /// <summary>The Dialogue Manager this box shows, once connected at play time.</summary>
+        internal DialogueManager? ConnectedManager => _connectedManager;
+
+        /// <summary>The dialogue boxes that are enabled, for the editor's "connected boxes" list.</summary>
+        internal static IReadOnlyList<DialogueBox> EnabledBoxes => s_enabledBoxes;
+
+        private void Connect(DialogueManager manager)
+        {
+            if (_connectedManager == manager) return;
+            Disconnect();
+            _connectedManager = manager;
+            manager.OnDialogueStarted += HandleManagerStarted;
+            manager.OnLineReady += ShowLine;
+            manager.OnChoicesReady += ShowChoices;
+            manager.OnDialogueEnded += HandleDialogueEnded;
+
+            // A box that connects in the middle of a conversation (e.g. in a newly loaded scene) catches up.
+            if (!manager.IsDialogueActive) return;
+            HandleManagerStarted();
+            var line = manager.CurrentLine;
+            bool isTransitionLine = line != null && string.IsNullOrEmpty(line.LineId) && string.IsNullOrWhiteSpace(line.Text);
+            if (line != null && !isTransitionLine) ShowLine(line);
+            if (manager.CurrentChoices.Count > 0) ShowChoices(manager.CurrentChoices);
+        }
+
+        private void Disconnect()
+        {
+            if (_connectedManager == null) return;
+            _connectedManager.OnDialogueStarted -= HandleManagerStarted;
+            _connectedManager.OnLineReady -= ShowLine;
+            _connectedManager.OnChoicesReady -= ShowChoices;
+            _connectedManager.OnDialogueEnded -= HandleDialogueEnded;
+            _connectedManager = null;
+        }
+
         private void WarnIfRunnerHasOtherDialogueBox(DialogueManager runner)
         {
-            foreach (var view in runner.DialogueViews)
+            foreach (var other in s_enabledBoxes)
             {
-                if (view != null && view != this && view is DialogueBox other && other.isActiveAndEnabled)
+                if (other != null && other != this && other._connectedManager == runner)
                 {
                     Debug.LogWarning($"[DialogueBox] '{name}' and '{other.name}' are both connected to the Dialogue Manager " +
                                      $"'{runner.name}', so every line is shown in two dialogue boxes. Remove or disable one of them.", this);
@@ -853,10 +888,7 @@ namespace PoetixSDK.UI
 
         protected virtual void OnDestroy()
         {
-            if (dialogueManager != null)
-            {
-                dialogueManager.RemoveDialogueView(this);
-            }
+            Disconnect();
 
             if (Instance == this)
             {
@@ -1022,6 +1054,8 @@ namespace PoetixSDK.UI
         /// <summary>Called by a choice button before it is pressed, whether by the mouse, the Event System or this box.</summary>
         private bool CanPickChoiceFromButton()
         {
+            // Mouse clicks and the Event System's Submit reach the buttons directly, so the input block is checked here too.
+            if (DialogueInput.IsBlocked) return false;
             DialogueBoxInput.ClassifyChoicePress(out bool isSpaceKey, out bool isPointer);
             return CanPickChoice(isSpaceKey, isDeliberate: isPointer);
         }
@@ -1031,35 +1065,6 @@ namespace PoetixSDK.UI
 
         /// <summary>True while a Fast Forward key or the Fast Forward action is held (and fast forward is allowed).</summary>
         protected virtual bool IsFastForwardHeld() => Keys.IsFastForwardHeld();
-
-        /// <summary>
-        /// Starts a conversation using the specified StoryAsset and optional starting beat name. Does nothing while a
-        /// conversation is playing, unless <paramref name="restart"/> is true.
-        /// </summary>
-        /// <returns>True when the conversation started; false when one was already playing.</returns>
-        public virtual bool StartConversation(StoryAsset story, string? startingBeatName = null, Sprite? customPortrait = null,
-            bool restart = false)
-        {
-            if (dialogueManager == null)
-            {
-                UnityEngine.Debug.LogError("[DialogueBox] DialogueManager is not assigned!");
-                return false;
-            }
-
-            if (dialogueManager.IsDialogueActive && !restart) return false;
-
-            if (story != null)
-            {
-                dialogueManager.storyAsset = story;
-            }
-
-            _characterNames.Clear();
-            CacheCharacterNames();
-            SetPortrait(customPortrait);
-
-            dialogueManager.AddDialogueView(this);
-            return dialogueManager.StartDialogue(string.IsNullOrEmpty(startingBeatName) ? null : startingBeatName, restart);
-        }
 
         /// <summary>
         /// Sets the portrait used for lines whose character has no portrait of its own (on the story or from the
@@ -1084,7 +1089,8 @@ namespace PoetixSDK.UI
             }
         }
 
-        public override void OnDialogueStarted()
+        /// <summary>Opens the box when the Dialogue Manager starts a conversation.</summary>
+        protected virtual void HandleManagerStarted()
         {
             if (_isDialogueActive) return;
             _isDialogueActive = true;
@@ -1092,25 +1098,29 @@ namespace PoetixSDK.UI
             EnsureValidEventSystem();
             _lastAdvanceFrame = Time.frameCount;
             ResetFastForward();
-            if (_characterNames.Count == 0) CacheCharacterNames();
+            // The story may have changed since the last conversation (Poetix.Play(story, ...)).
+            _characterNames.Clear();
+            CacheCharacterNames();
 
             SetPanelVisible(true);
             _animator.Open(EffectiveTheme);
 
             audioConfig.PlayOpen();
-            OnDialogueOpened?.Invoke();
         }
 
-        public override void PresentLine(SimLine line, Action onContinue)
+        /// <summary>Shows a line the Dialogue Manager has ready (<see cref="DialogueManager.OnLineReady"/>).</summary>
+        protected virtual void ShowLine(SimLine line)
         {
-            _onContinueCallback = onContinue;
             _pendingChoices = null;
             HandleLineReady(line);
         }
 
-        public override void PresentChoices(IReadOnlyList<SimChoice> choices, Action<string> onChoiceSelected)
+        /// <summary>
+        /// Shows the choices the Dialogue Manager has ready (<see cref="DialogueManager.OnChoicesReady"/>), once the line
+        /// before them has finished typing.
+        /// </summary>
+        protected virtual void ShowChoices(IReadOnlyList<SimChoice> choices)
         {
-            _onChoiceSelectedCallback = onChoiceSelected;
             if (IsTyping)
             {
                 _pendingChoices = choices;
@@ -1120,11 +1130,6 @@ namespace PoetixSDK.UI
                 _pendingChoices = null;
                 DisplayChoices(choices);
             }
-        }
-
-        public override void OnDialogueEnded()
-        {
-            HandleDialogueEnded();
         }
 
         /// <summary>
@@ -1317,14 +1322,14 @@ namespace PoetixSDK.UI
             }
 
             audioConfig.PlayNext();
-            if (_onContinueCallback != null)
-            {
-                _onContinueCallback.Invoke();
-            }
-            else if (dialogueManager != null)
-            {
-                dialogueManager.Continue();
-            }
+            if (dialogueManager != null) dialogueManager.Continue();
+        }
+
+        // Clicks on the continue prompt or the panel are Unity buttons, so they check the input block themselves.
+        private void AdvanceFromClick()
+        {
+            if (DialogueInput.IsBlocked) return;
+            AdvanceOrCompleteTyping();
         }
 
         public virtual void CompleteTypingImmediately()
@@ -1419,19 +1424,8 @@ namespace PoetixSDK.UI
             if (!_choices.IsShowing) return;
             audioConfig.PlayChoiceSelect();
             ClearChoices();
-
-            var callback = _onChoiceSelectedCallback;
-            _onChoiceSelectedCallback = null;
             _pendingChoices = null;
-
-            if (callback != null && callback != HandleChoiceSelected)
-            {
-                callback.Invoke(choiceId);
-            }
-            else if (dialogueManager != null)
-            {
-                dialogueManager.SelectChoice(choiceId);
-            }
+            if (dialogueManager != null) dialogueManager.SelectChoice(choiceId);
         }
 
         protected virtual void ClearChoices()
@@ -1450,8 +1444,6 @@ namespace PoetixSDK.UI
         {
             _typewriter.Stop();
             _pendingChoices = null;
-            _onContinueCallback = null;
-            _onChoiceSelectedCallback = null;
             _isDialogueActive = false;
             _currentLine = null;
             _autoAdvanceElapsed = 0f;
@@ -1463,7 +1455,6 @@ namespace PoetixSDK.UI
             else SetPanelVisible(false);
 
             audioConfig.PlayClose();
-            OnDialogueClosed?.Invoke();
         }
     }
 }

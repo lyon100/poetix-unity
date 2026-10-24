@@ -71,7 +71,8 @@ namespace PoetixSDK.Samples.Quickstart
                 return;
             }
 
-            DialogueBox.Instance.StartConversation(storyAsset, startingBeat, speakerPortrait);
+            if (speakerPortrait != null) DialogueBox.Instance.SetPortrait(speakerPortrait);
+            Poetix.Play(storyAsset, startingBeat);
         }
 
         private void OnTriggerEnter2D(Collider2D other)

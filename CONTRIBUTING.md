@@ -16,7 +16,7 @@ Poetix is designed with a strict three-tier architecture:
 
 2. **`Poetix.Runtime` & `Poetix.UI` (`Poetix/Runtime/Unity/` & `Poetix/Runtime/UI/`)**:
    - Unity MonoBehaviour runners, ScriptableObjects, and presentation views.
-   - Built on `DialogueViewBase` abstraction so developers can implement custom views.
+   - The built-in `DialogueBox` uses only the public events and calls (`OnLineReady`, `OnChoicesReady`, `Continue`, `SelectChoice`), the same ones custom UIs use through `Poetix`.
    - Contains `DeveloperDebugHUD` for runtime diagnostic visualization.
 
 3. **`Poetix.Editor` (`Poetix/Editor/`)**:

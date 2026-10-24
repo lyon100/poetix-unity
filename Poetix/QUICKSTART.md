@@ -162,45 +162,32 @@ starter.StartOn = DialogueStarter.StartMode.InteractKeyInRange;
 
 ---
 
-### Pattern B: Custom C# Interaction & Dynamic Routing
-When you need programmatic control or complex quest-driven branching before launching dialogue:
+### Pattern B: Starting Conversations from Code
+Game code talks to Poetix through one class, `Poetix`, with no references to set up. Start a conversation from any script, for example to pick the beat from quest progress:
 
 ```csharp
 using UnityEngine;
 using PoetixSDK;
-using PoetixSDK.UI;
 using PoetixSDK.Generated;
 
 public class QuestNPC : MonoBehaviour
 {
-    [SerializeField] private StoryAsset storyAsset;
-    [SerializeField, BeatPicker("storyAsset")]
-    private string defaultBeatName = StoryBeats.KaelCampfireGreeting;
-    [SerializeField] private Sprite npcPortrait;
-
     public void Talk()
     {
-        var runner = DialogueManager.Instance;
-        string targetBeat = defaultBeatName;
-
-        // Dynamic quest stage routing:
-        if (runner.GetVar<bool>(StoryVariables.HasAncientRelic, false))
-        {
-            targetBeat = StoryBeats.GuardianTheCatacombsGate;
-        }
-        else if (runner.GetVar<bool>(StoryVariables.SwordUpgraded, false))
-        {
-            targetBeat = StoryBeats.KaelExplainingTheSeal;
-        }
-
-        // Launch conversation with chosen starting beat and portrait
-        DialogueBox.Instance.StartConversation(storyAsset, targetBeat, npcPortrait);
+        if (Poetix.GetVar<bool>(StoryVariables.HasAncientRelic))
+            Poetix.Play(StoryBeats.GuardianTheCatacombsGate);
+        else if (Poetix.GetVar<bool>(StoryVariables.SwordUpgraded))
+            Poetix.Play(StoryBeats.KaelExplainingTheSeal);
+        else
+            Poetix.Play(StoryBeats.KaelCampfireGreeting);
     }
 }
 ```
 
+`Poetix.Play()` with no beat starts from the story's root beat, and `Poetix.Play(storyAsset, "Beat")` plays another story. Starting a conversation while one is playing does nothing (it returns `false`), so pressing your interact key again cannot restart it. Pass `restart: true` to replace the current conversation on purpose.
+
 ### Pattern C: Pausing Your Game During Dialogue
-Poetix does not stop the player, the camera or your own input while a conversation is open, because games differ: some freeze the player, others let them keep walking while characters talk. Your game decides, using `DialogueState`:
+Poetix does not stop the player, the camera or your own input while a conversation is open, because games differ: some freeze the player, others let them keep walking while characters talk. Your game decides:
 
 ```csharp
 using UnityEngine;
@@ -210,7 +197,7 @@ public class PlayerController : MonoBehaviour
 {
     private void Update()
     {
-        if (DialogueState.IsActive) return; // no walking (or interacting) while a conversation is open
+        if (Poetix.IsPlaying) return; // no walking (or interacting) while a conversation is open
         // ... movement ...
     }
 }
@@ -221,32 +208,51 @@ Or react when conversations start and end:
 ```csharp
 private void OnEnable()
 {
-    DialogueState.Started += HideHud;
-    DialogueState.Ended += ShowHud;
+    Poetix.Started += HideHud;
+    Poetix.Ended += ShowHud;
 }
 
 private void OnDisable()
 {
-    DialogueState.Started -= HideHud;
-    DialogueState.Ended -= ShowHud;
+    Poetix.Started -= HideHud;
+    Poetix.Ended -= ShowHud;
 }
 ```
 
 Without code: in the Dialogue Box's **Events** section, add your movement script to **On Dialogue Started** with `enabled` unticked, and to **On Dialogue Ended** with `enabled` ticked.
 
-Starting a conversation while one is playing does nothing (`StartDialogue` and `StartConversation` return `false`), so pressing your own interact key again cannot restart it. Pass `restart: true` to replace the current conversation on purpose.
+### Reacting to Story Variables
+`Poetix.WatchVar` calls your code whenever a variable changes, with the old and the new value: from the story, from `Poetix.SetVar`, after loading a save or resetting, and when a new scene starts. `callNow: true` also calls it once right away, so a HUD shows the current value from the start:
+
+```csharp
+using TMPro;
+using UnityEngine;
+using PoetixSDK;
+using PoetixSDK.Generated;
+
+public class GoldCounter : MonoBehaviour
+{
+    [SerializeField] private TMP_Text label;
+
+    private void Start()
+    {
+        Poetix.WatchVar<int>(StoryVariables.Gold, (before, after) => label.text = after.ToString(), callNow: true);
+    }
+}
+```
+
+Watching stops by itself when the object is destroyed. To stop earlier, keep what `WatchVar` returns and call `Dispose()` on it. Read and change variables with `Poetix.GetVar<T>(name)` and `Poetix.SetVar(name, value)`.
 
 ---
 
 ## ⚡ 5. Advancing, Choices, Fast-Forward & Cancellation
 
 ### Advancing & Selecting Choices
+The Dialogue Box handles this with its keys and buttons. From code (for example a cutscene, or your own UI):
 ```csharp
-// Advance to the next line in the active beat
-dialogueManager.Continue();
-
-// Select a branching choice by ID
-dialogueManager.SelectChoice(choiceId);
+Poetix.Continue();          // move on from the line being shown
+Poetix.Choose(0);           // pick the first choice the player can pick
+Poetix.Choose(choice);      // or a choice from Poetix.CurrentChoices
 ```
 
 ### Choosing Keys (Dialogue Box > Input & Choices)
@@ -276,77 +282,82 @@ ui.fastForwardLineDelay = 0.08f;
 ui.fastForwardWithTab = false; // keep Tab for something else
 ```
 
-### Blocking Dialogue Input (Pause Menus, Text Fields)
-The Dialogue Box and Dialogue Starter ignore keys and clicks while the player is typing in a UI text field (TextMesh Pro or legacy) or in the Debug Menu. No setup is needed for that.
+### Keeping Dialogue Quiet During Your Menus
+Every Unity script reads the keyboard on its own, so while your pause menu is open, Space would also advance the dialogue behind it. Pausing your game during dialogue is the other direction, covered in Pattern C.
 
-To block dialogue input yourself, for example while a pause menu is open, block it with any owner object and unblock it with the same one:
+The Dialogue Box and Dialogue Starter already ignore keys and clicks while the player types in a UI text field (TextMesh Pro or legacy) or uses the Debug Menu. For your own menus, block dialogue input while the menu is open. Put these two lines in your menu panel's script, so input is blocked exactly while the panel is shown:
+
 ```csharp
 using PoetixSDK;
 
-void OpenPauseMenu()  => DialogueInput.Block(this);
-void ClosePauseMenu() => DialogueInput.Unblock(this);
+private void OnEnable()  => Poetix.BlockInput(this);   // menu shown
+private void OnDisable() => Poetix.UnblockInput(this); // menu hidden
 ```
-A destroyed owner stops blocking on its own. `DialogueInput.IsBlocked` tells your own scripts whether dialogue input is blocked right now.
+
+Each menu passes itself (`this`), so several menus can be open at once: dialogue input comes back only when the last one closes. A destroyed menu stops blocking on its own. While blocked, the Dialogue Box ignores its keys, clicks on it and its choices, and pauses Auto Advance; the Dialogue Starter ignores its interact key. The conversation itself stays where it is, and `Poetix.Continue()` from code still works. `Poetix.IsInputBlocked` tells your scripts whether dialogue input is blocked right now.
 
 ### Building Your Own Dialogue UI
-The Dialogue Box covers most games. For something different (speech bubbles, a phone chat, a custom layout), inherit from `DialogueViewBase` and connect it to the Dialogue Manager. This complete example shows lines and numbered choices in one text field; call `Continue()` and `Choose(n)` from your own buttons or input code:
+The Dialogue Box covers most games. For something different (speech bubbles, a phone chat, UI Toolkit), write your own UI: listen to two events, show what they give you, and answer with two calls. Poetix still does the story logic: it checks conditions, applies results, fills in `{{variables}}`, skips empty lines and picks the next line and beat.
+
+1. Add a **Dialogue Manager** to the scene (**Add Component > Poetix > Dialogue Manager**) and set its story. No Dialogue Box is needed.
+2. Add a script like this one, which shows lines and numbered choices in one text field:
 
 ```csharp
-using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using PoetixSDK;
 using PoetixSDK.Core;
-using PoetixSDK.UI;
 
-public class SimpleDialogueView : DialogueViewBase
+public class SimpleDialogueUI : MonoBehaviour
 {
-    [SerializeField] private DialogueManager manager;
     [SerializeField] private TMP_Text text;
 
-    private Action onContinue;
-    private Action<string> onChoice;
-    private List<ChoiceDisplayEntry> choices = new();
-
-    private void Start() => manager.AddDialogueView(this);
-    private void OnDestroy() { if (manager != null) manager.RemoveDialogueView(this); }
-
-    public override void PresentLine(SimLine line, Action continueLine)
+    private void OnEnable()
     {
-        bool hasSpeaker = manager.TryGetCharacterName(line.CharId, out string speaker);
-        text.text = hasSpeaker ? $"<b>{speaker}:</b> {line.Text}" : line.Text;
-        onContinue = continueLine;
-        choices.Clear();
+        Poetix.LineReady += ShowLine;
+        Poetix.ChoicesReady += ShowChoices;
+        Poetix.Ended += Clear;
     }
 
-    public override void PresentChoices(IReadOnlyList<SimChoice> available, Action<string> pickChoice)
+    private void OnDisable()
+    {
+        Poetix.LineReady -= ShowLine;
+        Poetix.ChoicesReady -= ShowChoices;
+        Poetix.Ended -= Clear;
+    }
+
+    // Called for every line, ready to show.
+    private void ShowLine(SimLine line)
+    {
+        text.text = line.SpeakerName != "" ? $"<b>{line.SpeakerName}:</b> {line.Text}" : line.Text;
+    }
+
+    // Called after the last line of a beat. Each choice's condition is already checked.
+    private void ShowChoices(IReadOnlyList<SimChoice> choices)
     {
         // Leaves out choices whose condition failed and numbers the rest: "1. ", "2. ", ...
-        choices = ChoiceDisplayBuilder.Build(available, includeLocked: false, numberFormat: "{0}. ");
-        foreach (var choice in choices) text.text += "\n" + choice.Label;
-        onChoice = pickChoice;
+        foreach (var choice in ChoiceDisplayBuilder.Build(choices, includeLocked: false, numberFormat: "{0}. "))
+            text.text += "\n" + choice.Label;
     }
 
-    public override void OnDialogueEnded() => text.text = string.Empty;
+    private void Clear() => text.text = string.Empty;
 
-    public void Continue() { if (choices.Count == 0) onContinue?.Invoke(); }
-
-    public void Choose(int number)
-    {
-        if (number >= 1 && number <= choices.Count) onChoice?.Invoke(choices[number - 1].Id);
-    }
+    // Call these from your own buttons or input code.
+    public void Next() => Poetix.Continue();             // does nothing while choices wait
+    public void Pick(int index) => Poetix.Choose(index); // 0 is the first choice the player can pick
 }
 ```
 
-### Dialogue Cancellation & Abort API
-Interrupt or terminate dialogue at any time (e.g. when an NPC is attacked or the player walks away):
-```csharp
-// Halts dialogue simulation, closes presentation views, and fires OnDialogueEnded
-DialogueManager.Instance.StopDialogue();
+- To show locked choices too, check `choice.ConditionEval?.Result == false` and draw them greyed out; `Poetix.Choose` refuses them.
+- A UI turned on in the middle of a conversation can catch up with `Poetix.CurrentLine` and `Poetix.CurrentChoices`.
+- A `Continue` or `Choose` in the same frame the line or choices appeared is ignored, so one key press handled by two scripts answers only once.
+- `Poetix.History` lists the lines shown so far (for a backlog screen), and `Poetix.HistoryAdded` fires for each new one.
 
-// Or close the UI window directly:
-DialogueBox.Instance.CloseDialogue();
+### Stopping a Conversation
+Stop a conversation at any time, for example when the NPC is attacked or the player walks away:
+```csharp
+Poetix.Stop();
 ```
 
 ---
@@ -430,7 +441,7 @@ When `useUnscaledTime = true` (default), the typewriter remains completely respo
 Turn on **Auto Advance** to move to the next line by itself, for cutscenes or hands-off playback. A line waits until it has finished typing, then for **Delay** (default 1 s) plus **Per Letter** (default 0.05 s) for each letter, so a 40-letter line stays up 3 s.
 - Choices always wait for the player.
 - An Advance key still moves on right away.
-- The wait pauses while dialogue input is blocked (`DialogueInput.Block`, e.g. a pause menu).
+- The wait pauses while dialogue input is blocked (`Poetix.BlockInput`, e.g. a pause menu).
 
 ```csharp
 dialogueBox.autoAdvance = true;   // e.g. only during a cutscene
@@ -461,7 +472,7 @@ Connect dialogue progression directly to Cinemachine virtual cameras, Animator s
 - **On Line Shown (text)**: every line shown, with its text. Bind it to a text field (e.g. a subtitle log), or to a method that takes no value, such as `AudioSource.Play()` for a page-turn sound.
 - **On Choice Picked (text)**: the player picks a choice, with the choice's text as shown.
 
-The same events exist in code with full details: `OnLineReady` passes the whole `SimLine` (speaker, choices, IDs) and `OnChoiceSelected` passes the choice ID. To react to conversations from code (e.g. to freeze the player), use the static `DialogueState.IsActive`, `DialogueState.Started` and `DialogueState.Ended`.
+The same moments exist in code: `Poetix.Started`, `Poetix.Ended`, `Poetix.LineReady` (the whole `SimLine`: text, speaker, choices) and `Poetix.ChoicesReady`. To react to conversations from code (e.g. to freeze the player), see Pattern C in section 4.
 
 Each **Dialogue Starter** also has **On Dialogue Started** / **On Dialogue Ended** for that NPC's conversation, plus **On Player Entered** / **On Player Exited** when the player comes in or out of range.
 
@@ -518,23 +529,22 @@ From code: `DialogueBox.ShowDebugInfo = true;`. The menu component keeps its own
 ## 💾 13. State Persistence & Cross-Scene Singleton
 
 ### Cross-Scene Persistence
-Story variables (choices, gold, karma, quest flags) always carry over between conversations and scenes. To start a new game, call `DialogueManager.Instance.ResetBlackboard()`.
+Story variables (choices, gold, karma, quest flags) always carry over between conversations and scenes. To start a new game, call `Poetix.ResetState()`.
 
 **Keep Between Scenes** (in the Dialogue Manager's **Advanced** section, off by default) keeps the Dialogue Box itself when a new scene loads, so one dialogue box serves the whole game. Each scene can still contain its own Dialogue Box for testing it on its own: when a kept box already exists, the new scene's box is removed and its triggers use the kept one. A conversation that is playing during the scene change continues where it was.
 
 ### 1-Line Save & Load Integration
 ```csharp
-// Save Game: Export all variables, plus the beat and line if a conversation is playing
-string saveStateJson = DialogueManager.Instance.ExportStateJson();
-PlayerPrefs.SetString("SaveGame_Dialogue", saveStateJson);
+// Save game: every variable, plus the beat and line if a conversation is playing
+string state = Poetix.SaveState();
+PlayerPrefs.SetString("SaveGame_Dialogue", state);
 PlayerPrefs.Save();
 
-// Load Game: Restore the variables, and the conversation if the save was made during one
-string loadedJson = PlayerPrefs.GetString("SaveGame_Dialogue");
-DialogueManager.Instance.ImportStateJson(loadedJson);
+// Load game: the variables, and the conversation if the save was made during one
+Poetix.LoadState(PlayerPrefs.GetString("SaveGame_Dialogue"));
 ```
 
-A save made between conversations holds only the variables; loading it ends any conversation that is playing and opens none. `ResetState()` resets the variables and ends any conversation; `ResetBlackboard()` resets only the variables.
+Poetix does not write files: store the text with the rest of your save. A save made between conversations holds only the variables; loading it ends any conversation that is playing and opens none. `Poetix.ResetState()` resets the variables and ends any conversation.
 
 ---
 
@@ -550,13 +560,13 @@ All variable lookups resolve transparently by **Variable Name** (case-insensitiv
 
 ```csharp
 // Read variables with automatic type conversion & default fallbacks
-int gold = dialogueRunner.GetVar<int>(StoryVariables.Gold, defaultValue: 0);
-bool hasRelic = dialogueRunner.GetVar<bool>(StoryVariables.HasAncientRelic, defaultValue: false);
-string playerName = dialogueRunner.GetVar<string>(StoryVariables.PlayerName, defaultValue: "Hero");
+int gold = Poetix.GetVar<int>(StoryVariables.Gold, defaultValue: 0);
+bool hasRelic = Poetix.GetVar<bool>(StoryVariables.HasAncientRelic, defaultValue: false);
+string playerName = Poetix.GetVar<string>(StoryVariables.PlayerName, defaultValue: "Hero");
 
 // Mutate variables directly from C# gameplay code
-dialogueRunner.SetVar(StoryVariables.Gold, gold + 50);
-dialogueRunner.SetVar(StoryVariables.SwordUpgraded, true);
+Poetix.SetVar(StoryVariables.Gold, gold + 50);
+Poetix.SetVar(StoryVariables.SwordUpgraded, true);
 ```
 
 ### Dynamic Text Templating (`{{variable}}`)
@@ -605,7 +615,27 @@ Turn on **Developer Debug Menu** in the Debugging section of `Dialogue Box` (or 
 
 ## 📋 16. Comprehensive API Reference Tables
 
+### `Poetix` (start here)
+Everything game code usually needs, with no references to set up. Works with the built-in Dialogue Box and with your own UI.
+
+| Member | Type | Description |
+| :--- | :--- | :--- |
+| `Play(beat, restart)` / `Play(story, beat, restart)` | Method | Starts a conversation from a beat name, or the root beat. Returns `false` while one is playing, unless `restart` is true. |
+| `Stop()` | Method | Ends the conversation that is playing. |
+| `IsPlaying` | `static bool` | True while a conversation is playing. |
+| `Started` / `Ended` | `static event Action` | A conversation starts or ends. |
+| `GetVar<T>(name, default)` / `SetVar(name, value)` | Method | Reads or changes a story variable by name. |
+| `WatchVar<T>(name, (before, after) => …, callNow)` | Method | Calls you whenever the variable changes; returns a handle to `Dispose()`. |
+| `BlockInput(owner)` / `UnblockInput(owner)` / `IsInputBlocked` | Method / `bool` | Makes dialogue ignore the player's keys and clicks, e.g. while your pause menu is open. |
+| `History` / `HistoryAdded` / `ClearHistory()` | List / event / Method | The lines shown so far, for a backlog screen. |
+| `SaveState()` / `LoadState(state)` / `ResetState()` | Method | Story state as text for your save game; reset for a new game. |
+| `LineReady` / `ChoicesReady` | `static event` | Your own UI: a line, or the beat's choices, are ready to show. |
+| `CurrentLine` / `CurrentChoices` | `SimLine` / list | What is showing now, for a UI turned on mid-conversation. |
+| `Continue()` / `Choose(choice)` / `Choose(index)` | Method | Your own UI: move on, or pick a choice. |
+
 ### `DialogueManager`
+For games with several Dialogue Managers at once, or settings `Poetix` does not cover.
+
 | Member | Type | Description |
 | :--- | :--- | :--- |
 | `Instance` | `static DialogueManager` | Global singleton accessor. |
@@ -622,6 +652,8 @@ Turn on **Developer Debug Menu** in the Debugging section of `Dialogue Box` (or 
 | `ExportStateJson()` | Method | Serializes dialogue state to JSON. |
 | `ImportStateJson(json)` | Method | Restores dialogue state from JSON. |
 | `OnLineReady` | `Action<SimLine>` | Raised when a new dialogue line is prepared. |
+| `OnChoicesReady` | `Action<IReadOnlyList<SimChoice>>` | Raised with the beat's choices after its last line. |
+| `CurrentChoices` | `IReadOnlyList<SimChoice>` | The choices waiting for the player. |
 | `OnChoiceSelected` | `Action<string>` | Raised when a choice is selected by ID. |
 | `OnVarChanged` | `Action<OnVarChangedDetails>` | Raised after any blackboard variable value mutates. |
 | `OnDialogueEnded` | `Action` | Raised when conversation finishes or is stopped. |
@@ -632,7 +664,7 @@ Turn on **Developer Debug Menu** in the Debugging section of `Dialogue Box` (or 
 | Member | Type | Description |
 | :--- | :--- | :--- |
 | `Instance` | `static DialogueBox` | Global singleton instance accessor. |
-| `StartConversation(...)` | Method | Opens window and starts conversation with optional starting beat and portrait. Returns `false` while one is playing, unless `restart` is true. |
+| `SetPortrait(sprite)` | Method | Portrait for lines whose character has none on the story. |
 | `CloseDialogue()` | Method | Closes the dialogue window immediately. |
 | `ActiveTheme` | `DialogueTheme` | The theme in use; set it to switch themes at runtime (null for none). |
 | `TextScale` | `static float` | Player setting: text size of every dialogue box (0.75 to 2). |
@@ -644,6 +676,8 @@ Turn on **Developer Debug Menu** in the Debugging section of `Dialogue Box` (or 
 | `usePunctuationPauses` | `bool` | Enables natural punctuation breathing pauses. |
 
 ### `DialogueState`
+`Poetix.IsPlaying`, `Started` and `Ended` are the same; `DialogueState` also counts several Dialogue Managers playing at once.
+
 | Member | Type | Description |
 | :--- | :--- | :--- |
 | `IsActive` | `static bool` | True while any Dialogue Manager is playing a conversation. |
@@ -674,4 +708,4 @@ Run the entire test suite via standard .NET CLI in ~100ms without opening Unity:
 ```bash
 dotnet test Poetix.sln
 ```
-All **422 automated unit tests** run across pure C# simulation, auto-choices, typewriter cadence, choice safety, serialization, theming, Web App conformance, and edge cases.
+The tests cover the pure C# simulation, auto-choices, typewriter cadence, choice safety, serialization, theming, Web App conformance and edge cases. Play-mode tests for the Dialogue Box and the `Poetix` API are in `Tests/PlayMode`; add `"testables": ["com.poetix.sdk"]` to a project's `Packages/manifest.json` to run them in Unity's Test Runner.

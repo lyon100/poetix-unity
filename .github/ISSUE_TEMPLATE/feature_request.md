@@ -22,10 +22,10 @@ DialogueRunner.Current.SomeNewFeature();
 A clear and concise description of any alternative solutions or workarounds you've considered.
 
 **Which Layer Does This Impact?**
-- [ ] `Poetix.Core` (Pure C# engine / Simulation / Parsing)
+- [ ] `PoetixSDK.Core` (Pure C# engine / Simulation / Parsing)
 - [ ] `Poetix.Runtime` (Unity MonoBehaviour / ScriptableObject integration)
-- [ ] `Poetix.UI` (uGUI presentation / Typewriter / DialogueViewBase)
-- [ ] `Poetix.Editor` (Asset inspector / Code generator / Importer)
+- [ ] `PoetixSDK.UI` (uGUI presentation / Typewriter / Dialogue Box)
+- [ ] `PoetixSDK.Editor` (Asset inspector / Code generator / Importer)
 
 **Additional Context**
 Add any other context, screenshots, or mockups about the feature request here.

@@ -9,7 +9,7 @@
 
 **Poetix SDK** is a high-performance, graph-based narrative dialogue and simulation engine for Unity and pure C# applications. Built for interactive fiction, RPG branching dialogue, quest tracking, and complex condition-based narrative trees authored with **Poetix**.
 
-> 🎨 **Author your stories visually at [poetix.app](https://www.poetix.app)**  
+> 🎨 **Author your stories visually at [poetix.app](https://www.poetix.app)**
 > **Poetix** is a non-linear story editor for game writers. Design branching dialogue and plot on one simple primitive &mdash; **the beat**. Co-write with an AI assistant, test every path in the browser simulator, and export straight into Unity. Free to use with full commercial rights.
 
 ---
@@ -23,11 +23,11 @@
 * **Fast-Forward / Skip Mode**: Hold `Ctrl`, `Tab`, or Gamepad Right Shoulder (`RB`/`R1`) to rapidly fast-forward through read dialogue with strict choice decision barrier safety.
 * **Visual Story Inspector Editor Window**: Full-featured in-engine visual browser (`Tools > Poetix > Story Inspector`) with search, beat explorer with interactive jump links, scenes, character portrait directory, blackboard variables, and real-time graph validation.
 * **Studio-Grade Typewriter with Natural Cadence**: Automatic breathing pauses on commas/semicolons and sentence terminals (`.!?`), math/decimal preservation, and `useUnscaledTime` support so pausing gameplay never freezes dialogue.
-* **Inspector Character Profiles & Audio Voices**: Map Character IDs directly to display names, portraits, voice blip audio clips, and pitch offsets right inside the Inspector with zero code.
+* **Character Portraits on the Story**: Each character's portrait is set on the story asset, and **Import Portraits from Poetix** downloads them from the app.
 * **Serialized `UnityEvent` Suite**: Rich Inspector event hooks (`onDialogueStarted`, `onDialogueEnded`, `onLineShown` with the line text, `onChoicePicked` with the choice text) for triggering Cinemachine cameras, character animations (`isTalking`), and audio stings without writing glue code.
 * **In-Engine 1-Click Cloud Sync**: Asynchronously sync and download stories from web export URLs (`https://.../export/{hash}`) directly into local `.poetix` assets.
-* **Cross-Scene State Persistence & Singleton**: `DialogueManager.Instance` with `dontDestroyOnLoad` and static blackboard caching across scene transitions.
-* **Dialogue Abort API**: Cancel or interrupt conversations cleanly with `StopDialogue()` and `CloseDialogue()`.
+* **One Entry Point for Game Code (`Poetix`)**: `Poetix.Play("Beat")`, `Poetix.GetVar` / `SetVar`, `Poetix.WatchVar`, `Poetix.BlockInput`, `Poetix.History` and `Poetix.SaveState()`, with no references to set up.
+* **Cross-Scene Persistence**: Story variables carry over between scenes, and **Keep Between Scenes** keeps one Dialogue Box for the whole game.
 * **Rich StoryAsset Inspector**: Custom Inspector with story title banner, logline, stats breakdown (beats, variables, characters), 1-click Story Graph validation, and 1-click Story Constants generation.
 * **Strongly-Typed Code Generation (`StoryConstantsGenerator`)**: Generate compile-time C# constants for story beats, blackboard variables, characters, and scenes (`StoryScenes`). Eliminates magic strings completely.
 * **Human-Readable Semantic Identifiers**: Target dialogue beats and blackboard variables by semantic names (`"Kael - Campfire Greeting"`, `"Gold"`) instead of fragile hex GUIDs.
@@ -40,10 +40,10 @@
 * **Line-Level Conditions & Line IDs**: Individual dialogue lines that dynamically skip when conditions are unmet, preserving `SimLine.LineId` for voiceover matching and localization.
 * **Dynamic Text Templating**: Interpolate any blackboard variable in lines or choices (`"You carry {{Gold}} coins with you."`).
 * **Silent Lines & Fast-Forwarding**: Empty-text lines (`txt: ""`) execute results silently and fast-forward to subsequent lines or choices without interrupting gameplay.
-* **Dialogue History & Backlog**: Query conversation history or hook into `OnHistoryEntryAdded` to build visual novel log screens.
-* **1-Line Save & Load Persistence**: Export and restore all blackboard variables and the active story beat with `ExportStateJson()` and `ImportStateJson()`.
+* **Dialogue History & Backlog**: Read `Poetix.History` or listen to `Poetix.HistoryAdded` to build visual novel log screens.
+* **1-Line Save & Load Persistence**: Save and restore every variable and the line being shown with `Poetix.SaveState()` and `Poetix.LoadState()`.
 * **Out-of-the-Box Presentation UI**: Complete uGUI window (`DialogueBox`) with typewriter streaming, portrait display, click-anywhere advance, choice hotkeys (`1-9`), and gamepad navigation.
-* **View Abstraction (`DialogueViewBase`)**: Connected to `DialogueManager` with polymorphic dispatch for custom 3D floating speech bubbles or visual novel panels.
+* **Your Own Dialogue UI**: Listen to `Poetix.LineReady` and `Poetix.ChoicesReady`, answer with `Poetix.Continue()` and `Poetix.Choose()`. Nothing to inherit, and the built-in box uses the same events.
 * **`[BeatPicker]` Inspector Attribute**: Select story beats from a searchable Inspector dropdown populated directly from the `.poetix` asset.
 * **Debug Features, Off by Default**: Show unmet choices with their failed conditions, and add an in-game debug menu, each from one switch in the Inspector. Neither ever appears in release builds.
 * **In-Game Developer Debug Suite (`DeveloperDebugHUD`)**: Toggle live variable editing, snapshots, beat jumping, and an event log with `[F1]` or `[~]`.
@@ -104,22 +104,19 @@ In your scene, select **Tools > Poetix > Create Dialogue Box** (or attach `Dialo
 ```csharp
 using UnityEngine;
 using PoetixSDK;
-using PoetixSDK.UI;
 
 public class QuestNPC : MonoBehaviour
 {
     [SerializeField] private StoryAsset storyAsset;
-    
+
     // Automatically generates an Inspector dropdown of all beats in storyAsset!
     [SerializeField, BeatPicker("storyAsset")]
     private string startingBeatName;
 
-    [SerializeField] private Sprite npcPortrait;
-
     public void Talk()
     {
-        // Opens dialogue window, sets speaker portrait, and begins typewriter playback
-        DialogueBox.Instance.StartConversation(storyAsset, startingBeatName, npcPortrait);
+        // Opens the Dialogue Box and starts the conversation at this beat
+        Poetix.Play(storyAsset, startingBeatName);
     }
 }
 ```
@@ -136,14 +133,14 @@ public class PlayerMovement : MonoBehaviour
 
     private void OnEnable()
     {
-        DialogueState.Started += HandleDialogueStarted;
-        DialogueState.Ended += HandleDialogueEnded;
+        Poetix.Started += HandleDialogueStarted;
+        Poetix.Ended += HandleDialogueEnded;
     }
 
     private void OnDisable()
     {
-        DialogueState.Started -= HandleDialogueStarted;
-        DialogueState.Ended -= HandleDialogueEnded;
+        Poetix.Started -= HandleDialogueStarted;
+        Poetix.Ended -= HandleDialogueEnded;
     }
 
     private void HandleDialogueStarted() => _canMove = false;
@@ -156,15 +153,15 @@ public class PlayerMovement : MonoBehaviour
 using PoetixSDK;
 using PoetixSDK.Generated;
 
-// Access DialogueManager in your scene
-DialogueManager runner = FindFirstObjectByType<DialogueManager>();
-
 // Read with type safety and fallback (using generated constants or string names)
-int gold = runner.GetVar<int>(StoryVariables.Gold, defaultValue: 0);
+int gold = Poetix.GetVar<int>(StoryVariables.Gold, defaultValue: 0);
 
-// Mutate blackboard variables
-runner.SetVar(StoryVariables.Gold, gold + 50);
-runner.SetVar(StoryVariables.SwordUpgraded, true);
+// Change variables
+Poetix.SetVar(StoryVariables.Gold, gold + 50);
+Poetix.SetVar(StoryVariables.SwordUpgraded, true);
+
+// React whenever a variable changes, e.g. a HUD counter
+Poetix.WatchVar<int>(StoryVariables.Gold, (before, after) => goldLabel.text = after.ToString(), callNow: true);
 ```
 
 ---

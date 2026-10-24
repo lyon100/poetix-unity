@@ -2,7 +2,7 @@
 
 Internal working doc for roadmap section 5.2 (API cleanup). It lists everything a game developer can use from code today, grouped by what they want to do, and marks problems with ease of use. Not shipped with the package.
 
-*Snapshot: 2026-10-24.*
+*Snapshot of the API on 2026-10-24, before the cleanup. Sections 1 and 2 describe it as it was; section 4 tracks what has changed since (several members listed in section 2 are gone).*
 
 Markers: ⚠️ ease-of-use problem · 🔁 duplicate of something else · 🗑️ obsolete or probably unneeded · 🔒 should probably not be public.
 
@@ -207,7 +207,7 @@ Poetix.ResetState();               // New Game
   - the field + property pairs on `DialogueBox` (`choiceInputDelay` / `ChoiceInputDelay` …)
 - [x] Remove `StartingBeatSelector`, `IStartingBeatProvider` and `StartingBeatResolver` (done 2026-10-24).
 - [x] Make internal: `RecordHistoryEntry` (private), `Resolve`, `ResolveSafeIndicatorText`, `DeveloperDebugHUD.IsEditingTextField`; `TraceHistory` read-only (done 2026-10-24).
-- [ ] `PresentChoices`: goes away with the event-based path (roadmap 5.2).
+- [x] `PresentChoices` is private; `DialogueViewBase`, the view list, `StartConversation` and the box's `OnDialogueOpened/Closed` are gone (done 2026-10-24).
 - [ ] Public fields → private serialized fields + properties (manager: `storyAsset`, `startingBeatName`, `playOnStart`, `persistBlackboardState`, `strictMode`, `maxHistoryCapacity`; box: key toggles, auto advance, typing speed).
 - [ ] Naming:
   - `CharId` → `CharacterId`
@@ -215,9 +215,9 @@ Poetix.ResetState();               // New Game
   - `ResetBlackboard` vs `ResetState`
   - `OnLineReady` vs Inspector "Line Shown"
 - [ ] Richer event data:
-  - `SimLine` gets the speaker name (and maybe the portrait through the manager)
+  - ~~`SimLine` gets the speaker name~~ (done: `SimLine.SpeakerName`)
   - `OnChoiceSelected` passes the choice, not a string
   - `SelectChoice` by index
   - history records beat names and picked choices
 - [x] Add the static entry point `Poetix` (done 2026-10-24).
-- [ ] `WatchVar` (roadmap 5.3).
+- [x] `WatchVar` (done 2026-10-24).

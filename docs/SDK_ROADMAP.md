@@ -162,7 +162,7 @@ Tasks:
   - [x] Add `ChoicesReady` (`DialogueManager.OnChoicesReady` too).
   - [x] `Choose` takes the choice or its index, not an ID.
   - [x] The manager works with zero views (checked: it plays without any; it still searches the scene for a view when it has none, which goes away with `DialogueViewBase`).
-  - [ ] Rebuild the built-in Dialogue Box on the public events and calls, then remove `DialogueViewBase` and the view list. Rewrite QUICKSTART's "Building your own dialogue UI" for the event path.
+  - [x] Rebuild the built-in Dialogue Box on the public events and calls, then remove `DialogueViewBase` and the view list. Rewrite QUICKSTART's "Building your own dialogue UI" for the event path. Done 2026-10-24, with `SimLine.SpeakerName` so a custom UI needs no manager reference; `DialogueBox.StartConversation` and `OnDialogueOpened/Closed` removed too.
   - Keep what the view mechanism gives today:
     - a line can't be advanced twice by a double press (the single-use callbacks)
     - a UI enabled mid-conversation can catch up through `CurrentLine` / `CurrentChoices`
@@ -211,7 +211,7 @@ Story Variable Event
 - **Speaker events:** "when Kael starts speaking, focus the camera on him." Mostly for cinematic games, so they can wait.
 
 Tasks:
-- [ ] `WatchVar<T>(name, (before, after) => ...)` on `DialogueManager`, returning a handle or `IDisposable` for unsubscribing. Overloads that take the generated constants.
+- [x] `Poetix.WatchVar<T>(name, (before, after) => ..., callNow)` returning an `IDisposable` (done 2026-10-24). It watches the value, so it also reports changes from `LoadState`, `ResetState` and a new scene's manager; it stops when the callback's object is destroyed; callback exceptions are logged, not thrown into the story. The generated constants are plain strings, so they work as names.
 - [ ] Make sure `OnVarChanged` fires for `SetVar` from game code, for story results and after a load. Decide whether it fires for restored values (currently `notify: false` on restore).
 - [ ] **Story Variable Event** component, with a variable dropdown (like `BeatPicker`), the When modes and Also run on start.
 - [ ] Decide where watchers live when the manager is kept between scenes or recreated: a static registry like `DialogueState`, or per manager.
@@ -270,11 +270,9 @@ There are two directions:
 
 Tasks:
 - [ ] **Navigation key setting** on the Dialogue Box (Input & Choices): Arrows / W/S / Gamepad toggles, replacing the single Keyboard / Gamepad Navigation toggle. Unity's Event System navigation must follow it (it moves selection with arrows and the stick on its own), so the box drives choice selection itself.
-- [ ] **Fix: clicks and Submit ignore `BlockInput`.** The continue button, the panel click and the choice buttons are Unity buttons that don't check the block, and the Event System can press a highlighted choice with Enter while a menu is open. Check the block in the box's button handlers and in `CanPickChoiceFromButton`.
+- [x] **Fix: clicks and Submit ignore `BlockInput`** (done 2026-10-24, covered by a play-mode test). The continue button, the panel click and the choice buttons are Unity buttons that don't check the block, and the Event System can press a highlighted choice with Enter while a menu is open. Check the block in the box's button handlers and in `CanPickChoiceFromButton`.
 - [ ] **Custom Input Actions for choices** (Input System projects): add **Navigate** and **Pick** slots next to Advance and Fast Forward, so with actions assigned all of the box's input follows the game's action maps. Stop the box from enabling assigned actions in `Awake`; enabling them is the game's job, like its other actions.
-- [ ] Optional no-code helpers, decide whether to ship them or only show the code in the docs:
-  - **Pause Dialogue While Open**: on a menu panel; calls `BlockInput(this)` in `OnEnable` and `UnblockInput(this)` in `OnDisable`.
-  - **Turn Off During Dialogue**: on the player, camera or HUD; a list of components to switch off from `Started` to `Ended`.
+- [x] No helper components (decided 2026-10-24): the two-line `OnEnable` / `OnDisable` recipe for `BlockInput` and the `Poetix.IsPlaying` / `Started` / `Ended` recipes are in QUICKSTART instead.
 - [ ] Check the game's own Space/E/Enter bindings firing on the same press that advances a line (for example the press that ends a conversation also triggers the game's interact). Document the `Poetix.IsPlaying` check, and consider ignoring the game's interact for one frame after `Ended`.
 - [ ] Docs: "Pausing your game during dialogue" (events first), "Keeping dialogue quiet during your menus" (`BlockInput`, the helper), and "Using your own Input Actions" (advanced).
 
@@ -476,7 +474,8 @@ Tasks:
 
 Tasks:
 - [ ] Run Unity tests in CI (for example game-ci), with at least 2021.3 and the newest 6.x.
-- [ ] Play-mode tests for lines, portraits, choices, locked choices, input devices, resolutions and reduced motion.
+- [x] First play-mode tests in `Poetix/Tests/PlayMode` (2026-10-24): the built-in box through the public events, a custom UI with events only, `WatchVar`, `BlockInput` with clicks. They pass in Unity 2021.3.45f1 and 6000.6.6f1 (throwaway projects with `"testables": ["com.poetix.sdk"]`).
+- [ ] More play-mode tests: portraits, locked choices shown greyed out, input devices, resolutions, reduced motion, Keep Between Scenes.
 - [ ] Tests for the new work: `WatchVar`, Story Variable Event, scene changes with Keep Variables, save/load after a story edit, scene folders.
 - [ ] Rename the CI step "Run Automated Tests (344 Tests)".
 
