@@ -75,22 +75,26 @@ namespace PoetixSDK
             return -1;
         }
 
-        /// <summary>True when a key or stick that moves between choices was used this frame.</summary>
-        public static bool WasNavigationPressed()
+        /// <summary>
+        /// Which way the player moved between choices this frame with the allowed keys: -1 up (previous choice), 1 down
+        /// (next choice), 0 not moved. Only up and down count, so left and right stay free for the game.
+        /// </summary>
+        public static int NavigationStep(bool arrows, bool ws, bool gamepad)
         {
             var keyboard = Keyboard.current;
-            if (keyboard != null && (keyboard.upArrowKey.wasPressedThisFrame || keyboard.downArrowKey.wasPressedThisFrame ||
-                                     keyboard.leftArrowKey.wasPressedThisFrame || keyboard.rightArrowKey.wasPressedThisFrame ||
-                                     keyboard.wKey.wasPressedThisFrame || keyboard.sKey.wasPressedThisFrame ||
-                                     keyboard.tabKey.wasPressedThisFrame))
+            if (keyboard != null)
             {
-                return true;
+                if ((arrows && keyboard.upArrowKey.wasPressedThisFrame) || (ws && keyboard.wKey.wasPressedThisFrame)) return -1;
+                if ((arrows && keyboard.downArrowKey.wasPressedThisFrame) || (ws && keyboard.sKey.wasPressedThisFrame)) return 1;
             }
 
-            var gamepad = Gamepad.current;
-            return gamepad != null && (gamepad.dpad.up.wasPressedThisFrame || gamepad.dpad.down.wasPressedThisFrame ||
-                                       gamepad.dpad.left.wasPressedThisFrame || gamepad.dpad.right.wasPressedThisFrame ||
-                                       Mathf.Abs(gamepad.leftStick.y.ReadValue()) > 0.5f || Mathf.Abs(gamepad.leftStick.x.ReadValue()) > 0.5f);
+            var pad = gamepad ? Gamepad.current : null;
+            if (pad != null)
+            {
+                if (pad.dpad.up.wasPressedThisFrame || pad.leftStick.up.wasPressedThisFrame) return -1;
+                if (pad.dpad.down.wasPressedThisFrame || pad.leftStick.down.wasPressedThisFrame) return 1;
+            }
+            return 0;
         }
 
         /// <summary>True on the frame the mouse button or a touch went down.</summary>
@@ -152,12 +156,26 @@ namespace PoetixSDK
             return -1;
         }
 
-        public static bool WasNavigationPressed()
+        // Sign of the "Vertical" axis last frame, so holding the stick moves one choice, not one per frame.
+        private static int s_lastAxisSign;
+        private static int s_lastAxisFrame = -1;
+
+        public static int NavigationStep(bool arrows, bool ws, bool gamepad)
         {
-            return Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.DownArrow) ||
-                   Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.RightArrow) ||
-                   Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.S) || Input.GetKeyDown(KeyCode.Tab) ||
-                   Mathf.Abs(Input.GetAxisRaw("Vertical")) > 0.5f || Mathf.Abs(Input.GetAxisRaw("Horizontal")) > 0.5f;
+            if ((arrows && Input.GetKeyDown(KeyCode.UpArrow)) || (ws && Input.GetKeyDown(KeyCode.W))) return -1;
+            if ((arrows && Input.GetKeyDown(KeyCode.DownArrow)) || (ws && Input.GetKeyDown(KeyCode.S))) return 1;
+            if (!gamepad) return 0;
+
+            // The Input Manager's "Vertical" axis also follows the arrow keys and W/S, so it only counts while none of them is held.
+            bool keyHeld = Input.GetKey(KeyCode.UpArrow) || Input.GetKey(KeyCode.DownArrow) || Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.S);
+            float axis = keyHeld ? 0f : Input.GetAxisRaw("Vertical");
+            int sign = axis > 0.5f ? 1 : axis < -0.5f ? -1 : 0;
+            if (s_lastAxisFrame == Time.frameCount) return 0;
+            s_lastAxisFrame = Time.frameCount;
+            int previous = s_lastAxisSign;
+            s_lastAxisSign = sign;
+            // Stick up is a positive axis, which means the previous choice.
+            return sign != 0 && sign != previous ? -sign : 0;
         }
 
         public static bool WasPointerPressed()

@@ -42,7 +42,7 @@ namespace PoetixSDK.Tests
         }
 
         [Fact]
-        public void GetNextLine_WhenAllLinesSkipped_ClearsLineIdAndCharId()
+        public void GetNextLine_WhenAllLinesSkipped_ClearsLineIdAndCharacterId()
         {
             // Arrange (Bug 5B)
             var story = new Story { Blackboard = new List<StoryVar> { new StoryVar { Id = "var1", Name = "Flag", Type = "boolean", Value = false } } };
@@ -70,7 +70,7 @@ namespace PoetixSDK.Tests
 
             // Assert
             Assert.Equal(string.Empty, simLine.LineId);
-            Assert.Equal(string.Empty, simLine.CharId);
+            Assert.Equal(string.Empty, simLine.CharacterId);
             Assert.Equal(string.Empty, simLine.Text);
             Assert.Null(simLine.ConditionEval);
             Assert.True(simLine.IsLastLine);

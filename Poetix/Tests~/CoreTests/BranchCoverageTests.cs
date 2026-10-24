@@ -78,9 +78,15 @@ namespace PoetixSDK.Tests
             // 2. characterId non-empty, speakerName null
             var e2 = new DialogueHistoryEntry("char_alex", null!, "Hello", new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc));
             Assert.Equal("char_alex", e2.CharacterId);
-            Assert.Equal("char_alex", e2.SpeakerName);
+            Assert.Equal(string.Empty, e2.SpeakerName); // never the character ID
             Assert.Equal("Hello", e2.Text);
-            Assert.Equal("[12:00:00] char_alex: Hello", e2.ToString());
+            Assert.Equal("[12:00:00] Hello", e2.ToString());
+
+            // 3. a picked choice
+            var e3 = new DialogueHistoryEntry("", "", "Leave", new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc), "Intro", isChoice: true);
+            Assert.True(e3.IsChoice);
+            Assert.Equal("Intro", e3.BeatName);
+            Assert.Equal("[12:00:00] > Leave", e3.ToString());
         }
 
         [Fact]
@@ -248,16 +254,16 @@ namespace PoetixSDK.Tests
             sim.OnConditionEvaluated += evals.Add;
 
             var l1 = sim.GetNextLineAndApplyResults();
-            Assert.Equal(string.Empty, l1.CharId);
+            Assert.Equal(string.Empty, l1.CharacterId);
 
             var l2 = sim.GetNextLineAndApplyResults();
-            Assert.Equal("unknown_speaker", l2.CharId);
+            Assert.Equal("unknown_speaker", l2.CharacterId);
 
             var l3 = sim.GetNextLineAndApplyResults();
-            Assert.Equal("c2", l3.CharId);
+            Assert.Equal("c2", l3.CharacterId);
 
             var l4 = sim.GetNextLineAndApplyResults();
-            Assert.Equal("c1", l4.CharId);
+            Assert.Equal("c1", l4.CharacterId);
 
             // Verify trace messages resolved the speakers correctly
             Assert.Equal("\"Narrator line\"", traces[0].Message);

@@ -121,7 +121,7 @@ namespace PoetixSDK.Editor
                 return;
             }
 
-            if (starter.StoryAsset == null && managers.All(m => m.storyAsset == null))
+            if (starter.StoryAsset == null && managers.All(m => m.StoryAsset == null))
             {
                 EditorGUILayout.HelpBox("No story assigned here or on the Dialogue Box, so there is nothing to play.", MessageType.Warning);
             }

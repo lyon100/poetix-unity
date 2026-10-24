@@ -51,7 +51,7 @@ namespace PoetixSDK.Tests
                 StepSingleLine = true
             });
 
-            var actualLines = new List<(string CharId, string Text)>();
+            var actualLines = new List<(string CharacterId, string Text)>();
             int safetySteps = 0;
 
             while (safetySteps++ < 100)
@@ -64,7 +64,7 @@ namespace PoetixSDK.Tests
                         line = simulator.GetNextLineAndApplyResults();
                         if (line.ConditionEval?.Result ?? true)
                         {
-                            actualLines.Add((line.CharId, line.Text));
+                            actualLines.Add((line.CharacterId, line.Text));
                         }
                     }
                     while (!line.IsLastLine);
@@ -93,7 +93,7 @@ namespace PoetixSDK.Tests
             Assert.Equal(expectedLines.Count, actualLines.Count);
             for (int i = 0; i < expectedLines.Count; i++)
             {
-                Assert.Equal(expectedLines[i].GetProperty("charId").GetString(), actualLines[i].CharId);
+                Assert.Equal(expectedLines[i].GetProperty("charId").GetString(), actualLines[i].CharacterId);
                 Assert.Equal(expectedLines[i].GetProperty("text").GetString(), actualLines[i].Text);
             }
 

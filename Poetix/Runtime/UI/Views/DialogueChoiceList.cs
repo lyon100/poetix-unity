@@ -10,13 +10,15 @@ namespace PoetixSDK.UI
 {
     /// <summary>
     /// The choice buttons on screen. Buttons are kept and reused between choice sets instead of being created and
-    /// destroyed every time; it also wires keyboard/gamepad navigation and highlights the first choice.
+    /// destroyed every time. It moves the highlight between them when the box asks (<see cref="Step"/>): Unity's own
+    /// button navigation is turned off, so only the keys chosen on the Dialogue Box move it.
     /// </summary>
     internal sealed class DialogueChoiceList
     {
         private readonly List<GameObject> _shown = new();
         private readonly List<GameObject> _pool = new();
         private readonly List<string> _selectableIds = new();
+        private readonly List<Button> _pickable = new();
         private GameObject? _poolPrefab;
 
         /// <summary>Ids of the choices that can be picked, in the order shown (number key 1 is index 0).</summary>
@@ -42,7 +44,7 @@ namespace PoetixSDK.UI
 
         /// <summary>Shows one button per entry under <paramref name="container"/>, replacing the current ones.</summary>
         /// <param name="style">Styles each button (the theme); called for reused buttons too.</param>
-        /// <param name="navigation">Wire wrap-around keyboard/gamepad navigation; when false, buttons cannot be navigated.</param>
+        /// <param name="navigation">Some key can move the highlight; when false, nothing is highlighted.</param>
         /// <param name="highlightFirst">Select the first pickable choice in the Event System (only with navigation).</param>
         /// <param name="showLockDetails">Label locked choices with their failed condition (debug info).</param>
         /// <param name="showLockIcon">Show the theme's lock icon on locked choices.</param>
@@ -56,7 +58,6 @@ namespace PoetixSDK.UI
             if (_poolPrefab != prefab) DiscardPooledButtons();
             _poolPrefab = prefab;
 
-            var pickable = new List<Button>();
             foreach (var entry in entries)
             {
                 var buttonObj = TakeButton(prefab, container);
@@ -75,15 +76,15 @@ namespace PoetixSDK.UI
                 {
                     _selectableIds.Add(entry.Id);
                     var button = buttonObj.GetComponentInChildren<Button>();
-                    if (button != null) pickable.Add(button);
+                    if (button != null) _pickable.Add(button);
                 }
                 _shown.Add(buttonObj);
             }
 
-            WireNavigation(pickable, navigation);
-            if (navigation && highlightFirst && pickable.Count > 0 && EventSystem.current != null)
+            foreach (var button in _pickable) TurnOffUnityNavigation(button);
+            if (navigation && highlightFirst && _pickable.Count > 0 && EventSystem.current != null)
             {
-                EventSystem.current.SetSelectedGameObject(pickable[0].gameObject);
+                EventSystem.current.SetSelectedGameObject(_pickable[0].gameObject);
             }
         }
 
@@ -116,6 +117,7 @@ namespace PoetixSDK.UI
             }
             _shown.Clear();
             _selectableIds.Clear();
+            _pickable.Clear();
             ShownFrame = -1;
             ShownTime = -1f;
             PlayerHasMoved = false;
@@ -156,25 +158,33 @@ namespace PoetixSDK.UI
             return UnityEngine.Object.Instantiate(prefab, container);
         }
 
-        private static void WireNavigation(List<Button> buttons, bool enabled)
+        /// <summary>
+        /// Moves the highlight to the previous (-1) or next (1) choice that can be picked, wrapping around. With nothing
+        /// highlighted yet, highlights the first one.
+        /// </summary>
+        public void Step(int direction)
         {
-            for (int i = 0; i < buttons.Count; i++)
+            var eventSystem = EventSystem.current;
+            if (eventSystem == null || _pickable.Count == 0 || direction == 0) return;
+
+            int current = -1;
+            var selected = eventSystem.currentSelectedGameObject;
+            for (int i = 0; selected != null && i < _pickable.Count; i++)
             {
-                var nav = buttons[i].navigation;
-                if (enabled)
-                {
-                    nav.mode = Navigation.Mode.Explicit;
-                    nav.selectOnUp = buttons[i > 0 ? i - 1 : buttons.Count - 1];
-                    nav.selectOnDown = buttons[i < buttons.Count - 1 ? i + 1 : 0];
-                    nav.selectOnLeft = nav.selectOnUp;
-                    nav.selectOnRight = nav.selectOnDown;
-                }
-                else
-                {
-                    nav.mode = Navigation.Mode.None;
-                }
-                buttons[i].navigation = nav;
+                if (_pickable[i] != null && selected.transform.IsChildOf(_pickable[i].transform)) current = i;
             }
+
+            int next = current < 0 ? 0 : (current + direction + _pickable.Count) % _pickable.Count;
+            if (_pickable[next] != null) eventSystem.SetSelectedGameObject(_pickable[next].gameObject);
+        }
+
+        // Unity's Event System would otherwise move the highlight with every arrow key, W/S and the stick, whatever the
+        // Dialogue Box allows. Picking the highlighted button (Submit) still works.
+        private static void TurnOffUnityNavigation(Button button)
+        {
+            var nav = button.navigation;
+            nav.mode = Navigation.Mode.None;
+            button.navigation = nav;
         }
     }
 }

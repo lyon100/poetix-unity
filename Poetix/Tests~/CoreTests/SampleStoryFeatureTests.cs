@@ -299,17 +299,17 @@ namespace PoetixSDK.Tests
 
             // Line 1: Spoken by Kael
             var l1 = simulator.GetNextLineAndApplyResults();
-            Assert.Equal("66d02001a1b2c3d4e5f60001", l1.CharId);
+            Assert.Equal("66d02001a1b2c3d4e5f60001", l1.CharacterId);
             Assert.False(l1.IsLastLine);
 
             // Line 2: Spoken by Kael
             var l2 = simulator.GetNextLineAndApplyResults();
-            Assert.Equal("66d02001a1b2c3d4e5f60001", l2.CharId);
+            Assert.Equal("66d02001a1b2c3d4e5f60001", l2.CharacterId);
             Assert.False(l2.IsLastLine);
 
             // Line 3: Narrator / Speakerless line
             var l3 = simulator.GetNextLineAndApplyResults();
-            Assert.Equal(string.Empty, l3.CharId);
+            Assert.Equal(string.Empty, l3.CharacterId);
             Assert.Contains("bitter mountain wind", l3.Text);
             Assert.True(l3.IsLastLine);
             Assert.Single(l3.Choices);

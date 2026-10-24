@@ -719,7 +719,9 @@ namespace PoetixSDK.Editor
 
                     DrawConditionGate(line, "Plays if");
                     if (string.IsNullOrWhiteSpace(line.Txt))
-                        GUILayout.Label("<empty line>", s_GreyItalic);
+                        GUILayout.Label(line.Results != null && line.Results.Count > 0
+                            ? "<empty line: not shown in the game; its results still apply>"
+                            : "<empty line: not shown in the game>", s_GreyItalic);
                     else
                         GUILayout.Label(line.Txt, s_Text);
                     DrawResults(line.Results);

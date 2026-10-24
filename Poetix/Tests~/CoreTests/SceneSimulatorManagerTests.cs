@@ -1112,7 +1112,7 @@ namespace PoetixSDK.Tests
             // Line 1
             var line1 = sim.GetNextLineAndApplyResults();
             Assert.Equal("line_greeting_001", line1.LineId);
-            Assert.Equal("npc_bob", line1.CharId);
+            Assert.Equal("npc_bob", line1.CharacterId);
             Assert.Equal("Hello adventurer!", line1.Text);
 
             // Export and restore to test ConsumeRestoredLine
@@ -1121,7 +1121,7 @@ namespace PoetixSDK.Tests
             simRestored.ImportState(state);
             var restoredLine1 = simRestored.ConsumeRestoredLine();
             Assert.Equal("line_greeting_001", restoredLine1.LineId);
-            Assert.Equal("npc_bob", restoredLine1.CharId);
+            Assert.Equal("npc_bob", restoredLine1.CharacterId);
             Assert.Equal("Hello adventurer!", restoredLine1.Text);
 
             // Line 2

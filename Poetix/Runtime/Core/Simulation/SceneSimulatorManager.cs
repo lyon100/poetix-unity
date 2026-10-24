@@ -241,7 +241,7 @@ namespace PoetixSDK.Core
                 return new SimLine
                 {
                     LineId = string.Empty,
-                    CharId = string.Empty,
+                    CharacterId = string.Empty,
                     Text = string.Empty,
                     IsLastLine = true,
                     Choices = routerChoices,
@@ -260,7 +260,7 @@ namespace PoetixSDK.Core
             return new SimLine
             {
                 LineId = line.Id,
-                CharId = line.CharacterId,
+                CharacterId = line.CharacterId,
                 SpeakerName = SpeakerNameOf(line.CharacterId),
                 Text = interpolated.Text,
                 InterpolationIssues = interpolated.Issues,
@@ -318,7 +318,7 @@ namespace PoetixSDK.Core
             return new SimLine
             {
                 LineId = nextLine.Id,
-                CharId = nextLine.CharacterId,
+                CharacterId = nextLine.CharacterId,
                 SpeakerName = SpeakerNameOf(nextLine.CharacterId),
                 Text = interpolated.Text,
                 InterpolationIssues = interpolated.Issues,
@@ -372,7 +372,7 @@ namespace PoetixSDK.Core
                 return new SimLine
                 {
                     LineId = string.Empty,
-                    CharId = string.Empty,
+                    CharacterId = string.Empty,
                     Text = string.Empty,
                     IsLastLine = true,
                     Choices = routerChoices,
@@ -474,7 +474,7 @@ namespace PoetixSDK.Core
             return new SimLine
             {
                 LineId = nextLine.Id,
-                CharId = nextLine.CharacterId,
+                CharacterId = nextLine.CharacterId,
                 SpeakerName = SpeakerNameOf(nextLine.CharacterId),
                 Text = interpolated.Text,
                 InterpolationIssues = interpolated.Issues,

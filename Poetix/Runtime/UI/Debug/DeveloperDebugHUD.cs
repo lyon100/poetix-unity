@@ -380,8 +380,8 @@ namespace PoetixSDK.UI
 
         private Story? GetOrParseStory()
         {
-            if (dialogueManager == null || dialogueManager.storyAsset == null) return null;
-            string payload = dialogueManager.storyAsset.JsonPayload;
+            if (dialogueManager == null || dialogueManager.StoryAsset == null) return null;
+            string payload = dialogueManager.StoryAsset.JsonPayload;
             if (_cachedStory == null || !string.Equals(_cachedStoryPayload, payload, StringComparison.Ordinal))
             {
                 try
@@ -654,7 +654,7 @@ namespace PoetixSDK.UI
         private void JumpToBeat(string beatNameOrId)
         {
             GUIUtility.keyboardControl = 0;
-            if (dialogueManager != null && dialogueManager.storyAsset != null)
+            if (dialogueManager != null && dialogueManager.StoryAsset != null)
             {
                 dialogueManager.StartDialogue(beatNameOrId, restart: true);
             }

@@ -189,10 +189,10 @@ namespace PoetixSDK.Editor
             "onDialogueStarted", "onDialogueEnded", "onLineShown", "onChoicePicked"
         };
 
-        // Drawn by hand or deliberately hidden (persistBlackboardState only appears once it has been turned off).
+        // Drawn by hand.
         public static readonly HashSet<string> KnownProperties = new()
         {
-            "m_Script", "storyAsset", "startingBeatName", "playOnStart", "persistBlackboardState", "dontDestroyOnLoad",
+            "m_Script", "storyAsset", "startingBeatName", "playOnStart", "dontDestroyOnLoad",
             "onDialogueStarted", "onDialogueEnded", "onLineShown", "onChoicePicked", "strictMode",
             "maxHistoryCapacity"
         };
@@ -311,16 +311,6 @@ namespace PoetixSDK.Editor
             var history = so.FindProperty("maxHistoryCapacity");
             EditorGUILayout.PropertyField(history, new GUIContent("History Size", history.tooltip));
             if (history.intValue < 0) history.intValue = 0;
-
-            // Normally hidden: shown only so a manager that had it turned off can be switched back.
-            var persist = so.FindProperty("persistBlackboardState");
-            if (!persist.boolValue || persist.hasMultipleDifferentValues)
-            {
-                EditorGUILayout.PropertyField(persist, new GUIContent("Remember Story Variables", persist.tooltip));
-                EditorGUILayout.HelpBox("Story variables are reset at the start of every conversation, so choices made in " +
-                                        "one conversation are forgotten in the next. To start a new game, leave this on " +
-                                        "and call ResetBlackboard() instead.", MessageType.Warning);
-            }
         }
 
         public static bool BeginSection(string title, string? key = null)

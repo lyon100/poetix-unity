@@ -55,9 +55,10 @@ namespace PoetixSDK.Editor
                 "autoAdvancePerCharacter"),
             // Drawn by DrawInputSection; listed so they are not repeated under Additional Settings.
             new(InputTitle, "advanceWithSpace", "advanceWithEnter", "advanceWithE", "enableClickToAdvance", "advanceWithGamepad",
-                "fastForwardWithCtrl", "fastForwardWithTab", "fastForwardWithGamepad", "chooseWithNumberKeys", "enableChoiceNavigation",
-                "choiceNumberFormat", "autoFocusFirstChoice", "allowSpaceToSubmitChoice", "requireNavigationBeforeSubmit",
-                "choiceInputDelay", "lockedChoices", "advanceAction", "fastForwardAction"),
+                "fastForwardWithCtrl", "fastForwardWithTab", "fastForwardWithGamepad", "chooseWithNumberKeys", "navigateWithArrows",
+                "navigateWithWS", "navigateWithGamepad", "choiceNumberFormat", "autoFocusFirstChoice", "allowSpaceToSubmitChoice",
+                "requireNavigationBeforeSubmit", "choiceInputDelay", "lockedChoices", "advanceAction", "fastForwardAction",
+                "navigateAction", "pickAction"),
             // Sound clips come from the theme; the box keeps the volume and the typing sound settings.
             new("Audio", "audioConfig", "playTypewriterAudio", "blipCharacterFrequency"),
             new(EventsTitle),
@@ -240,7 +241,7 @@ namespace PoetixSDK.Editor
         /// </summary>
         private void DrawCharacters(DialogueManager manager)
         {
-            var story = manager.storyAsset;
+            var story = manager.StoryAsset;
             if (story == null) return;
 
             if (!ReferenceEquals(_charactersPayload, story.JsonPayload))
@@ -561,6 +562,8 @@ namespace PoetixSDK.Editor
         {
             bool hasAdvanceAction = HasObjectReference("advanceAction");
             bool hasFastForwardAction = HasObjectReference("fastForwardAction");
+            bool hasNavigateAction = HasObjectReference("navigateAction");
+            bool hasPickAction = HasObjectReference("pickAction");
 
             DrawToggleRow("Advance", "Keys that show the next line, or the rest of the line being typed.",
                 ("advanceWithSpace", "Space", hasAdvanceAction),
@@ -579,19 +582,24 @@ namespace PoetixSDK.Editor
             }
 
             DrawToggleRow("Choices", "Ways to pick a choice besides clicking it.",
-                ("chooseWithNumberKeys", "Number Keys 1–9", false),
-                ("enableChoiceNavigation", "Keyboard / Gamepad Navigation", false));
+                ("chooseWithNumberKeys", "Number Keys 1–9", false));
+
+            DrawToggleRow("Move Highlight",
+                "Keys that move the highlight up and down between choices. Enter (keyboard) or Gamepad A picks the highlighted one. " +
+                "Turn off the keys your game uses to move the player.",
+                ("navigateWithArrows", "Arrows ↑↓", hasNavigateAction),
+                ("navigateWithWS", "W / S", hasNavigateAction),
+                ("navigateWithGamepad", "Gamepad", hasNavigateAction));
 
             var numberKeys = serializedObject.FindProperty("chooseWithNumberKeys");
-            var navigation = serializedObject.FindProperty("enableChoiceNavigation");
             EditorGUI.indentLevel++;
             if (numberKeys == null || numberKeys.boolValue || numberKeys.hasMultipleDifferentValues)
             {
                 DrawProperty("choiceNumberFormat", "Number Hint Format");
             }
-            bool navigationOn = navigation == null || navigation.boolValue || navigation.hasMultipleDifferentValues;
+            bool navigationOn = hasNavigateAction || AnyOn("navigateWithArrows", "navigateWithWS", "navigateWithGamepad");
             if (navigationOn) DrawProperty("autoFocusFirstChoice", "Highlight First Choice");
-            DrawProperty("allowSpaceToSubmitChoice", "Space Picks a Choice");
+            using (new EditorGUI.DisabledScope(hasPickAction)) DrawProperty("allowSpaceToSubmitChoice", "Space Picks a Choice");
             if (navigationOn) DrawProperty("requireNavigationBeforeSubmit", "Must Move Before Picking");
             DrawProperty("choiceInputDelay", "Choice Input Delay");
             DrawProperty("lockedChoices", "Locked Choices");
@@ -600,15 +608,28 @@ namespace PoetixSDK.Editor
             // Only present when the project uses the Input System.
             if (serializedObject.FindProperty("advanceAction") == null) return;
             const string actionsKey = "Poetix.DialogueBox.CustomInputActions";
-            bool expanded = SessionState.GetBool(actionsKey, hasAdvanceAction || hasFastForwardAction);
+            bool expanded = SessionState.GetBool(actionsKey, hasAdvanceAction || hasFastForwardAction || hasNavigateAction || hasPickAction);
             bool newExpanded = EditorGUILayout.Foldout(expanded, new GUIContent("Custom Input Actions",
-                "Optional Input System actions for full rebinding. An assigned action replaces that row's keys."), true);
+                "Optional Input System actions for full rebinding. An assigned action replaces that row's keys. The Dialogue Box " +
+                "switches assigned actions on when it starts; after that, switching their action map off also turns these keys off."), true);
             if (newExpanded != expanded) SessionState.SetBool(actionsKey, newExpanded);
             if (!newExpanded) return;
             EditorGUI.indentLevel++;
             DrawProperty("advanceAction", "Advance");
             DrawProperty("fastForwardAction", "Fast Forward");
+            DrawProperty("navigateAction", "Move Highlight");
+            DrawProperty("pickAction", "Pick Choice");
             EditorGUI.indentLevel--;
+        }
+
+        private bool AnyOn(params string[] names)
+        {
+            foreach (string name in names)
+            {
+                var prop = serializedObject.FindProperty(name);
+                if (prop == null || prop.boolValue || prop.hasMultipleDifferentValues) return true;
+            }
+            return false;
         }
 
         private bool HasObjectReference(string name)

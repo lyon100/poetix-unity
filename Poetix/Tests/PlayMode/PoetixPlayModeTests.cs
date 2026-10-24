@@ -20,7 +20,7 @@ namespace PoetixSDK.Tests.PlayMode
     {
         private const string PrefabPath = "Packages/com.poetix.sdk/Runtime/UI/Prefabs/PoetixDialogueBox.prefab";
 
-        private const string StoryJson = @"{
+        internal const string StoryJson = @"{
       ""formatVersion"": 1,
       ""story"": {
         ""_id"": ""s1"", ""title"": ""Play Mode Test"",
@@ -86,11 +86,10 @@ namespace PoetixSDK.Tests.PlayMode
             var go = Object.Instantiate(prefab);
             _created.Add(go);
             var manager = go.GetComponent<DialogueManager>();
-            manager.storyAsset = _story;
-            manager.InvalidateStoryCache();
+            manager.StoryAsset = _story;
             var box = go.GetComponent<DialogueBox>();
             // Instant text keeps the test about events, not typing speed.
-            typeof(DialogueBox).GetField("useTypewriter", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(box, false);
+            box.UseTypewriter = false;
             return box;
         }
 
@@ -99,8 +98,7 @@ namespace PoetixSDK.Tests.PlayMode
             var go = new GameObject("Manager (custom UI)");
             _created.Add(go);
             var manager = go.AddComponent<DialogueManager>();
-            manager.storyAsset = _story;
-            manager.InvalidateStoryCache();
+            manager.StoryAsset = _story;
             return manager;
         }
 
@@ -153,6 +151,25 @@ namespace PoetixSDK.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator SpeakerNameResolver_ChangesTheShownName_AndNullMeansTheStorysName()
+        {
+            var box = CreateBox();
+            yield return null;
+            var nameText = (TMP_Text)typeof(DialogueBox).GetField("speakerNameText", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(box);
+
+            box.SetSpeakerNameResolver(characterId => Poetix.GetVar<int>("Gold") > 0 ? null : "???");
+            Poetix.Play("Intro");
+            yield return null;
+            Assert.AreEqual("???", nameText.text, "the callback's name");
+
+            Poetix.SetVar("Gold", 1);
+            box.AdvanceOrCompleteTyping();
+            yield return null;
+            Assert.AreEqual("Guide", nameText.text, "null shows the story's name");
+            box.SetSpeakerNameResolver(null);
+        }
+
+        [UnityTest]
         public IEnumerator CustomUi_WithEventsOnly_PlaysAStory()
         {
             CreateManagerOnly();
@@ -162,8 +179,11 @@ namespace PoetixSDK.Tests.PlayMode
             IReadOnlyList<SimChoice> shown = null;
             Action<SimLine> onLine = line => lines.Add(line.Text);
             Action<IReadOnlyList<SimChoice>> onChoices = choices => shown = choices;
+            string picked = null;
+            Action<SimChoice> onPicked = choice => picked = choice.Text;
             Poetix.LineReady += onLine;
             Poetix.ChoicesReady += onChoices;
+            Poetix.ChoicePicked += onPicked;
             try
             {
                 Assert.IsTrue(Poetix.Play()); // root beat
@@ -188,6 +208,15 @@ namespace PoetixSDK.Tests.PlayMode
 
                 Poetix.Choose(0);
                 Assert.AreEqual("You have 10 gold now.", lines[2]);
+                Assert.AreEqual("Take the gold", picked, "ChoicePicked passes the choice");
+
+                var history = Poetix.History;
+                Assert.AreEqual(4, history.Count, "three lines and the picked choice");
+                Assert.AreEqual("Guide", history[0].SpeakerName);
+                Assert.AreEqual("Intro", history[0].BeatName);
+                Assert.IsTrue(history[2].IsChoice);
+                Assert.AreEqual("Take the gold", history[2].Text);
+                Assert.AreEqual("End", history[3].BeatName);
 
                 yield return null;
                 Poetix.Continue();
@@ -197,6 +226,7 @@ namespace PoetixSDK.Tests.PlayMode
             {
                 Poetix.LineReady -= onLine;
                 Poetix.ChoicesReady -= onChoices;
+                Poetix.ChoicePicked -= onPicked;
             }
         }
 
@@ -253,7 +283,7 @@ namespace PoetixSDK.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator BlockInput_StopsClicksOnTheBoxAndItsChoices()
+        public IEnumerator BlockInput_StopsClicksOnTheBox()
         {
             var box = CreateBox();
             yield return null;
@@ -270,19 +300,7 @@ namespace PoetixSDK.Tests.PlayMode
             ClickNonChoiceButtons(box);
             yield return null;
             StringAssert.Contains("Pick one.", Body(box), "a click advances once unblocked");
-
-            yield return new WaitForSecondsRealtime(0.4f); // past the Choice Input Delay
-            var choice = ShownChoiceButtons(box)[0].GetComponent<Button>();
-
-            Poetix.BlockInput(owner);
-            choice.onClick.Invoke();
-            yield return null;
-            Assert.AreEqual(0, Poetix.GetVar<int>("Gold"), "a choice click while blocked is ignored");
-
-            Poetix.UnblockInput(owner);
-            choice.onClick.Invoke();
-            yield return null;
-            Assert.AreEqual(10, Poetix.GetVar<int>("Gold"), "the same click works once unblocked");
+            // Clicks on choices need a pointer press: see PoetixInputTests.BlockInput_StopsChoiceClicks.
         }
     }
 }

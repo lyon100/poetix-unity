@@ -40,62 +40,62 @@ namespace PoetixSDK.UI
     /// </summary>
     [AddComponentMenu("Poetix/Dialogue Box")]
     [DisallowMultipleComponent]
-    public class DialogueBox : MonoBehaviour
+    public sealed class DialogueBox : MonoBehaviour
     {
         // Field groups are laid out by DialogueBoxEditor; keep its section lists in sync when adding fields.
         [Tooltip("The Dialogue Manager whose story this box shows. Leave empty to use the one on this object, or else the one in the scene.")]
         [UnityEngine.Serialization.FormerlySerializedAs("dialogueRunner")]
-        [SerializeField] protected DialogueManager? dialogueManager;
+        [SerializeField] private DialogueManager? dialogueManager;
 
         // UI references
-        [SerializeField] protected GameObject? dialoguePanel;
-        [SerializeField] protected TMP_Text? speakerNameText;
-        [SerializeField] protected TMP_Text? dialogueBodyText;
-        [SerializeField] protected Image? portraitImage;
-        [SerializeField] protected GameObject? continueIndicator;
+        [SerializeField] private GameObject? dialoguePanel;
+        [SerializeField] private TMP_Text? speakerNameText;
+        [SerializeField] private TMP_Text? dialogueBodyText;
+        [SerializeField] private Image? portraitImage;
+        [SerializeField] private GameObject? continueIndicator;
         [Tooltip("Optional continue button or panel click target to advance text.")]
-        [SerializeField] protected Button? continueButton;
+        [SerializeField] private Button? continueButton;
 
-        [SerializeField] protected Transform? choicesContainer;
+        [SerializeField] private Transform? choicesContainer;
         [Tooltip("Template instantiated for each choice. Needs a Button and a DialogueChoiceButton component.")]
-        [SerializeField] protected GameObject? choiceButtonPrefab;
+        [SerializeField] private GameObject? choiceButtonPrefab;
 
         // Typewriter playback
         [Tooltip("Seconds per character. Lower is faster.")]
-        [SerializeField] protected float typingSpeed = 0.025f;
+        [SerializeField] private float typingSpeed = 0.025f;
         [Tooltip("When false, each line appears in full immediately.")]
-        [SerializeField] protected bool useTypewriter = true;
+        [SerializeField] private bool useTypewriter = true;
         [Tooltip("Play the typewriter blip sound while text is revealed.")]
-        [SerializeField] protected bool playTypewriterAudio = true;
+        [SerializeField] private bool playTypewriterAudio = true;
         [Tooltip("Play a blip every N revealed characters.")]
-        [SerializeField] protected int blipCharacterFrequency = 2;
+        [SerializeField] private int blipCharacterFrequency = 2;
         [Tooltip("When true, typewriter uses unscaled time so pausing the game (Time.timeScale = 0) does not freeze dialogue.")]
-        [SerializeField] protected bool useUnscaledTime = true;
+        [SerializeField] private bool useUnscaledTime = true;
 
         [Tooltip("When enabled, typewriter adds natural breathing pauses after punctuation marks.")]
-        [SerializeField] protected bool usePunctuationPauses = true;
+        [SerializeField] private bool usePunctuationPauses = true;
         [Tooltip("Typing speed multiplier applied when pausing after commas, semicolons, and colons (e.g. 4x).")]
-        [SerializeField] protected float commaPauseMultiplier = 4f;
+        [SerializeField] private float commaPauseMultiplier = 4f;
         [Tooltip("Typing speed multiplier applied when pausing after sentence terminals . ! ? (e.g. 8x).")]
-        [SerializeField] protected float sentencePauseMultiplier = 8f;
+        [SerializeField] private float sentencePauseMultiplier = 8f;
 
         /// <summary>When true, each line moves on by itself after it has been shown for a while. Choices still wait for the player.</summary>
         [Tooltip("Move to the next line by itself once a line has been shown for a while. Choices still wait for the player, " +
                  "and an Advance key still moves on right away.")]
-        public bool autoAdvance = false;
+        [SerializeField] private bool autoAdvance = false;
 
         [Tooltip("Seconds every line stays on screen after it has finished typing.")]
         [Min(0f)]
-        public float autoAdvanceDelay = 1f;
+        [SerializeField] private float autoAdvanceDelay = 1f;
 
         [Tooltip("Extra seconds per letter, so longer lines stay up longer.")]
         [Min(0f)]
-        public float autoAdvancePerCharacter = 0.05f;
+        [SerializeField] private float autoAdvancePerCharacter = 0.05f;
 
-        [SerializeField] protected DialogueAudioConfig audioConfig = new();
+        [SerializeField] private DialogueAudioConfig audioConfig = new();
 
         [Tooltip("Active visual styling preset. Supports live editor preview on change.")]
-        [SerializeField] protected DialogueTheme? activeTheme;
+        [SerializeField] private DialogueTheme? activeTheme;
 
         // Used when the theme is missing (e.g. its asset was deleted): the built-in default theme.
         [SerializeField, HideInInspector] private DialogueTheme? fallbackTheme;
@@ -104,7 +104,7 @@ namespace PoetixSDK.UI
         [SerializeField, HideInInspector] private bool noTheme;
 
         [Tooltip("Where the box, portrait, name and choices go.")]
-        [SerializeField] protected DialogueLayoutSettings layout = new();
+        [SerializeField] private DialogueLayoutSettings layout = new();
 
         // The layout last applied to the view, so reloading a scene does not re-apply (and re-save) it.
         [SerializeField, HideInInspector] private string _appliedLayoutKey = string.Empty;
@@ -115,91 +115,183 @@ namespace PoetixSDK.UI
 
         [Tooltip("Show choices whose conditions are not met, greyed out with the failed condition. " +
                  "Only takes effect in the Editor and Development builds; release builds never show it.")]
-        [SerializeField] protected bool showDebugInfo = false;
+        [SerializeField] private bool showDebugInfo = false;
 
         [Tooltip("Space shows the next line, or the rest of the line being typed.")]
-        public bool advanceWithSpace = true;
+        [SerializeField] private bool advanceWithSpace = true;
 
         [Tooltip("Enter shows the next line, or the rest of the line being typed.")]
-        public bool advanceWithEnter = true;
+        [SerializeField] private bool advanceWithEnter = true;
 
         [Tooltip("E shows the next line. Off by default because the Dialogue Starter starts conversations with E.")]
-        public bool advanceWithE = false;
+        [SerializeField] private bool advanceWithE = false;
 
         /// <summary>When true, a mouse click or screen tap outside other UI advances the dialogue or finishes typing.</summary>
         [Tooltip("A mouse click or screen tap (outside other UI) shows the next line, or the rest of the line being typed.")]
-        public bool enableClickToAdvance = true;
+        [SerializeField] private bool enableClickToAdvance = true;
 
         [Tooltip("Gamepad A (Cross) shows the next line, or the rest of the line being typed.")]
-        public bool advanceWithGamepad = true;
+        [SerializeField] private bool advanceWithGamepad = true;
 
         [Tooltip("Holding Ctrl fast-forwards.")]
-        public bool fastForwardWithCtrl = true;
+        [SerializeField] private bool fastForwardWithCtrl = true;
 
         [Tooltip("Holding Tab fast-forwards.")]
-        public bool fastForwardWithTab = true;
+        [SerializeField] private bool fastForwardWithTab = true;
 
         [Tooltip("Holding the gamepad's right shoulder button (RB / R1) fast-forwards.")]
-        public bool fastForwardWithGamepad = true;
+        [SerializeField] private bool fastForwardWithGamepad = true;
 
         /// <summary>When true, number keys 1-9 pick a choice directly.</summary>
         [Tooltip("Number keys 1-9 pick a choice directly.")]
         [UnityEngine.Serialization.FormerlySerializedAs("enableKeyboardShortcuts")]
-        public bool chooseWithNumberKeys = true;
+        [SerializeField] private bool chooseWithNumberKeys = true;
 
         [Tooltip("Text placed before each choice while number keys are on. {0} is replaced by the number. Leave empty to show no number.")]
-        [SerializeField] protected string choiceNumberFormat = "[{0}] ";
+        [SerializeField] private string choiceNumberFormat = "[{0}] ";
 
-        /// <summary>When true, arrow keys, W/S, Tab, the D-pad and the stick move between choices, and Enter or gamepad A picks the highlighted one.</summary>
-        [Tooltip("Arrow keys, W/S, Tab, the D-pad and the stick move between choices, and Enter or gamepad A picks the highlighted one.")]
-        public bool enableChoiceNavigation = true;
+        /// <summary>When true, the Up and Down arrow keys move between choices, and Enter picks the highlighted one.</summary>
+        [Tooltip("The Up and Down arrow keys move between choices, and Enter picks the highlighted one. Turn off when the arrows move your player.")]
+        [SerializeField] private bool navigateWithArrows = true;
+
+        /// <summary>When true, W and S move between choices, and Enter picks the highlighted one.</summary>
+        [Tooltip("W and S move between choices, and Enter picks the highlighted one. Turn off when W and S move your player.")]
+        [SerializeField] private bool navigateWithWS = true;
+
+        /// <summary>When true, the gamepad's D-pad and left stick (up and down) move between choices, and gamepad A picks the highlighted one.</summary>
+        [Tooltip("The gamepad's D-pad and left stick (up and down) move between choices, and gamepad A picks the highlighted one.")]
+        [SerializeField] private bool navigateWithGamepad = true;
 
         [Tooltip("Seconds after choices appear during which every way of picking one is ignored, so a player skipping through lines does not pick a choice by accident.")]
         [Range(0.0f, 1.0f)]
-        public float choiceInputDelay = 0.25f;
+        [SerializeField] private float choiceInputDelay = 0.25f;
 
         /// <summary>When true, Space picks the highlighted choice.</summary>
         [Tooltip("Space picks the highlighted choice. Turn off if players use Space to skip lines and might pick a choice by accident.")]
-        public bool allowSpaceToSubmitChoice = true;
+        [SerializeField] private bool allowSpaceToSubmitChoice = true;
 
         /// <summary>When true, the first choice is highlighted when choices appear, so Enter or gamepad A picks it right away.</summary>
         [Tooltip("Highlight the first choice when choices appear, so Enter or gamepad A picks it right away.")]
-        public bool autoFocusFirstChoice = true;
+        [SerializeField] private bool autoFocusFirstChoice = true;
 
         /// <summary>How choices whose condition is not met are shown to players.</summary>
         [Tooltip("How choices whose condition is not met are shown to players. Debug info (Debugging section) always shows them with the failed condition.")]
-        public LockedChoiceDisplay lockedChoices = LockedChoiceDisplay.Hidden;
+        [SerializeField] private LockedChoiceDisplay lockedChoices = LockedChoiceDisplay.Hidden;
 
         /// <summary>When true, a choice can only be picked with a key after the player has moved between choices (or hovered one with the mouse).</summary>
         [Tooltip("A choice can only be picked with a key after the player has moved between choices (or hovered one with the mouse).")]
-        public bool requireNavigationBeforeSubmit = false;
+        [SerializeField] private bool requireNavigationBeforeSubmit = false;
 
         [Tooltip("When true, holding a fast-forward key skips through lines until a choice appears.")]
-        public bool enableFastForward = true;
+        [SerializeField] private bool enableFastForward = true;
 
         [Tooltip("Delay in seconds to display each line before automatically advancing while fast-forwarding.")]
         [Range(0.02f, 0.5f)]
-        public float fastForwardLineDelay = 0.12f;
+        [SerializeField] private float fastForwardLineDelay = 0.12f;
+
+        /// <summary>Lines move on by themselves once shown for <see cref="AutoAdvanceDelay"/> plus <see cref="AutoAdvancePerCharacter"/> per letter, e.g. for a cutscene. Choices still wait for the player.</summary>
+        public bool AutoAdvance { get => autoAdvance; set => autoAdvance = value; }
+
+        /// <summary>Seconds every line stays on screen after it has finished typing, with <see cref="AutoAdvance"/>.</summary>
+        public float AutoAdvanceDelay { get => autoAdvanceDelay; set => autoAdvanceDelay = Mathf.Max(0f, value); }
+
+        /// <summary>Extra seconds per letter with <see cref="AutoAdvance"/>, so longer lines stay up longer.</summary>
+        public float AutoAdvancePerCharacter { get => autoAdvancePerCharacter; set => autoAdvancePerCharacter = Mathf.Max(0f, value); }
+
+        /// <summary>Seconds per letter while typing. Lower is faster.</summary>
+        public float TypingSpeed { get => typingSpeed; set => typingSpeed = Mathf.Max(0f, value); }
+
+        /// <summary>When false, each line appears in full immediately.</summary>
+        public bool UseTypewriter { get => useTypewriter; set => useTypewriter = value; }
+
+        /// <summary>Plays the typing sound while a line is typed.</summary>
+        public bool PlayTypewriterAudio { get => playTypewriterAudio; set => playTypewriterAudio = value; }
+
+        /// <summary>Space shows the next line, or the rest of the line being typed.</summary>
+        public bool AdvanceWithSpace { get => advanceWithSpace; set => advanceWithSpace = value; }
+
+        /// <summary>Enter shows the next line, or the rest of the line being typed.</summary>
+        public bool AdvanceWithEnter { get => advanceWithEnter; set => advanceWithEnter = value; }
+
+        /// <summary>E shows the next line, or the rest of the line being typed.</summary>
+        public bool AdvanceWithE { get => advanceWithE; set => advanceWithE = value; }
+
+        /// <summary>A mouse click or screen tap (outside other UI) shows the next line, or the rest of the line being typed.</summary>
+        public bool EnableClickToAdvance { get => enableClickToAdvance; set => enableClickToAdvance = value; }
+
+        /// <summary>Gamepad A shows the next line, or the rest of the line being typed.</summary>
+        public bool AdvanceWithGamepad { get => advanceWithGamepad; set => advanceWithGamepad = value; }
+
+        /// <summary>Holding a fast-forward key skips through lines until a choice appears.</summary>
+        public bool EnableFastForward { get => enableFastForward; set => enableFastForward = value; }
+
+        /// <summary>Seconds each line is shown while fast-forwarding.</summary>
+        public float FastForwardLineDelay { get => fastForwardLineDelay; set => fastForwardLineDelay = Mathf.Max(0.02f, value); }
+
+        /// <summary>Holding Ctrl fast-forwards.</summary>
+        public bool FastForwardWithCtrl { get => fastForwardWithCtrl; set => fastForwardWithCtrl = value; }
+
+        /// <summary>Holding Tab fast-forwards.</summary>
+        public bool FastForwardWithTab { get => fastForwardWithTab; set => fastForwardWithTab = value; }
+
+        /// <summary>Holding the gamepad's right shoulder button (RB / R1) fast-forwards.</summary>
+        public bool FastForwardWithGamepad { get => fastForwardWithGamepad; set => fastForwardWithGamepad = value; }
+
+        /// <summary>Number keys 1-9 pick a choice directly.</summary>
+        public bool ChooseWithNumberKeys { get => chooseWithNumberKeys; set => chooseWithNumberKeys = value; }
+
+        /// <summary>The Up and Down arrow keys move between choices, and Enter picks the highlighted one.</summary>
+        public bool NavigateWithArrows { get => navigateWithArrows; set => navigateWithArrows = value; }
+
+        /// <summary>W and S move between choices, and Enter picks the highlighted one.</summary>
+        public bool NavigateWithWS { get => navigateWithWS; set => navigateWithWS = value; }
+
+        /// <summary>The gamepad's D-pad and left stick (up and down) move between choices, and gamepad A picks the highlighted one.</summary>
+        public bool NavigateWithGamepad { get => navigateWithGamepad; set => navigateWithGamepad = value; }
+
+        /// <summary>How choices whose condition is not met are shown to players.</summary>
+        public LockedChoiceDisplay LockedChoices { get => lockedChoices; set => lockedChoices = value; }
 
 #if ENABLE_INPUT_SYSTEM
         [Tooltip("Optional Input System action that replaces the Advance keys (Click / Tap still applies). It also picks the highlighted choice.")]
-        [SerializeField] protected InputActionReference? advanceAction;
+        [SerializeField] private InputActionReference? advanceAction;
 
         [Tooltip("Optional Input System action that replaces the Fast Forward keys. Fast-forwards while held.")]
-        [SerializeField] protected InputActionReference? fastForwardAction;
+        [SerializeField] private InputActionReference? fastForwardAction;
+
+        [Tooltip("Optional Input System action that replaces the keys that move between choices (Arrows, W / S, Gamepad). " +
+                 "A Vector2 (e.g. the UI Navigate action) or an axis: up moves to the previous choice, down to the next.")]
+        [SerializeField] private InputActionReference? navigateAction;
+
+        [Tooltip("Optional Input System action that replaces the keys that pick the highlighted choice (Enter, Gamepad A, Space).")]
+        [SerializeField] private InputActionReference? pickAction;
 #endif
 
 #if ENABLE_INPUT_SYSTEM
         internal InputActionReference? AdvanceAction => advanceAction;
         internal InputActionReference? FastForwardAction => fastForwardAction;
+        internal InputActionReference? NavigateAction => navigateAction;
+        internal InputActionReference? PickAction => pickAction;
 #endif
+
+        /// <summary>True when some key or action can move the highlight between choices.</summary>
+        internal bool HasChoiceNavigation
+        {
+            get
+            {
+#if ENABLE_INPUT_SYSTEM
+                if (navigateAction != null) return true;
+#endif
+                return navigateWithArrows || navigateWithWS || navigateWithGamepad;
+            }
+        }
 
         /// <summary>Returns true if dialogue is actively fast-forwarding through text lines.</summary>
         public bool IsFastForwarding { get; private set; }
 
-        protected float _fastForwardTimer;
-        protected float _autoAdvanceElapsed;
-        protected bool _autoAdvanceFired;
+        private float _fastForwardTimer;
+        private float _autoAdvanceElapsed;
+        private bool _autoAdvanceFired;
 
         // Typing, the choice buttons and key reading live in focused helpers; this component wires them together.
         private readonly DialogueTypewriter _typewriter = new();
@@ -208,29 +300,30 @@ namespace PoetixSDK.UI
         private DialogueBoxInput Keys => _input ??= new DialogueBoxInput(this);
         private Action? _playBlip;
 
-        protected SimLine? _currentLine;
-        protected int _currentLineLength;
-        protected IReadOnlyList<SimChoice>? _pendingChoices;
+        private SimLine? _currentLine;
+        private int _currentLineLength;
+        private IReadOnlyList<SimChoice>? _pendingChoices;
 
         // The manager whose events this box listens to (dialogueManager once resolved in Start).
         private DialogueManager? _connectedManager;
         private static readonly List<DialogueBox> s_enabledBoxes = new();
 
         /// <summary>True while the current line is still being typed out.</summary>
-        protected bool IsTyping => _typewriter.IsTyping;
+        private bool IsTyping => _typewriter.IsTyping;
 
         // Locked choices can still be shown in debug builds. When every choice is locked the path ends,
         // so continuing must stay possible instead of waiting for a pick that can never happen.
-        protected bool HasSelectableChoices => _choices.HasSelectable;
+        private bool HasSelectableChoices => _choices.HasSelectable;
 
-        [SerializeField, HideInInspector] protected DialogueThemeBaseline _themeBaseline = new();
+        [SerializeField, HideInInspector] private DialogueThemeBaseline _themeBaseline = new();
         // The theme last applied to the view, so reloading a scene does not re-apply (and re-save) it.
         [SerializeField, HideInInspector] private DialogueTheme? _appliedTheme;
-        protected int _lastAdvanceFrame = -1;
+        private int _lastAdvanceFrame = -1;
 
-        protected readonly Dictionary<string, string> _characterNames = new(StringComparer.OrdinalIgnoreCase);
-        protected Func<string, Sprite?>? _portraitResolver;
-        protected Sprite? _activeCustomPortrait;
+        private readonly Dictionary<string, string> _characterNames = new(StringComparer.OrdinalIgnoreCase);
+        private Func<string, Sprite?>? _portraitResolver;
+        private Func<string, string?>? _speakerNameResolver;
+        private Sprite? _activeCustomPortrait;
 
         /// <summary>Singleton instance of the active DialogueBox in the scene.</summary>
         public static DialogueBox? Instance { get; private set; }
@@ -242,7 +335,7 @@ namespace PoetixSDK.UI
             s_enabledBoxes.Clear();
         }
 
-        protected bool _isDialogueActive;
+        private bool _isDialogueActive;
 
         /// <summary>Gets or sets whether the typewriter uses unscaled time to remain responsive during game pauses.</summary>
         public bool UseUnscaledTime { get => useUnscaledTime; set => useUnscaledTime = value; }
@@ -251,10 +344,10 @@ namespace PoetixSDK.UI
         /// Returns the portrait for a character from the story being played (set on the story asset's Characters list),
         /// or null when it has none.
         /// </summary>
-        public virtual Sprite? FindPortrait(string characterId)
+        public Sprite? FindPortrait(string characterId)
         {
-            if (string.IsNullOrEmpty(characterId) || dialogueManager == null || dialogueManager.storyAsset == null) return null;
-            return dialogueManager.storyAsset.GetPortrait(characterId);
+            if (string.IsNullOrEmpty(characterId) || dialogueManager == null || dialogueManager.StoryAsset == null) return null;
+            return dialogueManager.StoryAsset.GetPortrait(characterId);
         }
 
         /// <summary>Gets the audio effects configuration for dialogue transitions and typewriter sounds.</summary>
@@ -598,7 +691,7 @@ namespace PoetixSDK.UI
 
 #if UNITY_EDITOR
         // Added by hand (not from the prefab): use the built-in default theme as the fallback.
-        protected virtual void Reset()
+        private void Reset()
         {
             foreach (string guid in UnityEditor.AssetDatabase.FindAssets("ModernMinimal t:DialogueTheme"))
             {
@@ -702,14 +795,26 @@ namespace PoetixSDK.UI
         public GameObject? ChoiceButtonPrefab { get => choiceButtonPrefab; set => choiceButtonPrefab = value; }
 
         /// <summary>
-        /// Registers a custom delegate to resolve character portrait sprites by character ID or name.
+        /// Lets game code pick the portrait shown for a character, e.g. a silhouette until the player has met them. Called
+        /// with the character's ID for every line with a character; return null to show the usual portrait (the story's,
+        /// else <see cref="SetPortrait"/>'s). Pass null to remove the callback.
         /// </summary>
-        public void SetPortraitResolver(Func<string, Sprite?> resolver)
+        public void SetPortraitResolver(Func<string, Sprite?>? resolver)
         {
             _portraitResolver = resolver;
         }
 
-        protected virtual void Awake()
+        /// <summary>
+        /// Lets game code pick the name shown for a character, e.g. "???" until the player has met them. Called with the
+        /// character's ID for every line with a character; return null to show the story's name, or an empty string for no
+        /// name plate. Pass null to remove the callback.
+        /// </summary>
+        public void SetSpeakerNameResolver(Func<string, string?>? resolver)
+        {
+            _speakerNameResolver = resolver;
+        }
+
+        private void Awake()
         {
             Instance = this;
             if (dialoguePanel != null) dialoguePanel.SetActive(false);
@@ -738,6 +843,8 @@ namespace PoetixSDK.UI
 #if ENABLE_INPUT_SYSTEM
             DialogueKeys.Enable(advanceAction);
             DialogueKeys.Enable(fastForwardAction);
+            DialogueKeys.Enable(navigateAction);
+            DialogueKeys.Enable(pickAction);
 #endif
             audioConfig.Initialize(gameObject);
             // Theme audio clips are not serialized, so the theme is applied again at runtime (with the player's text size).
@@ -756,7 +863,7 @@ namespace PoetixSDK.UI
         /// Clicking and navigating choices needs an EventSystem. Uses the scene's own when there is one; otherwise
         /// creates one at play time, so scenes do not need to contain one.
         /// </summary>
-        protected virtual void EnsureValidEventSystem()
+        private void EnsureValidEventSystem()
         {
             UnityEngine.EventSystems.EventSystem? sceneEventSystem = null;
 #if UNITY_6000_6_OR_NEWER
@@ -803,13 +910,13 @@ namespace PoetixSDK.UI
             _ownEventSystem.SetActive(true);
         }
 
-        protected virtual void OnEnable()
+        private void OnEnable()
         {
             PlayerSettingsChanged += HandlePlayerSettingsChanged;
             if (!s_enabledBoxes.Contains(this)) s_enabledBoxes.Add(this);
         }
 
-        protected virtual void OnDisable()
+        private void OnDisable()
         {
             PlayerSettingsChanged -= HandlePlayerSettingsChanged;
             s_enabledBoxes.Remove(this);
@@ -817,7 +924,7 @@ namespace PoetixSDK.UI
             ResetFastForward();
         }
 
-        protected virtual void Start()
+        private void Start()
         {
             if (dialogueManager == null) dialogueManager = GetComponent<DialogueManager>();
             // Follows the Dialogue Manager kept between scenes when this scene's own copy is being replaced.
@@ -886,7 +993,7 @@ namespace PoetixSDK.UI
             }
         }
 
-        protected virtual void OnDestroy()
+        private void OnDestroy()
         {
             Disconnect();
 
@@ -900,7 +1007,7 @@ namespace PoetixSDK.UI
 
         private float Now => useUnscaledTime ? Time.unscaledTime : Time.time;
 
-        protected virtual void Update()
+        private void Update()
         {
             _animator.Tick(Time.unscaledDeltaTime);
             if (!_isDialogueActive)
@@ -986,7 +1093,7 @@ namespace PoetixSDK.UI
         }
 
         /// <summary>Number keys, moving between choices, and picking the highlighted choice.</summary>
-        protected virtual void HandleChoiceInput()
+        private void HandleChoiceInput()
         {
             var input = Keys.ReadChoiceInput();
             if (input.NumberIndex >= 0)
@@ -995,7 +1102,11 @@ namespace PoetixSDK.UI
                 return;
             }
 
-            if (input.Moved) _choices.PlayerHasMoved = true;
+            if (input.Step != 0)
+            {
+                _choices.PlayerHasMoved = true;
+                _choices.Step(input.Step);
+            }
 
             var eventSys = UnityEngine.EventSystems.EventSystem.current;
             if (input.Submit)
@@ -1022,13 +1133,6 @@ namespace PoetixSDK.UI
                     return;
                 }
             }
-
-            // Nothing highlighted yet: the first move highlights the first choice.
-            if (input.Moved && eventSys != null && eventSys.currentSelectedGameObject == null)
-            {
-                var first = _choices.FirstPickableButton();
-                if (first != null) eventSys.SetSelectedGameObject(first.gameObject);
-            }
         }
 
         /// <summary>
@@ -1037,7 +1141,7 @@ namespace PoetixSDK.UI
         /// </summary>
         /// <param name="isSpaceKey">The pick came from the Space key.</param>
         /// <param name="isDeliberate">The player clearly aimed at a choice (a number key or the mouse), so "Must Move Before Picking" does not apply.</param>
-        protected virtual bool CanPickChoice(bool isSpaceKey, bool isDeliberate)
+        private bool CanPickChoice(bool isSpaceKey, bool isDeliberate)
         {
             float timeSinceShown = _choices.ShownTime >= 0f ? Now - _choices.ShownTime : 0f;
             return ChoiceInputSafety.ShouldAcceptSubmit(
@@ -1057,20 +1161,23 @@ namespace PoetixSDK.UI
             // Mouse clicks and the Event System's Submit reach the buttons directly, so the input block is checked here too.
             if (DialogueInput.IsBlocked) return false;
             DialogueBoxInput.ClassifyChoicePress(out bool isSpaceKey, out bool isPointer);
+            // Unity's Event System presses the highlighted button with its own Submit keys; only the keys allowed in
+            // Input & Choices (or the Pick action) may pick a choice.
+            if (!isPointer && !Keys.WasPickPressed()) return false;
             return CanPickChoice(isSpaceKey, isDeliberate: isPointer);
         }
 
         /// <summary>True on the frame an Advance key, the Advance action, or a click / tap outside other UI was pressed.</summary>
-        protected virtual bool WasAdvancePressed() => Keys.WasAdvancePressed();
+        private bool WasAdvancePressed() => Keys.WasAdvancePressed();
 
         /// <summary>True while a Fast Forward key or the Fast Forward action is held (and fast forward is allowed).</summary>
-        protected virtual bool IsFastForwardHeld() => Keys.IsFastForwardHeld();
+        private bool IsFastForwardHeld() => Keys.IsFastForwardHeld();
 
         /// <summary>
         /// Sets the portrait used for lines whose character has no portrait of its own (on the story or from the
         /// portrait resolver), and shows it now.
         /// </summary>
-        public virtual void SetPortrait(Sprite? portrait)
+        public void SetPortrait(Sprite? portrait)
         {
             _activeCustomPortrait = portrait;
             ShowPortrait(portrait);
@@ -1084,13 +1191,13 @@ namespace PoetixSDK.UI
             {
                 if (!string.IsNullOrEmpty(c.Id))
                 {
-                    _characterNames[c.Id] = string.IsNullOrEmpty(c.Name) ? c.Id : c.Name;
+                    _characterNames[c.Id] = c.Name ?? string.Empty;
                 }
             }
         }
 
         /// <summary>Opens the box when the Dialogue Manager starts a conversation.</summary>
-        protected virtual void HandleManagerStarted()
+        private void HandleManagerStarted()
         {
             if (_isDialogueActive) return;
             _isDialogueActive = true;
@@ -1109,7 +1216,7 @@ namespace PoetixSDK.UI
         }
 
         /// <summary>Shows a line the Dialogue Manager has ready (<see cref="DialogueManager.OnLineReady"/>).</summary>
-        protected virtual void ShowLine(SimLine line)
+        private void ShowLine(SimLine line)
         {
             _pendingChoices = null;
             HandleLineReady(line);
@@ -1119,7 +1226,7 @@ namespace PoetixSDK.UI
         /// Shows the choices the Dialogue Manager has ready (<see cref="DialogueManager.OnChoicesReady"/>), once the line
         /// before them has finished typing.
         /// </summary>
-        protected virtual void ShowChoices(IReadOnlyList<SimChoice> choices)
+        private void ShowChoices(IReadOnlyList<SimChoice> choices)
         {
             if (IsTyping)
             {
@@ -1133,17 +1240,9 @@ namespace PoetixSDK.UI
         }
 
         /// <summary>
-        /// Closes the dialogue UI immediately and halts active dialogue playback.
-        /// </summary>
-        public virtual void CloseDialogue()
-        {
-            StopDialogue();
-        }
-
-        /// <summary>
         /// Halts dialogue playback immediately, closing the UI panel and clearing active choices.
         /// </summary>
-        public virtual void StopDialogue()
+        public void StopDialogue()
         {
             if (dialogueManager != null && dialogueManager.IsDialogueActive)
             {
@@ -1155,7 +1254,7 @@ namespace PoetixSDK.UI
             }
         }
 
-        protected virtual void HandleLineReady(SimLine line)
+        private void HandleLineReady(SimLine line)
         {
             _currentLine = line;
             _autoAdvanceElapsed = 0f;
@@ -1164,13 +1263,14 @@ namespace PoetixSDK.UI
 
             ShowPortrait(ResolvePortrait(line));
 
-            // A line without a character has no speaker: no name and no portrait are shown.
-            bool hasSpeaker = !string.IsNullOrWhiteSpace(line.CharId);
+            // A line without a character has no speaker: no name and no portrait are shown. A character without a name
+            // shows no name plate either; IDs are never shown.
+            string speakerName = string.IsNullOrWhiteSpace(line.CharacterId) ? string.Empty : ResolveSpeakerName(line.CharacterId);
             if (speakerNameText != null)
             {
                 var speakerRoot = Parts.SpeakerRoot;
-                if (speakerRoot != null) speakerRoot.SetActive(hasSpeaker);
-                speakerNameText.text = hasSpeaker ? ResolveSpeakerName(line.CharId) : string.Empty;
+                if (speakerRoot != null) speakerRoot.SetActive(speakerName.Length > 0);
+                speakerNameText.text = speakerName;
             }
 
             if (dialogueBodyText == null)
@@ -1204,27 +1304,25 @@ namespace PoetixSDK.UI
             }
         }
 
-        /// <summary>
-        /// The portrait for a line: the story's portrait for its character, else the one from
-        /// <see cref="SetPortraitResolver"/>, else the conversation's custom portrait (<see cref="SetPortrait"/>).
-        /// A line without a character has none.
-        /// </summary>
-        protected virtual Sprite? ResolvePortrait(SimLine line)
+        // The portrait for a line: the portrait resolver's when it gives one, else the story's portrait for the character,
+        // else the conversation's custom portrait (SetPortrait). A line without a character has none.
+        private Sprite? ResolvePortrait(SimLine line)
         {
-            if (string.IsNullOrWhiteSpace(line.CharId)) return null;
+            if (string.IsNullOrWhiteSpace(line.CharacterId)) return null;
 
-            Sprite? portrait = FindPortrait(line.CharId);
-            if (portrait == null && _portraitResolver != null)
+            Sprite? portrait = null;
+            if (_portraitResolver != null)
             {
                 try
                 {
-                    portrait = _portraitResolver.Invoke(line.CharId);
+                    portrait = _portraitResolver.Invoke(line.CharacterId);
                 }
                 catch (Exception ex)
                 {
-                    Debug.LogWarning($"[DialogueBox] Portrait resolver threw exception for CharId '{line.CharId}': {ex.Message}");
+                    Debug.LogException(ex);
                 }
             }
+            if (portrait == null) portrait = FindPortrait(line.CharacterId);
             return portrait != null ? portrait : _activeCustomPortrait;
         }
 
@@ -1290,19 +1388,28 @@ namespace PoetixSDK.UI
         private Transform? ChoicesParent =>
             _layoutResult != null && _layoutResult.ChoicesInsideBox && Parts.InlineChoices != null ? Parts.InlineChoices : choicesContainer;
 
-        /// <summary>The character's name from the story, or its id when the story has no name for it.</summary>
-        protected virtual string ResolveSpeakerName(string characterId)
+        // The name shown for a character: the name resolver's when it gives one, else the story's name, else none (no name plate).
+        private string ResolveSpeakerName(string characterId)
         {
-            if (_characterNames.TryGetValue(characterId, out string? cachedName)) return cachedName;
-            if (dialogueManager != null && dialogueManager.TryGetCharacterName(characterId, out string storyName))
+            if (_speakerNameResolver != null)
             {
-                _characterNames[characterId] = storyName;
-                return storyName;
+                try
+                {
+                    string? custom = _speakerNameResolver.Invoke(characterId);
+                    if (custom != null) return custom;
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogException(ex);
+                }
             }
-            return characterId;
+            if (_characterNames.TryGetValue(characterId, out string? cachedName)) return cachedName;
+            string storyName = dialogueManager != null ? dialogueManager.GetCharacterName(characterId) : string.Empty;
+            _characterNames[characterId] = storyName;
+            return storyName;
         }
 
-        public virtual void AdvanceOrCompleteTyping()
+        public void AdvanceOrCompleteTyping()
         {
             if (Time.frameCount == _lastAdvanceFrame)
             {
@@ -1332,13 +1439,13 @@ namespace PoetixSDK.UI
             AdvanceOrCompleteTyping();
         }
 
-        public virtual void CompleteTypingImmediately()
+        public void CompleteTypingImmediately()
         {
             _typewriter.Complete();
             DisplayChoicesIfReady();
         }
 
-        protected virtual void DisplayChoicesIfReady()
+        private void DisplayChoicesIfReady()
         {
             var choicesToDisplay = _pendingChoices ?? (_currentLine != null && _currentLine.IsLastLine ? _currentLine.Choices : null);
             _pendingChoices = null;
@@ -1353,7 +1460,7 @@ namespace PoetixSDK.UI
             }
         }
 
-        protected virtual void DisplayChoices(IReadOnlyList<SimChoice> choices)
+        private void DisplayChoices(IReadOnlyList<SimChoice> choices)
         {
             ClearChoices();
             var choicesParent = ChoicesParent;
@@ -1369,7 +1476,7 @@ namespace PoetixSDK.UI
             _shownChoices = choices;
             _shownIncludeLocked = debug || lockedChoices != LockedChoiceDisplay.Hidden;
             var entries = BuildChoiceEntries(choices, _shownIncludeLocked);
-            _choices.Show(entries, choicesParent, choiceButtonPrefab, Now, enableChoiceNavigation, autoFocusFirstChoice,
+            _choices.Show(entries, choicesParent, choiceButtonPrefab, Now, HasChoiceNavigation, autoFocusFirstChoice,
                 StyleChoice,
                 HandleChoiceSelected,
                 () =>
@@ -1410,7 +1517,7 @@ namespace PoetixSDK.UI
             if (!visible && Parts.LargePortrait != null) Parts.LargePortrait.gameObject.SetActive(false);
         }
 
-        public virtual void SelectChoiceByIndex(int index)
+        public void SelectChoiceByIndex(int index)
         {
             var ids = _choices.SelectableIds;
             if (index >= 0 && index < ids.Count)
@@ -1419,7 +1526,7 @@ namespace PoetixSDK.UI
             }
         }
 
-        protected virtual void HandleChoiceSelected(string choiceId)
+        private void HandleChoiceSelected(string choiceId)
         {
             if (!_choices.IsShowing) return;
             audioConfig.PlayChoiceSelect();
@@ -1428,7 +1535,7 @@ namespace PoetixSDK.UI
             if (dialogueManager != null) dialogueManager.SelectChoice(choiceId);
         }
 
-        protected virtual void ClearChoices()
+        private void ClearChoices()
         {
             _choices.Clear();
             _shownChoices = null;
@@ -1440,7 +1547,7 @@ namespace PoetixSDK.UI
             }
         }
 
-        protected virtual void HandleDialogueEnded()
+        private void HandleDialogueEnded()
         {
             _typewriter.Stop();
             _pendingChoices = null;

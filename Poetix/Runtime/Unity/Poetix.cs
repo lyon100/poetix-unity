@@ -39,6 +39,7 @@ namespace PoetixSDK
             LineReady = null;
             ChoicesReady = null;
             HistoryAdded = null;
+            ChoicePicked = null;
             s_watches.Clear();
         }
 
@@ -92,6 +93,12 @@ namespace PoetixSDK
         /// <see cref="Choose(SimChoice)"/> with the one the player picks.
         /// </summary>
         public static event Action<IReadOnlyList<SimChoice>>? ChoicesReady;
+
+        /// <summary>
+        /// Fired when the player picks a choice (with the box, a custom UI or <see cref="Choose(SimChoice)"/>), before its
+        /// results are applied. Useful for analytics or a sound; a choice picked by an auto-choice beat does not fire it.
+        /// </summary>
+        public static event Action<SimChoice>? ChoicePicked;
 
         /// <summary>The line being shown, or null when no conversation is playing.</summary>
         public static SimLine? CurrentLine => Current?.CurrentLine;
@@ -215,7 +222,10 @@ namespace PoetixSDK
         // HISTORY
         // =========================================================================
 
-        /// <summary>The lines shown so far, oldest first, up to the Dialogue Manager's History Size.</summary>
+        /// <summary>
+        /// The lines shown so far and the choices picked (<see cref="DialogueHistoryEntry.IsChoice"/>), oldest first, up to
+        /// the Dialogue Manager's History Size.
+        /// </summary>
         public static IReadOnlyList<DialogueHistoryEntry> History => Current?.GetHistory() ?? Array.Empty<DialogueHistoryEntry>();
 
         /// <summary>Fired when a line is added to <see cref="History"/>.</summary>
@@ -259,6 +269,11 @@ namespace PoetixSDK
         internal static void RaiseChoicesReady(DialogueManager source, IReadOnlyList<SimChoice> choices)
         {
             if (source == Current) ChoicesReady?.Invoke(choices);
+        }
+
+        internal static void RaiseChoicePicked(DialogueManager source, SimChoice choice)
+        {
+            if (source == Current) ChoicePicked?.Invoke(choice);
         }
 
         internal static void RaiseHistoryAdded(DialogueManager source, DialogueHistoryEntry entry)

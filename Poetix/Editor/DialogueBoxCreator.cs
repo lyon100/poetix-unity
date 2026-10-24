@@ -57,7 +57,7 @@ namespace PoetixSDK.Editor
 
             // Scene-specific settings are stored as overrides on the instance.
             var runner = boxObj.GetComponent<DialogueManager>();
-            if (runner != null && runner.storyAsset == null)
+            if (runner != null && runner.StoryAsset == null)
             {
                 var story = FindOnlyStory();
                 if (story != null)
@@ -112,9 +112,9 @@ namespace PoetixSDK.Editor
             var storyProp = keepSo.FindProperty("storyAsset");
             foreach (var runner in standalone)
             {
-                if (storyProp.objectReferenceValue == null && runner.storyAsset != null)
+                if (storyProp.objectReferenceValue == null && runner.StoryAsset != null)
                 {
-                    storyProp.objectReferenceValue = runner.storyAsset;
+                    storyProp.objectReferenceValue = runner.StoryAsset;
                 }
             }
             keepSo.ApplyModifiedProperties();

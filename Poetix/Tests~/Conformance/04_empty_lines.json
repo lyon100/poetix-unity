@@ -1,0 +1,146 @@
+{
+  "name": "04_empty_lines",
+  "description": "Verifies empty lines (no text): their results apply when the line is reached, a later line's template sees the new value, an empty last line still leads to the beat's choices, and a beat with only an empty line ends the path after applying its results. Players (the Unity Dialogue Manager, the web Play page) skip empty lines instead of showing them.",
+  "startingBeatId": "b_start",
+  "choiceIds": [
+    "c_go"
+  ],
+  "expectedLines": [
+    {
+      "charId": "char_guide",
+      "text": "Hello."
+    },
+    {
+      "charId": "",
+      "text": ""
+    },
+    {
+      "charId": "char_guide",
+      "text": "You have 5 gold."
+    },
+    {
+      "charId": "",
+      "text": ""
+    },
+    {
+      "charId": "",
+      "text": ""
+    }
+  ],
+  "expectedVariables": [
+    {
+      "id": "v_gold",
+      "type": "number",
+      "value": 6
+    }
+  ],
+  "payload": {
+    "formatVersion": 1,
+    "story": {
+      "_id": "story_conf_04",
+      "title": "Conformance 04",
+      "characters": [
+        {
+          "id": "char_guide",
+          "name": "Guide",
+          "description": "",
+          "img": ""
+        }
+      ],
+      "scenes": [],
+      "blackboard": [
+        {
+          "id": "v_gold",
+          "name": "Gold",
+          "type": "number",
+          "value": 0
+        }
+      ]
+    },
+    "beats": [
+      {
+        "_id": "b_start",
+        "name": "Start",
+        "autoChoice": false,
+        "lines": [
+          {
+            "id": "l1",
+            "order": "a0",
+            "characterId": "char_guide",
+            "txt": "Hello.",
+            "logic": "&&",
+            "conditions": [],
+            "results": []
+          },
+          {
+            "id": "l2",
+            "order": "a1",
+            "characterId": "",
+            "txt": "",
+            "logic": "&&",
+            "conditions": [],
+            "results": [
+              {
+                "storyVarId": "v_gold",
+                "action": "increment",
+                "value": 5
+              }
+            ]
+          },
+          {
+            "id": "l3",
+            "order": "a2",
+            "characterId": "char_guide",
+            "txt": "You have {{Gold}} gold.",
+            "logic": "&&",
+            "conditions": [],
+            "results": []
+          },
+          {
+            "id": "l4",
+            "order": "a3",
+            "characterId": "",
+            "txt": "",
+            "logic": "&&",
+            "conditions": [],
+            "results": []
+          }
+        ],
+        "choices": [
+          {
+            "id": "c_go",
+            "order": "a0",
+            "txt": "Go on",
+            "nextBeatId": "b_end",
+            "logic": "&&",
+            "conditions": [],
+            "results": []
+          }
+        ]
+      },
+      {
+        "_id": "b_end",
+        "name": "End",
+        "autoChoice": false,
+        "lines": [
+          {
+            "id": "l5",
+            "order": "a0",
+            "characterId": "",
+            "txt": "",
+            "logic": "&&",
+            "conditions": [],
+            "results": [
+              {
+                "storyVarId": "v_gold",
+                "action": "increment",
+                "value": 1
+              }
+            ]
+          }
+        ],
+        "choices": []
+      }
+    ]
+  }
+}

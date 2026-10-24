@@ -56,8 +56,8 @@ namespace PoetixSDK.Core
         /// <summary>Gets or sets the unique ID of the line in the story graph.</summary>
         public string LineId { get; set; } = string.Empty;
 
-        /// <summary>Gets or sets the ID of the character speaking this line.</summary>
-        public string CharId { get; set; } = string.Empty;
+        /// <summary>The ID of the character speaking this line, or empty for a line with no character. Show <see cref="SpeakerName"/> to players, never the ID.</summary>
+        public string CharacterId { get; set; } = string.Empty;
 
         /// <summary>
         /// The speaking character's name from the story, ready to show. Empty for a line with no character (no name is

@@ -211,7 +211,7 @@ namespace PoetixSDK.Editor
             var manager = root.AddComponent<DialogueManager>();
             // Adding the component assigns the project's only story (DialogueManager.Reset); the package prefab must not
             // reference a project asset.
-            manager.storyAsset = null;
+            manager.StoryAsset = null;
             // The Dialogue Box Inspector shows the manager's settings, so the manager component itself stays hidden.
             manager.hideFlags = HideFlags.HideInInspector;
             var dialogueUI = root.AddComponent<DialogueBox>();

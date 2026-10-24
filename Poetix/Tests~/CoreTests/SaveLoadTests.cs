@@ -8,6 +8,69 @@ namespace PoetixSDK.Tests
 {
     public class SaveLoadTests
     {
+        private static StoryVarSnapshot Var(string id, string name, StoryValue value) =>
+            new() { Id = id, Name = name, Type = value.Type, Value = value };
+
+        [Fact]
+        public void GameState_RoundTrips_EveryStoryAndTheConversation()
+        {
+            var state = new SavedGameState
+            {
+                Stories =
+                {
+                    ["story_a"] = new List<StoryVarSnapshot> { Var("v_gold", "Gold", StoryValue.FromNumber(12)) },
+                    ["story_b"] = new List<StoryVarSnapshot> { Var("v_met", "Met Kael", StoryValue.FromBool(true)) },
+                },
+                ConversationStoryId = "story_a",
+                Conversation = new SimulatorStateDTO { CurrentBeatId = "b1", NextLineIndex = 2 },
+            };
+
+            var restored = JsonParser.DeserializeGameState(JsonParser.SerializeGameState(state));
+
+            Assert.Equal(SavedGameState.CurrentFormatVersion, restored.FormatVersion);
+            Assert.Equal(12, restored.Stories["story_a"][0].Value.NumberValue);
+            Assert.True(restored.Stories["story_b"][0].Value.BoolValue);
+            Assert.Equal("story_a", restored.ConversationStoryId);
+            Assert.Equal("b1", restored.Conversation!.CurrentBeatId);
+            Assert.Equal(2, restored.Conversation.NextLineIndex);
+        }
+
+        [Fact]
+        public void KeepKnown_CarriesSavedValues_IntoAStoryThatChanged()
+        {
+            var storyNow = new List<StoryVarSnapshot>
+            {
+                Var("v_gold", "Gold", StoryValue.FromNumber(0)),            // unchanged
+                Var("v_name_new", "Player Name", StoryValue.FromString("")), // deleted and created again
+                Var("v_karma", "Karma", StoryValue.FromString("")),          // was a number, now text
+                Var("v_silver", "Silver", StoryValue.FromNumber(0)),         // new since the save
+            };
+            var saved = new List<StoryVarSnapshot>
+            {
+                Var("v_gold", "Gold", StoryValue.FromNumber(40)),
+                Var("v_name_old", "Player Name", StoryValue.FromString("Ada")),
+                Var("v_karma", "Karma", StoryValue.FromNumber(3)),
+                Var("v_relic", "Has Relic", StoryValue.FromBool(true)),     // deleted from the story
+            };
+            var dropped = new List<string>();
+
+            var kept = SavedVariables.KeepKnown(storyNow, saved, dropped);
+
+            Assert.Equal(2, kept.Count);
+            Assert.Equal(40, kept.Find(v => v.Id == "v_gold")!.Value.NumberValue);
+            Assert.Equal("Ada", kept.Find(v => v.Id == "v_name_new")!.Value.StringValue);
+            Assert.Equal(new[] { "Karma", "Has Relic" }, dropped);
+        }
+
+        [Fact]
+        public void SavedVariables_Copy_SharesNoObjects()
+        {
+            var original = new List<StoryVarSnapshot> { Var("v_gold", "Gold", StoryValue.FromNumber(1)) };
+            var copy = SavedVariables.Copy(original);
+            copy[0].Value = StoryValue.FromNumber(2);
+            Assert.Equal(1, original[0].Value.NumberValue);
+        }
+
         [Fact]
         public void ImportState_RestoresCorrectly_AndConsumeRestoredLineDoesNotReapplyResults()
         {

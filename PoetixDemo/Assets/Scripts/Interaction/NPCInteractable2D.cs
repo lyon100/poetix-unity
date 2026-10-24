@@ -82,9 +82,9 @@ namespace PoetixDemo.Interaction
             if (storyAsset == null)
             {
                 var runner = UnityEngine.Object.FindFirstObjectByType<DialogueManager>();
-                if (runner != null && runner.storyAsset != null)
+                if (runner != null && runner.StoryAsset != null)
                 {
-                    storyAsset = runner.storyAsset;
+                    storyAsset = runner.StoryAsset;
                 }
             }
         }

@@ -198,26 +198,27 @@ Poetix.ResetState();               // New Game
 ## 4. Cleanup list (from the markers above)
 
 - [x] Delete obsolete members (done 2026-10-24): `DialogueBox.IsDialogueOpen`, `OnAnyDialogueOpened`, `OnAnyDialogueClosed`, `showLockedChoicesInDebug`, `DebugMode`; `DialogueManager.logDiagnosticsToConsole`; the no-op `SimulatorOptions` option.
-- [ ] Remove duplicates:
-  - `DialogueBox.StartConversation` (keep a portrait option somewhere if needed)
+- [x] Remove duplicates (done 2026-10-24):
+  - `DialogueBox.StartConversation` (portrait: `SetPortrait`)
   - `DialogueBox.OnDialogueOpened/Closed`
-  - `StopDialogue` vs `CloseDialogue` on the box
+  - `CloseDialogue` removed, `StopDialogue` kept on the box
   - ~~`DialogueHistoryEntry.Speaker`~~ (done)
   - ~~`StoryAsset.JsonPayload` vs `GetStoryJson()`~~ (done, `JsonPayload` kept)
-  - the field + property pairs on `DialogueBox` (`choiceInputDelay` / `ChoiceInputDelay` …)
+  - the field + property pairs on `DialogueBox` (`choiceInputDelay` / `ChoiceInputDelay` …): the fields are protected now
 - [x] Remove `StartingBeatSelector`, `IStartingBeatProvider` and `StartingBeatResolver` (done 2026-10-24).
 - [x] Make internal: `RecordHistoryEntry` (private), `Resolve`, `ResolveSafeIndicatorText`, `DeveloperDebugHUD.IsEditingTextField`; `TraceHistory` read-only (done 2026-10-24).
 - [x] `PresentChoices` is private; `DialogueViewBase`, the view list, `StartConversation` and the box's `OnDialogueOpened/Closed` are gone (done 2026-10-24).
-- [ ] Public fields → private serialized fields + properties (manager: `storyAsset`, `startingBeatName`, `playOnStart`, `persistBlackboardState`, `strictMode`, `maxHistoryCapacity`; box: key toggles, auto advance, typing speed).
-- [ ] Naming:
-  - `CharId` → `CharacterId`
-  - "Blackboard" → "Variables" in public names
-  - `ResetBlackboard` vs `ResetState`
-  - `OnLineReady` vs Inspector "Line Shown"
-- [ ] Richer event data:
+- [x] (done 2026-10-24) Public fields → private serialized fields + properties (manager: `storyAsset`, `startingBeatName`, `playOnStart`, `persistBlackboardState`, `strictMode`, `maxHistoryCapacity`; box: key toggles, auto advance, typing speed).
+- [x] Naming (2026-10-24):
+  - `CharId` → `CharacterId` (done)
+  - "Blackboard" stays: it is the Poetix app's word (decided)
+  - `ResetBlackboard` (variables only, the conversation keeps playing) and `ResetState` (also ends the conversation) both stay; their docs say the difference
+  - `OnLineReady` stays for code (the line is ready, it may still be typing); the Inspector's "Line Shown" stays for designers
+- [x] Richer event data (done 2026-10-24):
   - ~~`SimLine` gets the speaker name~~ (done: `SimLine.SpeakerName`)
-  - `OnChoiceSelected` passes the choice, not a string
-  - `SelectChoice` by index
+  - `OnChoiceSelected` passes the choice (and `Poetix.ChoicePicked`)
+  - choosing by index: `Poetix.Choose(index)`
   - history records beat names and picked choices
+  - names never fall back to IDs (`GetCharacterName`, history, the box's name plate)
 - [x] Add the static entry point `Poetix` (done 2026-10-24).
 - [x] `WatchVar` (done 2026-10-24).

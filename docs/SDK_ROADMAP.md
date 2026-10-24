@@ -167,7 +167,7 @@ Tasks:
     - a line can't be advanced twice by a double press (the single-use callbacks)
     - a UI enabled mid-conversation can catch up through `CurrentLine` / `CurrentChoices`
     - several listeners at once (the box plus a subtitle log)
-- [ ] Decide whether subclassing `DialogueBox` (its `protected virtual` members, `ResolvePortrait`, `ResolveSpeakerName`) stays a supported way to make small changes, or whether events and Editable Copy cover it.
+- [x] Decided 2026-10-24: no subclassing. `DialogueBox` is `sealed` with private internals; `SetSpeakerNameResolver` and `SetPortraitResolver` cover changing what is shown for a character.
 - [ ] Review naming against the app: `SimLine`, `SimChoice`, `Blackboard` (the app's UI says "variables"), `charId` vs `characterId`.
 - [ ] Prove the custom-UI path by building a small view on `DialogueViewBase` + `ChoiceDisplayBuilder` from the docs alone. Fix whatever is awkward.
 - [ ] Check that `DialogueManager` events carry what a custom UI needs: speaker name and portrait, plus IDs as well as text where useful.
@@ -269,45 +269,42 @@ There are two directions:
 - `BlockInput` stays on `Poetix`. Not done automatically when `Time.timeScale` is 0 (many games set it to 0 *because* dialogue is open), and not guessed from the Event System's selection (a HUD button click would freeze dialogue).
 
 Tasks:
-- [ ] **Navigation key setting** on the Dialogue Box (Input & Choices): Arrows / W/S / Gamepad toggles, replacing the single Keyboard / Gamepad Navigation toggle. Unity's Event System navigation must follow it (it moves selection with arrows and the stick on its own), so the box drives choice selection itself.
+- [x] (done 2026-10-24, with simulated-input play-mode tests) **Navigation key setting** on the Dialogue Box (Input & Choices): Arrows / W/S / Gamepad toggles, replacing the single Keyboard / Gamepad Navigation toggle. Unity's Event System navigation must follow it (it moves selection with arrows and the stick on its own), so the box drives choice selection itself.
 - [x] **Fix: clicks and Submit ignore `BlockInput`** (done 2026-10-24, covered by a play-mode test). The continue button, the panel click and the choice buttons are Unity buttons that don't check the block, and the Event System can press a highlighted choice with Enter while a menu is open. Check the block in the box's button handlers and in `CanPickChoiceFromButton`.
-- [ ] **Custom Input Actions for choices** (Input System projects): add **Navigate** and **Pick** slots next to Advance and Fast Forward, so with actions assigned all of the box's input follows the game's action maps. Stop the box from enabling assigned actions in `Awake`; enabling them is the game's job, like its other actions.
+- [x] **Custom Input Actions for choices** (done 2026-10-24): **Move Highlight** and **Pick Choice** slots next to Advance and Fast Forward, so with actions assigned all of the box's input follows the game's action maps. Unity's Event System Submit can no longer pick with keys the box does not allow.
+- [x] Decided: the box keeps switching assigned actions on once when it starts (otherwise "I assigned an action and nothing happens"); documented that switching the map off later turns the keys off.
 - [x] No helper components (decided 2026-10-24): the two-line `OnEnable` / `OnDisable` recipe for `BlockInput` and the `Poetix.IsPlaying` / `Started` / `Ended` recipes are in QUICKSTART instead.
 - [ ] Check the game's own Space/E/Enter bindings firing on the same press that advances a line (for example the press that ends a conversation also triggers the game's interact). Document the `Poetix.IsPlaying` check, and consider ignoring the game's interact for one frame after `Ended`.
 - [ ] Docs: "Pausing your game during dialogue" (events first), "Keeping dialogue quiet during your menus" (`BlockInput`, the helper), and "Using your own Input Actions" (advanced).
 
 ### 5.6 How the story plays: empty lines, results and beats
 
-**User's questions:** empty lines are skipped, but they can still change variables. Does the variable change before or after the line is clicked? Is the app's Play / Test the same? Is there a warning?
+**Decided (2026-10-24):** empty lines are a feature. The game skips them, and their results apply when the story reaches them. They are never an error: at most a warning (an empty line that changes nothing) or a note. **The app changes to match** (see below).
 
 **Findings:**
-- **The app** (`poetix-app/features/sceneSimulator/manager.ts`, `getNextLineAndApplyResults`) applies a line's results **when the line is fetched for display**, before the player clicks, and before choices are computed so that they affect choice conditions.
-- **The SDK** skips empty lines (`txt: ""`) and applies their results while skipping. The results are gathered into the next line shown (`ResultsExpressions`). So in both, the change happens when the next line *appears*, not when it's clicked.
-- An empty line at the end of a beat still applies its results before the choices.
-- A beat with no lines at all goes straight to its choices or auto choice.
+- The app's simulator (`manager.ts`, `getNextLineAndApplyResults`) and the SDK both apply a line's results **when the line is reached**, before choices are computed. A variable changes when its line appears, not when it is clicked.
+- The app's **public player** (`/play`) showed an empty line as a blank box to click through, and the **tester** flagged it as an error ("This line has no text."). The SDK skips it.
 
-Tasks:
-- [ ] Confirm against the app's Play / Test player (`StoryTestPlayer.tsx`, `/play/[token]`): does it show empty lines as blank lines, or skip them as the SDK does? Make both behave the same, and add a conformance case to `Tests~/Conformance`.
-- [ ] Decide whether `StoryValidator` should warn about empty lines (probably an info message such as "silent line: only changes variables", not a warning) and about empty lines with no results (likely a mistake).
-- [ ] Document the order of events for one line: condition, then results, then the text with templates filled in, then shown, then continue.
-- [ ] Docs: "silent lines" and "auto-choice beats" as authoring patterns, written for writers using the app.
+Done (2026-10-24):
+- [x] Conformance case `Tests~/Conformance/04_empty_lines.json`: an empty line's results apply, a later `{{Gold}}` sees them, an empty last line still leads to the choices, and a beat with only an empty line ends after applying its results. The app's simulator tests can run the same file.
+- [x] Story Inspector: "<empty line: not shown in the game; its results still apply>" (or "…not shown in the game"). Cleanup still lists empty lines that change nothing (a warning-level note, never an error).
+- [x] QUICKSTART: "What Happens When a Line Plays" (condition → results → `{{variables}}` → shown → continue) and "Empty Lines".
+
+App side (the user):
+- [ ] `/play` (`app/play/[token]/StoryPlayer.tsx`): skip a line whose text is empty after its condition passes, like a skipped line, instead of showing it.
+- [ ] Tester (`StoryTestPlayer.tsx`): show an empty line as a note, a warning only when it changes no variables, never "error".
 
 ### 5.7 Variables across Unity scenes, and save/load
 
-**User's question:** how do scene changes and save/load work? Right now ending a scene resets the variables. Do users have to save at every scene change?
+Done (2026-10-24, play-mode tests in `Tests/PlayMode/PoetixSceneTests.cs`, Unity 2021.3 and 6.6):
+- [x] Variables carry over between scenes with a Dialogue Box in each scene, in both orders (the old scene unloads first, or the new one loads first), and with Keep Between Scenes (the conversation keeps playing).
+- [x] **Each story keeps its own variables** (decided), keyed by the story's ID. Switching stories no longer copies one story's values into another; `ResetState` resets every story (New Game), `ResetBlackboard` the current one.
+- [x] Saves hold every story's variables, the conversation point and a format version (`SavedGameState`). Loading after a story edit keeps what still fits, starts new variables at their starting values, leaves out deleted ones with one warning, and does not resume a conversation whose beat is gone.
+- [x] `WatchVar` keeps working across a scene change.
+- [x] QUICKSTART: "Saving, Loading & Scene Changes".
 
-**Findings:**
-- **Within one play session:** with **Keep Variables** (`persistBlackboardState`, on by default), the manager copies its variables into a static cache (`GlobalBlackboardCache`) when a conversation ends. A new manager in the next scene starts from that cache.
-- The Dialogue Box can also be kept between scenes (**Keep Between Scenes**, `dontDestroyOnLoad`), which removes the next scene's box. So users do **not** need to save at every scene change.
-- What exactly gets reset, and when, needs to be checked and explained. The user saw variables reset.
-- **Between play sessions:** `ExportStateJson()` / `ImportStateJson(json)` produce a JSON string the game stores in its own save system. Poetix doesn't write files.
-
-Tasks:
-- [ ] Check the reset case the user saw: a new scene with its own box, Keep Variables on and off, Keep Between Scenes on and off, and two stories.
-- [ ] Decide how the cache handles **several stories** (is it keyed by story?), and whether `ClearGlobalBlackboardCache` should run on "New Game".
-- [ ] Check saving in the middle of a conversation (does it restore the current line or only the variables?), loading after the story was edited (renamed or deleted variables, deleted beats), and a version field in the save JSON.
-- [ ] Consider small helpers: `ResetState()` for New Game is there; maybe `HasSavedState`, or an example `PlayerPrefs` save in the docs.
-- [ ] Docs: a full "Saving, loading and scene changes" page (also in the user's notes), with a diagram of when variables are copied, a save/load code example, and a New Game example.
+Left:
+- [x] Removed Persist Blackboard State (decided 2026-10-24): variables always carry over; `ResetState` starts a new game.
 
 ### 5.8 Dialogue history
 
@@ -476,7 +473,7 @@ Tasks:
 - [ ] Run Unity tests in CI (for example game-ci), with at least 2021.3 and the newest 6.x.
 - [x] First play-mode tests in `Poetix/Tests/PlayMode` (2026-10-24): the built-in box through the public events, a custom UI with events only, `WatchVar`, `BlockInput` with clicks. They pass in Unity 2021.3.45f1 and 6000.6.6f1 (throwaway projects with `"testables": ["com.poetix.sdk"]`).
 - [ ] More play-mode tests: portraits, locked choices shown greyed out, input devices, resolutions, reduced motion, Keep Between Scenes.
-- [ ] Tests for the new work: `WatchVar`, Story Variable Event, scene changes with Keep Variables, save/load after a story edit, scene folders.
+- [ ] Tests for the new work: `WatchVar`, Story Variable Event, scene changes, save/load after a story edit, scene folders.
 - [ ] Rename the CI step "Run Automated Tests (344 Tests)".
 
 ### 5.20 Release

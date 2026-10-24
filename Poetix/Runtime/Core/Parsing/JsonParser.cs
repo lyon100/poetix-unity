@@ -195,5 +195,24 @@ namespace PoetixSDK.Core
             SimulatorStateDTO? state = JsonSerializer.Deserialize<SimulatorStateDTO>(jsonString, DefaultOptions);
             return state ?? throw new InvalidOperationException("Failed to deserialize SimulatorStateDTO.");
         }
+
+        /// <summary>Serializes a <see cref="SavedGameState"/> (every story's variables and the conversation) to JSON.</summary>
+        public static string SerializeGameState(SavedGameState state)
+        {
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            return JsonSerializer.Serialize(state, DefaultOptions);
+        }
+
+        /// <summary>Deserializes a <see cref="SavedGameState"/> written by <see cref="SerializeGameState"/>.</summary>
+        public static SavedGameState DeserializeGameState(string jsonString)
+        {
+            if (string.IsNullOrWhiteSpace(jsonString))
+            {
+                throw new ArgumentException("JSON string cannot be null or empty.", nameof(jsonString));
+            }
+
+            SavedGameState? state = JsonSerializer.Deserialize<SavedGameState>(jsonString, DefaultOptions);
+            return state ?? throw new InvalidOperationException("Failed to deserialize SavedGameState.");
+        }
     }
 }

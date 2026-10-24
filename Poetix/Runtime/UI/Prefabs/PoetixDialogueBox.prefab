@@ -619,7 +619,6 @@ MonoBehaviour:
   storyAsset: {fileID: 0}
   startingBeatName: 
   playOnStart: 0
-  persistBlackboardState: 1
   dontDestroyOnLoad: 0
   onDialogueStarted:
     m_PersistentCalls:
@@ -694,7 +693,9 @@ MonoBehaviour:
   fastForwardWithGamepad: 1
   chooseWithNumberKeys: 1
   choiceNumberFormat: '[{0}] '
-  enableChoiceNavigation: 1
+  navigateWithArrows: 1
+  navigateWithWS: 1
+  navigateWithGamepad: 1
   choiceInputDelay: 0.25
   allowSpaceToSubmitChoice: 1
   autoFocusFirstChoice: 1
@@ -704,6 +705,8 @@ MonoBehaviour:
   fastForwardLineDelay: 0.12
   advanceAction: {fileID: 0}
   fastForwardAction: {fileID: 0}
+  navigateAction: {fileID: 0}
+  pickAction: {fileID: 0}
   _themeBaseline:
     captured: 1
     speakerName:

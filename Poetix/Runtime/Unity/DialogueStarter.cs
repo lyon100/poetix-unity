@@ -217,7 +217,7 @@ namespace PoetixSDK
             }
             if (manager.IsDialogueActive) return false;
 
-            var story = storyAsset != null ? storyAsset : manager.storyAsset;
+            var story = storyAsset != null ? storyAsset : manager.StoryAsset;
             if (story == null)
             {
                 Debug.LogWarning($"[DialogueStarter] Cannot start dialogue on '{gameObject.name}': no story assigned on the Dialogue Starter or the Dialogue Manager.", this);

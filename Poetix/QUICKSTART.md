@@ -262,24 +262,25 @@ Each action has a row of toggles, so you pick which keys players use without cod
 | :--- | :--- |
 | **Advance** | Space ✔, Enter ✔, E ✘, Click / Tap ✔, Gamepad A ✔ |
 | **Fast Forward** (hold) | Ctrl ✔, Tab ✔, Gamepad RB ✔ |
-| **Choices** | Number Keys 1–9 ✔, Keyboard / Gamepad Navigation ✔ (arrows, W/S, Tab, D-pad, stick to move; Enter or gamepad A to pick) |
+| **Choices** | Number Keys 1–9 ✔ |
+| **Move Highlight** | Arrows ↑↓ ✔, W / S ✔, Gamepad (D-pad / stick) ✔. Enter picks the highlighted choice while Arrows or W / S is on, Gamepad A while Gamepad is on. |
 
-E is off by default because the Dialogue Starter starts conversations with E. Below the Choices row:
+E is off by default because the Dialogue Starter starts conversations with E. Only up and down move between choices, so left and right always stay free for your game; if the arrows or W / S also move your player, turn that group off and the player keeps them. Below these rows:
 - **Number Hint Format**: the `[1]` shown before each choice while number keys are on.
 - **Highlight First Choice**: Enter or gamepad A picks the first choice right away.
 - **Space Picks a Choice**: turn off if players skip lines with Space and might pick a choice by accident.
 - **Must Move Before Picking**: a key only picks a choice after the player has moved between choices.
 - **Choice Input Delay**: seconds after choices appear during which every way of picking one (keys, mouse, gamepad) is ignored.
 
-Projects using the Input System also get **Custom Input Actions**: assign an action for Advance or Fast Forward to replace that row's keys (for full rebinding). The Dialogue Starter has an **Interact Action** too, which replaces its Interact Key and Gamepad A.
+Projects using the Input System also get **Custom Input Actions** for full rebinding: **Advance**, **Fast Forward**, **Move Highlight** (a Vector2 such as the UI Navigate action, or an axis) and **Pick Choice**. An assigned action replaces that row's keys. The Dialogue Box switches assigned actions on when it starts; after that, switching their action map off (for example while your menu is open) also turns these keys off. The Dialogue Starter has an **Interact Action** too, which replaces its Interact Key and Gamepad A.
 
 ### Fast-Forward / Skip Mode
 Holding a Fast Forward key shows each line briefly (`fastForwardLineDelay`, default 0.12 s) and **always stops at the next choice**, so a choice is never picked by accident. **Allow Fast Forward** turns it off entirely.
 
 ```csharp
-ui.enableFastForward = true;
-ui.fastForwardLineDelay = 0.08f;
-ui.fastForwardWithTab = false; // keep Tab for something else
+dialogueBox.EnableFastForward = true;
+dialogueBox.FastForwardLineDelay = 0.08f;
+dialogueBox.FastForwardWithTab = false; // keep Tab for something else
 ```
 
 ### Keeping Dialogue Quiet During Your Menus
@@ -352,7 +353,7 @@ public class SimpleDialogueUI : MonoBehaviour
 - To show locked choices too, check `choice.ConditionEval?.Result == false` and draw them greyed out; `Poetix.Choose` refuses them.
 - A UI turned on in the middle of a conversation can catch up with `Poetix.CurrentLine` and `Poetix.CurrentChoices`.
 - A `Continue` or `Choose` in the same frame the line or choices appeared is ignored, so one key press handled by two scripts answers only once.
-- `Poetix.History` lists the lines shown so far (for a backlog screen), and `Poetix.HistoryAdded` fires for each new one.
+- `Poetix.History` lists the lines shown so far and the choices picked (for a backlog screen; `IsChoice` tells them apart, `BeatName` says where they were), and `Poetix.HistoryAdded` fires for each new one.
 
 ### Stopping a Conversation
 Stop a conversation at any time, for example when the NPC is attacked or the player walks away:
@@ -434,7 +435,7 @@ Poetix includes a specialized typewriter cadence engine (`TypewriterCadenceCalcu
 - **Mathematical & Decimal Protection**: Does **not** pause inside numbers like `3.14` or `$10.50`.
 - **Rich Text Tag Stripping**: Ignores formatting tags (e.g. `<color=#FF0000>`, `<b>`, `<i>`, `<size=20>`), calculating timing strictly based on visible characters.
 
-### Unscaled Time Support (`useUnscaledTime`)
+### Unscaled Time Support (`UseUnscaledTime`)
 When `useUnscaledTime = true` (default), the typewriter remains completely responsive even if gameplay is paused (`Time.timeScale = 0f`), allowing pause-menu conversations or cinematic freeze-frames to play naturally.
 
 ### Auto-Advance (Dialogue Box > Playback)
@@ -444,7 +445,7 @@ Turn on **Auto Advance** to move to the next line by itself, for cutscenes or ha
 - The wait pauses while dialogue input is blocked (`Poetix.BlockInput`, e.g. a pause menu).
 
 ```csharp
-dialogueBox.autoAdvance = true;   // e.g. only during a cutscene
+dialogueBox.AutoAdvance = true;   // e.g. only during a cutscene
 ```
 
 ---
@@ -526,25 +527,37 @@ From code: `DialogueBox.ShowDebugInfo = true;`. The menu component keeps its own
 
 ---
 
-## 💾 13. State Persistence & Cross-Scene Singleton
+## 💾 13. Saving, Loading & Scene Changes
 
-### Cross-Scene Persistence
-Story variables (choices, gold, karma, quest flags) always carry over between conversations and scenes. To start a new game, call `Poetix.ResetState()`.
+### Variables Between Conversations and Scenes
+Story variables (gold, karma, quest flags) carry over by themselves between conversations and between scenes, as long as the game runs. Each scene can have its own Dialogue Box: the next scene's box starts from the same values. You don't need to save at a scene change.
+
+Each story keeps its own variables. A game with one `.poetix` story per chapter never mixes them up, even when two stories both have a variable called "Gold".
 
 **Keep Between Scenes** (in the Dialogue Manager's **Advanced** section, off by default) keeps the Dialogue Box itself when a new scene loads, so one dialogue box serves the whole game. Each scene can still contain its own Dialogue Box for testing it on its own: when a kept box already exists, the new scene's box is removed and its triggers use the kept one. A conversation that is playing during the scene change continues where it was.
 
-### 1-Line Save & Load Integration
+### Save and Load
+Poetix does not write files. It gives you the story state as text, and you store it with the rest of your save:
+
 ```csharp
-// Save game: every variable, plus the beat and line if a conversation is playing
-string state = Poetix.SaveState();
-PlayerPrefs.SetString("SaveGame_Dialogue", state);
+// Save game: every story's variables, plus the beat and line if a conversation is playing
+PlayerPrefs.SetString("SaveGame_Dialogue", Poetix.SaveState());
 PlayerPrefs.Save();
 
 // Load game: the variables, and the conversation if the save was made during one
 Poetix.LoadState(PlayerPrefs.GetString("SaveGame_Dialogue"));
+
+// New game: every variable of every story back to its starting value
+Poetix.ResetState();
 ```
 
-Poetix does not write files: store the text with the rest of your save. A save made between conversations holds only the variables; loading it ends any conversation that is playing and opens none. `Poetix.ResetState()` resets the variables and ends any conversation.
+- A save made between conversations holds only the variables. Loading it ends any conversation that is playing and opens none.
+- A save made during a conversation reopens it at the saved line, with its choices.
+- **Saves survive story edits.** If you change the story in the Poetix app after players have saved:
+  - values of variables the story no longer has (or whose type changed) are left out, with one warning in the Console
+  - new variables start at their starting values
+  - a conversation whose beat was deleted is not resumed; the variables still load
+- Saves carry a format version, so a future SDK can read today's saves.
 
 ---
 
@@ -590,10 +603,18 @@ Mutations execute automatically when a line completes or a choice is selected:
 * `increment`: Increases a numeric variable (`{"action": "increment", "value": 10}`).
 * `decrement`: Decreases a numeric variable (`{"action": "decrement", "value": 30}`).
 
-### Silent Lines (`txt: ""`) for Background Logic
-Lines with empty text (`"txt": ""`) execute their `results` immediately and fast-forward to subsequent content in standard mode (or step individually when `SimulatorOptions.StepSingleLine = true`):
-* Update quest stages or deduct currency behind the scenes.
-* Recorded in developer trace logs as `SimulatorTraceType.LineFastForwarded`.
+### What Happens When a Line Plays
+For each line, in order:
+1. Its **condition** is checked. If it fails, the line is skipped and nothing else happens.
+2. Its **results** are applied (`Gold +5`), before anything is shown, so the line's own text and the beat's choices already see the new values.
+3. Its `{{variables}}` are filled in.
+4. It is shown (`Poetix.LineReady`, the Dialogue Box types it).
+5. The player continues, and the next line starts at step 1. After the last line come the beat's choices.
+
+So a variable changes when its line **appears**, not when the player clicks past it. The Poetix app's Play and Test work the same way.
+
+### Empty Lines (No Text)
+A line with no text is **not shown**: the game moves straight to the next line or the choices. Its results still apply when the story reaches it, so an empty line is a way to change variables without saying anything (deduct gold behind the scenes, set a quest flag). The Story Inspector marks empty lines, and lists the ones that change nothing under Cleanup. The developer log records them as skipped (`SimulatorTraceType.LineFastForwarded`).
 
 ### Auto-Choice Beats (`autoChoice: true`)
 A beat flagged with `"autoChoice": true` functions as an automated state router:
@@ -630,6 +651,7 @@ Everything game code usually needs, with no references to set up. Works with the
 | `History` / `HistoryAdded` / `ClearHistory()` | List / event / Method | The lines shown so far, for a backlog screen. |
 | `SaveState()` / `LoadState(state)` / `ResetState()` | Method | Story state as text for your save game; reset for a new game. |
 | `LineReady` / `ChoicesReady` | `static event` | Your own UI: a line, or the beat's choices, are ready to show. |
+| `ChoicePicked` | `static event Action<SimChoice>` | The player picked a choice (any UI), before its results apply. |
 | `CurrentLine` / `CurrentChoices` | `SimLine` / list | What is showing now, for a UI turned on mid-conversation. |
 | `Continue()` / `Choose(choice)` / `Choose(index)` | Method | Your own UI: move on, or pick a choice. |
 
@@ -642,6 +664,7 @@ For games with several Dialogue Managers at once, or settings `Poetix` does not 
 | `IsDialogueActive` | `bool` | True while a conversation is currently in progress. |
 | `CurrentLine` | `SimLine` | The currently active line being presented (includes `LineId`). |
 | `StartingBeatName` | `string` | Human-readable name of the beat to start playback from. |
+| `StoryAsset`, `PlayOnStart`, `StrictMode`, `MaxHistoryCapacity` | Properties | The Inspector settings (setting `StoryAsset` takes effect at the next conversation). |
 | `StartDialogue(beatName, restart)` | Method | Starts conversation from root or designated human-readable beat name. Returns `false` and does nothing while one is playing, unless `restart` is true. |
 | `Continue()` | Method | Advances to next line in the current beat. |
 | `SelectChoice(choiceId)` | Method | Selects a choice branch. |
@@ -654,7 +677,7 @@ For games with several Dialogue Managers at once, or settings `Poetix` does not 
 | `OnLineReady` | `Action<SimLine>` | Raised when a new dialogue line is prepared. |
 | `OnChoicesReady` | `Action<IReadOnlyList<SimChoice>>` | Raised with the beat's choices after its last line. |
 | `CurrentChoices` | `IReadOnlyList<SimChoice>` | The choices waiting for the player. |
-| `OnChoiceSelected` | `Action<string>` | Raised when a choice is selected by ID. |
+| `OnChoiceSelected` | `Action<SimChoice>` | Raised when the player picks a choice, before its results apply. |
 | `OnVarChanged` | `Action<OnVarChangedDetails>` | Raised after any blackboard variable value mutates. |
 | `OnDialogueEnded` | `Action` | Raised when conversation finishes or is stopped. |
 | `OnDialogueStartedEvent` | `UnityEvent` | Serialized Inspector event fired when dialogue starts. |
@@ -665,15 +688,19 @@ For games with several Dialogue Managers at once, or settings `Poetix` does not 
 | :--- | :--- | :--- |
 | `Instance` | `static DialogueBox` | Global singleton instance accessor. |
 | `SetPortrait(sprite)` | Method | Portrait for lines whose character has none on the story. |
-| `CloseDialogue()` | Method | Closes the dialogue window immediately. |
+| `StopDialogue()` | Method | Ends the conversation and closes the window. |
 | `ActiveTheme` | `DialogueTheme` | The theme in use; set it to switch themes at runtime (null for none). |
 | `TextScale` | `static float` | Player setting: text size of every dialogue box (0.75 to 2). |
 | `ReduceMotion` | `static bool` | Player setting: turns off theme animations. |
 | `AdvanceOrCompleteTyping()`| Method | Skips typewriter if running, or continues dialogue. |
 | `SelectChoiceByIndex(int)` | Method | Selects an active choice by 0-based index (e.g. keyboard hotkey). |
-| `enableFastForward` | `bool` | Enables hold-to-skip fast-forward mode. |
-| `useUnscaledTime` | `bool` | When true, dialogue remains interactive during game pauses. |
-| `usePunctuationPauses` | `bool` | Enables natural punctuation breathing pauses. |
+| `UseTypewriter` / `TypingSpeed` | `bool` / `float` | Type lines letter by letter, and how fast. |
+| `AutoAdvance` / `AutoAdvanceDelay` / `AutoAdvancePerCharacter` | `bool` / `float` | Lines move on by themselves, e.g. during a cutscene. |
+| `EnableFastForward` / `FastForwardLineDelay` | `bool` / `float` | Hold-to-skip fast-forward mode. |
+| `AdvanceWithSpace`, `NavigateWithArrows`, `ChooseWithNumberKeys`, … | `bool` | The key toggles of the Input & Choices section, one property each. |
+| `LockedChoices` | `LockedChoiceDisplay` | How choices whose condition failed are shown. |
+| `UseUnscaledTime` | `bool` | When true, dialogue remains interactive during game pauses. |
+| `UsePunctuationPauses` | `bool` | Enables natural punctuation breathing pauses. |
 
 ### `DialogueState`
 `Poetix.IsPlaying`, `Started` and `Ended` are the same; `DialogueState` also counts several Dialogue Managers playing at once.
