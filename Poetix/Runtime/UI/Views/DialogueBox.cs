@@ -116,10 +116,6 @@ namespace Poetix.UI
                  "Only takes effect in the Editor and Development builds; release builds never show it.")]
         [SerializeField] protected bool showDebugInfo = false;
 
-        /// <summary>Legacy alias for <see cref="ShowDebugInfo"/>.</summary>
-        [Obsolete("Use ShowDebugInfo instead.")]
-        public bool showLockedChoicesInDebug { get => showDebugInfo; set => showDebugInfo = value; }
-
         [Tooltip("Space shows the next line, or the rest of the line being typed.")]
         public bool advanceWithSpace = true;
 
@@ -240,15 +236,7 @@ namespace Poetix.UI
         private static void ResetDomainReload()
         {
             Instance = null;
-#pragma warning disable CS0618 // Obsolete statics are still raised for older code.
-            OnAnyDialogueOpened = null;
-            OnAnyDialogueClosed = null;
-#pragma warning restore CS0618
         }
-
-        /// <summary>Returns true if the dialogue panel is currently open and presenting text or choices.</summary>
-        [Obsolete("Use DialogueState.IsActive, which also works with custom dialogue UIs and several Dialogue Managers.")]
-        public static bool IsDialogueOpen => Instance != null && Instance._isDialogueActive;
 
         protected bool _isDialogueActive;
 
@@ -257,14 +245,6 @@ namespace Poetix.UI
 
         /// <summary>Raised when this dialogue UI instance closes.</summary>
         public event Action? OnDialogueClosed;
-
-        /// <summary>Global static event fired when any dialogue window opens across the game.</summary>
-        [Obsolete("Use DialogueState.Started, which also works with custom dialogue UIs and several Dialogue Managers.")]
-        public static event Action? OnAnyDialogueOpened;
-
-        /// <summary>Global static event fired when any dialogue window closes across the game.</summary>
-        [Obsolete("Use DialogueState.Ended, which also works with custom dialogue UIs and several Dialogue Managers.")]
-        public static event Action? OnAnyDialogueClosed;
 
         /// <summary>Gets or sets whether the typewriter uses unscaled time to remain responsive during game pauses.</summary>
         public bool UseUnscaledTime { get => useUnscaledTime; set => useUnscaledTime = value; }
@@ -299,14 +279,6 @@ namespace Poetix.UI
 
         /// <summary>Returns true if debug information is currently being shown in the dialogue box.</summary>
         public bool IsDebugInfoActive => showDebugInfo && (Application.isEditor || UnityEngine.Debug.isDebugBuild);
-
-        /// <summary>Legacy accessor mapped onto <see cref="ShowDebugInfo"/>.</summary>
-        [Obsolete("Use ShowDebugInfo instead. AlwaysOff turns debug info off; any other value turns it on.")]
-        public DialogueDebugMode DebugMode
-        {
-            get => showDebugInfo ? DialogueDebugMode.AutoDetect : DialogueDebugMode.AlwaysOff;
-            set => showDebugInfo = value != DialogueDebugMode.AlwaysOff;
-        }
 
         /// <summary>Gets or sets the grace period in seconds after choices appear during which confirmation inputs are ignored.</summary>
         public float ChoiceInputDelay { get => choiceInputDelay; set => choiceInputDelay = Mathf.Max(0f, value); }
@@ -584,7 +556,7 @@ namespace Poetix.UI
         /// Validates that all glyphs in candidateText exist in the given text component's font asset (or its fallbacks).
         /// If missing glyphs are detected, resolves to a font-safe indicator glyph to prevent TextMeshPro missing character warnings.
         /// </summary>
-        public static string ResolveSafeIndicatorText(TMP_Text textComponent, string candidateText)
+        internal static string ResolveSafeIndicatorText(TMP_Text textComponent, string candidateText)
         {
             if (string.IsNullOrEmpty(candidateText)) return candidateText;
 
@@ -1127,9 +1099,6 @@ namespace Poetix.UI
 
             audioConfig.PlayOpen();
             OnDialogueOpened?.Invoke();
-#pragma warning disable CS0618
-            OnAnyDialogueOpened?.Invoke();
-#pragma warning restore CS0618
         }
 
         public override void PresentLine(SimLine line, Action onContinue)
@@ -1495,9 +1464,6 @@ namespace Poetix.UI
 
             audioConfig.PlayClose();
             OnDialogueClosed?.Invoke();
-#pragma warning disable CS0618
-            OnAnyDialogueClosed?.Invoke();
-#pragma warning restore CS0618
         }
     }
 }

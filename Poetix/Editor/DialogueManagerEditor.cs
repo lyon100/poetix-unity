@@ -209,7 +209,7 @@ namespace Poetix.Editor
         {
             "m_Script", "storyAsset", "startingBeatName", "playOnStart", "persistBlackboardState", "dontDestroyOnLoad",
             "onDialogueStarted", "onDialogueEnded", "onLineShown", "onChoicePicked", "strictMode",
-            "logDiagnosticsToConsole", "maxHistoryCapacity", "dialogueViews"
+            "maxHistoryCapacity", "dialogueViews"
         };
 
         private static string[] s_storyPaths = System.Array.Empty<string>();

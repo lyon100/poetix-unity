@@ -72,7 +72,6 @@ namespace Poetix.Tests
             var e1 = new DialogueHistoryEntry(null!, null!, null!, null);
             Assert.Equal(string.Empty, e1.CharacterId);
             Assert.Equal(string.Empty, e1.SpeakerName);
-            Assert.Equal(string.Empty, e1.Speaker);
             Assert.Equal(string.Empty, e1.Text);
             Assert.True(e1.Timestamp <= DateTime.UtcNow);
 

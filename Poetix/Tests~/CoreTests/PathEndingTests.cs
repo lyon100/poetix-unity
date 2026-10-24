@@ -172,31 +172,6 @@ namespace Poetix.Tests
         }
 
         [Fact]
-        public void ObsoleteAllowEmptyNextBeatIdOption_HasNoEffect()
-        {
-            var story = new Story
-            {
-                Beats = new List<Beat>
-                {
-                    new()
-                    {
-                        Id = "b1",
-                        Name = "B1",
-                        Lines = new List<Line> { new() { Id = "l1", Txt = "Bye" } },
-                        Choices = new List<Choice> { new() { Id = "c1", Txt = "Leave", NextBeatId = "" } }
-                    }
-                }
-            };
-#pragma warning disable CS0618 // Verifying the obsolete option is ignored
-            var options = new SimulatorOptions { AllowEmptyNextBeatIdToEndStory = false };
-#pragma warning restore CS0618
-            var simulator = new SceneSimulatorManager(story, "B1", options: options);
-            simulator.GetNextLineAndApplyResults();
-
-            Assert.Equal(EndReason.ChoiceWithoutTarget, simulator.GoToNextBeatAndApplyResults("c1"));
-        }
-
-        [Fact]
         public void EveryManualChoiceDisabled_ReturnsDisabledChoices_AndWarnsThatThePathEnds()
         {
             var story = new Story

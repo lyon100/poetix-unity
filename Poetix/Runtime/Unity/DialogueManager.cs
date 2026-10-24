@@ -147,11 +147,6 @@ namespace Poetix
                  "Valid path endings (a choice with no target beat, no matching auto choice, every choice disabled) are never errors.")]
         public bool strictMode = false;
 
-        /// <summary>No longer used: story errors and warnings are always logged. Subscribe to <see cref="OnDiagnostic"/> for custom handling.</summary>
-        [Obsolete("Story errors and warnings are always logged. Subscribe to OnDiagnostic for custom handling.")]
-        [HideInInspector]
-        public bool logDiagnosticsToConsole = true;
-
         [Header("History & Backlog")]
         /// <summary>Maximum number of dialogue turns retained in the rolling history backlog.</summary>
         [Tooltip("How many past lines are kept for history and backlog screens (and the debug menu).")]
@@ -178,7 +173,9 @@ namespace Poetix
         public ConditionEval? LastConditionEval { get; private set; }
 
         /// <summary>Gets the rolling history of simulation trace events for developer diagnostics.</summary>
-        public List<SimulatorTraceEvent> TraceHistory { get; } = new List<SimulatorTraceEvent>();
+        public IReadOnlyList<SimulatorTraceEvent> TraceHistory => _traceHistory;
+
+        private readonly List<SimulatorTraceEvent> _traceHistory = new();
 
         [Header("Dialogue Presentation Views")]
         [Tooltip("Dialogue boxes that show this story's lines. Dialogue boxes connect themselves, so this is normally left empty.")]
@@ -192,7 +189,7 @@ namespace Poetix
         /// <see cref="Instance"/>. A preferred runner is unusable once destroyed, or when it is the new scene's copy that is
         /// being replaced by a runner kept between scenes.
         /// </summary>
-        public static DialogueManager? Resolve(DialogueManager? preferred)
+        internal static DialogueManager? Resolve(DialogueManager? preferred)
         {
             if (preferred != null && !preferred._isReplaced) return preferred;
             return Instance != null ? Instance : null;
@@ -385,20 +382,6 @@ namespace Poetix
             storyAsset = story;
             InvalidateStoryCache();
             return StartDialogue(startingBeatName, restart);
-        }
-
-        /// <summary>
-        /// Starts dialogue using the beat name resolved by the specified starting beat provider. Does nothing while a
-        /// conversation is playing, unless <paramref name="restart"/> is true.
-        /// </summary>
-        /// <param name="beatProvider">The provider resolving the starting beat name.</param>
-        /// <param name="restart">True replaces a conversation that is already playing.</param>
-        /// <returns>True when the conversation started; false when one was already playing.</returns>
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="beatProvider"/> is null.</exception>
-        public bool StartDialogue(IStartingBeatProvider beatProvider, bool restart = false)
-        {
-            if (beatProvider == null) throw new ArgumentNullException(nameof(beatProvider));
-            return StartDialogue(beatProvider.GetStartingBeatName(), restart);
         }
 
         /// <summary>
@@ -663,7 +646,7 @@ namespace Poetix
         /// <summary>
         /// Records a spoken line into the conversation history buffer, respecting maxHistoryCapacity.
         /// </summary>
-        public void RecordHistoryEntry(SimLine line)
+        private void RecordHistoryEntry(SimLine line)
         {
             if (line == null || string.IsNullOrWhiteSpace(line.Text)) return;
 
@@ -1188,8 +1171,8 @@ namespace Poetix
         private void HandleTrace(SimulatorTraceEvent trace)
         {
             if (trace == null) return;
-            TraceHistory.Add(trace);
-            if (TraceHistory.Count > 100) TraceHistory.RemoveAt(0);
+            _traceHistory.Add(trace);
+            if (_traceHistory.Count > 100) _traceHistory.RemoveAt(0);
             OnTrace?.Invoke(trace);
         }
 

@@ -632,7 +632,6 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   strictMode: 0
-  logDiagnosticsToConsole: 1
   maxHistoryCapacity: 100
   dialogueViews: []
 --- !u!114 &697038928635830012

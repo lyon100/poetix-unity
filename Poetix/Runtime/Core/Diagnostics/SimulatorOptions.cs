@@ -38,14 +38,6 @@ namespace Poetix.Core
         }
 
         /// <summary>
-        /// No longer has any effect. A choice with an empty <see cref="Choice.NextBeatId"/> always ends the path
-        /// (matching the Poetix Web App) and <see cref="SceneSimulatorManager.GoToNextBeatAndApplyResults"/> returns
-        /// <see cref="EndReason.ChoiceWithoutTarget"/>.
-        /// </summary>
-        [Obsolete("A choice with no target beat always ends the path now. This option has no effect and will be removed.")]
-        public bool AllowEmptyNextBeatIdToEndStory { get; set; } = true;
-
-        /// <summary>
         /// Optional callback invoked whenever a <see cref="SimulatorDiagnostic"/> is emitted.
         /// Use this to route warnings and errors to your own logging pipeline.
         /// </summary>

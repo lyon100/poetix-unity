@@ -34,8 +34,8 @@ namespace Poetix.Tests.CoreTests
         {
             var presets = NamedPresets().Select(row => DialogueLayoutOptions.For((LayoutPreset)row[0])).ToList();
             for (int i = 0; i < presets.Count; i++)
-            for (int j = i + 1; j < presets.Count; j++)
-                Assert.False(presets[i].Equals(presets[j]), $"presets {i} and {j} are the same");
+                for (int j = i + 1; j < presets.Count; j++)
+                    Assert.False(presets[i].Equals(presets[j]), $"presets {i} and {j} are the same");
         }
 
         [Fact]

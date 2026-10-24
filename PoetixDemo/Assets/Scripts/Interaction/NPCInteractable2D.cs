@@ -119,7 +119,7 @@ namespace PoetixDemo.Interaction
                 _isPlayerInRange = inRange;
                 if (floatingPrompt != null)
                 {
-                    floatingPrompt.SetVisible(_isPlayerInRange && !DialogueState.IsActive && !DeveloperDebugHUD.IsEditingTextField);
+                    floatingPrompt.SetVisible(_isPlayerInRange && !DialogueState.IsActive && !DialogueInput.IsTypingInTextField);
                 }
             }
 
@@ -136,7 +136,7 @@ namespace PoetixDemo.Interaction
 #endif
 
             // If player is in range and presses E, trigger dialogue
-            if (_isPlayerInRange && !DialogueState.IsActive && !DeveloperDebugHUD.IsEditingTextField && interactPressed)
+            if (_isPlayerInRange && !DialogueState.IsActive && !DialogueInput.IsTypingInTextField && interactPressed)
             {
                 Interact();
             }

@@ -110,7 +110,7 @@ namespace PoetixDemo.Gameplay
 
         private void Update()
         {
-            if (!_canMove || DeveloperDebugHUD.IsEditingTextField)
+            if (!_canMove || DialogueInput.IsTypingInTextField)
             {
                 _horizontalInput = 0f;
                 if (animator != null) animator.Play("Idle");

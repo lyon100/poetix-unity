@@ -55,8 +55,8 @@ namespace Poetix.UI
         public static bool IsAnyDebugHUDOpen => Instance != null && Instance.isActiveAndEnabled && Instance.isOpen &&
             DebugModeResolver.ShouldEnableDebugHUD(Instance.debugMode, Application.isEditor || UnityEngine.Debug.isDebugBuild);
 
-        /// <summary>Returns true if any text field in the Developer Debug HUD currently has active keyboard focus.</summary>
-        public static bool IsEditingTextField => Instance != null && Instance.isActiveAndEnabled && Instance.isOpen && GUIUtility.keyboardControl != 0;
+        /// <summary>True while a text field in the Debug Menu has keyboard focus. Game code reads <see cref="DialogueInput.IsTypingInTextField"/>, which includes this.</summary>
+        internal static bool IsEditingTextField => Instance != null && Instance.isActiveAndEnabled && Instance.isOpen && GUIUtility.keyboardControl != 0;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetDomainReload()

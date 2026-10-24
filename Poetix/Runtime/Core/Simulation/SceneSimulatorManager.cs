@@ -58,22 +58,6 @@ namespace Poetix.Core
         public SimulatorOptions Options => _options;
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="SceneSimulatorManager"/> class using a starting beat provider.
-        /// </summary>
-        /// <param name="story">The story definition containing blackboard definitions, beats, and metadata.</param>
-        /// <param name="startingBeatProvider">The provider resolving the initial beat name.</param>
-        /// <param name="onVarChanged">Optional initial callback for variable change events.</param>
-        /// <param name="options">Optional simulator configuration settings.</param>
-        public SceneSimulatorManager(
-            Story story,
-            IStartingBeatProvider startingBeatProvider,
-            Action<OnVarChangedDetails>? onVarChanged = null,
-            SimulatorOptions? options = null)
-            : this(story, startingBeatProvider?.GetStartingBeatName()!, onVarChanged, options)
-        {
-        }
-
-        /// <summary>
         /// Initializes a new instance of the <see cref="SceneSimulatorManager"/> class from a story and starting beat name.
         /// </summary>
         /// <param name="story">The story definition containing blackboard definitions, beats, and metadata.</param>

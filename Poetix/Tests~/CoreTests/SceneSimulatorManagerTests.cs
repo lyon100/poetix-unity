@@ -10,6 +10,15 @@ namespace Poetix.Tests
     public class SceneSimulatorManagerTests
     {
         [Fact]
+        public void Constructor_ThrowsArgumentNullException_WhenStoryBeatsIsNull()
+        {
+            var story = new Story { Beats = null! };
+
+            var ex = Assert.Throws<ArgumentNullException>(() => new SceneSimulatorManager(story, "Intro"));
+            Assert.Equal("Beats", ex.ParamName);
+        }
+
+        [Fact]
         public void FullSimulation_ExecutesLinesAndNavigatesBeats()
         {
             var story = new Story

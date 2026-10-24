@@ -40,20 +40,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `DialogueBox` and its Inspector warn when two dialogue boxes are connected to the same Dialogue Manager.
 * **`DialogueManager` Inspector redesigned.** The main view shows the story, **Play When Scene Starts** (with **Start From**, shown only while it is ticked), and the dialogue boxes connected to the runner, with a warning and a **Create Dialogue Box** button when there are none. Events (with a count of connected listeners), Debugging and Advanced settings are in collapsed sections. A **Choose** menu lists every story in the project, and adding a runner to a project with a single story assigns it automatically.
 * The beat dropdown names the beat **Root Beat** will play (e.g. `★ Root Beat (Intro)`), warns when a story has several starting points, and shows an error when it has none.
-* `DialogueManager.Resolve()` and `DialogueManager.IsStrict`.
+* `DialogueManager.IsStrict`.
 * **`DialogueState`**: `IsActive`, `Started` and `Ended` tell game code whether a conversation is playing, from anywhere and with any dialogue UI, so each game decides what to pause (movement, its own interact key, the HUD). Poetix never pauses the game itself.
 * **Dialogue Starter: Start On.** **Manually (call Play)** for games with their own interaction system, **When the player enters**, or **Interact key in range**. The Inspector shows only the settings the chosen mode uses. `Play()` (for UnityEvents, UI buttons and Timeline signals) and `TryPlay()` start the conversation from code. **Play Once** (with `HasPlayed`) starts it only the first time.
 * The Dialogue Starter's **Interact Key** is a dropdown (E, F, Enter, Space) with **Also Gamepad A**; the **Interact Action** still replaces both.
 * The Dialogue Starter Inspector explains the setup mistakes that make it silently do nothing: no trigger collider (with **Add Sphere Trigger (3D)** / **Add Circle Trigger (2D)**), a solid collider instead of a trigger, a missing player tag or no object with it, no Rigidbody on either object, and 2D and 3D colliders mixed. It also warns when the scene has no Dialogue Box or no story.
 * **GameObject > Poetix > Dialogue Area** (Hierarchy right-click menu): an invisible trigger box that plays a conversation once, the first time the player walks in.
 
-### Deprecated
-* `DialogueBox.IsDialogueOpen`, `DialogueBox.OnAnyDialogueOpened` and `DialogueBox.OnAnyDialogueClosed`: use `DialogueState.IsActive`, `Started` and `Ended`, which also work with custom dialogue UIs.
-
 ### Removed
+* **API cleanup: obsolete and duplicate members.**
+  * `DialogueBox.IsDialogueOpen`, `OnAnyDialogueOpened` and `OnAnyDialogueClosed`: use `DialogueState.IsActive`, `Started` and `Ended`, which also work with custom dialogue UIs.
+  * `DialogueBox.showLockedChoicesInDebug` and `DialogueBox.DebugMode`: use `ShowDebugInfo`.
+  * `DialogueManager.logDiagnosticsToConsole`: errors and warnings are always logged; subscribe to `OnDiagnostic` for custom handling.
+  * `SimulatorOptions.AllowEmptyNextBeatIdToEndStory`: a choice with no target beat always ends the path.
+  * `StartingBeatSelector`, `IStartingBeatProvider`, `StartingBeatResolver` and the `StartDialogue(IStartingBeatProvider)` / `SceneSimulatorManager(story, provider)` overloads: pass the beat name, or use a Dialogue Starter.
+  * `DialogueHistoryEntry.Speaker` (use `SpeakerName`) and `StoryAsset.GetStoryJson()` (use `JsonPayload`).
+  * No longer public: `DialogueManager.RecordHistoryEntry` and `Resolve`, `DialogueBox.ResolveSafeIndicatorText`, `DeveloperDebugHUD.IsEditingTextField` (use `DialogueInput.IsTypingInTextField`, which includes the Debug Menu). `DialogueManager.TraceHistory` is read-only.
 * The color-only theme presets **Retro 8-Bit**, **Cyber Gold** and **Clean Minimal White**, the `DialogueTheme.Create*` factories, the flat theme fields (`speakerNameColor`, `panelTintColor`, `choiceNormalColor` etc.) and `ThemeFallbackResolver` (Core). Theme assets made with the old fields need to be set up again; use **Customize** on a built-in theme. Core keeps `ThemeColor` and adds `ColorContrast` for contrast checks.
 * `DialogueBoxCreator.GetOrCreateThemePresetAsset`.
-* The Dialogue Box's Inspector events **On Dialogue Opened / Closed**: they fired together with the Dialogue Manager's **On Dialogue Started / Ended**, which remain (shown in the Dialogue Box's Events section). The code events `DialogueBox.OnDialogueOpened/Closed` and the static `OnAnyDialogueOpened/Closed` are unchanged.
+* The Dialogue Box's Inspector events **On Dialogue Opened / Closed**: they fired together with the Dialogue Manager's **On Dialogue Started / Ended**, which remain (shown in the Dialogue Box's Events section). The code events `DialogueBox.OnDialogueOpened/Closed` are unchanged.
 * `CharacterDatabase`, `CharacterProfile`, and the Dialogue Box's **Character Profiles** list and **Character Database** field. Portraits now live on the story (see Added). The per-character display name override (names come from the Poetix app) and per-character voice blip and pitch were dropped with them; the Dialogue Box's typewriter blip still plays.
 * The Debug Menu's **Inject / Override Variable** box (each variable's card already edits its value; variables are declared in the Poetix app) its **History** tab (the Log tab shows the same lines and more) and its **Save/Settings** tab: QuickSave/QuickLoad (`DeveloperDebugHUD.QuickSave` / `QuickLoad`, the F5/F9 keys, which games often use for their own quick save), the raw save JSON, and the locked-choices toggle (still in the Dialogue Box's Debugging section). The history API (`GetHistory`, `OnHistoryEntryAdded`, History Size) is unchanged.
 
@@ -93,13 +98,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * **Menus simplified.** **Create Dialogue Box** is the first item in **Tools > Poetix** (it was under **Tools > Poetix > UI**). **Create Theme Preset Assets** was removed: the built-in themes ship as assets and are picked from the Dialogue Box's **Theme** menu.
 * **A Dialogue Trigger with no starting beat starts from the story's root beat**, as its tooltip always said. Before, it used the runner's starting beat when one was set. `DialogueManager.StartDialogue()` with no beat now always means the root beat; the runner's `startingBeatName` is only used by **Play When Scene Starts**.
 * **`playOnStart` defaults to off** for newly added runners, matching the built-in Dialogue Box. Existing scenes keep their saved value.
-* **Story errors and warnings are always logged.** `logDiagnosticsToConsole` is `[Obsolete]`, hidden, and has no effect; subscribe to `OnDiagnostic` for custom handling.
+* **Story errors and warnings are always logged.** Subscribe to `OnDiagnostic` for custom handling.
 * **`strictMode` ("Stop on Story Errors") only applies in the Unity Editor.** Builds always log the error and close the dialogue, so players never hit an exception from story data.
 * **Keep Between Scenes (`dontDestroyOnLoad`) works with dialogue boxes in the next scene.** On a Dialogue Box this keeps the whole box; the next scene's own Dialogue Box is removed and its triggers use the kept one. Boxes, triggers and the debug menu that reference a runner being replaced now use the kept one, and the replaced copy no longer runs Play On Start. A dialogue box that connects while a conversation is playing is shown the current line and choices.
 * "Persist Blackboard State" is no longer shown in the Inspector (it stays on). It reappears under Advanced, with a warning, only on runners where it was turned off. To start a new game, call `ResetBlackboard()`.
 * The beat dropdown no longer lists deleted beats, and beat names containing `/` are no longer split into submenus.
 * **Lines without a character have no speaker.** The name and portrait are hidden instead of showing "Narrator". `DialogueManager.GetCharacterName("")` returns an empty string, `TryGetCharacterName("")` returns `false`, and `DialogueHistoryEntry.SpeakerName` is empty for such lines. A character with the id `narrator` is now treated like any other character.
-* **Debug features are off by default.** Unmet choices are hidden unless **Show Debug Info** is on, and then only in the Editor and Development builds. `DialogueBox.DebugMode` and `showLockedChoicesInDebug` are `[Obsolete]` and map onto `ShowDebugInfo`; their saved scene values are not carried over.
+* **Debug features are off by default.** Unmet choices are hidden unless **Show Debug Info** is on, and then only in the Editor and Development builds.
 * Creating a Dialogue Box no longer adds `DeveloperDebugHUD` automatically.
 * Themes no longer modify the choice button prefab asset. Choice buttons are styled as they are spawned, and switching or clearing a theme restores the original look.
 * **Sounds come from the theme.** The Dialogue Box's Audio section keeps the audio source, volume and typing sound settings; its own clip slots (and `DialogueAudioConfig.DialogueOpenClip` etc.) were removed, as was its typing pitch jitter (now the theme's **Typing Pitch Variation**).
@@ -107,7 +112,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * The choice number prefix and the locked-choice labels are editable (`DialogueBox.choiceNumberFormat`, `DialogueChoiceButton` locked formats); the defaults look the same as before.
 * The continue and choice callbacks a `DialogueManager` passes to views now work once per line or choice set, so two views answering the same line advance the story only once.
 * **Ending a dialogue path now matches the Poetix Web App** (`manager.ts:goToNextBeatAndApplyResults()`). One story holds many separate paths, so these endings are valid and are reported as warnings, not errors:
-  * A choice with no target beat (manual or auto) always ends the path after applying its results. `SimulatorOptions.AllowEmptyNextBeatIdToEndStory` and `DialogueManager.allowEmptyNextBeatIdToEndStory` no longer have any effect. The option is now `[Obsolete]` and the runner field has been removed.
+  * A choice with no target beat (manual or auto) always ends the path after applying its results.
   * An auto-choice beat where no choice's condition passes ends the path without applying any results. It no longer throws `CHOICE_STARVATION`.
   * A beat where every manual choice is disabled ends the path, including when the beat's last line is skipped by its condition.
 * `SceneSimulatorManager.GoToNextBeatAndApplyResults()` now returns `EndReason?`, which is `null` when it moves to a new beat. The reason is also exposed as `SceneSimulatorManager.EndReason` (`ChoiceWithoutTarget` or `NoValidAutoChoice`). The current beat stays where it is when the path ends.
