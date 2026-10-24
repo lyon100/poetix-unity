@@ -91,12 +91,12 @@ namespace PoetixDemo.Interaction
 
         private void OnEnable()
         {
-            DialogueBox.OnAnyDialogueClosed += HandleDialogueClosed;
+            DialogueState.Ended += HandleDialogueClosed;
         }
 
         private void OnDisable()
         {
-            DialogueBox.OnAnyDialogueClosed -= HandleDialogueClosed;
+            DialogueState.Ended -= HandleDialogueClosed;
         }
 
         private void HandleDialogueClosed()
@@ -119,7 +119,7 @@ namespace PoetixDemo.Interaction
                 _isPlayerInRange = inRange;
                 if (floatingPrompt != null)
                 {
-                    floatingPrompt.SetVisible(_isPlayerInRange && !DialogueBox.IsDialogueOpen && !DeveloperDebugHUD.IsEditingTextField);
+                    floatingPrompt.SetVisible(_isPlayerInRange && !DialogueState.IsActive && !DeveloperDebugHUD.IsEditingTextField);
                 }
             }
 
@@ -136,7 +136,7 @@ namespace PoetixDemo.Interaction
 #endif
 
             // If player is in range and presses E, trigger dialogue
-            if (_isPlayerInRange && !DialogueBox.IsDialogueOpen && !DeveloperDebugHUD.IsEditingTextField && interactPressed)
+            if (_isPlayerInRange && !DialogueState.IsActive && !DeveloperDebugHUD.IsEditingTextField && interactPressed)
             {
                 Interact();
             }

@@ -57,7 +57,7 @@ Guiding principle: **one behavior system, a few intentional layouts, many reusab
 - **Debug features stay off by default**, as two separate switches (Show Debug Info, Debug Menu).
 - **Three supported themes** (Modern Minimal, Fantasy Parchment, High Contrast) and **two layouts for v1** (Standard Bottom, Visual Novel). Cinematic Subtitles and Centered Modal come later; world-space bubbles and chat UIs after that.
 - **Focus on the SDK first.** The demo project is migrated afterwards (Phase 7).
-- **Vocabulary:** *Story* (`StoryAsset`, the `.poetix` file), *Dialogue Box* (`DialogueBox`), *Dialogue Manager* (`DialogueManager`), *Dialogue Trigger*. Scene objects and prefabs carry a `Poetix` prefix (`PoetixDialogueBox`); C# classes do not.
+- **Vocabulary:** *Story* (`StoryAsset`, the `.poetix` file), *Dialogue Box* (`DialogueBox`), *Dialogue Manager* (`DialogueManager`), *Dialogue Starter* (`DialogueStarter`, was Dialogue Trigger). Scene objects and prefabs carry a `Poetix` prefix (`PoetixDialogueBox`); C# classes do not.
 - **The user sees one component per object.** New behavior must not add components the user has to understand. Internal pieces are plain C# classes or hidden components, and their settings are drawn by `DialogueBoxEditor`.
 - **No new events for now.** Variable, beat, condition and speaker events are deferred (see Backlog).
 - **Nobody uses the SDK yet.** Renames and serialized-field changes are free until release. Only the built-in prefab (regenerate it), the demo (keep it compiling) and the local test project need to keep working; `FormerlySerializedAs` is optional.

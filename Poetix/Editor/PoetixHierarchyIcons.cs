@@ -7,7 +7,7 @@ using Poetix.UI;
 namespace Poetix.Editor
 {
     /// <summary>
-    /// Shows the Poetix badge at the right edge of Hierarchy rows for objects with a Dialogue Box, a Dialogue Trigger or a
+    /// Shows the Poetix badge at the right edge of Hierarchy rows for objects with a Dialogue Box, a Dialogue Starter or a
     /// Dialogue Manager, so the Poetix objects in a scene are easy to spot.
     /// </summary>
     [InitializeOnLoad]
@@ -53,7 +53,7 @@ namespace Poetix.Editor
         private static void Draw(GameObject? go, Rect row)
         {
             if (go == null || Event.current.type != EventType.Repaint) return;
-            if (go.GetComponent<DialogueBox>() == null && go.GetComponent<DialogueTrigger>() == null &&
+            if (go.GetComponent<DialogueBox>() == null && go.GetComponent<DialogueStarter>() == null &&
                 go.GetComponent<DialogueManager>() == null)
             {
                 return;

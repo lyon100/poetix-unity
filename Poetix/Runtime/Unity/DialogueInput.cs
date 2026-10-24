@@ -7,7 +7,7 @@ using UnityEngine.EventSystems;
 namespace Poetix
 {
     /// <summary>
-    /// Decides when the Dialogue Box and Dialogue Trigger ignore the player's keys and clicks: while the player is typing
+    /// Decides when the Dialogue Box and Dialogue Starter ignore the player's keys and clicks: while the player is typing
     /// in a text field, and while game code has blocked dialogue input (for example while a pause menu is open).
     /// </summary>
     /// <example>

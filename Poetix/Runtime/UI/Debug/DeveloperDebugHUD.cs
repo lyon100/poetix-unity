@@ -31,6 +31,17 @@ namespace Poetix.UI
         [Header("Settings")]
         [SerializeField] private bool isOpen = false;
 
+        [Tooltip("Extra size multiplier. The HUD already grows with screens taller than 1080p; raise this to make it larger still.")]
+        [Range(0.5f, 3f)]
+        [SerializeField] private float uiScale = 1f;
+
+        private const float ReferenceHeight = 1080f;
+        private const float ToggleBtnW = 210f;
+        private const float ToggleBtnH = 34f;
+        private const float PanelW = 480f;
+        private const float PanelMaxH = 740f;
+        private const float Margin = 16f;
+
         /// <summary>Singleton instance of the active DeveloperDebugHUD in the scene.</summary>
         public static DeveloperDebugHUD? Instance { get; private set; }
 
@@ -152,40 +163,37 @@ namespace Poetix.UI
 #else
             Vector2 mousePos = Input.mousePosition;
 #endif
-            float guiY = Screen.height - mousePos.y;
-            Vector2 guiPos = new Vector2(mousePos.x, guiY);
+            float scale = Instance.GetScale();
+            Vector2 guiPos = new Vector2(mousePos.x, Screen.height - mousePos.y) / scale;
 
-            int toggleBtnW = 210;
-            int toggleBtnH = 34;
-            int toggleBtnX = Screen.width - toggleBtnW - 16;
-            int toggleBtnY = 14;
-            var toggleRect = new Rect(toggleBtnX, toggleBtnY, toggleBtnW, toggleBtnH);
+            GetLayout(scale, out var toggleRect, out var panelRect);
             if (toggleRect.Contains(guiPos)) return true;
 
-            if (!Instance.isOpen) return false;
+            return Instance.isOpen && panelRect.Contains(guiPos);
+        }
 
-            int panelW = 480;
-            int panelH = Mathf.Min(Screen.height - 70, 740);
-            int panelX = Screen.width - panelW - 16;
-            int panelY = 56;
-            var panelRect = new Rect(panelX, panelY, panelW, panelH);
-            return panelRect.Contains(guiPos);
+        private float GetScale() => Mathf.Max(1f, Screen.height / ReferenceHeight) * uiScale;
+
+        // Rects are in scaled GUI units, matching the GUI.matrix applied in OnGUI.
+        private static void GetLayout(float scale, out Rect toggleRect, out Rect panelRect)
+        {
+            float w = Screen.width / scale;
+            float h = Screen.height / scale;
+            toggleRect = new Rect(w - ToggleBtnW - Margin, 14, ToggleBtnW, ToggleBtnH);
+            panelRect = new Rect(w - PanelW - Margin, 56, PanelW, Mathf.Min(h - 70, PanelMaxH));
         }
 
         private readonly List<SimulatorTraceEvent> _liveTraces = new();
         private string _saveNotification = "";
         private float _saveNotificationTimer = 0f;
+        private Texture2D? _logo;
         private Vector2 _scrollPos;
         private Vector2 _traceScrollPos;
         private Vector2 _beatsScrollPos;
-        private int _selectedTab = 0; // 0: Blackboard, 1: Story Beat Explorer, 2: Trace Feed, 3: Settings & Save/Load
+        private int _selectedTab = 0; // 0: Blackboard, 1: Story Beat Explorer, 2: Log, 3: Settings & Save/Load
 
-        // Tab 1: Blackboard search & custom injection
+        // Tab 1: Blackboard search
         private string _varSearchFilter = "";
-        private string _newVarName = "";
-        private string _newVarValue = "";
-        private int _newVarTypeIndex = 0; // 0: Number, 1: Bool, 2: String
-        private readonly string[] _typeOptions = new[] { "Number", "Boolean", "String" };
         private readonly Dictionary<string, string> _stringEditBuffers = new();
         private readonly Dictionary<string, string> _numberEditBuffers = new();
 
@@ -194,7 +202,7 @@ namespace Poetix.UI
         private Story? _cachedStory;
         private string? _cachedStoryPayload = "";
 
-        // Tab 3: Trace filter
+        // Tab 3: Log filter
         private int _traceFilter = 0; // 0: All, 1: Conditions & Skips, 2: Auto-Choices, 3: Variables
 
         private void Start()
@@ -361,46 +369,51 @@ namespace Poetix.UI
                 return;
             }
 
+            // IMGUI draws in raw pixels, so scale it up on high-resolution screens.
+            float scale = GetScale();
+            var prevMatrix = GUI.matrix;
+            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
+            GetLayout(scale, out var toggleRect, out var panelRect);
+            float screenW = Screen.width / scale;
+
             // Notification Box
             if (_saveNotificationTimer > 0)
             {
-                GUI.Box(new Rect(Screen.width / 2 - 160, 20, 320, 38), "");
-                GUI.Label(new Rect(Screen.width / 2 - 150, 26, 300, 26), _saveNotification);
+                GUI.Box(new Rect(screenW / 2 - 160, 20, 320, 38), "");
+                GUI.Label(new Rect(screenW / 2 - 150, 26, 300, 26), _saveNotification);
             }
-
-            // Top-right Toggle Button
-            int toggleBtnW = 210;
-            int toggleBtnH = 34;
-            int toggleBtnX = Screen.width - toggleBtnW - 16;
-            int toggleBtnY = 14;
 
             if (GUI.skin != null && GUI.skin.label != null)
             {
                 GUI.skin.label.richText = true;
             }
 
-            if (GUI.Button(new Rect(toggleBtnX, toggleBtnY, toggleBtnW, toggleBtnH), isOpen ? "✕ Close Dev Tools [F1 / ~]" : "🛠 Dev Tools [F1 / ~]"))
+            // Top-right Toggle Button
+            if (GUI.Button(toggleRect, isOpen ? "✕ Close Dev Tools [F1 / ~]" : "Dev Tools [F1 / ~]"))
             {
                 IsOpen = !IsOpen;
             }
 
-            if (!isOpen) return;
+            if (!isOpen)
+            {
+                GUI.matrix = prevMatrix;
+                return;
+            }
 
             // Main Window Panel
-            int panelW = 480;
-            int panelH = Mathf.Min(Screen.height - 70, 740);
-            int panelX = Screen.width - panelW - 16;
-            int panelY = 56;
+            GUI.Box(panelRect, "");
+            GUILayout.BeginArea(new Rect(panelRect.x + 14, panelRect.y + 12, panelRect.width - 28, panelRect.height - 24));
 
-            GUI.Box(new Rect(panelX, panelY, panelW, panelH), "");
-            GUILayout.BeginArea(new Rect(panelX + 14, panelY + 12, panelW - 28, panelH - 24));
-
-            GUILayout.Label("<size=18><b>🛠 Dialogue Developer Suite</b></size>");
-            GUILayout.Label("<color=#AAAAAA>Generic Engine Inspector & Diagnostics</color>");
+            GUILayout.BeginHorizontal();
+            if (_logo == null) _logo = Resources.Load<Texture2D>("PoetixDebugLogo");
+            if (_logo != null) GUILayout.Label(_logo, GUILayout.Width(40), GUILayout.Height(40));
+            var titleStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft };
+            GUILayout.Label("<size=18><b>Dialogue Developer Suite</b></size>", titleStyle, GUILayout.Height(40));
+            GUILayout.EndHorizontal();
             GUILayout.Space(6);
 
             // Tab Bar
-            _selectedTab = GUILayout.Toolbar(_selectedTab, new[] { "Blackboard", "Story Beats", "Traces", "Save/Settings", "History" });
+            _selectedTab = GUILayout.Toolbar(_selectedTab, new[] { "Blackboard", "Story Beats", "Log", "Save/Settings" });
             GUILayout.Space(6);
 
             switch (_selectedTab)
@@ -409,15 +422,15 @@ namespace Poetix.UI
                 case 1: DrawGenericStoryBeatsTab(); break;
                 case 2: DrawGenericTracesTab(); break;
                 case 3: DrawGenericSettingsTab(); break;
-                case 4: DrawGenericHistoryTab(); break;
             }
 
             GUILayout.EndArea();
+            GUI.matrix = prevMatrix;
         }
 
         private void DrawGenericBlackboardTab()
         {
-            GUILayout.Label("<b>📊 Live Blackboard Variables:</b>");
+            GUILayout.Label("<b>Live Blackboard Variables:</b>");
 
             if (dialogueManager == null)
             {
@@ -431,44 +444,6 @@ namespace Poetix.UI
             _varSearchFilter = GUILayout.TextField(_varSearchFilter);
             if (GUILayout.Button("Clear", GUILayout.Width(50))) _varSearchFilter = "";
             GUILayout.EndHorizontal();
-            GUILayout.Space(4);
-
-            // Inject / Override Variable (pinned on top before variables list)
-            GUILayout.BeginVertical("box");
-            GUILayout.Label("<b>⚡ Inject / Override Variable:</b>");
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("Name:", GUILayout.Width(45));
-            _newVarName = GUILayout.TextField(_newVarName, GUILayout.Width(120));
-            _newVarTypeIndex = GUILayout.Toolbar(_newVarTypeIndex, _typeOptions);
-            GUILayout.EndHorizontal();
-
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("Val:", GUILayout.Width(45));
-            _newVarValue = GUILayout.TextField(_newVarValue);
-            if (GUILayout.Button("+ Inject", GUILayout.Width(75)))
-            {
-                if (!string.IsNullOrWhiteSpace(_newVarName))
-                {
-                    if (_newVarTypeIndex == 0 && double.TryParse(_newVarValue, out double d))
-                    {
-                        dialogueManager.SetVar(_newVarName.Trim(), d);
-                        ShowNotification($"Injected number '{_newVarName}' = {d}");
-                    }
-                    else if (_newVarTypeIndex == 1 && bool.TryParse(_newVarValue, out bool b))
-                    {
-                        dialogueManager.SetVar(_newVarName.Trim(), b);
-                        ShowNotification($"Injected bool '{_newVarName}' = {b}");
-                    }
-                    else
-                    {
-                        dialogueManager.SetVar(_newVarName.Trim(), _newVarValue);
-                        ShowNotification($"Injected string '{_newVarName}' = \"{_newVarValue}\"");
-                    }
-                }
-            }
-            GUILayout.EndHorizontal();
-            GUILayout.EndVertical();
-
             GUILayout.Space(6);
 
             // Scrollable list of variables, sorted alphabetically (A-Z) and filtered
@@ -561,7 +536,7 @@ namespace Poetix.UI
                 return;
             }
 
-            GUILayout.Label($"<b>🗺 Story Beat Explorer ({story.Beats.Count} Beats):</b>");
+            GUILayout.Label($"<b>Story Beat Explorer ({story.Beats.Count} Beats):</b>");
 
             GUILayout.BeginHorizontal();
             GUILayout.Label("Search:", GUILayout.Width(50));
@@ -574,9 +549,15 @@ namespace Poetix.UI
 
             var filteredBeats = story.Beats.Where(b =>
                 string.IsNullOrEmpty(_beatSearchFilter) ||
-                (b.Name != null && b.Name.IndexOf(_beatSearchFilter, StringComparison.OrdinalIgnoreCase) >= 0) ||
-                (b.Id != null && b.Id.IndexOf(_beatSearchFilter, StringComparison.OrdinalIgnoreCase) >= 0)
+                (b.Name != null && b.Name.IndexOf(_beatSearchFilter, StringComparison.OrdinalIgnoreCase) >= 0)
             ).ToList();
+
+            // IDs are internal; show one only to tell apart beats that share a name.
+            var duplicateNames = new HashSet<string>(story.Beats
+                .Where(b => !string.IsNullOrEmpty(b.Name))
+                .GroupBy(b => b.Name, StringComparer.OrdinalIgnoreCase)
+                .Where(g => g.Count() > 1)
+                .Select(g => g.Key), StringComparer.OrdinalIgnoreCase);
 
             foreach (var beat in filteredBeats)
             {
@@ -603,7 +584,8 @@ namespace Poetix.UI
                 int lineCount = beat.Lines?.Count ?? 0;
                 int choiceCount = beat.Choices?.Count ?? 0;
                 string autoTag = beat.AutoChoice ? " <color=#00FFFF>[Auto-Choice]</color>" : "";
-                GUILayout.Label($"<size=11><color=#AAAAAA>ID: {beat.Id} | Lines: {lineCount} | Choices: {choiceCount}{autoTag}</color></size>");
+                string idTag = beat.Name != null && duplicateNames.Contains(beat.Name) ? $"ID: {beat.Id} | " : "";
+                GUILayout.Label($"<size=11><color=#AAAAAA>{idTag}Lines: {lineCount} | Choices: {choiceCount}{autoTag}</color></size>");
 
                 if (lineCount > 0 && beat.Lines != null && !string.IsNullOrEmpty(beat.Lines[0].Txt))
                 {
@@ -623,17 +605,17 @@ namespace Poetix.UI
             GUIUtility.keyboardControl = 0;
             if (dialogueUI != null && dialogueManager != null && dialogueManager.storyAsset != null)
             {
-                dialogueUI.StartConversation(dialogueManager.storyAsset, beatNameOrId);
+                dialogueUI.StartConversation(dialogueManager.storyAsset, beatNameOrId, restart: true);
             }
             else if (dialogueManager != null)
             {
-                dialogueManager.StartDialogue(beatNameOrId);
+                dialogueManager.StartDialogue(beatNameOrId, restart: true);
             }
         }
 
         private void DrawGenericTracesTab()
         {
-            GUILayout.Label("<b>📜 Live Execution Trace Feed:</b>");
+            GUILayout.Label("<b>Live Event Log:</b>");
 
             GUILayout.BeginHorizontal();
             if (GUILayout.Toggle(_traceFilter == 0, "All", "Button")) _traceFilter = 0;
@@ -642,7 +624,7 @@ namespace Poetix.UI
             if (GUILayout.Toggle(_traceFilter == 3, "Vars", "Button")) _traceFilter = 3;
             GUILayout.EndHorizontal();
 
-            _traceScrollPos = GUILayout.BeginScrollView(_traceScrollPos, "box", GUILayout.Height(480));
+            _traceScrollPos = GUILayout.BeginScrollView(_traceScrollPos, "box");
 
             var filteredTraces = _liveTraces.Where(t =>
             {
@@ -683,7 +665,7 @@ namespace Poetix.UI
 
             GUILayout.EndScrollView();
 
-            if (GUILayout.Button("Clear Trace Logs"))
+            if (GUILayout.Button("Clear Log"))
             {
                 _liveTraces.Clear();
             }
@@ -693,7 +675,7 @@ namespace Poetix.UI
         {
             _scrollPos = GUILayout.BeginScrollView(_scrollPos);
 
-            GUILayout.Label("<b>⚙️ Dialogue Engine Settings:</b>");
+            GUILayout.Label("<b>Dialogue Engine Settings:</b>");
 
             if (dialogueUI != null)
             {
@@ -705,7 +687,7 @@ namespace Poetix.UI
 
             GUILayout.Space(10);
 
-            GUILayout.Label("<b>💾 State Persistence:</b>");
+            GUILayout.Label("<b>State Persistence:</b>");
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("QuickSave State (F5)")) QuickSave();
             if (GUILayout.Button("QuickLoad State (F9)")) QuickLoad();
@@ -723,7 +705,7 @@ namespace Poetix.UI
 
             GUILayout.Space(10);
 
-            GUILayout.Label("<b>📋 Raw Save State JSON:</b>");
+            GUILayout.Label("<b>Raw Save State JSON:</b>");
             if (dialogueManager != null)
             {
                 string json = dialogueManager.ExportStateJson();
@@ -736,42 +718,6 @@ namespace Poetix.UI
             }
 
             GUILayout.EndScrollView();
-        }
-
-        private void DrawGenericHistoryTab()
-        {
-            GUILayout.Label("<b>📜 Dialogue Backlog & History:</b>");
-            if (dialogueManager == null)
-            {
-                GUILayout.Label("<color=#FF8888>No DialogueManager attached.</color>");
-                return;
-            }
-
-            var history = dialogueManager.GetHistory();
-            if (history.Count == 0)
-            {
-                GUILayout.Label("<color=#888888>Backlog is currently empty. Spoken lines will appear here.</color>");
-                return;
-            }
-
-            _scrollPos = GUILayout.BeginScrollView(_scrollPos);
-            foreach (var entry in history)
-            {
-                GUILayout.BeginVertical("box");
-                string speaker = string.IsNullOrEmpty(entry.SpeakerName)
-                    ? "<color=#888888>(no speaker)</color>"
-                    : $"<color=#FFD700>{entry.SpeakerName}</color>";
-                GUILayout.Label($"<b>{speaker}</b> <size=10><color=#888888>[{entry.Timestamp:HH:mm:ss}]</color></size>");
-                GUILayout.Label(entry.Text);
-                GUILayout.EndVertical();
-                GUILayout.Space(2);
-            }
-            GUILayout.EndScrollView();
-
-            if (GUILayout.Button("Clear History Backlog"))
-            {
-                dialogueManager.ClearHistory();
-            }
         }
     }
 }

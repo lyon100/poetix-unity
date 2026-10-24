@@ -19,7 +19,7 @@
 | Feature | **Poetix SDK** | **Yarn Spinner** | **Ink (inkle)** | **Dialogue System for Unity** |
 | :--- | :---: | :---: | :---: | :---: |
 | **Pure C# Decoupled Core** | ✅ **Yes** (`.NET Standard 2.1`) | ⚠️ Partial (Custom VM) | ⚠️ Partial (C# Port of Ink VM) | ❌ No (Tied to `UnityEngine`) |
-| **Universal Zero-Code Trigger** | ✅ **Yes** (`DialogueTrigger` 2D/3D/Keys) | ⚠️ Sample scripts only | ❌ Manual C# coding | ⚠️ Complex component |
+| **Universal Zero-Code Trigger** | ✅ **Yes** (`DialogueStarter` 2D/3D/Keys) | ⚠️ Sample scripts only | ❌ Manual C# coding | ⚠️ Complex component |
 | **ScriptableObject Theming** | ✅ **Yes** (4 Themes + Live Preview) | ❌ Manual UI styling | ❌ Manual UI styling | ⚠️ Template swapping |
 | **Visual In-Engine Story Inspector** | ✅ **Yes** (Beats, Scenes, Vars, Jump Links) | ⚠️ Graph view window | ❌ Inky external app only | ⚠️ Heavy DB window |
 | **1-Click Web Cloud Sync** | ✅ **Yes** (Async sync from web URL) | ❌ Manual file copy | ❌ Inky export required | ❌ None |
@@ -66,7 +66,7 @@ graph TD
 
 1. **[Poetix SDK (`Poetix`)](Poetix/README.md)**:
    - **Pure .NET Standard 2.1**: Zero `UnityEngine` dependencies in `Poetix.Core`. Evaluates dialogue graphs, conditions, mathematical comparisons, and auto-choices.
-   - Includes **DialogueTrigger** for zero-code 2D/3D interaction, **StoryConstantsGenerator** for compile-time constants (`StoryVariables`, `StoryBeats`, `StoryScenes`), **StoryInspectorWindow** for visual story browsing, **StoryCloudSyncUtility** for 1-click web sync, and `[BeatPicker]` dropdowns.
+   - Includes **DialogueStarter** for zero-code 2D/3D interaction, **StoryConstantsGenerator** for compile-time constants (`StoryVariables`, `StoryBeats`, `StoryScenes`), **StoryInspectorWindow** for visual story browsing, **StoryCloudSyncUtility** for 1-click web sync, and `[BeatPicker]` dropdowns.
    - **422 Automated Unit Tests**: Runs in **<150ms** via CLI (`dotnet test`).
 2. **[Adaptable UI, Theming & Developer Suite (`Poetix/Runtime/UI`)](Poetix/QUICKSTART.md#6-adaptable-ui--presentation-layer-poetixui)**:
    - Drop-in presentation layer with studio-grade typewriter streaming, natural punctuation cadence, unscaled time support, portrait presentation, character voices, and fast-forward skipping (`Ctrl`/`Tab`/Gamepad `RB`).
@@ -86,7 +86,7 @@ Poetix bridges narrative design and game development into a streamlined 4-step p
 flowchart LR
     A["1. Design on poetix.app<br/>Visual Canvas & AI"] --> B["2. Test in Browser<br/>Zero-Code Simulator"]
     B --> C["3. Export to Unity<br/>.poetix or Cloud Sync"]
-    C --> D["4. Play in Engine<br/>DialogueTrigger & UI"]
+    C --> D["4. Play in Engine<br/>DialogueStarter & UI"]
 ```
 
 1. **Write & Design Visually at [poetix.app](https://www.poetix.app)**:
@@ -99,7 +99,7 @@ flowchart LR
    * Download the `.poetix` JSON file directly from the editor.
    * In Unity, paste a raw story export URL into **`Tools > Poetix > Cloud Sync`** to fetch your story with automatic type-safe C# constants.
 4. **Plug & Play in Unity**:
-   * Drop a `DialogueTrigger` onto your 2D/3D NPC, select your starting beat from the `[BeatPicker]` dropdown, and press Play!
+   * Drop a `DialogueStarter` onto your 2D/3D NPC, select your starting beat from the `[BeatPicker]` dropdown, and press Play!
 
 ---
 
@@ -155,19 +155,13 @@ public class QuestNPC : MonoBehaviour
 }
 ```
 
-4. Lock player movement while dialogue is open with static events:
+4. Poetix never stops your player by itself, so your game decides what dialogue pauses. For example, no walking while a conversation is open:
 
 ```csharp
-private void OnEnable()
+private void Update()
 {
-    DialogueBox.OnAnyDialogueOpened += () => canMove = false;
-    DialogueBox.OnAnyDialogueClosed += () => canMove = true;
-}
-
-private void OnDisable()
-{
-    DialogueBox.OnAnyDialogueOpened -= () => canMove = false;
-    DialogueBox.OnAnyDialogueClosed -= () => canMove = true;
+    if (DialogueState.IsActive) return;
+    // ... movement ...
 }
 ```
 

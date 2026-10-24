@@ -273,7 +273,7 @@ namespace Poetix.Editor
             bool playOnStart = so.FindProperty("playOnStart").boolValue;
             string message = playOnStart
                 ? "No story assigned, so nothing will play when the scene starts."
-                : "No story assigned. Each Dialogue Trigger will need its own story.";
+                : "No story assigned. Each Dialogue Starter will need its own story.";
             var type = playOnStart ? MessageType.Warning : MessageType.Info;
 
             if (s_storyPaths.Length == 0)

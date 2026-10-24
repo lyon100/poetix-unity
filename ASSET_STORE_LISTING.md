@@ -30,7 +30,7 @@ Whether you're developing branching NPC dialogue, complex quest condition trees,
 ### ✨ Key Features
 
 * **Decoupled Pure C# Core**: The entire simulation engine (`Poetix.Core`) is pure `.NET Standard 2.1` with zero `UnityEngine` dependencies. Run automated CLI tests or cloud game server simulations in ~100ms.
-* **Universal Zero-Code Interaction (`DialogueTrigger`)**: Drop-in 2D/3D trigger volume component with customizable interact keys (`E`, `Enter`, Gamepad South), proximity radius gizmos, floating prompts, and UnityEvents.
+* **Universal Zero-Code Interaction (`DialogueStarter`)**: Drop-in 2D/3D component that starts a conversation on an interact key in range (`E`, `F`, `Enter`, `Space`, Gamepad South), when the player walks in, or from your own code, with floating prompts, UnityEvents and Inspector setup checks.
 * **Themes With Real Art, Fonts and Sounds**: four built-in `DialogueTheme`s (*Modern Minimal*, *Fantasy Parchment*, *Retro Pixel* and *High Contrast*), each with its own fonts, panel art, choice style, animations and sounds. Customize any of them in one click, with a live preview. Player text size and reduced-motion settings included.
 * **Visual Story Inspector Editor Window**: Full-featured in-engine visual browser (`Tools > Poetix > Story Inspector`) with global search, beat explorer with interactive jump links, scenes, character portrait directory, blackboard variables, and real-time graph validation.
 * **Fast-Forward / Skip Mode**: Hold `Ctrl`, `Tab`, or Gamepad Right Shoulder (`RB`/`R1`) to rapidly fast-forward through read dialogue with strict choice decision barrier safety.
@@ -63,7 +63,7 @@ Whether you're developing branching NPC dialogue, complex quest condition trees,
 
 1. **Poetix Core & Runtime Engine**: Complete source code with full XML documentation.
 2. **Standard Presentation UI, Theming & Audio Blip System**: Ready-to-use dialogue box with TextMesh Pro support, 4 built-in themes, and studio typewriter cadence.
-3. **Zero-Code `DialogueTrigger`**: 2D/3D drop-in interaction component.
+3. **Zero-Code `DialogueStarter`**: 2D/3D drop-in interaction component.
 4. **Visual Story Inspector**: In-engine narrative browser (`Tools > Poetix > Story Inspector`).
 5. **In-Engine Cloud Sync**: 1-click web narrative importer (`Tools > Poetix > Cloud Sync...`).
 6. **In-Game Developer Debug Suite (`DeveloperDebugHUD`)**: Live runtime debugger with production safety modes.

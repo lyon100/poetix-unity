@@ -145,7 +145,7 @@ namespace Poetix.Tests.CoreTests
         [Theory]
         [InlineData("Runtime/UI/Views/DialogueBox.cs")]
         [InlineData("Runtime/Unity/DialogueManager.cs")]
-        [InlineData("Runtime/Unity/DialogueTrigger.cs")]
+        [InlineData("Runtime/Unity/DialogueStarter.cs")]
         [InlineData("Runtime/Unity/StoryAsset.cs")]
         public void MainScripts_UseThePoetixBadgeIcon(string script)
         {

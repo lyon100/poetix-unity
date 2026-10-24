@@ -62,7 +62,7 @@ This sample game demonstrates clean, decoupled architecture:
 ```text
 PoetixDemo/Assets/Scripts/
 ├── Gameplay/
-│   └── PlayerController2D.cs      <-- Listens to DialogueBox.OnAnyDialogueOpened to freeze movement
+│   └── PlayerController2D.cs      <-- Listens to DialogueState.Started to freeze movement
 ├── Interaction/
 │   ├── NPCInteractable2D.cs       <-- Displays floating prompt; triggers DialogueBox.StartConversation
 │   └── FloatingPrompt2D.cs        <-- World-space prompt hovering over NPCs
@@ -81,8 +81,8 @@ In [`PlayerController2D.cs`](Assets/Scripts/Gameplay/PlayerController2D.cs), the
 ```csharp
 private void OnEnable()
 {
-    DialogueBox.OnAnyDialogueOpened += () => CanMove = false;
-    DialogueBox.OnAnyDialogueClosed += () => CanMove = true;
+    DialogueState.Started += HandleDialogueOpened;
+    DialogueState.Ended += HandleDialogueClosed;
 }
 ```
 

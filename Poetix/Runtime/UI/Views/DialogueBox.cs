@@ -126,7 +126,7 @@ namespace Poetix.UI
         [Tooltip("Enter shows the next line, or the rest of the line being typed.")]
         public bool advanceWithEnter = true;
 
-        [Tooltip("E shows the next line. Off by default because the Dialogue Trigger starts conversations with E.")]
+        [Tooltip("E shows the next line. Off by default because the Dialogue Starter starts conversations with E.")]
         public bool advanceWithE = false;
 
         /// <summary>When true, a mouse click or screen tap outside other UI advances the dialogue or finishes typing.</summary>
@@ -240,11 +240,14 @@ namespace Poetix.UI
         private static void ResetDomainReload()
         {
             Instance = null;
+#pragma warning disable CS0618 // Obsolete statics are still raised for older code.
             OnAnyDialogueOpened = null;
             OnAnyDialogueClosed = null;
+#pragma warning restore CS0618
         }
 
         /// <summary>Returns true if the dialogue panel is currently open and presenting text or choices.</summary>
+        [Obsolete("Use DialogueState.IsActive, which also works with custom dialogue UIs and several Dialogue Managers.")]
         public static bool IsDialogueOpen => Instance != null && Instance._isDialogueActive;
 
         protected bool _isDialogueActive;
@@ -256,9 +259,11 @@ namespace Poetix.UI
         public event Action? OnDialogueClosed;
 
         /// <summary>Global static event fired when any dialogue window opens across the game.</summary>
+        [Obsolete("Use DialogueState.Started, which also works with custom dialogue UIs and several Dialogue Managers.")]
         public static event Action? OnAnyDialogueOpened;
 
         /// <summary>Global static event fired when any dialogue window closes across the game.</summary>
+        [Obsolete("Use DialogueState.Ended, which also works with custom dialogue UIs and several Dialogue Managers.")]
         public static event Action? OnAnyDialogueClosed;
 
         /// <summary>Gets or sets whether the typewriter uses unscaled time to remain responsive during game pauses.</summary>
@@ -1056,15 +1061,20 @@ namespace Poetix.UI
         protected virtual bool IsFastForwardHeld() => Keys.IsFastForwardHeld();
 
         /// <summary>
-        /// Starts or resumes conversation using the specified StoryAsset and optional starting beat name.
+        /// Starts a conversation using the specified StoryAsset and optional starting beat name. Does nothing while a
+        /// conversation is playing, unless <paramref name="restart"/> is true.
         /// </summary>
-        public virtual void StartConversation(StoryAsset story, string? startingBeatName = null, Sprite? customPortrait = null)
+        /// <returns>True when the conversation started; false when one was already playing.</returns>
+        public virtual bool StartConversation(StoryAsset story, string? startingBeatName = null, Sprite? customPortrait = null,
+            bool restart = false)
         {
             if (dialogueManager == null)
             {
                 UnityEngine.Debug.LogError("[DialogueBox] DialogueManager is not assigned!");
-                return;
+                return false;
             }
+
+            if (dialogueManager.IsDialogueActive && !restart) return false;
 
             if (story != null)
             {
@@ -1076,7 +1086,7 @@ namespace Poetix.UI
             SetPortrait(customPortrait);
 
             dialogueManager.AddDialogueView(this);
-            dialogueManager.StartDialogue(string.IsNullOrEmpty(startingBeatName) ? null : startingBeatName);
+            return dialogueManager.StartDialogue(string.IsNullOrEmpty(startingBeatName) ? null : startingBeatName, restart);
         }
 
         /// <summary>
@@ -1117,7 +1127,9 @@ namespace Poetix.UI
 
             audioConfig.PlayOpen();
             OnDialogueOpened?.Invoke();
+#pragma warning disable CS0618
             OnAnyDialogueOpened?.Invoke();
+#pragma warning restore CS0618
         }
 
         public override void PresentLine(SimLine line, Action onContinue)
@@ -1483,7 +1495,9 @@ namespace Poetix.UI
 
             audioConfig.PlayClose();
             OnDialogueClosed?.Invoke();
+#pragma warning disable CS0618
             OnAnyDialogueClosed?.Invoke();
+#pragma warning restore CS0618
         }
     }
 }

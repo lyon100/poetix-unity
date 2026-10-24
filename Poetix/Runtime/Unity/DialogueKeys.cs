@@ -7,7 +7,7 @@ using UnityEngine.InputSystem.Controls;
 
 namespace Poetix
 {
-    /// <summary>The fixed keys the Dialogue Box and Dialogue Trigger can be set to use.</summary>
+    /// <summary>The fixed keys the Dialogue Box and Dialogue Starter can be set to use.</summary>
     internal enum DialogueKey
     {
         Space,
@@ -17,11 +17,12 @@ namespace Poetix
         Tab,
         GamepadSouth,
         GamepadRightShoulder,
+        F,
     }
 
     /// <summary>
     /// Reads dialogue keys from the Input System when it is active, otherwise from the legacy Input Manager, so the
-    /// Dialogue Box and Dialogue Trigger work with either Active Input Handling setting.
+    /// Dialogue Box and Dialogue Starter work with either Active Input Handling setting.
     /// </summary>
     internal static class DialogueKeys
     {
@@ -55,6 +56,7 @@ namespace Poetix
                 case DialogueKey.Tab: return keyboard != null && Check(keyboard.tabKey, held);
                 case DialogueKey.GamepadSouth: return gamepad != null && Check(gamepad.buttonSouth, held);
                 case DialogueKey.GamepadRightShoulder: return gamepad != null && Check(gamepad.rightShoulder, held);
+                case DialogueKey.F: return keyboard != null && Check(keyboard.fKey, held);
                 default: return false;
             }
         }
@@ -129,6 +131,7 @@ namespace Poetix
             new[] { KeyCode.Tab },
             new[] { KeyCode.JoystickButton0 },
             new[] { KeyCode.JoystickButton5 },
+            new[] { KeyCode.F },
         };
 
         private static bool Read(DialogueKey key, bool held)

@@ -17,7 +17,7 @@
 ## ✨ Features
 
 * **Pure C# Core Simulation**: Zero engine bloat. All dialogue progression, conditions, and state mutations run in headless CLI unit tests, cloud functions, or game servers.
-* **Universal Drop-In Interaction (`DialogueTrigger`)**: Zero-code drop-in component for 2D/3D trigger volumes, NPCs, and interactive objects with customizable interact keys (`E`, `Enter`, Gamepad South) and floating prompt support.
+* **Drop-In `DialogueStarter`**: put it on an NPC, a doorway or a sign to say which story and beat it starts. It starts on an interact key in range (E, F, Enter or Space, plus Gamepad A), when the player walks in, or when your own code calls `Play()`. The Inspector points out missing setup (trigger collider, player tag, Rigidbody).
 * **1-Click Dialogue Box**: Create a complete, pre-configured dialogue system in any scene instantly via `Tools > Poetix > Create Dialogue Box` (or right-click in the Hierarchy: `Poetix > Dialogue Box`).
 * **Themes With Real Art, Fonts and Sounds**: six built-in `DialogueTheme`s (*Modern Minimal*, *Fantasy Parchment*, *Retro Pixel*, *Sci-Fi HUD*, *Comic Pop* and *High Contrast*). Pick one from the Dialogue Box's Theme menu, or click Customize to make your own with a live preview. See [THEMING.md](THEMING.md).
 * **Fast-Forward / Skip Mode**: Hold `Ctrl`, `Tab`, or Gamepad Right Shoulder (`RB`/`R1`) to rapidly fast-forward through read dialogue with strict choice decision barrier safety.
@@ -128,7 +128,7 @@ public class QuestNPC : MonoBehaviour
 Listen to static lifecycle events anywhere in your gameplay code:
 ```csharp
 using UnityEngine;
-using Poetix.UI;
+using Poetix;
 
 public class PlayerMovement : MonoBehaviour
 {
@@ -136,18 +136,18 @@ public class PlayerMovement : MonoBehaviour
 
     private void OnEnable()
     {
-        DialogueBox.OnAnyDialogueOpened += HandleDialogueOpened;
-        DialogueBox.OnAnyDialogueClosed += HandleDialogueClosed;
+        DialogueState.Started += HandleDialogueStarted;
+        DialogueState.Ended += HandleDialogueEnded;
     }
 
     private void OnDisable()
     {
-        DialogueBox.OnAnyDialogueOpened -= HandleDialogueOpened;
-        DialogueBox.OnAnyDialogueClosed -= HandleDialogueClosed;
+        DialogueState.Started -= HandleDialogueStarted;
+        DialogueState.Ended -= HandleDialogueEnded;
     }
 
-    private void HandleDialogueOpened() => _canMove = false;
-    private void HandleDialogueClosed() => _canMove = true;
+    private void HandleDialogueStarted() => _canMove = false;
+    private void HandleDialogueEnded() => _canMove = true;
 }
 ```
 

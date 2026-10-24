@@ -16,8 +16,8 @@ namespace Poetix
     public class DialogueManager : MonoBehaviour
     {
         [Header("Story Configuration")]
-        /// <summary>The story this runner plays. A Dialogue Trigger can name a different story, which takes priority.</summary>
-        [Tooltip("The story this Dialogue Manager plays. A Dialogue Trigger can name a different story, which takes priority.")]
+        /// <summary>The story this runner plays. A Dialogue Starter can name a different story, which takes priority.</summary>
+        [Tooltip("The story this Dialogue Manager plays. A Dialogue Starter can name a different story, which takes priority.")]
         public StoryAsset? storyAsset;
 
         /// <summary>The beat that Play When Scene Starts begins from. Leave empty to use the story's root beat.</summary>
@@ -27,7 +27,7 @@ namespace Poetix
         public string startingBeatName = "";
 
         /// <summary>If true, the story starts playing as soon as the scene loads, e.g. for an intro cutscene.</summary>
-        [Tooltip("Start the story as soon as the scene loads, e.g. for an intro cutscene. Leave off when conversations are started by Dialogue Triggers.")]
+        [Tooltip("Start the story as soon as the scene loads, e.g. for an intro cutscene. Leave off when conversations are started by Dialogue Starters.")]
         public bool playOnStart = false;
 
         /// <summary>
@@ -264,6 +264,8 @@ namespace Poetix
                 Instance = this;
             }
 
+            DialogueState.Register(this);
+
             if (_persistedBlackboard == null && s_globalBlackboardCache != null)
             {
                 _persistedBlackboard = new List<StoryVarSnapshot>(s_globalBlackboardCache);
@@ -341,6 +343,14 @@ namespace Poetix
                 Instance = null;
             }
 
+            // Game code that paused itself on DialogueState.Started must not wait forever for a conversation that is gone.
+            DialogueState.Unregister(this);
+            if (_isDialogueActive)
+            {
+                _isDialogueActive = false;
+                DialogueState.RaiseEnded();
+            }
+
             if (persistBlackboardState)
             {
                 if (_simulator != null)
@@ -361,36 +371,47 @@ namespace Poetix
         }
 
         /// <summary>
-        /// Sets the active story asset and starts or restarts dialogue cleanly.
+        /// Sets the active story asset and starts dialogue. Does nothing while a conversation is playing, unless
+        /// <paramref name="restart"/> is true.
         /// </summary>
         /// <param name="story">The compiled story asset containing dialogue graphs.</param>
         /// <param name="startingBeatName">Optional starting beat name. If null or empty, uses the story's root beat.</param>
-        public void StartDialogue(StoryAsset story, string? startingBeatName = null)
+        /// <param name="restart">True replaces a conversation that is already playing.</param>
+        /// <returns>True when the conversation started; false when one was already playing.</returns>
+        public bool StartDialogue(StoryAsset story, string? startingBeatName = null, bool restart = false)
         {
             if (story == null) throw new ArgumentNullException(nameof(story));
+            if (_isDialogueActive && !restart) return false;
             storyAsset = story;
             InvalidateStoryCache();
-            StartDialogue(startingBeatName);
+            return StartDialogue(startingBeatName, restart);
         }
 
         /// <summary>
-        /// Starts or restarts dialogue using the beat name resolved by the specified starting beat provider.
+        /// Starts dialogue using the beat name resolved by the specified starting beat provider. Does nothing while a
+        /// conversation is playing, unless <paramref name="restart"/> is true.
         /// </summary>
         /// <param name="beatProvider">The provider resolving the starting beat name.</param>
+        /// <param name="restart">True replaces a conversation that is already playing.</param>
+        /// <returns>True when the conversation started; false when one was already playing.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="beatProvider"/> is null.</exception>
-        public void StartDialogue(IStartingBeatProvider beatProvider)
+        public bool StartDialogue(IStartingBeatProvider beatProvider, bool restart = false)
         {
             if (beatProvider == null) throw new ArgumentNullException(nameof(beatProvider));
-            StartDialogue(beatProvider.GetStartingBeatName());
+            return StartDialogue(beatProvider.GetStartingBeatName(), restart);
         }
 
         /// <summary>
-        /// Starts or restarts dialogue from the specified beat name, or from the story's root beat when none is given.
+        /// Starts dialogue from the specified beat name, or from the story's root beat when none is given.
         /// (<see cref="startingBeatName"/> is only used by Play When Scene Starts.)
         /// Preserves persisted blackboard variable state across conversations.
+        /// Does nothing while a conversation is playing, so a second interact press cannot restart it; pass
+        /// <paramref name="restart"/> = true to replace the current conversation on purpose.
         /// </summary>
-        public void StartDialogue(string? beatName = null)
+        /// <returns>True when the conversation started; false when one was already playing.</returns>
+        public bool StartDialogue(string? beatName = null, bool restart = false)
         {
+            if (_isDialogueActive && !restart) return false;
             if (storyAsset == null) throw new InvalidOperationException("StoryAsset is not assigned.");
 
             // Save previous state and unhook events if available
@@ -420,7 +441,7 @@ namespace Poetix
             if (string.IsNullOrWhiteSpace(beatName))
             {
                 string assetName = storyAsset != null ? storyAsset.name : "unassigned";
-                throw new InvalidOperationException($"Cannot start dialogue: no starting beat was specified, and story '{assetName}' has no root beat (every beat is reached by a choice, so the story has no clear beginning). Choose a starting beat on the Dialogue Trigger or Dialogue Manager.");
+                throw new InvalidOperationException($"Cannot start dialogue: no starting beat was specified, and story '{assetName}' has no root beat (every beat is reached by a choice, so the story has no clear beginning). Choose a starting beat on the Dialogue Starter or Dialogue Manager.");
             }
 
             var options = new SimulatorOptions
@@ -459,8 +480,10 @@ namespace Poetix
 
             onDialogueStarted?.Invoke();
             OnDialogueStarted?.Invoke();
+            DialogueState.RaiseStarted();
 
             RunGuarded(Advance);
+            return true;
         }
 
         /// <summary>
@@ -619,6 +642,7 @@ namespace Poetix
 
             onDialogueEnded?.Invoke();
             OnDialogueEnded?.Invoke();
+            DialogueState.RaiseEnded();
         }
 
 
@@ -963,6 +987,7 @@ namespace Poetix
                         }
                         onDialogueStarted?.Invoke();
                         OnDialogueStarted?.Invoke();
+                        DialogueState.RaiseStarted();
 
                         if (restoredLine != null)
                         {
@@ -1024,6 +1049,7 @@ namespace Poetix
                         }
                         onDialogueStarted?.Invoke();
                         OnDialogueStarted?.Invoke();
+                        DialogueState.RaiseStarted();
                         RunGuarded(Advance);
                     }
                 }
@@ -1045,7 +1071,7 @@ namespace Poetix
             s_globalBlackboardCache = null;
             if (storyAsset != null)
             {
-                StartDialogue(string.IsNullOrEmpty(startingBeatName) ? null : startingBeatName);
+                StartDialogue(string.IsNullOrEmpty(startingBeatName) ? null : startingBeatName, restart: true);
                 OnStateRestored?.Invoke();
             }
         }

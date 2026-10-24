@@ -10,14 +10,14 @@ A lightweight, high-performance, graph-based narrative simulation engine for Uni
 sequenceDiagram
     autonumber
     actor Player
-    participant Trigger as DialogueTrigger
+    participant Starter as DialogueStarter
     participant UI as DialogueBox
     participant Runner as DialogueManager
     participant Sim as SceneSimulatorManager
     participant BB as RuntimeBlackboard
 
-    Player->>Trigger: Enters Volume & Presses [E / Gamepad South]
-    Trigger->>Runner: StartDialogue(startingBeatName)
+    Player->>Starter: Enters Range & Presses [E / Gamepad South]
+    Starter->>Runner: StartDialogue(startingBeatName)
     Runner->>Sim: Initialize Simulator with Story & Starting Beat Name
     Sim->>BB: Read Initial Blackboard Snapshot (by Name)
     Sim->>Sim: Evaluate Line Conditions & Results
@@ -110,16 +110,18 @@ No `EventSystem` is needed in the scene: if there is none when the game runs, th
 
 To change the layout (move, resize or restyle its parts), click **Create Editable Copy** in the `Dialogue Box` Inspector. This saves your own prefab variant in `Assets/Poetix/UI/`. Edit that, never the package prefab: package updates still reach your copy.
 
-### Step 2: Zero-Code NPC Interaction (`DialogueTrigger`)
-To make any 2D or 3D NPC interactive with zero code:
-1. Select your NPC GameObject.
-2. Ensure it has a 2D or 3D collider with **`Is Trigger = true`** (e.g. `CircleCollider2D` or `SphereCollider`).
-3. Click **Add Component > Poetix > Dialogue Trigger**.
-4. Assign your compiled `.poetix` asset in the `Story Asset` field.
-5. Use the searchable `[BeatPicker]` dropdown to select the starting beat (e.g. `Kael - Campfire Greeting`), or leave it on **Root Beat** to start from the beginning of the story.
-6. (Optional) Assign a floating child GameObject (e.g. `[E] Talk` prompt) to the `Interaction Prompt` slot.
+### Step 2: Zero-Code NPC Interaction (`DialogueStarter`)
+To make any 2D or 3D NPC talk with zero code:
+1. Select your NPC GameObject and click **Add Component > Poetix > Dialogue Starter** (in the Inspector).
+2. Assign your compiled `.poetix` asset in the **Story** field.
+3. Use the searchable **Start From** dropdown to select the starting beat (e.g. `Kael - Campfire Greeting`), or leave it on **Root Beat** to start from the beginning of the story.
+4. Leave **Start On** at **Interact key in range** and pick the **Interact Key** (E, F, Enter or Space; Gamepad A works too).
+5. The Inspector checks the rest of the setup and says what is missing: a trigger collider covering the talking range (**Add Sphere Trigger (3D)** / **Add Circle Trigger (2D)** add one), a player tagged `Player`, a Rigidbody (or Character Controller) on the player, and 2D/3D colliders that match.
+6. (Optional) Assign a floating child GameObject (e.g. a `[E] Talk` label) to **Prompt**.
 
-Press **Play** in Unity, walk up to your NPC, and press **[E]** (or **[Enter]** / **Gamepad South**). Your dialogue starts immediately!
+Press **Play** in Unity, walk up to your NPC, and press **[E]**. Your dialogue starts immediately!
+
+For a cutscene that plays when the player walks somewhere, right-click in the Hierarchy and choose **Poetix > Dialogue Area**: an invisible trigger box set to **When the player enters** and **Play Once**. Move and resize it, then pick its story and beat.
 
 ---
 
@@ -127,24 +129,36 @@ Press **Play** in Unity, walk up to your NPC, and press **[E]** (or **[Enter]** 
 
 Poetix supports both zero-code level design and high-level C# scripting.
 
-### Pattern A: Drop-In `DialogueTrigger` (Zero-Code)
-The `DialogueTrigger` component handles 2D triggers (`OnTriggerEnter2D`), 3D triggers (`OnTriggerEnter`), proximity gizmos, input polling, floating prompts, and UnityEvents automatically:
+### Pattern A: Drop-In `DialogueStarter`
+A `DialogueStarter` remembers which story and beat an object starts. **Start On** picks what starts it:
+
+| Start On | Starts when | Needs |
+| :--- | :--- | :--- |
+| **Manually (call Play)** | Your code, a UnityEvent, a UI button or a Timeline signal calls `Play()` | Nothing else |
+| **When the player enters** | The player walks into the trigger collider | A trigger collider on this object |
+| **Interact key in range** | The player presses the Interact Key inside the trigger collider | A trigger collider on this object |
+
+Games with their own interaction system (raycasts, mouse hover, controller focus) use **Manually** and call `Play()` from it, so the Dialogue Starter never reads keys or colliders:
 
 ```csharp
-// All properties are also configurable via C# if desired:
-var trigger = npcObject.GetComponent<DialogueTrigger>();
-trigger.StoryAsset = myStoryAsset;
-trigger.StartingBeatName = StoryBeats.KaelCampfireGreeting;
-trigger.TriggerOnEnter = false; // Player must press E / Gamepad South
+// Your own interact code decides when; the Dialogue Starter knows what to play.
+GetComponent<DialogueStarter>().Play();
 ```
 
-#### Inspector Features on `DialogueTrigger`:
-- **Trigger Modes**: Proximity interact key (`E`, `Enter`, Gamepad South) or automatic launch on volume entry (`triggerOnEnter = true`).
-- **Tag Filtering**: Restrict trigger activation to objects tagged `"Player"`.
-- **Interaction Prompt**: Automatically turns on/off a floating billboard or world-space indicator when entering/exiting range.
-- **Inspector UnityEvents**:
-  - `onTriggerEnter` / `onTriggerExit`: Trigger highlight effects or sound effects.
-  - `onDialogueStarted` / `onDialogueEnded`: Hook up Cinemachine virtual cameras, pause player controllers, or trigger NPC talking animations.
+With **Interact key in range**, one key press starts only the nearest Dialogue Starter in range, and the key is ignored while any conversation is playing. **Play Once** (both automatic modes) starts the conversation only the first time; set `HasPlayed = false` to allow it again, e.g. after loading a save.
+
+All settings are also available from C#:
+
+```csharp
+var starter = npcObject.GetComponent<DialogueStarter>();
+starter.StoryAsset = myStoryAsset;
+starter.StartingBeatName = StoryBeats.KaelCampfireGreeting;
+starter.StartOn = DialogueStarter.StartMode.InteractKeyInRange;
+```
+
+#### Inspector Events on `DialogueStarter`
+- **On Player Entered / On Player Exited**: the player comes into or leaves range (both automatic modes). Use them for highlight effects or sounds.
+- **On Dialogue Started / On Dialogue Ended**: this object's conversation begins or ends. Hook up Cinemachine virtual cameras or NPC talking animations.
 
 ---
 
@@ -185,33 +199,42 @@ public class QuestNPC : MonoBehaviour
 }
 ```
 
-### Pattern C: Freezing Player Movement During Dialogue
-Listen to global static lifecycle events anywhere in your game without referencing UI GameObjects:
+### Pattern C: Pausing Your Game During Dialogue
+Poetix does not stop the player, the camera or your own input while a conversation is open, because games differ: some freeze the player, others let them keep walking while characters talk. Your game decides, using `DialogueState`:
 
 ```csharp
 using UnityEngine;
-using Poetix.UI;
+using Poetix;
 
 public class PlayerController : MonoBehaviour
 {
-    public bool CanMove { get; set; } = true;
-
-    private void OnEnable()
+    private void Update()
     {
-        DialogueBox.OnAnyDialogueOpened += HandleDialogueOpened;
-        DialogueBox.OnAnyDialogueClosed += HandleDialogueClosed;
+        if (DialogueState.IsActive) return; // no walking (or interacting) while a conversation is open
+        // ... movement ...
     }
-
-    private void OnDisable()
-    {
-        DialogueBox.OnAnyDialogueOpened -= HandleDialogueOpened;
-        DialogueBox.OnAnyDialogueClosed -= HandleDialogueClosed;
-    }
-
-    private void HandleDialogueOpened() => CanMove = false;
-    private void HandleDialogueClosed() => CanMove = true;
 }
 ```
+
+Or react when conversations start and end:
+
+```csharp
+private void OnEnable()
+{
+    DialogueState.Started += HideHud;
+    DialogueState.Ended += ShowHud;
+}
+
+private void OnDisable()
+{
+    DialogueState.Started -= HideHud;
+    DialogueState.Ended -= ShowHud;
+}
+```
+
+Without code: in the Dialogue Box's **Events** section, add your movement script to **On Dialogue Started** with `enabled` unticked, and to **On Dialogue Ended** with `enabled` ticked.
+
+Starting a conversation while one is playing does nothing (`StartDialogue` and `StartConversation` return `false`), so pressing your own interact key again cannot restart it. Pass `restart: true` to replace the current conversation on purpose.
 
 ---
 
@@ -235,14 +258,14 @@ Each action has a row of toggles, so you pick which keys players use without cod
 | **Fast Forward** (hold) | Ctrl ✔, Tab ✔, Gamepad RB ✔ |
 | **Choices** | Number Keys 1–9 ✔, Keyboard / Gamepad Navigation ✔ (arrows, W/S, Tab, D-pad, stick to move; Enter or gamepad A to pick) |
 
-E is off by default because the Dialogue Trigger starts conversations with E. Below the Choices row:
+E is off by default because the Dialogue Starter starts conversations with E. Below the Choices row:
 - **Number Hint Format**: the `[1]` shown before each choice while number keys are on.
 - **Highlight First Choice**: Enter or gamepad A picks the first choice right away.
 - **Space Picks a Choice**: turn off if players skip lines with Space and might pick a choice by accident.
 - **Must Move Before Picking**: a key only picks a choice after the player has moved between choices.
 - **Choice Input Delay**: seconds after choices appear during which every way of picking one (keys, mouse, gamepad) is ignored.
 
-Projects using the Input System also get **Custom Input Actions**: assign an action for Advance or Fast Forward to replace that row's keys (for full rebinding). The Dialogue Trigger has the same toggles for its interact keys (E, Enter, Gamepad A) and an optional Interact action.
+Projects using the Input System also get **Custom Input Actions**: assign an action for Advance or Fast Forward to replace that row's keys (for full rebinding). The Dialogue Starter has an **Interact Action** too, which replaces its Interact Key and Gamepad A.
 
 ### Fast-Forward / Skip Mode
 Holding a Fast Forward key shows each line briefly (`fastForwardLineDelay`, default 0.12 s) and **always stops at the next choice**, so a choice is never picked by accident. **Allow Fast Forward** turns it off entirely.
@@ -254,7 +277,7 @@ ui.fastForwardWithTab = false; // keep Tab for something else
 ```
 
 ### Blocking Dialogue Input (Pause Menus, Text Fields)
-The Dialogue Box and Dialogue Trigger ignore keys and clicks while the player is typing in a UI text field (TextMesh Pro or legacy) or in the Debug Menu. No setup is needed for that.
+The Dialogue Box and Dialogue Starter ignore keys and clicks while the player is typing in a UI text field (TextMesh Pro or legacy) or in the Debug Menu. No setup is needed for that.
 
 To block dialogue input yourself, for example while a pause menu is open, block it with any owner object and unblock it with the same one:
 ```csharp
@@ -438,9 +461,9 @@ Connect dialogue progression directly to Cinemachine virtual cameras, Animator s
 - **On Line Shown (text)**: every line shown, with its text. Bind it to a text field (e.g. a subtitle log), or to a method that takes no value, such as `AudioSource.Play()` for a page-turn sound.
 - **On Choice Picked (text)**: the player picks a choice, with the choice's text as shown.
 
-The same events exist in code with full details: `OnLineReady` passes the whole `SimLine` (speaker, choices, IDs) and `OnChoiceSelected` passes the choice ID. To react to the dialogue window from code (e.g. to freeze the player), use the static `DialogueBox.OnAnyDialogueOpened` / `OnAnyDialogueClosed`.
+The same events exist in code with full details: `OnLineReady` passes the whole `SimLine` (speaker, choices, IDs) and `OnChoiceSelected` passes the choice ID. To react to conversations from code (e.g. to freeze the player), use the static `DialogueState.IsActive`, `DialogueState.Started` and `DialogueState.Ended`.
 
-Each **Dialogue Trigger** also has **On Dialogue Started** / **On Dialogue Ended** for that NPC's conversation, plus **On Trigger Enter** / **On Trigger Exit** when the player comes in or out of range.
+Each **Dialogue Starter** also has **On Dialogue Started** / **On Dialogue Ended** for that NPC's conversation, plus **On Player Entered** / **On Player Exited** when the player comes in or out of range.
 
 ---
 
@@ -584,7 +607,7 @@ Turn on **Developer Debug Menu** in the Debugging section of `Dialogue Box` (or 
 | `IsDialogueActive` | `bool` | True while a conversation is currently in progress. |
 | `CurrentLine` | `SimLine` | The currently active line being presented (includes `LineId`). |
 | `StartingBeatName` | `string` | Human-readable name of the beat to start playback from. |
-| `StartDialogue(beatName)` | Method | Starts conversation from root or designated human-readable beat name. |
+| `StartDialogue(beatName, restart)` | Method | Starts conversation from root or designated human-readable beat name. Returns `false` and does nothing while one is playing, unless `restart` is true. |
 | `Continue()` | Method | Advances to next line in the current beat. |
 | `SelectChoice(choiceId)` | Method | Selects a choice branch. |
 | `StopDialogue()` | Method | Halts active dialogue simulation and fires `OnDialogueEnded`. |
@@ -604,10 +627,7 @@ Turn on **Developer Debug Menu** in the Debugging section of `Dialogue Box` (or 
 | Member | Type | Description |
 | :--- | :--- | :--- |
 | `Instance` | `static DialogueBox` | Global singleton instance accessor. |
-| `IsDialogueOpen` | `static bool` | True while the dialogue UI window is visible and active. |
-| `OnAnyDialogueOpened` | `static event Action` | Global hook fired when any dialogue UI opens. |
-| `OnAnyDialogueClosed` | `static event Action` | Global hook fired when any dialogue UI closes. |
-| `StartConversation(...)` | Method | Opens window and starts conversation with optional starting beat and portrait. |
+| `StartConversation(...)` | Method | Opens window and starts conversation with optional starting beat and portrait. Returns `false` while one is playing, unless `restart` is true. |
 | `CloseDialogue()` | Method | Closes the dialogue window immediately. |
 | `ActiveTheme` | `DialogueTheme` | The theme in use; set it to switch themes at runtime (null for none). |
 | `TextScale` | `static float` | Player setting: text size of every dialogue box (0.75 to 2). |
@@ -618,17 +638,27 @@ Turn on **Developer Debug Menu** in the Debugging section of `Dialogue Box` (or 
 | `useUnscaledTime` | `bool` | When true, dialogue remains interactive during game pauses. |
 | `usePunctuationPauses` | `bool` | Enables natural punctuation breathing pauses. |
 
-### `DialogueTrigger`
+### `DialogueState`
 | Member | Type | Description |
 | :--- | :--- | :--- |
-| `StoryAsset` | `StoryAsset` | The compiled story asset containing dialogue graphs. |
+| `IsActive` | `static bool` | True while any Dialogue Manager is playing a conversation. |
+| `Started` | `static event Action` | Fired when any conversation starts. |
+| `Ended` | `static event Action` | Fired when a conversation ends, or its Dialogue Manager is destroyed. |
+
+### `DialogueStarter`
+| Member | Type | Description |
+| :--- | :--- | :--- |
+| `Play()` / `TryPlay()` | Method | Starts this object's conversation (`TryPlay` returns whether it started). Does nothing while one is playing or after **Play Once** played it. |
+| `StoryAsset` | `StoryAsset` | The story to play; null uses the Dialogue Manager's story. |
 | `StartingBeatName` | `string` | Target starting beat name (supports `[BeatPicker]`). |
-| `TriggerOnEnter` | `bool` | When true, starts conversation immediately on volume entry. |
-| Interact With E / Enter / Gamepad | `bool` (Inspector) | Which keys start the conversation while in range (all on by default). |
-| Interact Action | `InputActionReference` (Inspector) | Optional Input System action that replaces the keys. |
-| `InteractionPrompt` | `GameObject` | World-space prompt indicator GameObject toggled when in range. |
-| `OnDialogueStarted` | `event Action` | Fired when dialogue begins. |
-| `OnDialogueEnded` | `event Action` | Fired when dialogue finishes. |
+| `StartOn` | `StartMode` | `Manually`, `WhenPlayerEnters` or `InteractKeyInRange`. |
+| `PlayOnce` / `HasPlayed` | `bool` | Start only the first time; set `HasPlayed = false` to allow another play. |
+| Interact Key / Also Gamepad A | Inspector | The key (E, F, Enter, Space) and gamepad button for **Interact key in range**. |
+| Interact Action | `InputActionReference` (Inspector) | Optional Input System action that replaces the key and button. |
+| `InteractionPrompt` | `GameObject` | Shown while the player is in range and the conversation can start. |
+| `IsPlayerInRange` | `bool` | True while the player is inside the trigger collider. |
+| `OnPlayerEntered` / `OnPlayerExited` | `event Action` | The player comes into or leaves range. |
+| `OnDialogueStarted` / `OnDialogueEnded` | `event Action` | This object's conversation begins or ends. |
 
 ---
 

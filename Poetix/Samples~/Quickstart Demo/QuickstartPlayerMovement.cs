@@ -20,15 +20,15 @@ namespace Poetix.Samples.Quickstart
         private void OnEnable()
         {
             // Subscribe to static lifecycle events to freeze/unfreeze movement automatically
-            DialogueBox.OnAnyDialogueOpened += FreezeMovement;
-            DialogueBox.OnAnyDialogueClosed += UnfreezeMovement;
+            DialogueState.Started += FreezeMovement;
+            DialogueState.Ended += UnfreezeMovement;
         }
 
         private void OnDisable()
         {
             // Always unsubscribe to prevent dangling listener leaks
-            DialogueBox.OnAnyDialogueOpened -= FreezeMovement;
-            DialogueBox.OnAnyDialogueClosed -= UnfreezeMovement;
+            DialogueState.Started -= FreezeMovement;
+            DialogueState.Ended -= UnfreezeMovement;
         }
 
         private void FreezeMovement()
