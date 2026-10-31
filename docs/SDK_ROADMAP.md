@@ -74,9 +74,9 @@ Do not re-open these without a reason. Items marked **(re-opened)** are being di
 
 | Menu | Items |
 |---|---|
-| **Tools > Poetix** | Create Dialogue Box, Story Inspector, Cloud Sync..., Generate Story Constants, Developer > Rebuild Built-in UI Prefabs / Rebuild Built-in Themes |
-| **GameObject > Poetix** (Hierarchy right-click) | Dialogue Box, Dialogue Area |
-| **Assets > Poetix** (Project right-click) | Inspect in Story Inspector, Import Character Portraits, Generate Story Constants |
+| **Tools > Poetix** | Create Dialogue Box, Story Inspector, Cloud Sync..., Developer > Rebuild Built-in UI Prefabs / Rebuild Built-in Themes |
+| **GameObject > Poetix** (Hierarchy right-click) | Dialogue Box, Dialogue Manager, Dialogue Area |
+| **Assets > Poetix** (Project right-click) | Inspect in Story Inspector |
 | **Assets > Create > Poetix** | New Story Template (.poetix) |
 
 ---
@@ -116,6 +116,7 @@ A short record. The CHANGELOG `[Unreleased]` section has the details.
   - Player settings reset when domain reload is off.
   - `WatchVar` takes an optional `owner`.
   - The demo's old theme assets were deleted.
+- **Story follow-ups (2026-10-31).** Automatic character images, opt-in story constants, and the standalone Dialogue Manager (5.9, 5.14, 5.15), with edit-mode tests in `Tests/Editor`.
 
 ---
 
@@ -125,7 +126,7 @@ Each area lists what was found, the tasks and the open questions. Tasks are chec
 
 ### 5.1 The two big passes
 
-These are the two main remaining jobs on what is already built. Do them after the decisions in 5.9, 5.14 and 5.15 are built, so nothing gets tuned twice. They go one item at a time with the user, by eye, down to the small details.
+These are the two main remaining jobs on what is already built. They go one item at a time with the user, by eye, down to the small details.
 
 **A. Inspector and menu detail pass.** Tooltips and labels match the app's wording, sections and order make sense, warnings help, nothing shows an ID.
 
@@ -317,33 +318,24 @@ Tasks:
 - **Game code can still change a portrait at play time**, with `SetPortraitResolver` / `SetPortrait`, for things like a character's portrait following their equipment. This is the way out for a game whose art doesn't come from the app. No new API is needed.
 - **Accepted limit:** a game's final art has to be uploaded to the app or set from code. If real users find this too limiting, the override can come back.
 
-**How it works today:**
-- The image is downloaded to `Assets/Poetix/Portraits/<story file name>/<character ID>.png` (or `.jpg`) as a normal project asset, so it is committed with the project and included in builds. It is not fetched while the game runs.
-- The link between character and sprite is in the story's `.meta` (`StoryImporter.portraits`), so it survives re-importing the story.
-- The texture's import settings remember the image's URL (`userData`), so an unchanged image is not downloaded again and a changed one replaces the file. `SavePortrait` only sets a few settings, so settings like Filter Mode should survive an update (to confirm).
-- Import starts from a button on the story, a button on the Dialogue Box, or **Assets > Poetix > Import Character Portraits**.
-- An image removed in the app stays in Unity.
-- The story thumbnail is only shown in the story Inspector, from its link.
+**How it works (built 2026-10-31):**
+- `StoryImportWatcher` notices imported `.poetix` files and `StoryAutoImport` processes them once the Editor is idle. An importer must not download anything, so `StoryImporter` only stores the result. Cloud sync writes a `.poetix` file, so it takes the same path.
+- The image goes to `Assets/Poetix/Portraits/<story file name>/<character ID>.png` (or `.jpg`) as a normal project asset, so it is committed with the project and included in builds. Nothing is fetched while the game runs.
+- The link between character and sprite is in the story's `.meta` (`StoryImporter.portraits`). The image's source URL is in its own import settings (`userData`), so an unchanged image uses no network.
+- An image changed in the app replaces the file and keeps settings changed on it. A removed image or deleted character removes the portrait and the downloaded file, but never a sprite this importer didn't save.
+- `SetPortraits` re-imports only when something changed, so a second pass ends the loop. A fresh clone uses no network.
+- Downloads run in the background (Unity's `Progress` API). A failure logs one Console warning, and the story Inspector shows the problem with **Try Again**.
+- The queue is kept in `SessionState`, so work stopped by a script reload starts again. It waits while compiling or in Play Mode, and is skipped in batch mode.
+- Images that aren't PNG or JPEG are requested again from Cloudinary as PNG (`f_png`). An image elsewhere in another format gets a clear message.
+- File names keep the character ID (decided): it stays the same when a character is renamed, and these files aren't meant to be edited by hand.
 
-**How automatic import works:**
-- A `ScriptedImporter` must not download anything, so `StoryImporter` stays as it is. A new `AssetPostprocessor` notices imported `.poetix` files and starts the import through `EditorApplication.delayCall`. Cloud sync writes a `.poetix` file, so it uses the same path.
-- **No import loop.** `ImportAsync` calls `SetPortraits`, which re-imports the story and triggers the postprocessor again. `SetPortraits` must only run when something actually changed. A second pass then finds nothing to do and uses no network.
-- **Quiet.** No dialogs or modal progress bar. Use Unity's background `Progress` API, and log one console warning per story on failure.
-- **Offline or a failed download never blocks work.** The existing portraits stay, and the story Inspector shows the problem with a **Try Again** button.
-- **Interruptions.** Entering Play Mode or a script reload can stop a download midway. Wait until the Editor is idle before starting, and pick unfinished work up again on the next load. The check is local, so it costs nothing when everything is in place.
-- **Skip in batch mode**, so build servers don't download. The images are already committed.
+Done:
+- [x] Tests: `Tests/Editor/StoryAutoImportTests.cs`, using data URIs so they need no network. They pass in Unity 2021.3 and 6000.1. A one-off run with the real Cloudinary images in 6000.1 also passed (5 of 5 images, and a second pass changed nothing).
+- [x] Removed the Dialogue Box's Import button, **Assets > Poetix > Import Character Portraits**, the sprite fields on the story, and the sprite-name lookup (the app's schema only allows an https link or empty). The `data:` branch stays because the tests use it.
 
-Tasks:
-- [ ] Add the postprocessor as above, with no-op checks so a fresh clone (which re-imports everything) uses no network.
-- [ ] Story Inspector: show portraits read-only, with the import status and **Try Again**. Remove the sprite fields, `KeptManual` and the manual-portrait check.
-- [ ] Remove the other ways in: the Dialogue Box button and **Assets > Poetix > Import Character Portraits**. Keep **Try Again** as the only manual action.
-- [ ] Follow the app: an image removed there, or a deleted character, removes the portrait and the downloaded file.
-- [ ] Renaming a story file must not count as a missing image or download a second copy. Use the stored sprite link rather than the folder name to find an existing image.
-- [ ] **Image formats.** The app accepts any `image/*` upload and any https link, but the SDK only imports PNG and JPEG, so a WebP or GIF character fails. Pick one fix: convert when downloading (Cloudinary can serve PNG through its URL, for example `f_png`), limit uploads in the app, or both. Links outside Cloudinary still need a clear message.
-- [ ] Remove the sprite-name lookup (`FindProjectSprite`) if nothing needs it. The app's schema only allows an https link or empty, so it only serves hand-written story files. Check the `data:` branch the same way.
-- [ ] Check the texture settings applied on import: max size, compression and the sprite mesh type for portraits with masks. Don't overwrite settings the user changed on the image, such as Filter Mode for pixel art.
-- [ ] Decide on the file names. Character IDs are stable when a character is renamed, but users see them in the Project window, against the "no IDs" principle.
-- [ ] Docs: where images are stored, that they should be committed, that the app is where they change, and the code way to change one at play time.
+Left:
+- [ ] Check by eye in the Editor: import a story, watch the images arrive, and try it offline.
+- [ ] Check the texture settings for a new image: max size, compression, and the sprite mesh type for portraits with masks.
 
 Not needed: downloading the story thumbnail. The game doesn't use it, so it would only add a file to the project. The story Inspector keeps showing it from its link.
 
@@ -361,7 +353,7 @@ Tasks:
   - [ ] Decide whether sync pulls the live story or a snapshot/publication (snapshots give fixed versions, which suits releases).
 - **SDK side**
   - [ ] Cloud Sync window: sign in, pick a story, sync. Store the story's cloud ID on the `StoryAsset` so it can **Sync** again from its Inspector.
-  - [ ] Show "update available" on the story Inspector. Portraits (5.9) and constants (5.15) update through the normal story import, so sync needs no code or options for them. Remove the window's **Auto-generate C# Constants** toggle and the question after syncing.
+  - [ ] Show "update available" on the story Inspector. Portraits (5.9) and constants (5.15) update through the normal story import, so sync needs no code or options for them.
   - [ ] Tune the Cloud Sync window as part of this rebuild, not in the Inspector pass (5.1).
   - [ ] Keep the token out of the project (EditorPrefs or user settings, never in `Assets/`).
   - [ ] Show clear errors: offline, token expired, story deleted, format version newer than the SDK.
@@ -410,14 +402,10 @@ Tasks:
 
 These are the structural changes. The small details come in the Inspector pass (5.1).
 
-- [ ] **Dialogue Manager on its own** (confirmed 2026-10-31: a supported setup, mainly for custom UIs). On the prefab the manager stays hidden and the Dialogue Box draws its settings. No support for older scenes is needed, since nobody uses the SDK yet.
-  - Its Inspector is written for someone using `Poetix` from code: story, starting beat, Play When Scene Starts, Keep Between Scenes, history size, debug settings and the Inspector events, plus a short pointer to the custom UI docs.
-  - Add **GameObject > Poetix > Dialogue Manager**, since today the only way to get one alone is Add Component.
-  - Check whether the box and the manager Inspector can share their drawing code, so a setting can't differ between them.
-  - Add a play-mode test for the manager alone with `Poetix.Play`, `LineReady` and `Continue`, if the custom UI test doesn't already cover it.
+- [x] **Dialogue Manager on its own** (confirmed and built 2026-10-31): a supported setup, mainly for custom UIs. Added **GameObject > Poetix > Dialogue Manager**. With no box, its Inspector now explains the custom UI calls instead of warning. The box and the manager Inspector already share their drawing code (`DialogueManagerGUI`), and the play-mode custom UI test uses a manager alone. Its wording gets tuned in the Inspector pass (5.1).
 - [ ] **Dialogue Starter Inspector** (with the bundle in 5.4).
-- [ ] **Story asset Inspector** (`StoryAssetEditor`): read-only characters and portraits (5.9), thumbnail, variables, sync, constants (5.15). Use the same section style as the Dialogue Box.
-- [ ] **Menus** (user's note: clean the menus in the Hierarchy and Tools). After 5.9 and 5.15:
+- [ ] **Story asset Inspector** (`StoryAssetEditor`): read-only characters and constants are in (5.9, 5.15). Still to do: use the same section style as the Dialogue Box, in the Inspector pass (5.1).
+- [ ] **Menus** (user's note: clean the menus in the Hierarchy and Tools):
   - **Tools > Poetix**: Create Dialogue Box, Story Inspector, Cloud Sync, then Developer at the bottom. Hide Developer outside the SDK repo (a define or EditorPrefs switch).
   - **GameObject > Poetix**: Dialogue Box, Dialogue Manager, then Dialogue Starter (talk to NPC) and Dialogue Area (walk in) with the bundle in 5.4.
   - **Assets > Poetix**: Open in Story Inspector, Sync from Poetix.
@@ -431,31 +419,24 @@ These are the structural changes. The small details come in the Inspector pass (
 Poetix.Play(StoryBeats.BossReveal);   // autocomplete, and a compile error if the beat is gone
 ```
 
-**Decided (2026-10-31): keep it, opt-in.** It's a small feature that catches a real problem, because the names live outside the code. It only helps people writing code, so it stays out of everyone else's way:
-- A project gets no generated file until someone clicks **Generate** on a story.
-- From then on, the file updates by itself when the story is imported, including through cloud sync.
+**Decided (2026-10-31): keep it, opt-in.** It's a small feature that catches a real problem, because the names live outside the code. It only helps people writing code, so it stays out of everyone else's way.
 
-**Findings:**
-- **There are several code paths with different rules.** **Tools** writes `StoryConstants.cs` or `<Story>StoryConstants.cs`, the story Inspector writes `<Story>Constants.cs`, **Assets** always writes `StoryConstants.cs`, and cloud sync has its own.
-- **They can break a project.** With several stories, **Tools** and the Inspector both create classes such as `<Story>Variables`, in different files, which is a duplicate-type compile error. **Assets** with several stories overwrites one story's constants with another's.
-- **The Cloud Sync window generates by default**, which goes against opt-in.
-- **The default folder `Assets/Scripts/Generated` can be out of reach.** It compiles into `Assembly-CSharp`, and code in an assembly definition can't reference that.
-- **Beats and variables hold names; characters and scenes hold IDs.** Character IDs are useful for comparing with `line.CharacterId`. Scene constants may have no use, since `Poetix` may not take scenes.
-- **Duplicate names get `_2`**, in story order, so reordering could swap which beat a constant means. `Play` looks beats up by name, so two beats with one name are ambiguous either way.
+**How it works (built 2026-10-31, `StoryConstantsFile`):**
+- A project gets no file until someone clicks **Generate** under **Constants for Code** on a story. The file goes to `Assets/Poetix/Generated/<Story>Constants.cs`.
+- From then on it updates through the same post-import step as images (5.9), and writes only when something changed, so an unchanged story causes no recompile.
+- The file is tracked by GUID in the story's import settings, so it can be moved, for example next to an assembly definition. Deleting it stops the updates.
+- Class names always start with the story's file name (`RubensBeats`) and are fixed when the file is created, so renaming the story or adding another one doesn't change them.
+- **A beat renamed or removed in the app becomes a compile error**, which stops the project from entering Play Mode. That's the purpose of the feature, and the story Inspector says so.
+- The story Inspector warns about beats with the same name, since `Play` can't tell them apart.
+- Scene constants are gone, since nothing takes a scene ID. Character constants hold IDs, for comparing with `line.CharacterId`.
 
-**Design:**
-- **One code path, per story.** The story Inspector has a short explanation ("Use beat and variable names in code without typos") and a **Generate** button. Once generated, it shows the file's location.
-- **The file is tracked by its GUID**, kept with the story's import settings, so the user can move it, for example next to an assembly definition, and it keeps updating there. Deleting the file turns the feature off for that story.
-- **Stable class names.** Always use the story's name as the prefix (`RubensDaggerBeats`), fixed when the file is first created, so adding a second story or renaming a story file doesn't change them. The docs' `StoryBeats` examples change to match.
-- **Updates in the postprocessor from 5.9.** Write only when the content differs, so an unchanged story causes no recompile.
-- **A deleted or renamed beat becomes a compile error.** That's the purpose of the feature, but it stops the project from entering Play Mode. The story Inspector and docs should say which file it comes from and why.
+Done:
+- [x] One code path. Removed **Tools > Generate Story Constants**, **Assets > Poetix > Generate Story Constants**, and cloud sync's option and code path.
+- [x] Tests for following the story, an unchanged story, a moved file and a deleted file, and for names with emoji, leading digits and C# keywords.
 
-Tasks:
-- [ ] Build the design above. Remove **Tools > Generate Story Constants**, **Assets > Poetix > Generate Story Constants**, and the cloud sync option and code path.
-- [ ] Decide what to do with duplicate beat names: at least warn in the story Inspector, since `Play` can't tell them apart.
-- [ ] Remove the scene constants if nothing takes a scene ID.
-- [ ] Check the names generated for beats and variables with spaces, emoji, leading digits and C# keywords.
-- [ ] Show an example of the generated file in the docs, together with `WatchVar` and `Play`.
+Left:
+- [ ] Duplicate beat or variable names get `_2` in story order, so reordering could swap which one a constant means. Consider a stable rule if this matters in practice.
+- [ ] Docs: QUICKSTART's examples still use a story called `Story` (`StoryBeats`) and say so. Revisit in the docs split (5.18).
 
 ### 5.16 Authoring tools
 
@@ -541,17 +522,16 @@ Until the Poetix app supports these:
 
 ## 7. Suggested order
 
-Updated 2026-10-31. API cleanup (5.2), `WatchVar` (5.3) and the SDK side of 5.6 and 5.7 are done.
+Updated 2026-10-31. API cleanup (5.2), `WatchVar` (5.3), the SDK side of 5.6 and 5.7, and automatic images, constants and the standalone manager (5.9, 5.14, 5.15) are done.
 
-1. **Build the decisions that change the Inspectors:** automatic character images (5.9), story constants (5.15) and the standalone Dialogue Manager (5.14). They share one story postprocessor, so build 5.9 and 5.15 together.
-2. **Inspector and menu detail pass** (5.1 A).
-3. **Theme tuning pass** (5.1 B), then the **minimal theme** and any other new themes (5.13).
-4. **Starting helpers bundle** (5.4): click/tap mode, ready-made objects, Dialogue Starter Inspector.
-5. **Story Variable Event** and the rest of 5.3, and what's left of the API (5.2).
-6. **Samples and demo** (5.17).
-7. **Docs** (5.18), written once the API and Inspectors are stable.
-8. **Cloud sync** (5.10) and **scene folders** (5.11), which need app work, so they can be designed alongside.
-9. **Authoring tools** (5.16), **CI** (5.19), **release** (5.20).
+1. **Inspector and menu detail pass** (5.1 A).
+2. **Theme tuning pass** (5.1 B), then the **minimal theme** and any other new themes (5.13).
+3. **Starting helpers bundle** (5.4): click/tap mode, ready-made objects, Dialogue Starter Inspector.
+4. **Story Variable Event** and the rest of 5.3, and what's left of the API (5.2).
+5. **Samples and demo** (5.17).
+6. **Docs** (5.18), written once the API and Inspectors are stable.
+7. **Cloud sync** (5.10) and **scene folders** (5.11), which need app work, so they can be designed alongside.
+8. **Authoring tools** (5.16), **CI** (5.19), **release** (5.20).
 
 ---
 

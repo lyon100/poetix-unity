@@ -22,9 +22,39 @@ namespace PoetixSDK.Editor
         }
 
         // Kept in the .poetix file's import settings (its .meta), so the assignments survive re-importing an updated
-        // story from the Poetix app. Edited from the story's Characters list in the Inspector.
+        // story from the Poetix app. Written by CharacterPortraitImporter.
         [SerializeField, HideInInspector]
         private List<PortraitAssignment> portraits = new();
+
+        // The story's generated constants file, if it has one (see StoryConstantsFile). The prefix is fixed when the file
+        // is created, so renaming the story doesn't rename classes that game code uses.
+        [SerializeField, HideInInspector]
+        private string constantsFileGuid = string.Empty;
+        [SerializeField, HideInInspector]
+        private string constantsPrefix = string.Empty;
+
+        internal string ConstantsFileGuid => constantsFileGuid;
+        internal string ConstantsPrefix => constantsPrefix;
+
+        internal void TrackConstantsFile(string guid, string prefix)
+        {
+            constantsFileGuid = guid;
+            constantsPrefix = prefix;
+            EditorUtility.SetDirty(this);
+            SaveAndReimport();
+        }
+
+        /// <summary>The characters that have a portrait, with the portrait's project path. A missing file gives an empty path.</summary>
+        internal Dictionary<string, string> PortraitPaths()
+        {
+            var paths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var assignment in portraits)
+            {
+                if (assignment == null || string.IsNullOrEmpty(assignment.characterId)) continue;
+                paths[assignment.characterId] = AssetDatabase.GUIDToAssetPath(assignment.spriteGuid);
+            }
+            return paths;
+        }
 
         public override void OnImportAsset(AssetImportContext ctx)
         {
@@ -104,29 +134,35 @@ namespace PoetixSDK.Editor
 
         /// <summary>
         /// Assigns portraits to characters of a story and re-imports it. A null sprite removes the character's portrait.
-        /// The assignments are saved in the story's import settings, so they survive re-importing the .poetix file.
+        /// The assignments are saved in the story's import settings, so they survive re-importing the .poetix file. Nothing
+        /// is re-imported when the story already has these portraits.
         /// </summary>
         /// <returns>False when the asset is not an imported .poetix file.</returns>
-        public static bool SetPortraits(StoryAsset story, IReadOnlyDictionary<string, Sprite?> changes)
+        internal static bool SetPortraits(StoryAsset story, IReadOnlyDictionary<string, Sprite?> changes)
         {
             string storyPath = AssetDatabase.GetAssetPath(story);
             if (AssetImporter.GetAtPath(storyPath) is not StoryImporter importer) return false;
 
+            bool changed = false;
             foreach (var change in changes)
             {
-                importer.portraits.RemoveAll(a => a == null || string.Equals(a.characterId, change.Key, StringComparison.OrdinalIgnoreCase));
-                if (change.Value == null) continue;
+                string spritePath = change.Value != null ? AssetDatabase.GetAssetPath(change.Value) : string.Empty;
+                string spriteGuid = string.IsNullOrEmpty(spritePath) ? string.Empty : AssetDatabase.AssetPathToGUID(spritePath);
+                var current = importer.portraits.Find(a => a != null && string.Equals(a.characterId, change.Key, StringComparison.OrdinalIgnoreCase));
+                if (spriteGuid.Length == 0 ? current == null : current != null && current.spriteGuid == spriteGuid && current.spriteName == change.Value!.name) continue;
 
-                string spritePath = AssetDatabase.GetAssetPath(change.Value);
-                if (string.IsNullOrEmpty(spritePath)) continue;
+                changed = true;
+                importer.portraits.RemoveAll(a => a == null || string.Equals(a.characterId, change.Key, StringComparison.OrdinalIgnoreCase));
+                if (spriteGuid.Length == 0) continue;
                 importer.portraits.Add(new PortraitAssignment
                 {
                     characterId = change.Key,
-                    spriteGuid = AssetDatabase.AssetPathToGUID(spritePath),
-                    spriteName = change.Value.name
+                    spriteGuid = spriteGuid,
+                    spriteName = change.Value!.name
                 });
             }
 
+            if (!changed) return true;
             EditorUtility.SetDirty(importer);
             importer.SaveAndReimport();
             return true;

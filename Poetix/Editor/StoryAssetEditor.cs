@@ -10,7 +10,7 @@ namespace PoetixSDK.Editor
 {
     /// <summary>
     /// Custom Inspector for StoryAsset ScriptableObjects imported from Poetix .poetix files.
-    /// Shows the story's title, characters, counts and an issue summary, opens the Story Inspector, and generates constants.
+    /// Shows the story's title, characters, counts and an issue summary, opens the Story Inspector, and offers constants for code.
     /// </summary>
     [CustomEditor(typeof(StoryAsset))]
     public class StoryAssetEditor : UnityEditor.Editor
@@ -21,7 +21,10 @@ namespace PoetixSDK.Editor
         private bool _showRawJson = false;
         private bool _showCloudSync = false;
         private bool _isSyncing = false;
-        private bool _isImportingPortraits = false;
+
+        private void OnEnable() => StoryAutoImport.StatusChanged += Repaint;
+
+        private void OnDisable() => StoryAutoImport.StatusChanged -= Repaint;
 
         public override void OnInspectorGUI()
         {
@@ -99,6 +102,10 @@ namespace PoetixSDK.Editor
 
             EditorGUILayout.Space(6);
 
+            DrawConstants(asset, _cachedStory);
+
+            EditorGUILayout.Space(6);
+
             // --- Stats Card ---
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
             EditorGUILayout.LabelField("Story", EditorStyles.boldLabel);
@@ -117,19 +124,10 @@ namespace PoetixSDK.Editor
             EditorGUILayout.Space(8);
 
             // --- Action Buttons ---
-            EditorGUILayout.BeginHorizontal();
-
             if (GUILayout.Button("Open in Story Inspector", GUILayout.Height(28)))
             {
                 StoryInspectorWindow.OpenWithAsset(asset);
             }
-
-            if (GUILayout.Button("Generate Story Constants", GUILayout.Height(28)))
-            {
-                GenerateConstantsForAsset(asset, _cachedStory);
-            }
-
-            EditorGUILayout.EndHorizontal();
 
             // --- Raw JSON Foldout ---
             EditorGUILayout.Space(10);
@@ -175,10 +173,10 @@ namespace PoetixSDK.Editor
         }
 
         /// <summary>
-        /// Lists the story's characters with their portraits. Portraits are saved in the story's import settings, so
-        /// they survive re-importing the .poetix file.
+        /// Lists the story's characters with their portraits. They come from the Poetix app and update by themselves when
+        /// the story is imported, so they are shown read-only.
         /// </summary>
-        private void DrawCharacters(StoryAsset asset, Story story)
+        private static void DrawCharacters(StoryAsset asset, Story story)
         {
             var characters = story.Characters;
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
@@ -191,92 +189,96 @@ namespace PoetixSDK.Editor
                 return;
             }
 
-            Dictionary<string, Sprite?>? changes = null;
+            string path = AssetDatabase.GetAssetPath(asset);
+            bool busy = StoryAutoImport.IsBusy(path);
+            bool missing = false;
             foreach (var character in characters)
             {
                 if (character == null || string.IsNullOrEmpty(character.Id)) continue;
-                string label = string.IsNullOrEmpty(character.Name) ? character.Id : character.Name;
-                var current = asset.GetPortrait(character.Id);
+                string label = string.IsNullOrEmpty(character.Name) ? "(no name)" : character.Name;
+                var portrait = asset.GetPortrait(character.Id);
 
-                EditorGUI.BeginChangeCheck();
-                var picked = (Sprite?)EditorGUILayout.ObjectField(new GUIContent(label, $"Character ID: {character.Id}"),
-                    current, typeof(Sprite), false);
-                if (EditorGUI.EndChangeCheck())
+                if (portrait != null)
                 {
-                    changes ??= new Dictionary<string, Sprite?>(StringComparer.OrdinalIgnoreCase);
-                    changes[character.Id] = picked;
+                    using (new EditorGUI.DisabledScope(true))
+                    {
+                        EditorGUILayout.ObjectField(label, portrait, typeof(Sprite), false);
+                    }
+                }
+                else if (string.IsNullOrWhiteSpace(character.Img))
+                {
+                    EditorGUILayout.LabelField(label, "No image in the Poetix app");
+                }
+                else
+                {
+                    missing = true;
+                    EditorGUILayout.LabelField(label, busy ? "Downloading..." : "Not downloaded");
                 }
             }
 
             EditorGUILayout.Space(2);
-            EditorGUI.BeginDisabledGroup(_isImportingPortraits);
-            if (GUILayout.Button(new GUIContent(_isImportingPortraits ? "Importing Portraits..." : "Import Portraits from Poetix",
-                    "Downloads each character's image from the Poetix app. Portraits you assigned yourself are kept.")))
-            {
-                ImportPortraits(asset);
-            }
-            EditorGUI.EndDisabledGroup();
-            EditorGUILayout.EndVertical();
+            EditorGUILayout.LabelField("Images come from the Poetix app and update when the story does. Change them there.",
+                EditorStyles.wordWrappedMiniLabel);
 
-            if (changes != null)
+            var problems = StoryAutoImport.GetProblems(path);
+            if (problems.Length > 0) EditorGUILayout.HelpBox(string.Join("\n", problems), MessageType.Warning);
+            if (missing || problems.Length > 0)
             {
-                // Re-importing replaces this Inspector's target, so it runs after this GUI pass.
-                var pending = changes;
-                EditorApplication.delayCall += () =>
+                using (new EditorGUI.DisabledScope(busy))
                 {
-                    if (asset != null) StoryImporter.SetPortraits(asset, pending);
-                };
-            }
-        }
-
-        private static void GenerateConstantsForAsset(StoryAsset asset, Story story)
-        {
-            try
-            {
-                string targetFolder = Path.Combine(Application.dataPath, "Scripts", "Generated");
-                if (!Directory.Exists(targetFolder))
-                {
-                    Directory.CreateDirectory(targetFolder);
+                    if (GUILayout.Button(busy ? "Downloading..." : "Try Again")) StoryAutoImport.Enqueue(path);
                 }
-
-                string assetName = !string.IsNullOrEmpty(asset.name) ? asset.name : "Story";
-                string prefix = StoryConstantsGenerator.SanitizeIdentifier(assetName);
-                string targetFile = Path.Combine(targetFolder, $"{prefix}Constants.cs");
-                var options = new StoryConstantsGeneratorOptions
-                {
-                    Namespace = "PoetixSDK.Generated",
-                    ClassPrefix = prefix
-                };
-
-                string code = StoryConstantsGenerator.GenerateSource(story, options);
-                File.WriteAllText(targetFile, code);
-                AssetDatabase.Refresh();
-
-                string relPath = "Assets" + targetFile.Substring(Application.dataPath.Length).Replace('\\', '/');
-                EditorUtility.DisplayDialog("Poetix SDK", $"Successfully generated story constants at:\n{relPath}", "OK");
             }
-            catch (Exception ex)
-            {
-                EditorUtility.DisplayDialog("Poetix SDK", $"Failed to generate story constants: {ex.Message}", "OK");
-            }
+            EditorGUILayout.EndVertical();
         }
 
-        private async void ImportPortraits(StoryAsset asset)
+        /// <summary>
+        /// Offers the story's constants file, for people writing code. Nothing is created until someone asks for it.
+        /// </summary>
+        private static void DrawConstants(StoryAsset asset, Story story)
         {
-            if (_isImportingPortraits) return;
-            _isImportingPortraits = true;
-            Repaint();
+            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            EditorGUILayout.LabelField("Constants for Code", EditorStyles.boldLabel);
 
-            try
+            string? path = StoryConstantsFile.PathOf(asset);
+            if (path == null)
             {
-                var result = await CharacterPortraitImporter.ImportAsync(asset);
-                CharacterPortraitImporter.ShowResultDialog(asset, result);
+                EditorGUILayout.LabelField("Use beat and variable names in code without typos: a C# file with one constant for each, " +
+                                           "kept up to date with the story. Only needed if you write code.", EditorStyles.wordWrappedMiniLabel);
+                if (GUILayout.Button("Generate"))
+                {
+                    // Generating re-imports the story, which replaces this Inspector's target, so it runs after this GUI pass.
+                    EditorApplication.delayCall += () =>
+                    {
+                        if (asset != null) EditorGUIUtility.PingObject(AssetDatabase.LoadMainAssetAtPath(StoryConstantsFile.Generate(asset)));
+                    };
+                }
             }
-            finally
+            else
             {
-                _isImportingPortraits = false;
-                Repaint();
+                using (new EditorGUI.DisabledScope(true))
+                {
+                    EditorGUILayout.ObjectField("File", AssetDatabase.LoadMainAssetAtPath(path), typeof(UnityEngine.Object), false);
+                }
+                string prefix = StoryConstantsFile.PrefixOf(asset) ?? string.Empty;
+                EditorGUILayout.LabelField($"In code: {prefix}Beats and {prefix}Variables, in the PoetixSDK.Generated namespace. The file " +
+                                           "updates with the story, so code using a beat or variable that was renamed or removed in the " +
+                                           "app stops compiling, which shows you what to fix. You can move the file; deleting it stops the updates.",
+                    EditorStyles.wordWrappedMiniLabel);
             }
+
+            var duplicates = story.Beats?
+                .Where(b => b != null && b.DeletedAt == null && !string.IsNullOrWhiteSpace(b.Name))
+                .GroupBy(b => b.Name, StringComparer.OrdinalIgnoreCase)
+                .Where(g => g.Count() > 1)
+                .Select(g => g.Key)
+                .ToList();
+            if (duplicates != null && duplicates.Count > 0)
+            {
+                EditorGUILayout.HelpBox($"Beats with the same name can't be told apart from code: {string.Join(", ", duplicates)}. Rename them in the Poetix app.",
+                    MessageType.Warning);
+            }
+            EditorGUILayout.EndVertical();
         }
 
         private async System.Threading.Tasks.Task PerformAssetSyncAsync(string url, StoryAsset asset)
@@ -287,24 +289,16 @@ namespace PoetixSDK.Editor
 
             try
             {
-                var res = await StoryCloudSyncUtility.SyncToAssetAsync(url, asset, autoGenerateConstants: false);
+                var res = await StoryCloudSyncUtility.SyncToAssetAsync(url, asset);
                 if (res.Success)
                 {
                     _cachedPayload = null; // force reload story
                     _cachedStory = null;
 
-                    bool refreshConstants = EditorUtility.DisplayDialog(
+                    EditorUtility.DisplayDialog(
                         "Poetix Cloud Sync",
-                        $"Successfully synced '{asset.name}' from cloud!\nBeats: {res.BeatCount}, Characters: {res.CharacterCount}, Blackboard: {res.VariableCount}\n\nWould you like to refresh and regenerate type-safe Story Constants now?",
-                        "Refresh Constants",
-                        "Skip"
-                    );
-
-                    if (refreshConstants && res.ParsedStory != null)
-                    {
-                        StoryCloudSyncUtility.GenerateConstantsForStory(res.ParsedStory, asset.name);
-                        EditorUtility.DisplayDialog("Poetix SDK", $"Story Constants refreshed for '{asset.name}'.", "OK");
-                    }
+                        $"Successfully synced '{asset.name}' from cloud!\nBeats: {res.BeatCount}, Characters: {res.CharacterCount}, Variables: {res.VariableCount}",
+                        "OK");
                 }
                 else
                 {

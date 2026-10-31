@@ -35,6 +35,37 @@ namespace PoetixSDK.Editor
             OfferToRemoveStandaloneManagers(box.GetComponent<DialogueManager>());
         }
 
+        /// <summary>Adds a Dialogue Manager with no Dialogue Box, for a dialogue UI of your own.</summary>
+        [MenuItem("GameObject/Poetix/Dialogue Manager", false, 11)]
+        public static void CreateDialogueManagerMenu()
+        {
+            foreach (var manager in FindAll<DialogueManager>())
+            {
+                if (EditorUtility.IsPersistent(manager)) continue;
+                if (!EditorUtility.DisplayDialog("Poetix",
+                        $"This scene already has a Dialogue Manager on '{manager.name}'. A scene normally needs only one.",
+                        "Create Another", "Cancel"))
+                {
+                    Selection.activeGameObject = manager.gameObject;
+                    EditorGUIUtility.PingObject(manager.gameObject);
+                    return;
+                }
+                break;
+            }
+
+            var go = new GameObject("PoetixDialogueManager");
+            Undo.RegisterCreatedObjectUndo(go, "Create Dialogue Manager");
+            var created = go.AddComponent<DialogueManager>();
+            var story = FindOnlyStory();
+            if (story != null)
+            {
+                var so = new SerializedObject(created);
+                so.FindProperty("storyAsset").objectReferenceValue = story;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+            Selection.activeGameObject = go;
+        }
+
         /// <summary>Creates a fully wired Dialogue Box, with an optional theme, and selects it.</summary>
         public static GameObject CreateDialogueBox(DialogueTheme? theme = null)
         {

@@ -79,7 +79,7 @@ namespace PoetixSDK.Editor
                 "Dialogue boxes that show this story's lines. Dialogue boxes connect themselves; click one to select it."));
             if (boxes.Count == 0)
             {
-                EditorGUILayout.LabelField("None connected", EditorStyles.boldLabel);
+                EditorGUILayout.LabelField("None");
             }
             else
             {
@@ -98,8 +98,8 @@ namespace PoetixSDK.Editor
 
             if (boxes.Count == 0)
             {
-                EditorGUILayout.HelpBox("No Dialogue Box is connected, so lines are only shown if your own dialogue UI " +
-                                        "listens to Poetix.LineReady.", MessageType.Warning);
+                EditorGUILayout.HelpBox("With no Dialogue Box, the story's lines go to your own dialogue UI: listen to " +
+                                        "Poetix.LineReady and Poetix.ChoicesReady, and answer with Poetix.Continue and Poetix.Choose.", MessageType.Info);
                 if (!Application.isPlaying && GUILayout.Button("Create Dialogue Box"))
                 {
                     DialogueBoxCreator.CreateDialogueBoxMenu();

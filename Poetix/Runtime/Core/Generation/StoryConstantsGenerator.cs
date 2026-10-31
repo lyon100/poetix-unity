@@ -19,13 +19,13 @@ namespace PoetixSDK.Core
 
     /// <summary>
     /// Generates strongly-typed C# constants classes from parsed Story data structures,
-    /// enabling compile-time type safety for variables, beat IDs, character IDs, and choice IDs.
+    /// enabling compile-time checks for variable names, beat names and character IDs.
     /// </summary>
     public static class StoryConstantsGenerator
     {
 
         /// <summary>
-        /// Generates C# source code containing constant definitions for story variables, beat IDs, character IDs, and choice IDs.
+        /// Generates C# source code containing constant definitions for story variables, beat names and character IDs.
         /// </summary>
         /// <param name="story">The parsed story asset to generate constants from.</param>
         /// <param name="options">Optional generator settings such as namespace and prefix.</param>
@@ -103,29 +103,6 @@ namespace PoetixSDK.Core
                     string rawName = !string.IsNullOrWhiteSpace(c.Name) ? c.Name : c.Id;
                     string identifier = MakeUnique(SanitizeIdentifier(rawName), charNamesUsed);
                     string escapedId = EscapeStringLiteral(c.Id);
-                    sb.AppendLine($"        public const string {identifier} = \"{escapedId}\";");
-                }
-
-                sb.AppendLine("    }");
-            }
-
-            // 4. StoryScenes
-            if (story.Scenes != null && story.Scenes.Count > 0)
-            {
-                sb.AppendLine();
-                sb.AppendLine("    /// <summary>");
-                sb.AppendLine("    /// Strongly-typed constant IDs for story scenes.");
-                sb.AppendLine("    /// </summary>");
-                sb.AppendLine($"    public static class {options.ClassPrefix}Scenes");
-                sb.AppendLine("    {");
-
-                var sceneNamesUsed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                foreach (var s in story.Scenes)
-                {
-                    if (string.IsNullOrWhiteSpace(s.Id)) continue;
-                    string rawName = !string.IsNullOrWhiteSpace(s.Name) ? s.Name : s.Id;
-                    string identifier = MakeUnique(SanitizeIdentifier(rawName), sceneNamesUsed);
-                    string escapedId = EscapeStringLiteral(s.Id);
                     sb.AppendLine($"        public const string {identifier} = \"{escapedId}\";");
                 }
 

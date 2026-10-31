@@ -118,7 +118,6 @@ namespace PoetixSDK.Editor
         // Characters of the current story, cached by payload so the JSON is not parsed on every repaint.
         private string? _charactersPayload;
         private List<PoetixSDK.Core.Character> _characters = new();
-        private bool _isImportingPortraits;
 
         private Texture2D? _preview;
         private string? _previewKey;
@@ -334,39 +333,14 @@ namespace PoetixSDK.Editor
             }
 
             EditorGUILayout.BeginHorizontal();
-            EditorGUILayout.PrefixLabel(new GUIContent("Characters", "Portraits are set on the story asset, one per character."));
+            EditorGUILayout.PrefixLabel(new GUIContent("Characters", "Character images come from the Poetix app and update when the story does."));
             EditorGUILayout.LabelField($"{withPortrait} of {_characters.Count} with portraits", GUILayout.MinWidth(60));
-            if (GUILayout.Button(new GUIContent("Edit", "Select the story to set portraits."), EditorStyles.miniButton, GUILayout.Width(40)))
+            if (GUILayout.Button(new GUIContent("View", "Select the story to see its characters."), EditorStyles.miniButton, GUILayout.Width(40)))
             {
                 Selection.activeObject = story;
                 EditorGUIUtility.PingObject(story);
             }
-            using (new EditorGUI.DisabledScope(_isImportingPortraits))
-            {
-                if (GUILayout.Button(new GUIContent(_isImportingPortraits ? "Importing..." : "Import",
-                        "Download each character's image from the Poetix app. Portraits you assigned yourself are kept."),
-                        EditorStyles.miniButton, GUILayout.Width(70)))
-                {
-                    ImportPortraits(story);
-                }
-            }
             EditorGUILayout.EndHorizontal();
-        }
-
-        private async void ImportPortraits(StoryAsset story)
-        {
-            _isImportingPortraits = true;
-            try
-            {
-                var result = await CharacterPortraitImporter.ImportAsync(story);
-                CharacterPortraitImporter.ShowResultDialog(story, result);
-            }
-            finally
-            {
-                _isImportingPortraits = false;
-                _charactersPayload = null;
-                Repaint();
-            }
         }
 
         private void DrawProperty(string name, string? label = null)

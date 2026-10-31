@@ -23,13 +23,13 @@
 * **Fast-Forward / Skip Mode**: Hold `Ctrl`, `Tab`, or Gamepad Right Shoulder (`RB`/`R1`) to rapidly fast-forward through read dialogue with strict choice decision barrier safety.
 * **Visual Story Inspector Editor Window**: Full-featured in-engine visual browser (`Tools > Poetix > Story Inspector`) with search, beat explorer with interactive jump links, scenes, character portrait directory, blackboard variables, and real-time graph validation.
 * **Studio-Grade Typewriter with Natural Cadence**: Automatic breathing pauses on commas/semicolons and sentence terminals (`.!?`), math/decimal preservation, and dialogue that keeps running in a pause menu that stops time (or freezes with the game, if you prefer).
-* **Character Portraits on the Story**: Each character's portrait is set on the story asset, and **Import Portraits from Poetix** downloads them from the app.
+* **Automatic Character Portraits**: Character images set in the Poetix app are downloaded into your project when a story is imported.
 * **Serialized `UnityEvent` Suite**: Rich Inspector event hooks (`onDialogueStarted`, `onDialogueEnded`, `onLineShown` with the line text, `onChoicePicked` with the choice text) for triggering Cinemachine cameras, character animations (`isTalking`), and audio stings without writing glue code.
 * **In-Engine 1-Click Cloud Sync**: Asynchronously sync and download stories from web export URLs (`https://.../export/{hash}`) directly into local `.poetix` assets.
 * **One Entry Point for Game Code (`Poetix`)**: `Poetix.Play("Beat")`, `Poetix.GetVar` / `SetVar`, `Poetix.WatchVar`, `Poetix.BlockInput`, `Poetix.History` and `Poetix.SaveState()`, with no references to set up.
 * **Cross-Scene Persistence**: Story variables carry over between scenes, and **Keep Between Scenes** keeps one Dialogue Box for the whole game.
 * **Rich StoryAsset Inspector**: Custom Inspector with story title banner, logline, stats breakdown (beats, variables, characters), 1-click Story Graph validation, and 1-click Story Constants generation.
-* **Strongly-Typed Code Generation (`StoryConstantsGenerator`)**: Generate compile-time C# constants for story beats, blackboard variables, characters, and scenes (`StoryScenes`). Eliminates magic strings completely.
+* **Strongly-Typed Code Generation (`StoryConstantsGenerator`)**: Opt in per story to compile-time C# constants for beats, variables and characters, kept up to date with the story.
 * **Human-Readable Semantic Identifiers**: Target dialogue beats and blackboard variables by semantic names (`"Kael - Campfire Greeting"`, `"Gold"`) instead of fragile hex GUIDs.
 * **Rich Condition & Result Evaluation**:
   * Relational Operators: `==`, `!=`, `<`, `>`, `<=`, `>=`.

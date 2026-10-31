@@ -19,7 +19,6 @@ namespace PoetixSDK.Editor
         private const string PrefKeyUrl = "Poetix_CloudSync_Url";
         private const string PrefKeyFolder = "Poetix_CloudSync_Folder";
         private const string PrefKeyFileName = "Poetix_CloudSync_FileName";
-        private const string PrefKeyAutoConstants = "Poetix_CloudSync_AutoConstants";
         private const string PrefKeyValidate = "Poetix_CloudSync_Validate";
         private const string PrefKeyOverwrite = "Poetix_CloudSync_Overwrite";
         private const string PrefKeyRecentUrls = "Poetix_CloudSync_RecentUrls";
@@ -27,7 +26,6 @@ namespace PoetixSDK.Editor
         private string _syncUrl = string.Empty;
         private string _targetFolder = "Assets/Stories";
         private string _storyFileName = string.Empty;
-        private bool _autoGenerateConstants = true;
         private bool _validateStory = true;
         private bool _overwrite = true;
         private bool _isSyncing = false;
@@ -49,7 +47,6 @@ namespace PoetixSDK.Editor
             _syncUrl = EditorPrefs.GetString(PrefKeyUrl, "");
             _targetFolder = EditorPrefs.GetString(PrefKeyFolder, "Assets/Stories");
             _storyFileName = EditorPrefs.GetString(PrefKeyFileName, "");
-            _autoGenerateConstants = EditorPrefs.GetBool(PrefKeyAutoConstants, true);
             _validateStory = EditorPrefs.GetBool(PrefKeyValidate, true);
             _overwrite = EditorPrefs.GetBool(PrefKeyOverwrite, true);
 
@@ -70,7 +67,6 @@ namespace PoetixSDK.Editor
             EditorPrefs.SetString(PrefKeyUrl, _syncUrl);
             EditorPrefs.SetString(PrefKeyFolder, _targetFolder);
             EditorPrefs.SetString(PrefKeyFileName, _storyFileName);
-            EditorPrefs.SetBool(PrefKeyAutoConstants, _autoGenerateConstants);
             EditorPrefs.SetBool(PrefKeyValidate, _validateStory);
             EditorPrefs.SetBool(PrefKeyOverwrite, _overwrite);
             EditorPrefs.SetString(PrefKeyRecentUrls, string.Join(";", _recentUrls));
@@ -157,7 +153,6 @@ namespace PoetixSDK.Editor
             // --- Section 3: Options ---
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
             EditorGUILayout.LabelField("Options", EditorStyles.boldLabel);
-            _autoGenerateConstants = EditorGUILayout.Toggle("Auto-generate C# Constants", _autoGenerateConstants);
             _validateStory = EditorGUILayout.Toggle("Validate Story Graph", _validateStory);
             _overwrite = EditorGUILayout.Toggle("Overwrite Existing File", _overwrite);
             EditorGUILayout.EndVertical();
@@ -205,7 +200,6 @@ namespace PoetixSDK.Editor
             {
                 TargetFolderPath = _targetFolder,
                 StoryFileName = string.IsNullOrWhiteSpace(_storyFileName) ? null : _storyFileName.Trim(),
-                AutoGenerateConstants = _autoGenerateConstants,
                 ValidateStory = _validateStory,
                 OverwriteExisting = _overwrite
             };
@@ -249,11 +243,6 @@ namespace PoetixSDK.Editor
                 EditorGUILayout.LabelField($"• Characters:", $"{result.CharacterCount} characters");
                 EditorGUILayout.LabelField($"• Blackboard Variables:", $"{result.VariableCount} variables");
                 EditorGUILayout.LabelField($"• Saved Asset:", result.SavedFilePath ?? "");
-
-                if (!string.IsNullOrEmpty(result.ConstantsFilePath))
-                {
-                    EditorGUILayout.LabelField($"• Constants Generated:", result.ConstantsFilePath);
-                }
 
                 EditorGUILayout.Space(6);
                 EditorGUILayout.BeginHorizontal();

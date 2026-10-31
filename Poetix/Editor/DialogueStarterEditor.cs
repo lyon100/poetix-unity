@@ -245,7 +245,7 @@ namespace PoetixSDK.Editor
         }
 
         /// <summary>Creates an invisible area that starts a conversation once, the first time the player walks into it.</summary>
-        [MenuItem("GameObject/Poetix/Dialogue Area", false, 11)]
+        [MenuItem("GameObject/Poetix/Dialogue Area", false, 12)]
         private static void CreateDialogueArea(MenuCommand command)
         {
             var go = new GameObject("Dialogue Area");

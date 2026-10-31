@@ -51,12 +51,11 @@ sequenceDiagram
 > **Poetix SDK uses Human-Readable Beat Names, Variable Names, and Scene Names everywhere.**
 
 ### 1. Compile-Time Story Constants Code Generator
-Generate strongly-typed C# constants with 1 click:
-* In the Unity menu bar, select: **`Tools > Poetix > Generate Story Constants`**
-* Or right-click any `.poetix` file in the Project view and select: **`Poetix > Generate Story Constants`**
-* Or click the **Generate Story Constants** button in the custom **StoryAsset** Inspector!
+Beats and variables are named in the Poetix app, and the compiler can't check text like `Poetix.Play("Boss Reveal")`. If you write code, a constants file gives you autocomplete, and a compile error when a beat or variable is renamed or removed in the app.
 
-This generates `Assets/Scripts/Generated/StoryConstants.cs`:
+Select your story and click **Generate** under **Constants for Code**. Nothing is generated until you do. The file is created in `Assets/Poetix/Generated/` and updates by itself when the story does. You can move it, for example next to an assembly definition, and deleting it stops the updates.
+
+Class names start with the story's file name, fixed when the file is created: `RubensDagger.poetix` gives `RubensDaggerBeats` and `RubensDaggerVariables`. The examples in this guide use a story called `Story`:
 ```csharp
 namespace PoetixSDK.Generated
 {
@@ -75,12 +74,6 @@ namespace PoetixSDK.Generated
         public const string KaelExplainingTheSeal = "Kael - Explaining the Seal";
         public const string VarekForgeGreeting = "Varek - Forge Greeting";
         public const string GuardianTheCatacombsGate = "Guardian - The Catacombs Gate";
-    }
-
-    public static class StoryScenes
-    {
-        public const string CampfireIntro = "Campfire Intro";
-        public const string CatacombsEntrance = "Catacombs Entrance";
     }
 
     public static class StoryCharacters
@@ -477,12 +470,13 @@ audio.CustomPlayTypewriterBlip = () => myVoices.PlayBlip(Poetix.CurrentLine?.Cha
 
 ## 👤 8. Character Portraits
 
-Characters, their names and their images come from the Poetix app, and belong to a story. In Unity, each character's portrait is set on the story itself:
+Characters, their names and their images come from the Poetix app, and belong to a story. To change a character's image, change it in the app and update the story file.
 
-1. Select your story (`.poetix` file) in the Project window. Its **Characters** list shows every character with a portrait slot.
-2. Click **Import Portraits from Poetix** to download each character's image from the app (saved under `Assets/Poetix/Portraits/<story name>/`), or drag any sprite into a slot.
+When a story is imported, Unity downloads its characters' images by itself into `Assets/Poetix/Portraits/<story name>/`. They are normal project files: commit them with your project, and they are included in builds, with nothing downloaded while the game runs. An image changed in the app replaces the file, and settings you changed on it (such as Filter Mode for pixel art) stay. An image removed in the app is removed here too.
 
-Portraits you assign yourself are never replaced by an import, and all portraits are kept when you re-import an updated `.poetix` file. The Dialogue Box shows them automatically; selecting it shows how many characters have portraits, with **Edit** and **Import** shortcuts. From code, read one with `storyAsset.GetPortrait(characterId)`.
+Select your story to see its characters and their images. If a download fails, for example with no internet, your work isn't blocked: the Console has a warning, and the story has a **Try Again** button. Images must be PNG or JPEG; other formats uploaded to the app are converted when downloaded.
+
+The Dialogue Box shows portraits automatically. To show a different portrait while the game runs, for example one that follows a character's equipment, use `DialogueBox.SetPortraitResolver`. From code, read one with `storyAsset.GetPortrait(characterId)`.
 
 A line with no character shows no name and no portrait.
 

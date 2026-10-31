@@ -76,41 +76,40 @@ namespace PoetixSDK.Tests.CoreTests
         }
 
         [Fact]
-        public void GenerateSource_GeneratesStoryScenes_WhenScenesDeclared()
+        public void GenerateSource_LeavesOutScenes_SinceNothingTakesASceneId()
         {
             var story = new Story
             {
                 Scenes = new System.Collections.Generic.List<Scene>
                 {
-                    new Scene { Id = "scene_001", Name = "The Whispering Campfire" },
-                    new Scene { Id = "scene_002", Name = "Catacombs Entrance" }
+                    new Scene { Id = "scene_001", Name = "The Whispering Campfire" }
                 }
             };
 
             string code = StoryConstantsGenerator.GenerateSource(story);
-            Assert.Contains("public static class StoryScenes", code);
-            Assert.Contains("public const string TheWhisperingCampfire = \"scene_001\";", code);
-            Assert.Contains("public const string CatacombsEntrance = \"scene_002\";", code);
+            Assert.DoesNotContain("StoryScenes", code);
+            Assert.DoesNotContain("scene_001", code);
         }
 
         [Fact]
-        public void GenerateSource_HandlesSpecialCharactersAndDuplicateSceneNames()
+        public void GenerateSource_NamesWithEmojiKeywordsAndDigits_CompileAsIdentifiers()
         {
             var story = new Story
             {
-                Scenes = new System.Collections.Generic.List<Scene>
+                Beats = new System.Collections.Generic.List<Beat>
                 {
-                    new Scene { Id = "scene_01", Name = "Forest & Ruins!" },
-                    new Scene { Id = "scene_02", Name = "Forest & Ruins!" },
-                    new Scene { Id = "scene_03", Name = "" }
+                    new Beat { Name = "🔥" },
+                    new Beat { Name = "🔥🔥" },
+                    new Beat { Name = "class" },
+                    new Beat { Name = "1st meeting" }
                 }
             };
 
             string code = StoryConstantsGenerator.GenerateSource(story);
-            Assert.Contains("public static class StoryScenes", code);
-            Assert.Contains("public const string ForestRuins = \"scene_01\";", code);
-            Assert.Contains("public const string ForestRuins_2 = \"scene_02\";", code);
-            Assert.Contains("public const string Scene03 = \"scene_03\";", code);
+            Assert.Contains("public const string _ = ", code);
+            Assert.Contains("public const string __2 = ", code);
+            Assert.Contains("public const string Class = \"class\";", code);
+            Assert.Contains("public const string _1stMeeting = \"1st meeting\";", code);
         }
         [Fact]
         public void SanitizeIdentifier_PreservesCamelCaseAndPascalCase()

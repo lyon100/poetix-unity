@@ -21,9 +21,6 @@ namespace PoetixSDK.Editor
         /// <summary>Optional filename override (e.g. MyStory). If blank, inferred from Story title or URL.</summary>
         public string? StoryFileName { get; set; }
 
-        /// <summary>Whether to automatically generate type-safe C# constants after saving.</summary>
-        public bool AutoGenerateConstants { get; set; } = true;
-
         /// <summary>Whether to validate the story graph before saving.</summary>
         public bool ValidateStory { get; set; } = true;
 
@@ -43,7 +40,6 @@ namespace PoetixSDK.Editor
         public ValidationReport? ValidationReport { get; set; }
         public string? SavedFilePath { get; set; }
         public StoryAsset? StoryAsset { get; set; }
-        public string? ConstantsFilePath { get; set; }
 
         public int BeatCount => ParsedStory?.Beats?.Count ?? 0;
         public int CharacterCount => ParsedStory?.Characters?.Count ?? 0;
@@ -237,13 +233,6 @@ namespace PoetixSDK.Editor
 
             var importedAsset = AssetDatabase.LoadAssetAtPath<StoryAsset>(fullFilePath);
 
-            // 5. Auto-generate constants if requested
-            string? constantsPath = null;
-            if (options.AutoGenerateConstants)
-            {
-                constantsPath = GenerateConstantsForStory(story, Path.GetFileNameWithoutExtension(fileName));
-            }
-
             return new StoryCloudSyncResult
             {
                 Success = true,
@@ -251,8 +240,7 @@ namespace PoetixSDK.Editor
                 ParsedStory = story,
                 ValidationReport = report,
                 SavedFilePath = fullFilePath,
-                StoryAsset = importedAsset,
-                ConstantsFilePath = constantsPath
+                StoryAsset = importedAsset
             };
         }
 
@@ -267,7 +255,7 @@ namespace PoetixSDK.Editor
         /// <summary>
         /// Asynchronously syncs directly into an existing StoryAsset (.poetix file) located in the project.
         /// </summary>
-        public static async System.Threading.Tasks.Task<StoryCloudSyncResult> SyncToAssetAsync(string url, StoryAsset existingAsset, bool autoGenerateConstants = true)
+        public static async System.Threading.Tasks.Task<StoryCloudSyncResult> SyncToAssetAsync(string url, StoryAsset existingAsset)
         {
             if (existingAsset == null)
             {
@@ -287,7 +275,6 @@ namespace PoetixSDK.Editor
             {
                 TargetFolderPath = folder,
                 StoryFileName = file,
-                AutoGenerateConstants = autoGenerateConstants,
                 ValidateStory = true,
                 OverwriteExisting = true
             };
@@ -298,43 +285,9 @@ namespace PoetixSDK.Editor
         /// <summary>
         /// Syncs directly into an existing StoryAsset (.poetix file) located in the project.
         /// </summary>
-        public static StoryCloudSyncResult SyncToAsset(string url, StoryAsset existingAsset, bool autoGenerateConstants = true)
+        public static StoryCloudSyncResult SyncToAsset(string url, StoryAsset existingAsset)
         {
-            return SyncToAssetAsync(url, existingAsset, autoGenerateConstants).GetAwaiter().GetResult();
-        }
-
-        /// <summary>
-        /// Generates strongly typed C# constants for the specified story in Assets/Scripts/Generated.
-        /// </summary>
-        public static string? GenerateConstantsForStory(Story story, string storyName)
-        {
-            try
-            {
-                string targetFolder = Path.Combine(Application.dataPath, "Scripts", "Generated");
-                if (!Directory.Exists(targetFolder))
-                {
-                    Directory.CreateDirectory(targetFolder);
-                }
-
-                string prefix = StoryConstantsGenerator.SanitizeIdentifier(storyName);
-                string targetFile = Path.Combine(targetFolder, $"{prefix}Constants.cs");
-                var options = new StoryConstantsGeneratorOptions
-                {
-                    Namespace = "PoetixSDK.Generated",
-                    ClassPrefix = prefix
-                };
-
-                string code = StoryConstantsGenerator.GenerateSource(story, options);
-                File.WriteAllText(targetFile, code);
-                AssetDatabase.Refresh();
-
-                return "Assets" + targetFile.Substring(Application.dataPath.Length).Replace('\\', '/');
-            }
-            catch (Exception ex)
-            {
-                Debug.LogWarning($"[Poetix] Failed to auto-generate constants for '{storyName}': {ex.Message}");
-                return null;
-            }
+            return SyncToAssetAsync(url, existingAsset).GetAwaiter().GetResult();
         }
     }
 }
