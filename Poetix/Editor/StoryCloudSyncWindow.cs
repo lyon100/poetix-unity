@@ -255,9 +255,9 @@ namespace PoetixSDK.Editor
                         Selection.activeObject = result.StoryAsset;
                     }
 
-                    if (GUILayout.Button("Inspect in Story Inspector", GUILayout.Height(24)))
+                    if (GUILayout.Button("Open in Story Viewer", GUILayout.Height(24)))
                     {
-                        StoryInspectorWindow.OpenWithAsset(result.StoryAsset);
+                        StoryViewerWindow.OpenWithAsset(result.StoryAsset);
                     }
                 }
 

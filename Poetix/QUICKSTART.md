@@ -498,14 +498,14 @@ Each **Dialogue Starter** also has **On Dialogue Started** / **On Dialogue Ended
 
 ---
 
-## 🔍 10. Visual Story Inspector (`Tools > Poetix > Story Inspector`)
+## 🔍 10. Visual Story Viewer (`Tools > Poetix > Story Viewer`)
 
 A read-only view of a whole story, in the same words as the Poetix app's tester. It never runs the story: variables always show their starting values.
 
 ### How to Open:
-- In the Unity menu, select **`Tools > Poetix > Story Inspector`**
+- In the Unity menu, select **`Tools > Poetix > Story Viewer`**
 - Double-click any `.poetix` asset in your Project view
-- Or select a story and click **Open in Story Inspector**
+- Or select a story and click **Open in Story Viewer**
 
 ### Tabs:
 1. **Story picker and Search**: every story in the project (a file that failed to import is marked **(not imported)**). Search matches beat names, line and choice text, and character names.
@@ -633,7 +633,7 @@ For each line, in order:
 So a variable changes when its line **appears**, not when the player clicks past it. The Poetix app's Play and Test work the same way.
 
 ### Empty Lines (No Text)
-A line with no text is **not shown**: the game moves straight to the next line or the choices. Its results still apply when the story reaches it, so an empty line is a way to change variables without saying anything (deduct gold behind the scenes, set a quest flag). The Story Inspector marks empty lines, and lists the ones that change nothing under Cleanup. The developer log records them as skipped (`SimulatorTraceType.LineFastForwarded`).
+A line with no text is **not shown**: the game moves straight to the next line or the choices. Its results still apply when the story reaches it, so an empty line is a way to change variables without saying anything (deduct gold behind the scenes, set a quest flag). The Story Viewer marks empty lines, and lists the ones that change nothing under Cleanup. The developer log records them as skipped (`SimulatorTraceType.LineFastForwarded`).
 
 ### Auto-Choice Beats (`autoChoice: true`)
 A beat flagged with `"autoChoice": true` functions as an automated state router:

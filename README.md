@@ -21,7 +21,7 @@
 | **Pure C# Decoupled Core** | ✅ **Yes** (`.NET Standard 2.1`) | ⚠️ Partial (Custom VM) | ⚠️ Partial (C# Port of Ink VM) | ❌ No (Tied to `UnityEngine`) |
 | **Universal Zero-Code Trigger** | ✅ **Yes** (`DialogueStarter` 2D/3D/Keys) | ⚠️ Sample scripts only | ❌ Manual C# coding | ⚠️ Complex component |
 | **ScriptableObject Theming** | ✅ **Yes** (4 Themes + Live Preview) | ❌ Manual UI styling | ❌ Manual UI styling | ⚠️ Template swapping |
-| **Visual In-Engine Story Inspector** | ✅ **Yes** (Beats, Scenes, Vars, Jump Links) | ⚠️ Graph view window | ❌ Inky external app only | ⚠️ Heavy DB window |
+| **Visual In-Engine Story Viewer** | ✅ **Yes** (Beats, Scenes, Vars, Jump Links) | ⚠️ Graph view window | ❌ Inky external app only | ⚠️ Heavy DB window |
 | **1-Click Web Cloud Sync** | ✅ **Yes** (Async sync from web URL) | ❌ Manual file copy | ❌ Inky export required | ❌ None |
 | **Headless CI / Server Simulation** | ✅ **Yes** (`dotnet test` in ~100ms) | ⚠️ Complex setup | ⚠️ Complex setup | ❌ Requires Unity Editor |
 | **Statement Line Coverage** | ✅ **100.0% (34/34 classes)** | ⚠️ Unspecified | ⚠️ Partial | ❌ No automated tests |
@@ -66,7 +66,7 @@ graph TD
 
 1. **[Poetix SDK (`Poetix`)](Poetix/README.md)**:
    - **Pure .NET Standard 2.1**: Zero `UnityEngine` dependencies in `Poetix.Core`. Evaluates dialogue graphs, conditions, mathematical comparisons, and auto-choices.
-   - Includes **DialogueStarter** for zero-code 2D/3D interaction, **StoryConstantsGenerator** for compile-time constants (`StoryVariables`, `StoryBeats`), **StoryInspectorWindow** for visual story browsing, **StoryCloudSyncUtility** for 1-click web sync, and `[BeatPicker]` dropdowns.
+   - Includes **DialogueStarter** for zero-code 2D/3D interaction, **StoryConstantsGenerator** for compile-time constants (`StoryVariables`, `StoryBeats`), **StoryViewerWindow** for visual story browsing, **StoryCloudSyncUtility** for 1-click web sync, and `[BeatPicker]` dropdowns.
    - **422 Automated Unit Tests**: Runs in **<150ms** via CLI (`dotnet test`).
 2. **[Adaptable UI, Theming & Developer Suite (`Poetix/Runtime/UI`)](Poetix/QUICKSTART.md#6-adaptable-ui--presentation-layer-poetixui)**:
    - Drop-in presentation layer with studio-grade typewriter streaming, natural punctuation pauses, dialogue that keeps running in pause menus, portrait presentation, theme sounds that can go through your Audio Mixer, and fast-forward skipping (`Ctrl`/`Tab`/Gamepad `RB`).

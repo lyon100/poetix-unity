@@ -13,11 +13,11 @@ using PoetixSDK.Core.Diagnostics;
 namespace PoetixSDK.Editor
 {
     /// <summary>
-    /// Read-only Story Inspector window for Poetix stories: beats with their lines, choices, conditions and results,
+    /// Read-only Story Viewer window for Poetix stories: beats with their lines, choices, conditions and results,
     /// scenes, characters, the blackboard, and story issues shown both where they occur and in an Issues tab.
     /// Wording follows the Poetix app's story tester, and IDs are never shown.
     /// </summary>
-    public class StoryInspectorWindow : EditorWindow
+    public class StoryViewerWindow : EditorWindow
     {
         private struct DiscoveredStory
         {
@@ -176,17 +176,17 @@ namespace PoetixSDK.Editor
             EditorGUILayout.EndVertical();
         }
 
-        /// <summary>Opens the Story Inspector window from the Unity Tools menu.</summary>
-        [MenuItem("Tools/Poetix/Story Inspector", false, 1)]
+        /// <summary>Opens the Story Viewer window from the Unity Tools menu.</summary>
+        [MenuItem("Tools/Poetix/Story Viewer", false, 1)]
         public static void OpenWindow()
         {
-            var window = GetWindow<StoryInspectorWindow>("Story Inspector");
+            var window = GetWindow<StoryViewerWindow>("Story Viewer");
             window.minSize = new Vector2(820, 520);
             window.RefreshStoryList();
             window.Show();
         }
 
-        [MenuItem("Assets/Poetix/Inspect in Story Inspector", false, 19)]
+        [MenuItem("Assets/Poetix/Open in Story Viewer", false, 19)]
         public static void InspectSelectedAsset()
         {
             var selected = Selection.activeObject;
@@ -203,7 +203,7 @@ namespace PoetixSDK.Editor
             }
         }
 
-        [MenuItem("Assets/Poetix/Inspect in Story Inspector", true)]
+        [MenuItem("Assets/Poetix/Open in Story Viewer", true)]
         public static bool ValidateInspectSelectedAsset()
         {
             var selected = Selection.activeObject;
@@ -213,7 +213,7 @@ namespace PoetixSDK.Editor
             return !string.IsNullOrEmpty(path) && path.EndsWith(".poetix", StringComparison.OrdinalIgnoreCase);
         }
 
-        /// <summary>Double-click hook opening the Story Inspector for .poetix or StoryAsset assets.</summary>
+        /// <summary>Double-click hook opening the Story Viewer for .poetix or StoryAsset assets.</summary>
         [UnityEditor.Callbacks.OnOpenAsset(1)]
 #if UNITY_6000_5_OR_NEWER
         // Instance ID APIs are compile errors from Unity 6.5.
@@ -243,10 +243,10 @@ namespace PoetixSDK.Editor
             return false;
         }
 
-        /// <summary>Opens the Story Inspector and immediately displays the given StoryAsset.</summary>
+        /// <summary>Opens the Story Viewer and immediately displays the given StoryAsset.</summary>
         public static void OpenWithAsset(StoryAsset asset)
         {
-            var window = GetWindow<StoryInspectorWindow>("Story Inspector");
+            var window = GetWindow<StoryViewerWindow>("Story Viewer");
             window.minSize = new Vector2(820, 520);
             window.RefreshStoryList();
             int idx = window._discoveredStories.FindIndex(s => s.Asset == asset);
@@ -258,10 +258,10 @@ namespace PoetixSDK.Editor
             window.Show();
         }
 
-        /// <summary>Opens the Story Inspector and loads the specified file path.</summary>
+        /// <summary>Opens the Story Viewer and loads the specified file path.</summary>
         public static void OpenWithPath(string filePath)
         {
-            var window = GetWindow<StoryInspectorWindow>("Story Inspector");
+            var window = GetWindow<StoryViewerWindow>("Story Viewer");
             window.minSize = new Vector2(820, 520);
             window.RefreshStoryList();
             string normalized = filePath.Replace('\\', '/');
@@ -396,7 +396,7 @@ namespace PoetixSDK.Editor
                 _activeStoryPayload = storyInfo.JsonPayload;
                 _validationReport = null;
                 _cleanup = new List<SimulatorDiagnostic>();
-                Debug.LogError($"[StoryInspector] Failed to read story '{storyInfo.DisplayName}': {ex.Message}");
+                Debug.LogError($"[StoryViewer] Failed to read story '{storyInfo.DisplayName}': {ex.Message}");
             }
 
             RebuildDerivedData();

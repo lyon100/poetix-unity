@@ -8,7 +8,7 @@ Use the text, tags, and technical specs below when submitting **Poetix SDK** to 
 
 - **Asset Title:** Poetix - Narrative Dialogue & Visual Fiction Engine
 - **Short Description (max 255 chars):**
-  High-performance dialogue engine for Unity. Pure C# core, zero-code triggers, 4 art-directed themes, story inspector, cloud sync, typewriter cadence, skip mode, typed constants, rich conditions, and 1-line save/load persistence.
+  High-performance dialogue engine for Unity. Pure C# core, zero-code triggers, 4 art-directed themes, Story Viewer, cloud sync, typewriter cadence, skip mode, typed constants, rich conditions, and 1-line save/load persistence.
 - **Category:** Tools / Visual Scripting & Narrative
 - **Keywords / Tags:** `dialogue`, `narrative`, `story`, `rpg`, `branching`, `visual-novel`, `quest`, `typewriter`, `save-system`, `theming`, `fast-forward`, `poetix`
 - **Supported Unity Versions:** `2021.3.0` or higher (tested on `2021.3 LTS`, `2022.3 LTS`, `6.0 LTS`, `6.1`, `6.3 LTS` and `6.6`)
@@ -32,7 +32,7 @@ Whether you're developing branching NPC dialogue, complex quest condition trees,
 * **Decoupled Pure C# Core**: The entire simulation engine (`Poetix.Core`) is pure `.NET Standard 2.1` with zero `UnityEngine` dependencies. Run automated CLI tests or cloud game server simulations in ~100ms.
 * **Universal Zero-Code Interaction (`DialogueStarter`)**: Drop-in 2D/3D component that starts a conversation on an interact key in range (`E`, `F`, `Enter`, `Space`, Gamepad South), when the player walks in, or from your own code, with floating prompts, UnityEvents and Inspector setup checks.
 * **Themes With Real Art, Fonts and Sounds**: four built-in `DialogueTheme`s (*Modern Minimal*, *Fantasy Parchment*, *Retro Pixel* and *High Contrast*), each with its own fonts, panel art, choice style, animations and sounds. Customize any of them in one click, with a live preview. Player text size and reduced-motion settings included.
-* **Visual Story Inspector Editor Window**: Full-featured in-engine visual browser (`Tools > Poetix > Story Inspector`) with global search, beat explorer with interactive jump links, scenes, character portrait directory, blackboard variables, and real-time graph validation.
+* **Visual Story Viewer Editor Window**: Full-featured in-engine visual browser (`Tools > Poetix > Story Viewer`) with global search, beat explorer with interactive jump links, scenes, character portrait directory, blackboard variables, and real-time graph validation.
 * **Fast-Forward / Skip Mode**: Hold `Ctrl`, `Tab`, or Gamepad Right Shoulder (`RB`/`R1`) to rapidly fast-forward through read dialogue with strict choice decision barrier safety.
 * **Studio-Grade Typewriter with Natural Cadence**: Automatic breathing pauses on commas/semicolons and sentence terminals (`.!?`), math/decimal preservation, and dialogue that keeps running in a pause menu that stops time (or freezes with the game, if you prefer).
 * **Inspector Character Profiles & Audio Voices**: Map Character IDs directly to display names, portraits, voice blip audio clips, and pitch offsets right inside the Inspector with zero code.
@@ -64,7 +64,7 @@ Whether you're developing branching NPC dialogue, complex quest condition trees,
 1. **Poetix Core & Runtime Engine**: Complete source code with full XML documentation.
 2. **Standard Presentation UI, Theming & Audio Blip System**: Ready-to-use dialogue box with TextMesh Pro support, 4 built-in themes, and studio typewriter cadence.
 3. **Zero-Code `DialogueStarter`**: 2D/3D drop-in interaction component.
-4. **Visual Story Inspector**: In-engine narrative browser (`Tools > Poetix > Story Inspector`).
+4. **Visual Story Viewer**: In-engine narrative browser (`Tools > Poetix > Story Viewer`).
 5. **In-Engine Cloud Sync**: 1-click web narrative importer (`Tools > Poetix > Cloud Sync...`).
 6. **In-Game Developer Debug Suite (`DeveloperDebugHUD`)**: Live runtime debugger with production safety modes.
 7. **Editor Tools**:

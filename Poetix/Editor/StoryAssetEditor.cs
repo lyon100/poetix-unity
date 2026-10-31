@@ -10,7 +10,7 @@ namespace PoetixSDK.Editor
 {
     /// <summary>
     /// Custom Inspector for StoryAsset ScriptableObjects imported from Poetix .poetix files.
-    /// Shows the story's title, characters, counts and an issue summary, opens the Story Inspector, and offers constants for code.
+    /// Shows the story's title, characters, counts and an issue summary, opens the Story Viewer, and offers constants for code.
     /// </summary>
     [CustomEditor(typeof(StoryAsset))]
     public class StoryAssetEditor : UnityEditor.Editor
@@ -116,16 +116,16 @@ namespace PoetixSDK.Editor
             int problems = _lastValidationReport.Errors.Count + _lastValidationReport.Warnings.Count;
             string summary = problems == 0
                 ? "No problems found"
-                : $"{problems} {(problems == 1 ? "problem" : "problems")} — see Issues in the Story Inspector";
+                : $"{problems} {(problems == 1 ? "problem" : "problems")} — see Issues in the Story Viewer";
             EditorGUILayout.LabelField("Issues", summary);
             EditorGUILayout.EndVertical();
 
             EditorGUILayout.Space(8);
 
             // --- Action Buttons ---
-            if (GUILayout.Button("Open in Story Inspector", GUILayout.Height(28)))
+            if (GUILayout.Button("Open in Story Viewer", GUILayout.Height(28)))
             {
-                StoryInspectorWindow.OpenWithAsset(asset);
+                StoryViewerWindow.OpenWithAsset(asset);
             }
 
             // --- Cloud Sync Foldout ---

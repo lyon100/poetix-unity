@@ -44,7 +44,7 @@ Do not re-open these without a reason. Items marked **(re-opened)** are being di
 
 - **No localization feature.** The Poetix app has no multi-language support. `Story.EnableI18n` is parsed but unused.
 - **No portrait variants or emotions.** The app allows one image per character. Game code can still set a portrait from code.
-- **"Narrator" is never a default.** A line with no character shows no name and no portrait, everywhere (dialogue box, Story Inspector, debug menu).
+- **"Narrator" is never a default.** A line with no character shows no name and no portrait, everywhere (dialogue box, Story Viewer, debug menu).
 - **Debug features stay off by default**, as two separate switches (Show Debug Info, Debug Menu).
 - **No inline text tags** (`{w=0.5}`, `{speed=2}`). The app does not support them. Punctuation pauses stay.
 - **No line hooks by line ID.** Line IDs are not visible in the app, so code cannot target a line.
@@ -67,16 +67,16 @@ Do not re-open these without a reason. Items marked **(re-opened)** are being di
 | **Core** (`Runtime/Core`, pure C#, .NET Standard 2.1) | JSON parser and models, simulator (`SceneSimulatorManager`), variables (`RuntimeBlackboard`, `StoryValue`), conditions, `{{var}}` templates, `StoryValidator`, story constants generator, typewriter and auto-advance timing, layout math (`DialogueLayoutCalculator`), save state (`SimulatorStateDTO`), `ChoiceDisplayBuilder`, `ColorContrast` | Well tested; API not reviewed recently |
 | **Unity runtime** (`Runtime/Unity`) | `DialogueManager`, `DialogueStarter`, `DialogueState`, `DialogueInput`, `DialogueKeys`, `StoryAsset`, `BeatPicker` | Partly reviewed |
 | **UI** (`Runtime/UI`) | `DialogueBox` and its internal pieces (animator, typewriter, input, choice list), `DialogueChoiceButton`, themes, layouts, `DialogueAudioConfig`, `DeveloperDebugHUD`, built-in prefabs | Mostly done |
-| **Editor** (`Editor`) | Inspectors for Dialogue Box, Dialogue Manager, Dialogue Starter, theme and story; Story Inspector window; Cloud Sync window; story importer; portrait importer; constants menu; prefab and theme builders; hierarchy icons; TMP Essentials setup; package exporter | Dialogue Box Inspector and Story Inspector done, the rest not |
+| **Editor** (`Editor`) | Inspectors for Dialogue Box, Dialogue Manager, Dialogue Starter, theme and story; Story Viewer window; Cloud Sync window; story importer; portrait importer; constants menu; prefab and theme builders; hierarchy icons; TMP Essentials setup; package exporter | Dialogue Box Inspector and Story Viewer done, the rest not |
 | **Around the package** | Quickstart sample, `PoetixDemo/` project, tests (`Tests~`), CI, README, QUICKSTART, THEMING, CHANGELOG, Asset Store listing | Mostly out of date |
 
 ### Menus today
 
 | Menu | Items |
 |---|---|
-| **Tools > Poetix** | Create Dialogue Box, Story Inspector, Cloud Sync..., Developer > Rebuild Built-in UI Prefabs / Rebuild Built-in Themes |
+| **Tools > Poetix** | Create Dialogue Box, Story Viewer, Cloud Sync..., Developer > Rebuild Built-in UI Prefabs / Rebuild Built-in Themes |
 | **GameObject > Poetix** (Hierarchy right-click) | Dialogue Box, Dialogue Manager, Dialogue Area |
-| **Assets > Poetix** (Project right-click) | Inspect in Story Inspector |
+| **Assets > Poetix** (Project right-click) | Open in Story Viewer |
 | **Assets > Create > Poetix** | New Story Template (.poetix) |
 
 ---
@@ -104,7 +104,7 @@ A short record. The CHANGELOG `[Unreleased]` section has the details.
 - **Last few days.**
   - The Dialogue Box Inspector was consolidated: sections moved and removed, the Arrange Pieces by Hand toggle added, UI References moved to the bottom.
   - The debug menu was cleaned, its log tabs reorganized and unneeded UI removed.
-  - The Story Inspector was fixed and reorganized.
+  - The Story Viewer was fixed and reorganized.
   - Themes became customizable, with more themes and layouts.
   - Lines advance on their own when there's no player input (empty-line fast-forward).
   - `DialogueInput.Block`/`Unblock` was confirmed working in the test project.
@@ -134,7 +134,7 @@ These are the two main remaining jobs on what is already built. They go one item
 - [ ] **Dialogue Manager Inspector** (5.14).
 - [ ] **Theme Inspector.**
 - [ ] **Dialogue Box Inspector.** Audio and Text & Pacing (was Playback) are decluttered (5.12). Check every tooltip against the app's wording.
-- [ ] **Story Inspector window.** Check how a character with an empty name is shown, and how lines with no character are shown (no name, never "Narrator"). Check a story with zero roots and a story with several roots.
+- [ ] **Story Viewer window.** Check how a character with an empty name is shown, and how lines with no character are shown (no name, never "Narrator"). Check a story with zero roots and a story with several roots.
 - [ ] **Debug menu** (`DeveloperDebugHUD`). Check it at small and large resolutions and with each theme, and check its keyboard focus against `DialogueInput`.
 - [ ] **Menus** (5.14).
 
@@ -277,7 +277,7 @@ Tasks:
 
 Done (2026-10-24):
 - [x] Conformance case `Tests~/Conformance/04_empty_lines.json`: an empty line's results apply, a later `{{Gold}}` sees them, an empty last line still leads to the choices, and a beat with only an empty line ends after applying its results. The app's simulator tests can run the same file.
-- [x] Story Inspector: "<empty line: not shown in the game; its results still apply>" (or "…not shown in the game"). Cleanup still lists empty lines that change nothing (a warning-level note, never an error).
+- [x] Story Viewer: "<empty line: not shown in the game; its results still apply>" (or "…not shown in the game"). Cleanup still lists empty lines that change nothing (a warning-level note, never an error).
 - [x] QUICKSTART: "What Happens When a Line Plays" (condition → results → `{{variables}}` → shown → continue) and "Empty Lines".
 
 App side (the user):
@@ -341,6 +341,8 @@ Not needed: downloading the story thumbnail. The game doesn't use it, so it woul
 
 ### 5.10 Cloud sync
 
+**Decided (2026-10-31):** cloud sync is in the free tier for now. The way Unity connects is still being discussed.
+
 **Finding:**
 - `StoryCloudSyncUtility` only fetches a raw link (`HttpClient` GET) or a local file, then writes a `.poetix` file.
 - `poetix-app/app/api` has no story export endpoint (only `auth`, `invitations`, `trpc`, `webhooks`). There's no sign-in from Unity and no story list.
@@ -370,7 +372,7 @@ Tasks:
 Tasks:
 - [ ] Agree on the JSON with the app first. For example, `scenes[].parentId` (nested to any depth, tree built in code) or a `folders[]` list with `parentId` plus `scenes[].folderId`. Make the fields optional so current files still load.
 - [ ] Parse them into `Scene` (and `Folder` if used); add `Story.GetSceneTree()` or similar.
-- [ ] Use them in the Story Inspector and in the beat dropdown (`BeatPicker` grouped by folder > scene > beat).
+- [ ] Use them in the Story Viewer and in the beat dropdown (`BeatPicker` grouped by folder > scene > beat).
 - [ ] Add a conformance test with nested folders.
 
 ### 5.12 Audio and Playback sections of the Dialogue Box
@@ -406,9 +408,9 @@ These are the structural changes. The small details come in the Inspector pass (
 - [ ] **Dialogue Starter Inspector** (with the bundle in 5.4).
 - [ ] **Story asset Inspector** (`StoryAssetEditor`): read-only characters and constants are in (5.9, 5.15). Still to do: use the same section style as the Dialogue Box, in the Inspector pass (5.1).
 - [ ] **Menus** (user's note: clean the menus in the Hierarchy and Tools):
-  - **Tools > Poetix**: Create Dialogue Box, Story Inspector, Cloud Sync, then Developer at the bottom. Hide Developer outside the SDK repo (a define or EditorPrefs switch).
+  - **Tools > Poetix**: Create Dialogue Box, Story Viewer, Cloud Sync, then Developer at the bottom. Hide Developer outside the SDK repo (a define or EditorPrefs switch).
   - **GameObject > Poetix**: Dialogue Box, Dialogue Manager, then Dialogue Starter (talk to NPC) and Dialogue Area (walk in) with the bundle in 5.4.
-  - **Assets > Poetix**: Open in Story Inspector, Sync from Poetix.
+  - **Assets > Poetix**: Open in Story Viewer, Sync from Poetix.
   - Check the menu order numbers so Poetix items group together.
 
 ### 5.15 Story constants generator
@@ -441,7 +443,7 @@ Left:
 ### 5.16 Authoring tools
 
 - [ ] Creation wizard: layout, theme, behavior, editable copy, debug menu.
-- [ ] A preview mode: play a story in the Scene/Game view without entering Play Mode, or a "play from this beat" button in the Story Inspector.
+- [ ] A preview mode: play a story in the Scene/Game view without entering Play Mode, or a "play from this beat" button in the Story Viewer.
 - [ ] Possibly behavior presets (for example "Visual Novel": auto-advance option, history; "Action RPG": no click to advance). They would be presets of settings, not a new asset to assign.
 
 ### 5.17 Samples and demo
@@ -472,7 +474,7 @@ Planned pages:
 | Saving, loading and scenes | 5.7. |
 | Characters and images | Portraits, storage, replacing, sync (5.9). |
 | Cloud sync | 5.10. |
-| Debugging | Debug menu, Show Debug Info, strict mode, validator, Story Inspector. |
+| Debugging | Debug menu, Show Debug Info, strict mode, validator, Story Viewer. |
 | Writing stories for Unity | Silent lines, auto-choice beats, templates, conditions (for writers, links to the app docs) (5.6). |
 | API reference | Generated from XML comments, or a maintained table. |
 
