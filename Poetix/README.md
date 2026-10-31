@@ -25,7 +25,6 @@
 * **Studio-Grade Typewriter with Natural Cadence**: Automatic breathing pauses on commas/semicolons and sentence terminals (`.!?`), math/decimal preservation, and dialogue that keeps running in a pause menu that stops time (or freezes with the game, if you prefer).
 * **Automatic Character Portraits**: Character images set in the Poetix app are downloaded into your project when a story is added or updated.
 * **Serialized `UnityEvent` Suite**: Rich Inspector event hooks (`onDialogueStarted`, `onDialogueEnded`, `onLineShown` with the line text, `onChoicePicked` with the choice text) for triggering Cinemachine cameras, character animations (`isTalking`), and audio stings without writing glue code.
-* **In-Engine 1-Click Cloud Sync**: Asynchronously sync and download stories from web export URLs (`https://.../export/{hash}`) directly into local `.poetix` assets.
 * **One Entry Point for Game Code (`Poetix`)**: `Poetix.Play("Beat")`, `Poetix.GetVar` / `SetVar`, `Poetix.WatchVar`, `Poetix.BlockInput`, `Poetix.History` and `Poetix.SaveState()`, with no references to set up.
 * **Cross-Scene Persistence**: Story variables carry over between scenes, and **Keep Between Scenes** keeps one Dialogue Box for the whole game.
 * **Rich StoryAsset Inspector**: Custom Inspector with story title banner, logline, stats breakdown (beats, variables, characters), 1-click Story Graph validation, and 1-click Story Constants generation.

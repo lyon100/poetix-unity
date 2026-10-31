@@ -522,31 +522,20 @@ A read-only view of a whole story, in the same words as the Poetix app's tester.
 
 ---
 
-## ☁️ 11. In-Engine 1-Click Cloud Sync (`Tools > Poetix > Cloud Sync...`)
-
-Download and synchronize stories directly from web authoring tools, narrative CMS backends, or raw Git repositories:
-1. In the Unity menu, select **`Tools > Poetix > Cloud Sync...`**.
-2. Enter your export URL (e.g. `https://poetix-editor.example.com/export/{hash}`).
-3. Choose the target folder (default: `Assets/Stories`).
-4. Click **`Sync Now`**.
-5. Poetix asynchronously downloads the payload, validates graph integrity, saves the asset, imports it into Unity, and automatically generates strongly-typed `StoryConstants.cs`!
-
----
-
-## 🔒 12. Debug Features (Off by Default)
+## 🔒 11. Debug Features (Off by Default)
 
 Both debug features are switched in the **Debugging** section of the `Dialogue Box` Inspector. Both are off by default, and neither ever appears in release builds.
 
 | Switch | What it does |
 | :--- | :--- |
 | **Show Debug Info** | Shows choices whose conditions are not met, greyed out with the failed condition (e.g. `[Unmet: gold >= 50]`). When off, unmet choices are hidden. |
-| **Developer Debug Menu** | Adds the in-game `DeveloperDebugHUD` panel (see section 15). |
+| **Developer Debug Menu** | Adds the in-game `DeveloperDebugHUD` panel (see section 14). |
 
 From code: `DialogueBox.ShowDebugInfo = true;`. The menu component keeps its own **Debug Mode** (`AutoDetect`, `AlwaysOn`, `AlwaysOff`); use `AlwaysOn` only for internal QA release builds.
 
 ---
 
-## 💾 13. Saving, Loading & Scene Changes
+## 💾 12. Saving, Loading & Scene Changes
 
 ### Variables Between Conversations and Scenes
 Story variables (gold, karma, quest flags) carry over by themselves between conversations and between scenes, as long as the game runs. Each scene can have its own Dialogue Box: the next scene's box starts from the same values. You don't need to save at a scene change.
@@ -580,7 +569,7 @@ Poetix.ResetState();
 
 ---
 
-## 📊 14. Deep Dive: Simulator & Blackboard Capabilities
+## 📊 13. Deep Dive: Simulator & Blackboard Capabilities
 
 ### Variable Types & Name-Based Resolution
 The blackboard supports three strongly-typed data kinds:
@@ -642,7 +631,7 @@ A beat flagged with `"autoChoice": true` functions as an automated state router:
 
 ---
 
-## 🛠️ 15. In-Game Developer Debug Suite (`F1` / `~`)
+## 🛠️ 14. In-Game Developer Debug Suite (`F1` / `~`)
 
 Turn on **Developer Debug Menu** in the Debugging section of `Dialogue Box` (or add the `DeveloperDebugHUD` component yourself) for an instant diagnostic suite:
 * **Toggle Shortcut:** Press **`[F1]`** or **`[~]`** anytime in Play Mode.
@@ -653,7 +642,7 @@ Turn on **Developer Debug Menu** in the Debugging section of `Dialogue Box` (or 
 
 ---
 
-## 📋 16. Comprehensive API Reference Tables
+## 📋 15. Comprehensive API Reference Tables
 
 ### `Poetix` (start here)
 Everything game code usually needs, with no references to set up. Works with the built-in Dialogue Box and with your own UI.
@@ -749,7 +738,7 @@ For games with several Dialogue Managers at once, or settings `Poetix` does not 
 
 ---
 
-## 🧪 17. Automated Testing
+## 🧪 16. Automated Testing
 
 Run the entire test suite via standard .NET CLI in ~100ms without opening Unity:
 

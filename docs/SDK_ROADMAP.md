@@ -12,7 +12,7 @@ Internal planning doc for the Poetix Unity SDK (`com.poetix.sdk`). It lists ever
 2. [Decisions already made](#2-decisions-already-made)
 3. [What the package contains](#3-what-the-package-contains)
 4. [Done so far](#4-done-so-far)
-5. [Work left](#5-work-left), one section per area (5.1 to 5.20)
+5. [Work left](#5-work-left), one section per area (5.1 to 5.21)
 6. [Not planned](#6-not-planned)
 7. [Suggested order](#7-suggested-order)
 8. [Working notes](#8-working-notes)
@@ -67,14 +67,14 @@ Do not re-open these without a reason. Items marked **(re-opened)** are being di
 | **Core** (`Runtime/Core`, pure C#, .NET Standard 2.1) | JSON parser and models, simulator (`SceneSimulatorManager`), variables (`RuntimeBlackboard`, `StoryValue`), conditions, `{{var}}` templates, `StoryValidator`, story constants generator, typewriter and auto-advance timing, layout math (`DialogueLayoutCalculator`), save state (`SimulatorStateDTO`), `ChoiceDisplayBuilder`, `ColorContrast` | Well tested; API not reviewed recently |
 | **Unity runtime** (`Runtime/Unity`) | `DialogueManager`, `DialogueStarter`, `DialogueState`, `DialogueInput`, `DialogueKeys`, `StoryAsset`, `BeatPicker` | Partly reviewed |
 | **UI** (`Runtime/UI`) | `DialogueBox` and its internal pieces (animator, typewriter, input, choice list), `DialogueChoiceButton`, themes, layouts, `DialogueAudioConfig`, `DeveloperDebugHUD`, built-in prefabs | Mostly done |
-| **Editor** (`Editor`) | Inspectors for Dialogue Box, Dialogue Manager, Dialogue Starter, theme and story; Story Viewer window; Cloud Sync window; story importer; portrait importer; constants menu; prefab and theme builders; hierarchy icons; TMP Essentials setup; package exporter | Dialogue Box Inspector and Story Viewer done, the rest not |
+| **Editor** (`Editor`) | Inspectors for Dialogue Box, Dialogue Manager, Dialogue Starter, theme and story; Story Viewer window; story importer; portrait importer; constants menu; prefab and theme builders; hierarchy icons; TMP Essentials setup; package exporter | Dialogue Box Inspector and Story Viewer done, the rest not |
 | **Around the package** | Quickstart sample, `PoetixDemo/` project, tests (`Tests~`), CI, README, QUICKSTART, THEMING, CHANGELOG, Asset Store listing | Mostly out of date |
 
 ### Menus today
 
 | Menu | Items |
 |---|---|
-| **Tools > Poetix** | Create Dialogue Box, Story Viewer, Cloud Sync..., Developer > Rebuild Built-in UI Prefabs / Rebuild Built-in Themes |
+| **Tools > Poetix** | Create Dialogue Box, Story Viewer, Developer > Rebuild Built-in UI Prefabs / Rebuild Built-in Themes |
 | **GameObject > Poetix** (Hierarchy right-click) | Dialogue Box, Dialogue Manager, Dialogue Area |
 | **Assets > Poetix** (Project right-click) | Open in Story Viewer |
 | **Assets > Create > Poetix** | New Story Template (.poetix) |
@@ -138,7 +138,7 @@ These are the two main remaining jobs on what is already built. They go one item
 - [ ] **Debug menu** (`DeveloperDebugHUD`). Check it at small and large resolutions and with each theme, and check its keyboard focus against `DialogueInput`.
 - [ ] **Menus** (5.14).
 
-The Dialogue Starter Inspector is tuned with the starting helpers (5.4), and the Cloud Sync window with its rebuild (5.10).
+The Dialogue Starter Inspector is tuned with the starting helpers (5.4).
 
 **B. Theme tuning pass.** Go through the six themes one by one, in every layout, and decide what each still needs.
 
@@ -319,7 +319,7 @@ Tasks:
 - **Accepted limit:** a game's final art has to be uploaded to the app or set from code. If real users find this too limiting, the override can come back.
 
 **How it works (built 2026-10-31):**
-- `StoryImportWatcher` notices imported `.poetix` files and `StoryAutoImport` processes them once the Editor is idle. An importer must not download anything, so `StoryImporter` only stores the result. Cloud sync writes a `.poetix` file, so it takes the same path.
+- `StoryImportWatcher` notices imported `.poetix` files and `StoryAutoImport` processes them once the Editor is idle. An importer must not download anything, so `StoryImporter` only stores the result. Anything that writes a `.poetix` file takes the same path, so cloud sync (5.21) would too.
 - The image goes to `Assets/Poetix/Portraits/<story file name>/<character ID>.png` (or `.jpg`) as a normal project asset, so it is committed with the project and included in builds. Nothing is fetched while the game runs.
 - The link between character and sprite is in the story's `.meta` (`StoryImporter.portraits`). The image's source URL is in its own import settings (`userData`), so an unchanged image uses no network.
 - An image changed in the app replaces the file and keeps settings changed on it. A removed image or deleted character removes the portrait and the downloaded file, but never a sprite this importer didn't save.
@@ -341,25 +341,7 @@ Not needed: downloading the story thumbnail. The game doesn't use it, so it woul
 
 ### 5.10 Cloud sync
 
-**Decided (2026-10-31):** cloud sync is in the free tier for now. The way Unity connects is still being discussed.
-
-**Finding:**
-- `StoryCloudSyncUtility` only fetches a raw link (`HttpClient` GET) or a local file, then writes a `.poetix` file.
-- `poetix-app/app/api` has no story export endpoint (only `auth`, `invitations`, `trpc`, `webhooks`). There's no sign-in from Unity and no story list.
-- The app does have **snapshots** (`entities/snapshot`) and **publications** with a token (`entities/publication`, `/play/[token]`, `PublicPlayDataSchema`), which could be the starting point.
-
-Tasks:
-- **App side**
-  - [ ] A way to sign in from Unity: a personal API token from the app's settings, or a device-code login.
-  - [ ] Endpoints: list my stories; get a story's latest export (same JSON as the file export, `formatVersion`); get its updated time for "update available". Character images need no endpoint, since the export already has their links (5.9).
-  - [ ] Decide whether sync pulls the live story or a snapshot/publication (snapshots give fixed versions, which suits releases).
-- **SDK side**
-  - [ ] Cloud Sync window: sign in, pick a story, sync. Store the story's cloud ID on the `StoryAsset` so it can **Sync** again from its Inspector.
-  - [ ] Show "update available" on the story Inspector. Portraits (5.9) and constants (5.15) update through the normal story import, so sync needs no code or options for them.
-  - [ ] Tune the Cloud Sync window as part of this rebuild, not in the Inspector pass (5.1).
-  - [ ] Keep the token out of the project (EditorPrefs or user settings, never in `Assets/`).
-  - [ ] Show clear errors: offline, token expired, story deleted, format version newer than the SDK.
-- [ ] Docs: the cloud sync workflow, and what happens to local changes (none are kept; the app is the source).
+Moved to 5.21, after launch. The section number stays free so other references keep their meaning.
 
 ### 5.11 Scene folders in the story file
 
@@ -408,9 +390,9 @@ These are the structural changes. The small details come in the Inspector pass (
 - [ ] **Dialogue Starter Inspector** (with the bundle in 5.4).
 - [ ] **Story asset Inspector** (`StoryAssetEditor`): read-only characters and constants are in (5.9, 5.15). Still to do: use the same section style as the Dialogue Box, in the Inspector pass (5.1).
 - [ ] **Menus** (user's note: clean the menus in the Hierarchy and Tools):
-  - **Tools > Poetix**: Create Dialogue Box, Story Viewer, Cloud Sync, then Developer at the bottom. Hide Developer outside the SDK repo (a define or EditorPrefs switch).
+  - **Tools > Poetix**: Create Dialogue Box, Story Viewer, then Developer at the bottom. Hide Developer outside the SDK repo (a define or EditorPrefs switch).
   - **GameObject > Poetix**: Dialogue Box, Dialogue Manager, then Dialogue Starter (talk to NPC) and Dialogue Area (walk in) with the bundle in 5.4.
-  - **Assets > Poetix**: Open in Story Viewer, Sync from Poetix.
+  - **Assets > Poetix**: Open in Story Viewer.
   - Check the menu order numbers so Poetix items group together.
 
 ### 5.15 Story constants generator
@@ -433,7 +415,7 @@ Poetix.Play(StoryBeats.BossReveal);   // autocomplete, and a compile error if th
 - Scene constants are gone, since nothing takes a scene ID. Character constants hold IDs, for comparing with `line.CharacterId`.
 
 Done:
-- [x] One code path. Removed **Tools > Generate Story Constants**, **Assets > Poetix > Generate Story Constants**, and cloud sync's option and code path.
+- [x] One code path. Removed **Tools > Generate Story Constants** and **Assets > Poetix > Generate Story Constants**.
 - [x] Tests for following the story, an unchanged story, a moved file and a deleted file, and for names with emoji, leading digits and C# keywords.
 
 Left:
@@ -472,8 +454,7 @@ Planned pages:
 | Reacting to the story | Events, `WatchVar`, Story Variable Event, constants (5.3, 5.15). |
 | Building your own dialogue UI | The Dialogue Manager on its own, `Poetix` events and calls, `ChoiceDisplayBuilder`, a full example (5.2, 5.14). |
 | Saving, loading and scenes | 5.7. |
-| Characters and images | Portraits, storage, replacing, sync (5.9). |
-| Cloud sync | 5.10. |
+| Characters and images | Portraits, storage, and how updates work (5.9). |
 | Debugging | Debug menu, Show Debug Info, strict mode, validator, Story Viewer. |
 | Writing stories for Unity | Silent lines, auto-choice beats, templates, conditions (for writers, links to the app docs) (5.6). |
 | API reference | Generated from XML comments, or a maintained table. |
@@ -508,6 +489,41 @@ Tasks:
 - [ ] Update the Asset Store listing (`ASSET_STORE_LISTING.md`), screenshots of all six themes, and `Third Party Notices.md`.
 - [ ] `PackageExporter`: check the `.unitypackage` export and that `Samples~` and `Tests~` are handled correctly.
 
+### 5.21 Cloud sync (after launch)
+
+**Decided (2026-10-31):** this waits until after launch. Until then, stories reach Unity by exporting a `.poetix` file from the app. The old Cloud Sync window and the story's sync section were removed, because they only fetched a raw link that the app doesn't offer. They are in git history (`StoryCloudSyncWindow`, `StoryCloudSyncUtility`). Sync will be in the free tier for now.
+
+**Plan: a code from the app, pasted into Unity** (the user's idea).
+- The app offers a read-only code in two places: next to the current draft (always the latest) and next to a snapshot (that version). To switch versions, paste a different code.
+- Only people who can edit the story can create a code. The app stores only a hash and lists codes so they can be revoked. A publication's token is a similar model to start from.
+- Unity keeps the code on each machine (EditorPrefs), never in `Assets/`, because a public repo would expose the whole story. Each teammate pastes it once.
+- Removing someone from a story doesn't stop a code they already have, so it has to be revoked.
+
+**The sync itself:**
+- A new plain route such as `GET /api/sdk/v1/story`, with the code in a header. tRPC wraps its responses and expects a browser login, so it can't be used. The route reuses `storyExportService.getExport` and returns the same JSON as the exported file.
+- A hash of the export as its ETag, so Unity can show **Update available** cheaply. The story's `updatedAt` may not reflect beat edits, since beats are stored separately.
+- Unity overwrites the `.poetix` file, and images and constants follow through the normal post-import step (5.9, 5.15).
+- Updates are manual, so a writer's half-finished edit never reaches the game alone. A failed update changes nothing: if the story has errors or a newer `formatVersion` than the SDK supports, the file stays and the message says why.
+- Sync only pulls, and the app stays the source. Dropping in a `.poetix` file keeps working with no code.
+
+**Snapshots in the app, to keep in mind:** `refresh` overwrites a snapshot's content, so a snapshot is fixed only until someone presses it. They can be deleted, each story has a limit of 20, and they have only dates, no names.
+
+**To decide later: connecting an account instead of, or as well as, codes.**
+- Connect to Poetix in Unity, approve in the browser, and Unity receives a revocable read-only token stored on that machine.
+- It adds a story list in Unity, one login for all stories, and access that stops as soon as someone is removed from a story.
+- It costs more: a connection flow, an approval page, a settings page and more routes.
+- Starting with codes doesn't block it, since the export route stays the same.
+
+Tasks when this starts:
+- **App side**
+  - [ ] Code entity, creating and revoking codes in the UI, and the export route, with tests and the existing rate limiters.
+  - [ ] Update `CLAUDE.md`'s note about Cloud Sync, which describes the removed SDK code.
+- **SDK side**
+  - [ ] Paste a code, then **Add to Project** or link an existing story. Keep the story ID in the story's `.meta`.
+  - [ ] On the story: what it's linked to, **Up to date** or **Update available**, **Update** and **Open in Poetix**.
+  - [ ] Clear errors: offline, revoked code, deleted story or snapshot, format version newer than the SDK.
+- [ ] Docs: the workflow, and what happens to local changes (none are kept; the app is the source).
+
 ---
 
 ## 6. Not planned
@@ -532,8 +548,9 @@ Updated 2026-10-31. API cleanup (5.2), `WatchVar` (5.3), the SDK side of 5.6 and
 4. **Story Variable Event** and the rest of 5.3, and what's left of the API (5.2).
 5. **Samples and demo** (5.17).
 6. **Docs** (5.18), written once the API and Inspectors are stable.
-7. **Cloud sync** (5.10) and **scene folders** (5.11), which need app work, so they can be designed alongside.
+7. **Scene folders** (5.11), which need app work, so they can be designed alongside.
 8. **Authoring tools** (5.16), **CI** (5.19), **release** (5.20).
+9. **After launch: cloud sync** (5.21).
 
 ---
 

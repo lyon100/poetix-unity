@@ -18,8 +18,6 @@ namespace PoetixSDK.Editor
         private Story? _cachedStory;
         private string? _cachedPayload;
         private ValidationReport? _lastValidationReport;
-        private bool _showCloudSync = false;
-        private bool _isSyncing = false;
 
         private void OnEnable() => StoryAutoImport.StatusChanged += Repaint;
 
@@ -127,40 +125,6 @@ namespace PoetixSDK.Editor
             {
                 StoryViewerWindow.OpenWithAsset(asset);
             }
-
-            // --- Cloud Sync Foldout ---
-            EditorGUILayout.Space(10);
-            _showCloudSync = EditorGUILayout.Foldout(_showCloudSync, "☁ Cloud Sync (Remote Export / CMS)");
-            if (_showCloudSync)
-            {
-                EditorGUILayout.BeginVertical(EditorStyles.helpBox);
-                EditorGUILayout.LabelField("Synchronize this asset directly with a remote URL:", EditorStyles.wordWrappedMiniLabel);
-
-                // Keyed by asset GUID so the URL survives editor restarts (instance IDs change between sessions).
-                string prefKey = $"Poetix_CloudSyncUrl_{AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(asset))}";
-                string url = EditorPrefs.GetString(prefKey, "");
-                EditorGUI.BeginChangeCheck();
-                url = EditorGUILayout.TextField("URL / Story ID", url);
-                if (EditorGUI.EndChangeCheck())
-                {
-                    EditorPrefs.SetString(prefKey, url);
-                }
-
-                EditorGUILayout.BeginHorizontal();
-                EditorGUI.BeginDisabledGroup(string.IsNullOrWhiteSpace(url) || _isSyncing);
-                if (GUILayout.Button(_isSyncing ? "⏳ Syncing..." : "☁ Sync Latest Story", GUILayout.Height(26)))
-                {
-                    _ = PerformAssetSyncAsync(url, asset);
-                }
-                EditorGUI.EndDisabledGroup();
-
-                if (GUILayout.Button("Open Cloud Sync Tool...", GUILayout.Height(26)))
-                {
-                    StoryCloudSyncWindow.OpenWindow();
-                }
-                EditorGUILayout.EndHorizontal();
-                EditorGUILayout.EndVertical();
-            }
         }
 
         /// <summary>
@@ -267,37 +231,6 @@ namespace PoetixSDK.Editor
                     MessageType.Warning);
             }
             EditorGUILayout.EndVertical();
-        }
-
-        private async System.Threading.Tasks.Task PerformAssetSyncAsync(string url, StoryAsset asset)
-        {
-            if (_isSyncing) return;
-            _isSyncing = true;
-            Repaint();
-
-            try
-            {
-                var res = await StoryCloudSyncUtility.SyncToAssetAsync(url, asset);
-                if (res.Success)
-                {
-                    _cachedPayload = null; // force reload story
-                    _cachedStory = null;
-
-                    EditorUtility.DisplayDialog(
-                        "Poetix Cloud Sync",
-                        $"Successfully synced '{asset.name}' from cloud!\nBeats: {res.BeatCount}, Characters: {res.CharacterCount}, Variables: {res.VariableCount}",
-                        "OK");
-                }
-                else
-                {
-                    EditorUtility.DisplayDialog("Poetix Cloud Sync Failed", res.ErrorMessage ?? "Failed to sync remote story.", "OK");
-                }
-            }
-            finally
-            {
-                _isSyncing = false;
-                Repaint();
-            }
         }
 
         private static Texture2D? FindThumbnailTexture(string? thumbnail)

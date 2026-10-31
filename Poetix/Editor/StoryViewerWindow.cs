@@ -279,7 +279,7 @@ namespace PoetixSDK.Editor
             RefreshStoryList();
         }
 
-        // Picks up re-imports and Cloud Syncs without pressing Refresh.
+        // Picks up re-imports without pressing Refresh.
         private void OnProjectChange()
         {
             RefreshStoryList();

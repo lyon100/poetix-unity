@@ -8,7 +8,7 @@ Use the text, tags, and technical specs below when submitting **Poetix SDK** to 
 
 - **Asset Title:** Poetix - Narrative Dialogue & Visual Fiction Engine
 - **Short Description (max 255 chars):**
-  High-performance dialogue engine for Unity. Pure C# core, zero-code triggers, 4 art-directed themes, Story Viewer, cloud sync, typewriter cadence, skip mode, typed constants, rich conditions, and 1-line save/load persistence.
+  High-performance dialogue engine for Unity. Pure C# core, zero-code triggers, 4 art-directed themes, Story Viewer, typewriter cadence, skip mode, typed constants, rich conditions, and 1-line save/load persistence.
 - **Category:** Tools / Visual Scripting & Narrative
 - **Keywords / Tags:** `dialogue`, `narrative`, `story`, `rpg`, `branching`, `visual-novel`, `quest`, `typewriter`, `save-system`, `theming`, `fast-forward`, `poetix`
 - **Supported Unity Versions:** `2021.3.0` or higher (tested on `2021.3 LTS`, `2022.3 LTS`, `6.0 LTS`, `6.1`, `6.3 LTS` and `6.6`)
@@ -37,7 +37,6 @@ Whether you're developing branching NPC dialogue, complex quest condition trees,
 * **Studio-Grade Typewriter with Natural Cadence**: Automatic breathing pauses on commas/semicolons and sentence terminals (`.!?`), math/decimal preservation, and dialogue that keeps running in a pause menu that stops time (or freezes with the game, if you prefer).
 * **Inspector Character Profiles & Audio Voices**: Map Character IDs directly to display names, portraits, voice blip audio clips, and pitch offsets right inside the Inspector with zero code.
 * **Serialized `UnityEvent` Suite**: Rich Inspector event hooks (`onDialogueStarted`, `onDialogueEnded`, `onLineReady`, `onChoiceSelected`) for triggering Cinemachine cameras, character animations (`isTalking`), and audio stings without writing glue code.
-* **In-Engine 1-Click Cloud Sync**: Asynchronously sync and download stories from web export URLs (`https://.../export/{hash}`) directly into local `.poetix` assets with automatic C# constants generation.
 * **Compile-Time Code Generation (`StoryConstantsGenerator`)**: Say goodbye to fragile string IDs. 1-click generation creates strongly-typed C# constants for all story beats, characters, and variables, and keeps them up to date with the story.
 * **Rich Condition & Result Evaluator**:
   * Relational Operators: `==`, `!=`, `<`, `>`, `<=`, `>=`.
@@ -65,11 +64,10 @@ Whether you're developing branching NPC dialogue, complex quest condition trees,
 2. **Standard Presentation UI, Theming & Audio Blip System**: Ready-to-use dialogue box with TextMesh Pro support, 4 built-in themes, and studio typewriter cadence.
 3. **Zero-Code `DialogueStarter`**: 2D/3D drop-in interaction component.
 4. **Visual Story Viewer**: In-engine narrative browser (`Tools > Poetix > Story Viewer`).
-5. **In-Engine Cloud Sync**: 1-click web narrative importer (`Tools > Poetix > Cloud Sync...`).
-6. **In-Game Developer Debug Suite (`DeveloperDebugHUD`)**: Live runtime debugger with production safety modes.
-7. **Editor Tools**:
+5. **In-Game Developer Debug Suite (`DeveloperDebugHUD`)**: Live runtime debugger with production safety modes.
+6. **Editor Tools**:
    * **1-Click Dialogue Box** (`Tools > Poetix > Create Dialogue Box`).
-   * Custom `StoryAsset` Inspector with Story Graph statistics, cloud sync, and 1-click verification.
+   * Custom `StoryAsset` Inspector with Story Graph statistics and 1-click verification.
    * `[BeatPicker]` drawer.
    * C# Story Constants Generator menu.
    * 1-click `.unitypackage` Exporter.
