@@ -338,6 +338,9 @@ namespace PoetixSDK.UI
         {
             Instance = null;
             s_enabledBoxes.Clear();
+            PlayerSettingsChanged = null;
+            s_textScale = 1f;
+            s_reduceMotion = false;
         }
 
         private bool _isDialogueActive;
@@ -1000,9 +1003,11 @@ namespace PoetixSDK.UI
         {
             Disconnect();
 
+            // A newly loaded scene's copy claims Instance in Awake and is then destroyed in favor of the box kept between
+            // scenes, so Instance goes back to a box that is still alive.
             if (Instance == this)
             {
-                Instance = null;
+                Instance = s_enabledBoxes.Count > 0 ? s_enabledBoxes[s_enabledBoxes.Count - 1] : null;
             }
         }
 

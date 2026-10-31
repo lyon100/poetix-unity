@@ -27,6 +27,8 @@ ExportedObj/
 # Unity Project Folders & Caches
 # ==============================================================================
 [Ll]ibrary/
+# The theme Style Library ships with the package; it is not Unity's cache folder.
+!Poetix/Runtime/UI/Themes/BuiltIn/Library/
 [Tt]emp/
 [Bb]uild/
 [Bb]uilds/

@@ -244,5 +244,37 @@ namespace PoetixSDK.Tests.PlayMode
             Assert.AreEqual("3->4", calls[calls.Count - 1], "the new scene's Dialogue Manager reports changes");
             watch.Dispose();
         }
+
+        [UnityTest]
+        public IEnumerator KeepBetweenScenes_InstanceStaysOnTheKeptBox()
+        {
+            var story = Story("s1");
+            var kept = BoxIn(NewScene("First"), story, keepBetweenScenes: true);
+            yield return null;
+
+            BoxIn(NewScene("Second"), story);
+            yield return null;
+            yield return null;
+
+            Assert.AreEqual(kept, DialogueBox.Instance);
+        }
+
+        [UnityTest]
+        public IEnumerator WatchVar_WithAnOwner_StopsWhenTheOwnerIsDestroyed()
+        {
+            BoxIn(NewScene("First"), Story("s1"));
+            yield return null;
+
+            int calls = 0;
+            var owner = new GameObject("owner");
+            Poetix.WatchVar<int>("Gold", (before, after) => calls++, owner: owner);
+            Poetix.SetVar("Gold", 1);
+            Assert.AreEqual(1, calls);
+
+            Object.Destroy(owner);
+            yield return null;
+            Poetix.SetVar("Gold", 2);
+            Assert.AreEqual(1, calls, "a callback using a local variable still stops with its owner");
+        }
     }
 }

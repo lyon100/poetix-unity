@@ -241,7 +241,7 @@ public class GoldCounter : MonoBehaviour
 }
 ```
 
-Watching stops by itself when the object is destroyed. To stop earlier, keep what `WatchVar` returns and call `Dispose()` on it. Read and change variables with `Poetix.GetVar<T>(name)` and `Poetix.SetVar(name, value)`.
+Watching stops by itself when the object is destroyed, as long as the callback only uses the object's own fields, like this one. If it uses a local variable or method parameter, pass the object as well (`owner: this`). To stop earlier, keep what `WatchVar` returns and call `Dispose()` on it. Read and change variables with `Poetix.GetVar<T>(name)` and `Poetix.SetVar(name, value)`.
 
 ---
 

@@ -182,20 +182,22 @@ namespace PoetixSDK
         /// once right away (old and new are then the same), so a HUD shows the current value from the start.
         /// </summary>
         /// <returns>
-        /// A handle: call <c>Dispose()</c> on it to stop watching. Watching also stops by itself when the object the
-        /// callback belongs to is destroyed.
+        /// A handle: call <c>Dispose()</c> on it to stop watching. Watching also stops by itself when
+        /// <paramref name="owner"/> is destroyed. Without an owner, that is the object the callback belongs to. C# only
+        /// ties a callback to its object when it uses no local variables or method parameters, so a callback that does
+        /// needs an owner or <c>Dispose()</c>.
         /// </returns>
         /// <example>
         /// <code>
         /// Poetix.WatchVar&lt;int&gt;("Gold", (before, after) => goldLabel.text = after.ToString(), callNow: true);
         /// </code>
         /// </example>
-        public static IDisposable WatchVar<T>(string name, Action<T, T> onChange, bool callNow = false)
+        public static IDisposable WatchVar<T>(string name, Action<T, T> onChange, bool callNow = false, UnityEngine.Object? owner = null)
         {
             if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("A variable name is required.", nameof(name));
             if (onChange == null) throw new ArgumentNullException(nameof(onChange));
 
-            var watch = new VarWatch<T>(name, onChange, callNow);
+            var watch = new VarWatch<T>(name, onChange, callNow, owner);
             s_watches.Add(watch);
             var manager = Current;
             if (manager != null) watch.Sync(manager);
@@ -318,20 +320,22 @@ namespace PoetixSDK
         private sealed class VarWatch<T> : VarWatch
         {
             private readonly Action<T, T> _onChange;
+            private readonly UnityEngine.Object? _owner;
             private bool _callOnFirstSync;
             private bool _hasValue;
             private T _value = default!;
 
-            public VarWatch(string name, Action<T, T> onChange, bool callNow) : base(name)
+            public VarWatch(string name, Action<T, T> onChange, bool callNow, UnityEngine.Object? owner) : base(name)
             {
                 _onChange = onChange;
+                _owner = owner != null ? owner : onChange.Target as UnityEngine.Object;
                 _callOnFirstSync = callNow;
             }
 
             public override void Sync(DialogueManager manager)
             {
-                // A callback on a destroyed object (a HUD from an unloaded scene) stops the watch instead of throwing.
-                if (_onChange.Target is UnityEngine.Object owner && owner == null)
+                // A destroyed owner (a HUD from an unloaded scene) stops the watch instead of throwing.
+                if (_owner is UnityEngine.Object owner && owner == null)
                 {
                     Dispose();
                     return;

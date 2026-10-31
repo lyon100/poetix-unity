@@ -374,7 +374,7 @@ namespace PoetixDemo.Editor
             // DialogueUI Component
             var dialUI = canvasObj.AddComponent<DialogueBox>();
             SerializedObject dialSo = new SerializedObject(dialUI);
-            dialSo.FindProperty("dialogueRunner").objectReferenceValue = runner;
+            dialSo.FindProperty("dialogueManager").objectReferenceValue = runner;
             dialSo.FindProperty("dialoguePanel").objectReferenceValue = dialPanel;
             dialSo.FindProperty("speakerNameText").objectReferenceValue = nameText;
             dialSo.FindProperty("dialogueBodyText").objectReferenceValue = bodyText;
@@ -383,18 +383,12 @@ namespace PoetixDemo.Editor
             dialSo.FindProperty("continueButton").objectReferenceValue = panelBtn;
             dialSo.FindProperty("choicesContainer").objectReferenceValue = choicesObj.transform;
             dialSo.FindProperty("choiceButtonPrefab").objectReferenceValue = buttonPrefab;
-            dialSo.FindProperty("audioConfig.dialogueOpenClip").objectReferenceValue = sfxOpen;
-            dialSo.FindProperty("audioConfig.dialogueCloseClip").objectReferenceValue = sfxClose;
-            dialSo.FindProperty("audioConfig.dialogueNextClip").objectReferenceValue = sfxNext;
-            dialSo.FindProperty("audioConfig.choiceHoverClip").objectReferenceValue = sfxHover;
-            dialSo.FindProperty("audioConfig.choiceSelectClip").objectReferenceValue = sfxNext;
-            dialSo.FindProperty("audioConfig.typewriterBlipClip").objectReferenceValue = sfxBlip;
             dialSo.ApplyModifiedProperties();
 
             // Developer Debug HUD (F1 / ~)
             var debugHud = canvasObj.AddComponent<PoetixSDK.UI.DeveloperDebugHUD>();
             SerializedObject debugSo = new SerializedObject(debugHud);
-            debugSo.FindProperty("dialogueRunner").objectReferenceValue = runner;
+            debugSo.FindProperty("dialogueManager").objectReferenceValue = runner;
             debugSo.FindProperty("dialogueUI").objectReferenceValue = dialUI;
             debugSo.ApplyModifiedProperties();
 
