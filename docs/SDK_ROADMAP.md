@@ -2,7 +2,7 @@
 
 Internal planning doc for the Poetix Unity SDK (`com.poetix.sdk`). It lists everything the package contains, what is done, and what is left before release, so work can resume without re-deriving context. It replaces `DIALOGUE_UI_ROADMAP.md`, which covered only the dialogue box. Not shipped with the package.
 
-*Last updated: 2026-10-24.*
+*Last updated: 2026-10-31.*
 
 ---
 
@@ -53,7 +53,9 @@ Do not re-open these without a reason. Items marked **(re-opened)** are being di
 - **Six built-in themes:** Modern Minimal (default), Fantasy Parchment, Retro Pixel, Sci-Fi HUD, Comic Pop, High Contrast. **Six layout presets:** Classic, Side Choices, Storybook, JRPG, Visual Novel, Subtitles (plus Custom, and Manual for arranging pieces by hand).
 - **Vocabulary:** *Story* (`StoryAsset`, the `.poetix` file), *Dialogue Box* (`DialogueBox`), *Dialogue Manager* (`DialogueManager`), *Dialogue Starter* (`DialogueStarter`, formerly Dialogue Trigger). Scene objects and prefabs have a `Poetix` prefix (`PoetixDialogueBox`); C# classes do not.
 - **Nobody uses the SDK yet.** Renames and changes to saved fields are free until release. Only the built-in prefab (regenerate it), the demo (keep it compiling) and the local test project need to keep working. `FormerlySerializedAs` is optional.
-- **Portrait import is a manual button**, not automatic on import or cloud sync. **(re-opened, see 5.9)**
+- **Character images are managed in the app and import automatically** (decided 2026-10-31, replaces the manual button; see 5.9). The Inspector has no portrait override. Game code can still change a portrait with `SetPortraitResolver` / `SetPortrait`.
+- **Story constants stay, and are opt-in** (decided 2026-10-31, see 5.15). Nothing is generated until the user asks for it on a story. After that, the file updates by itself.
+- **A Dialogue Manager without a Dialogue Box is a supported setup**, mainly for custom UIs (confirmed 2026-10-31, see 5.14).
 - **No new events for now.** **(re-opened, see 5.3)**
 
 ---
@@ -63,8 +65,8 @@ Do not re-open these without a reason. Items marked **(re-opened)** are being di
 | Layer | Contents | Review status |
 |---|---|---|
 | **Core** (`Runtime/Core`, pure C#, .NET Standard 2.1) | JSON parser and models, simulator (`SceneSimulatorManager`), variables (`RuntimeBlackboard`, `StoryValue`), conditions, `{{var}}` templates, `StoryValidator`, story constants generator, typewriter and auto-advance timing, layout math (`DialogueLayoutCalculator`), save state (`SimulatorStateDTO`), `ChoiceDisplayBuilder`, `ColorContrast` | Well tested; API not reviewed recently |
-| **Unity runtime** (`Runtime/Unity`) | `DialogueManager`, `DialogueStarter`, `DialogueState`, `DialogueInput`, `DialogueKeys`, `StoryAsset`, `StartingBeatSelector`, `BeatPicker` | Partly reviewed |
-| **UI** (`Runtime/UI`) | `DialogueBox` and its internal pieces (animator, typewriter, input, choice list), `DialogueChoiceButton`, `DialogueViewBase`, themes, layouts, `DialogueAudioConfig`, `DeveloperDebugHUD`, built-in prefabs | Mostly done |
+| **Unity runtime** (`Runtime/Unity`) | `DialogueManager`, `DialogueStarter`, `DialogueState`, `DialogueInput`, `DialogueKeys`, `StoryAsset`, `BeatPicker` | Partly reviewed |
+| **UI** (`Runtime/UI`) | `DialogueBox` and its internal pieces (animator, typewriter, input, choice list), `DialogueChoiceButton`, themes, layouts, `DialogueAudioConfig`, `DeveloperDebugHUD`, built-in prefabs | Mostly done |
 | **Editor** (`Editor`) | Inspectors for Dialogue Box, Dialogue Manager, Dialogue Starter, theme and story; Story Inspector window; Cloud Sync window; story importer; portrait importer; constants menu; prefab and theme builders; hierarchy icons; TMP Essentials setup; package exporter | Dialogue Box Inspector and Story Inspector done, the rest not |
 | **Around the package** | Quickstart sample, `PoetixDemo/` project, tests (`Tests~`), CI, README, QUICKSTART, THEMING, CHANGELOG, Asset Store listing | Mostly out of date |
 
@@ -106,6 +108,14 @@ A short record. The CHANGELOG `[Unreleased]` section has the details.
   - Themes became customizable, with more themes and layouts.
   - Lines advance on their own when there's no player input (empty-line fast-forward).
   - `DialogueInput.Block`/`Unblock` was confirmed working in the test project.
+- **API cleanup (2026-10-24).** The static `Poetix` entry point, `WatchVar`, custom UIs through events and calls, and the removal of obsolete members and duplicates. `API_INVENTORY.md` section 4 has the list.
+- **Audit fixes (2026-10-31).**
+  - The Style Library is now tracked in git (`.gitignore` was hiding it).
+  - `SampleSceneBuilder` works again.
+  - `DialogueBox.Instance` survives a replaced box.
+  - Player settings reset when domain reload is off.
+  - `WatchVar` takes an optional `owner`.
+  - The demo's old theme assets were deleted.
 
 ---
 
@@ -113,65 +123,42 @@ A short record. The CHANGELOG `[Unreleased]` section has the details.
 
 Each area lists what was found, the tasks and the open questions. Tasks are checkboxes; open questions need a decision from the user before work starts.
 
-### 5.1 Final review passes (areas that are mostly done)
+### 5.1 The two big passes
 
-These areas look good. Each needs one last pass for smaller issues.
+These are the two main remaining jobs on what is already built. Do them after the decisions in 5.9, 5.14 and 5.15 are built, so nothing gets tuned twice. They go one item at a time with the user, by eye, down to the small details.
 
+**A. Inspector and menu detail pass.** Tooltips and labels match the app's wording, sections and order make sense, warnings help, nothing shows an ID.
+
+- [ ] **Story asset Inspector** (5.14).
+- [ ] **Dialogue Manager Inspector** (5.14).
+- [ ] **Theme Inspector.**
 - [ ] **Dialogue Box Inspector.** Audio and Text & Pacing (was Playback) are decluttered (5.12). Check every tooltip against the app's wording.
+- [ ] **Story Inspector window.** Check how a character with an empty name is shown, and how lines with no character are shown (no name, never "Narrator"). Check a story with zero roots and a story with several roots.
 - [ ] **Debug menu** (`DeveloperDebugHUD`). Check it at small and large resolutions and with each theme, and check its keyboard focus against `DialogueInput`.
-- [ ] **Story Inspector.** Check how a character with an empty name is shown, and how lines with no character are shown (no name, never "Narrator"). Check a story with zero roots and a story with several roots.
-- [ ] **Themes.**
-  - Listen to every theme's sounds and replace any that don't fit (they were picked by file name).
-  - Check the theme Inspector preview by eye in Unity 6.6 + URP. Batch renders show faint marks under TMP letters.
-  - Leftover art: Fantasy Parchment's old Kenney sprites (wood panel, plaque, buttons, arrows) and Retro Pixel's `PixelBox` aren't used any more. Move them to the Style Library or delete them.
+- [ ] **Menus** (5.14).
+
+The Dialogue Starter Inspector is tuned with the starting helpers (5.4), and the Cloud Sync window with its rebuild (5.10).
+
+**B. Theme tuning pass.** Go through the six themes one by one, in every layout, and decide what each still needs.
+
+- [ ] Look at each theme in each layout: long names, long lines, four choices with one locked, with and without a portrait.
+- [ ] Listen to every theme's sounds and replace any that don't fit (they were picked by file name).
+- [ ] Check the theme Inspector preview by eye in Unity 6.6 + URP. Batch renders show faint marks under TMP letters.
+- [ ] Leftover art: Fantasy Parchment's old Kenney sprites (wood panel, plaque, buttons, arrows) and Retro Pixel's `PixelBox` aren't used any more. Move them to the Style Library or delete them.
+- [ ] Regenerate the built-in themes so they store the per-sound volumes (5.12).
+
+New themes and theme features are in 5.13.
 
 ### 5.2 Using the API without the built-in Dialogue Box
 
-**The full list of what the API offers**, grouped by task with every problem marked, is in [`API_INVENTORY.md`](API_INVENTORY.md). Its section 4 is the cleanup checklist for this area.
+**The full list of what the API offers**, grouped by task, is in [`API_INVENTORY.md`](API_INVENTORY.md). Its cleanup checklist (section 4) is finished: obsolete members, duplicates, `StartingBeatSelector` and `DialogueViewBase` are gone, settings are private fields with properties, and `Poetix` is the one entry point.
 
-**Ease of use:**
-- Most tasks start with `DialogueManager.Instance`, which can be null before the box exists or during a scene change.
-- Input and "is it playing" live in two other static classes (`DialogueInput`, `DialogueState`).
-- The proposal is **one static entry point** for the dozen common calls: play, stop, is playing, started and ended, get, set and watch a variable, block input, history, save, load, reset. The component APIs stay for advanced cases. See `API_INVENTORY.md` section 3.
-- It could also hold the variables, which would make them survive scene changes (decide together with 5.7).
+Custom UIs use events and calls: subscribe to `Poetix.LineReady` / `ChoicesReady` and call `Poetix.Continue()` / `Choose(choice or index)`. There is no subclassing; `DialogueBox` is `sealed`, and `SetSpeakerNameResolver` / `SetPortraitResolver` change what is shown for a character.
 
-**Finding:** the API works, but it grew over many changes and has overlaps.
-
-- There are four ways to ask "is a conversation playing?":
-  - `DialogueManager.Instance`
-  - `DialogueBox.Instance`
-  - `DialogueBox.IsDialogueOpen` / `OnAnyDialogueOpened` / `OnAnyDialogueClosed` (obsolete)
-  - `DialogueState.IsActive` / `Started` / `Ended`
-- Settings are a mix of public fields (`autoAdvance`, `advanceWithSpace`, `strictMode`, `startingBeatName`…) and private fields with properties.
-- Obsolete members still exist:
-  - `DialogueBox.showLockedChoicesInDebug` and `DialogueBox.DebugMode`
-  - `DialogueManager.logDiagnosticsToConsole`
-  - the no-target-beat option in `SimulatorOptions`
-- `StartingBeatSelector` (an `IStartingBeatProvider` component) seems to do the same job as `DialogueStarter`.
-- `DialogueManager.Resolve(preferred)` exists alongside `Instance`.
-
-Tasks:
-- [ ] Choose one "is dialogue playing" API (`DialogueState`) and delete the others, or make them clearly secondary. Delete the obsolete members, since nobody uses the SDK yet.
-- [ ] Make settings consistent: private serialized fields with public properties.
-- [ ] Remove `StartingBeatSelector` and `IStartingBeatProvider` if they only duplicate `DialogueStarter` (Manual mode). The question of ready-made starting objects is in 5.4.
-- [x] Rename the namespaces to `PoetixSDK` (`.UI`, `.Core`, `.Editor`) so the entry point can be called `Poetix` (done 2026-10-24).
-- [x] Add the static entry point **`Poetix`** (`Runtime/Unity/Poetix.cs`, done 2026-10-24). Still to decide: whether it holds the variables (5.7). `WatchVar` comes with 5.3.
-- [ ] **One public path for custom UIs: events + calls** (decided 2026-10-24).
-  - [x] Any script subscribes to `Poetix.LineReady` / `ChoicesReady` and calls `Poetix.Continue()` / `Choose(choice or index)`. Nothing to inherit. Done 2026-10-24, together with `CurrentLine` / `CurrentChoices` for catching up and a same-frame guard against double answers.
-  - `DialogueViewBase` stops being a public extension point. The built-in Dialogue Box is rebuilt on the same public events and calls, which proves the custom path can do everything the box does.
-  - [x] Add `ChoicesReady` (`DialogueManager.OnChoicesReady` too).
-  - [x] `Choose` takes the choice or its index, not an ID.
-  - [x] The manager works with zero views (checked: it plays without any; it still searches the scene for a view when it has none, which goes away with `DialogueViewBase`).
-  - [x] Rebuild the built-in Dialogue Box on the public events and calls, then remove `DialogueViewBase` and the view list. Rewrite QUICKSTART's "Building your own dialogue UI" for the event path. Done 2026-10-24, with `SimLine.SpeakerName` so a custom UI needs no manager reference; `DialogueBox.StartConversation` and `OnDialogueOpened/Closed` removed too.
-  - Keep what the view mechanism gives today:
-    - a line can't be advanced twice by a double press (the single-use callbacks)
-    - a UI enabled mid-conversation can catch up through `CurrentLine` / `CurrentChoices`
-    - several listeners at once (the box plus a subtitle log)
-- [x] Decided 2026-10-24: no subclassing. `DialogueBox` is `sealed` with private internals; `SetSpeakerNameResolver` and `SetPortraitResolver` cover changing what is shown for a character.
-- [ ] Review naming against the app: `SimLine`, `SimChoice`, `Blackboard` (the app's UI says "variables"), `charId` vs `characterId`.
-- [ ] Prove the custom-UI path by building a small view on `DialogueViewBase` + `ChoiceDisplayBuilder` from the docs alone. Fix whatever is awkward.
-- [ ] Check that `DialogueManager` events carry what a custom UI needs: speaker name and portrait, plus IDs as well as text where useful.
-- [ ] Decide whether the static `DialogueManager.Instance` singleton stays now that `DialogueState` exists.
+Left:
+- [ ] Prove the custom-UI path by building a small UI on the events + `ChoiceDisplayBuilder` from the docs alone. Fix whatever is awkward.
+- [ ] Decide whether `DialogueManager.Instance` stays public now that `Poetix` exists.
+- [ ] Decide whether `Poetix` should hold the variables itself (noted in `API_INVENTORY.md` section 3). They already carry over between scenes (5.7), so this is only worth doing if it makes the code simpler.
 
 ### 5.3 Story events and watching variables **(re-opened)**
 
@@ -228,6 +215,8 @@ Open question (later):
 
 ### 5.4 Starting conversations: Dialogue Starter and Dialogue Area
 
+**Do this later, as one bundle** (decided 2026-10-31): the click/tap mode, the ready-made objects, the Dialogue Starter Inspector tuning and the **GameObject > Poetix** menu items. They all shape the same helpers, so doing them together means tuning them once.
+
 **User's question:** isn't starting a conversation up to the game (entering an area, clicking an NPC, anything else)? Why does Poetix suggest specific triggers?
 
 **Answer and position:**
@@ -247,14 +236,14 @@ Tasks:
 - [ ] Docs: open the "Starting a conversation" page with "your game decides". Show the code path first (`StartDialogue`), then the no-code helpers.
 - [ ] Make the relationship visible. The Dialogue Area object could be named after its role, and its Inspector could say "Dialogue Starter (starts when the player walks in)".
 - [ ] Review the Dialogue Starter Inspector like the Dialogue Box one: modes, setup warnings, events, and the interact-key toggles matching the Dialogue Box key toggles.
-- [ ] Decide whether an "on click / tap" mode is worth adding (click an NPC with the mouse, `OnMouseDown` or an Event System pointer), since it's the third common case.
+- [ ] Add an "on click / tap" mode to the Dialogue Starter (click an NPC with the mouse or finger, `OnMouseDown` or an Event System pointer), since it's the third common case. Check that it works with the Input System only, where `OnMouseDown` may not fire.
 - [ ] The Quickstart sample has its own trigger script that duplicates `DialogueStarter`. Replace it (see 5.17).
 - [ ] **Starter objects for 2D and 3D.** Ready-made objects a user drops in to get going, for example:
   - a "Talking NPC (2D)" with a circle trigger, `DialogueStarter` on Interact Key and a prompt
   - the same for 3D
   - the Dialogue Area for both
   
-  They could be prefabs in the package or menu items under **GameObject > Poetix**, and could include a simple player for trying things out (in a sample, not the package). `StartingBeatSelector` is removed rather than turned into one of these (5.2).
+  Make them menu items under **GameObject > Poetix**, like Dialogue Area, since those need no extra prefab files and follow the Scene view for 2D or 3D. A simple player for trying things out belongs in a sample, not the package.
 
 ### 5.5 Game input while a conversation is open
 
@@ -320,21 +309,43 @@ Tasks:
 - [ ] Check what an entry contains: speaker name, text with templates filled in, the choice picked, beat name. Check whether history is saved by `ExportStateJson`.
 - [ ] Optional: a history panel on the built-in box (a scrollable list, opened with a key), at least for the Visual Novel layout. Lines with no speaker show no name.
 
-### 5.9 Character images and story thumbnail **(re-opened)**
+### 5.9 Character images
 
-**Findings:**
-- Portraits are stored in the story's import settings (`StoryImporter.SetPortraits`) and downloaded into `Assets/Poetix/Portraits/<story>/`.
-- A portrait assigned by hand is never replaced.
-- `Character.Img` can be a link or a sprite name. The story thumbnail (`Story.Thumbnail`) is shown in the story Inspector from a link, but it isn't downloaded.
-- There are two ways in: the **Import Portraits from Poetix** button on the story, and **Assets > Poetix > Import Character Portraits**.
+**Decided (2026-10-31):**
+- **Automatic.** Adding or updating a `.poetix` file brings in its character images, with no button to remember.
+- **The app is the source.** A character's image is changed in the app, so the Inspector shows portraits read-only and has no override. This removes the "assigned by hand" rule and the question of how to go back to the app's image.
+- **Game code can still change a portrait at play time**, with `SetPortraitResolver` / `SetPortrait`, for things like a character's portrait following their equipment. This is the way out for a game whose art doesn't come from the app. No new API is needed.
+- **Accepted limit:** a game's final art has to be uploaded to the app or set from code. If real users find this too limiting, the override can come back.
+
+**How it works today:**
+- The image is downloaded to `Assets/Poetix/Portraits/<story file name>/<character ID>.png` (or `.jpg`) as a normal project asset, so it is committed with the project and included in builds. It is not fetched while the game runs.
+- The link between character and sprite is in the story's `.meta` (`StoryImporter.portraits`), so it survives re-importing the story.
+- The texture's import settings remember the image's URL (`userData`), so an unchanged image is not downloaded again and a changed one replaces the file. `SavePortrait` only sets a few settings, so settings like Filter Mode should survive an update (to confirm).
+- Import starts from a button on the story, a button on the Dialogue Box, or **Assets > Poetix > Import Character Portraits**.
+- An image removed in the app stays in Unity.
+- The story thumbnail is only shown in the story Inspector, from its link.
+
+**How automatic import works:**
+- A `ScriptedImporter` must not download anything, so `StoryImporter` stays as it is. A new `AssetPostprocessor` notices imported `.poetix` files and starts the import through `EditorApplication.delayCall`. Cloud sync writes a `.poetix` file, so it uses the same path.
+- **No import loop.** `ImportAsync` calls `SetPortraits`, which re-imports the story and triggers the postprocessor again. `SetPortraits` must only run when something actually changed. A second pass then finds nothing to do and uses no network.
+- **Quiet.** No dialogs or modal progress bar. Use Unity's background `Progress` API, and log one console warning per story on failure.
+- **Offline or a failed download never blocks work.** The existing portraits stay, and the story Inspector shows the problem with a **Try Again** button.
+- **Interruptions.** Entering Play Mode or a script reload can stop a download midway. Wait until the Editor is idle before starting, and pick unfinished work up again on the next load. The check is local, so it costs nothing when everything is in place.
+- **Skip in batch mode**, so build servers don't download. The images are already committed.
 
 Tasks:
-- [ ] Decide **automatic vs button**. Suggestion: import automatically on first import and on cloud sync when a character has no portrait yet; keep the button for "download again"; never replace a portrait assigned by hand.
-- [ ] Merge the two ways in.
-- [ ] Download character images and the story thumbnail from the cloud as part of cloud sync (5.10).
-- [ ] Check the texture settings applied on import: Sprite type, max size, compression, no mipmaps, and the sprite mesh type for portraits with masks.
-- [ ] Handle a character's image changing in the app: replace the downloaded file, but not a portrait assigned by hand.
-- [ ] Docs: where images are stored, how to replace one with your own (drag a sprite into the character's slot), and how to go back to the app's image.
+- [ ] Add the postprocessor as above, with no-op checks so a fresh clone (which re-imports everything) uses no network.
+- [ ] Story Inspector: show portraits read-only, with the import status and **Try Again**. Remove the sprite fields, `KeptManual` and the manual-portrait check.
+- [ ] Remove the other ways in: the Dialogue Box button and **Assets > Poetix > Import Character Portraits**. Keep **Try Again** as the only manual action.
+- [ ] Follow the app: an image removed there, or a deleted character, removes the portrait and the downloaded file.
+- [ ] Renaming a story file must not count as a missing image or download a second copy. Use the stored sprite link rather than the folder name to find an existing image.
+- [ ] **Image formats.** The app accepts any `image/*` upload and any https link, but the SDK only imports PNG and JPEG, so a WebP or GIF character fails. Pick one fix: convert when downloading (Cloudinary can serve PNG through its URL, for example `f_png`), limit uploads in the app, or both. Links outside Cloudinary still need a clear message.
+- [ ] Remove the sprite-name lookup (`FindProjectSprite`) if nothing needs it. The app's schema only allows an https link or empty, so it only serves hand-written story files. Check the `data:` branch the same way.
+- [ ] Check the texture settings applied on import: max size, compression and the sprite mesh type for portraits with masks. Don't overwrite settings the user changed on the image, such as Filter Mode for pixel art.
+- [ ] Decide on the file names. Character IDs are stable when a character is renamed, but users see them in the Project window, against the "no IDs" principle.
+- [ ] Docs: where images are stored, that they should be committed, that the app is where they change, and the code way to change one at play time.
+
+Not needed: downloading the story thumbnail. The game doesn't use it, so it would only add a file to the project. The story Inspector keeps showing it from its link.
 
 ### 5.10 Cloud sync
 
@@ -346,11 +357,12 @@ Tasks:
 Tasks:
 - **App side**
   - [ ] A way to sign in from Unity: a personal API token from the app's settings, or a device-code login.
-  - [ ] Endpoints: list my stories; get a story's latest export (same JSON as the file export, `formatVersion`); get its updated time for "update available"; get character images and the thumbnail.
+  - [ ] Endpoints: list my stories; get a story's latest export (same JSON as the file export, `formatVersion`); get its updated time for "update available". Character images need no endpoint, since the export already has their links (5.9).
   - [ ] Decide whether sync pulls the live story or a snapshot/publication (snapshots give fixed versions, which suits releases).
 - **SDK side**
   - [ ] Cloud Sync window: sign in, pick a story, sync. Store the story's cloud ID on the `StoryAsset` so it can **Sync** again from its Inspector.
-  - [ ] Show "update available" on the story Inspector; sync portraits (5.9) and regenerate constants (5.15) in the same step.
+  - [ ] Show "update available" on the story Inspector. Portraits (5.9) and constants (5.15) update through the normal story import, so sync needs no code or options for them. Remove the window's **Auto-generate C# Constants** toggle and the question after syncing.
+  - [ ] Tune the Cloud Sync window as part of this rebuild, not in the Inspector pass (5.1).
   - [ ] Keep the token out of the project (EditorPrefs or user settings, never in `Assets/`).
   - [ ] Show clear errors: offline, token expired, story deleted, format version newer than the SDK.
 - [ ] Docs: the cloud sync workflow, and what happens to local changes (none are kept; the app is the source).
@@ -396,27 +408,54 @@ Tasks:
 
 ### 5.14 Remaining Inspectors and menus
 
-- [ ] **Dialogue Manager Inspector.** The prefab hides the manager and the Dialogue Box draws its settings, so decide what the standalone manager Inspector is for: custom UIs without the box, and older scenes. Simplify it for that.
-- [ ] **Dialogue Starter Inspector** (see 5.4).
-- [ ] **Story asset Inspector** (`StoryAssetEditor`): characters and portraits, thumbnail, variables, sync, constants. Use the same section style as the Dialogue Box.
-- [ ] **Theme Inspector:** last pass after the theme review.
-- [ ] **Menus** (user's note: clean the menus in the Hierarchy and Tools). Suggestion:
-  - **Tools > Poetix**: Create Dialogue Box, Story Inspector, Cloud Sync, Generate Story Constants, then Developer at the bottom. Hide Developer outside the SDK repo (a define or EditorPrefs switch).
-  - **GameObject > Poetix**: Dialogue Box, Dialogue Starter (talk to NPC), Dialogue Area (walk in).
-  - **Assets > Poetix**: Open in Story Inspector, Sync from Poetix, Import Portraits (if it stays), Generate Story Constants.
+These are the structural changes. The small details come in the Inspector pass (5.1).
+
+- [ ] **Dialogue Manager on its own** (confirmed 2026-10-31: a supported setup, mainly for custom UIs). On the prefab the manager stays hidden and the Dialogue Box draws its settings. No support for older scenes is needed, since nobody uses the SDK yet.
+  - Its Inspector is written for someone using `Poetix` from code: story, starting beat, Play When Scene Starts, Keep Between Scenes, history size, debug settings and the Inspector events, plus a short pointer to the custom UI docs.
+  - Add **GameObject > Poetix > Dialogue Manager**, since today the only way to get one alone is Add Component.
+  - Check whether the box and the manager Inspector can share their drawing code, so a setting can't differ between them.
+  - Add a play-mode test for the manager alone with `Poetix.Play`, `LineReady` and `Continue`, if the custom UI test doesn't already cover it.
+- [ ] **Dialogue Starter Inspector** (with the bundle in 5.4).
+- [ ] **Story asset Inspector** (`StoryAssetEditor`): read-only characters and portraits (5.9), thumbnail, variables, sync, constants (5.15). Use the same section style as the Dialogue Box.
+- [ ] **Menus** (user's note: clean the menus in the Hierarchy and Tools). After 5.9 and 5.15:
+  - **Tools > Poetix**: Create Dialogue Box, Story Inspector, Cloud Sync, then Developer at the bottom. Hide Developer outside the SDK repo (a define or EditorPrefs switch).
+  - **GameObject > Poetix**: Dialogue Box, Dialogue Manager, then Dialogue Starter (talk to NPC) and Dialogue Area (walk in) with the bundle in 5.4.
+  - **Assets > Poetix**: Open in Story Inspector, Sync from Poetix.
   - Check the menu order numbers so Poetix items group together.
 
 ### 5.15 Story constants generator
 
-**User's note:** generating constants: how to make it clearer?
+**What it's for:** beats and variables are named in the app, but code refers to them as text, and the C# compiler can't check text. `Poetix.Play("Boss Reveal")` with a typo, or after a writer renames the beat, only shows up when that line of code runs.
 
-**Finding:** **Generate Story Constants** writes a C# file with names for beats and variables, so code can use `StoryBeats.BossReveal` instead of typed text. It's run from Tools, from Assets and on cloud sync (`autoGenerateConstants`).
+```csharp
+Poetix.Play(StoryBeats.BossReveal);   // autocomplete, and a compile error if the beat is gone
+```
+
+**Decided (2026-10-31): keep it, opt-in.** It's a small feature that catches a real problem, because the names live outside the code. It only helps people writing code, so it stays out of everyone else's way:
+- A project gets no generated file until someone clicks **Generate** on a story.
+- From then on, the file updates by itself when the story is imported, including through cloud sync.
+
+**Findings:**
+- **There are several code paths with different rules.** **Tools** writes `StoryConstants.cs` or `<Story>StoryConstants.cs`, the story Inspector writes `<Story>Constants.cs`, **Assets** always writes `StoryConstants.cs`, and cloud sync has its own.
+- **They can break a project.** With several stories, **Tools** and the Inspector both create classes such as `<Story>Variables`, in different files, which is a duplicate-type compile error. **Assets** with several stories overwrites one story's constants with another's.
+- **The Cloud Sync window generates by default**, which goes against opt-in.
+- **The default folder `Assets/Scripts/Generated` can be out of reach.** It compiles into `Assembly-CSharp`, and code in an assembly definition can't reference that.
+- **Beats and variables hold names; characters and scenes hold IDs.** Character IDs are useful for comparing with `line.CharacterId`. Scene constants may have no use, since `Poetix` may not take scenes.
+- **Duplicate names get `_2`**, in story order, so reordering could swap which beat a constant means. `Play` looks beats up by name, so two beats with one name are ambiguous either way.
+
+**Design:**
+- **One code path, per story.** The story Inspector has a short explanation ("Use beat and variable names in code without typos") and a **Generate** button. Once generated, it shows the file's location.
+- **The file is tracked by its GUID**, kept with the story's import settings, so the user can move it, for example next to an assembly definition, and it keeps updating there. Deleting the file turns the feature off for that story.
+- **Stable class names.** Always use the story's name as the prefix (`RubensDaggerBeats`), fixed when the file is first created, so adding a second story or renaming a story file doesn't change them. The docs' `StoryBeats` examples change to match.
+- **Updates in the postprocessor from 5.9.** Write only when the content differs, so an unchanged story causes no recompile.
+- **A deleted or renamed beat becomes a compile error.** That's the purpose of the feature, but it stops the project from entering Play Mode. The story Inspector and docs should say which file it comes from and why.
 
 Tasks:
-- [ ] Explain it where it's used: a short line in the story Inspector ("Use beat and variable names in code without typos") with a **Generate** button and the output path.
-- [ ] Decide whether to regenerate automatically on story import (only when the file already exists, so projects that don't use it get no file).
-- [ ] Show an example of the generated file in the docs, together with `WatchVar` and `StartDialogue`.
-- [ ] Check the names generated for beats and variables with spaces, emoji, leading digits and duplicates.
+- [ ] Build the design above. Remove **Tools > Generate Story Constants**, **Assets > Poetix > Generate Story Constants**, and the cloud sync option and code path.
+- [ ] Decide what to do with duplicate beat names: at least warn in the story Inspector, since `Play` can't tell them apart.
+- [ ] Remove the scene constants if nothing takes a scene ID.
+- [ ] Check the names generated for beats and variables with spaces, emoji, leading digits and C# keywords.
+- [ ] Show an example of the generated file in the docs, together with `WatchVar` and `Play`.
 
 ### 5.16 Authoring tools
 
@@ -427,9 +466,9 @@ Tasks:
 ### 5.17 Samples and demo
 
 - [ ] **Quickstart sample**: rebuild it on the current setup. Use `PoetixDialogueBox` + `DialogueStarter`, delete `QuickstartDialogueTrigger.cs` (it duplicates the starter, uses `DeveloperDebugHUD.IsEditingTextField` instead of `DialogueInput`, and has a `speakerPortrait` field that portraits on the story replaced), and set portraits on the story.
-- [ ] **Demo project** (`PoetixDemo/`): replace the separate runner and UI objects with the package prefab. Delete its old theme assets (CleanMinimalWhite, CyberGold, Retro8Bit, plus copies of FantasyParchment and ModernMinimal) or turn them into Customize copies. Assign portraits. Stop building the dialogue hierarchy in `SampleSceneBuilder`. Keep its HUD and toasts separate, and ideally rebuild the HUD gold counter with Story Variable Event (5.3) as a showcase.
+- [ ] **Demo project** (`PoetixDemo/`): replace the separate runner and UI objects with the package prefab. Assign portraits. Stop building the dialogue hierarchy in `SampleSceneBuilder`; a scene rebuilt by it today uses the fallback theme's sounds, not the demo's own dialogue sounds. Keep its HUD and toasts separate, and ideally rebuild the HUD gold counter with Story Variable Event (5.3) as a showcase.
 - [ ] Possibly a "Dialogue UI Gallery" sample: one story, every theme and layout, switchable at runtime.
-- [ ] Possibly a "Custom UI" sample: the `DialogueViewBase` example from the docs.
+- [ ] Possibly a "Custom UI" sample: the events example from the docs.
 
 ### 5.18 Docs
 
@@ -448,7 +487,7 @@ Planned pages:
 | Starting a conversation | Code first, then Dialogue Starter and Dialogue Area (5.4). |
 | Pausing your game | `DialogueState`, `DialogueInput` (5.5). |
 | Reacting to the story | Events, `WatchVar`, Story Variable Event, constants (5.3, 5.15). |
-| Building your own dialogue UI | `DialogueViewBase`, `ChoiceDisplayBuilder`, events, a full example (5.2). |
+| Building your own dialogue UI | The Dialogue Manager on its own, `Poetix` events and calls, `ChoiceDisplayBuilder`, a full example (5.2, 5.14). |
 | Saving, loading and scenes | 5.7. |
 | Characters and images | Portraits, storage, replacing, sync (5.9). |
 | Cloud sync | 5.10. |
@@ -502,14 +541,17 @@ Until the Poetix app supports these:
 
 ## 7. Suggested order
 
-1. **API cleanup** (5.2) and **events / `WatchVar`** (5.3). Docs and samples build on these, so they come first.
-2. **Story playback checks** (5.6) and **scenes / save-load** (5.7). Small, and they answer open questions.
-3. **Inspectors and menus** (5.12, 5.14, 5.4, 5.15).
-4. **Images** (5.9) and the **minimal theme** (5.13).
-5. **Samples and demo** (5.17).
-6. **Docs** (5.18), written once the API is stable.
-7. **Cloud sync** (5.10) and **scene folders** (5.11), which need app work, so they can be designed alongside.
-8. **Final review passes** (5.1), **authoring tools** (5.16), **CI** (5.19), **release** (5.20).
+Updated 2026-10-31. API cleanup (5.2), `WatchVar` (5.3) and the SDK side of 5.6 and 5.7 are done.
+
+1. **Build the decisions that change the Inspectors:** automatic character images (5.9), story constants (5.15) and the standalone Dialogue Manager (5.14). They share one story postprocessor, so build 5.9 and 5.15 together.
+2. **Inspector and menu detail pass** (5.1 A).
+3. **Theme tuning pass** (5.1 B), then the **minimal theme** and any other new themes (5.13).
+4. **Starting helpers bundle** (5.4): click/tap mode, ready-made objects, Dialogue Starter Inspector.
+5. **Story Variable Event** and the rest of 5.3, and what's left of the API (5.2).
+6. **Samples and demo** (5.17).
+7. **Docs** (5.18), written once the API and Inspectors are stable.
+8. **Cloud sync** (5.10) and **scene folders** (5.11), which need app work, so they can be designed alongside.
+9. **Authoring tools** (5.16), **CI** (5.19), **release** (5.20).
 
 ---
 
@@ -542,7 +584,6 @@ Prefabs must be generated with the **oldest supported Unity (2021.3.45f1)**, bec
 - Shipped TMP font assets were rewritten by Unity 6.6 in a format 2021.3 can't read. Themes therefore reference font files, and `ThemeFonts` builds the font assets in memory. `NoTextMeshProFontAssets_AreShipped` guards this.
 - `[Header]` attributes were removed from `DialogueBox` because the custom Inspector draws its own sections.
 - Unity 6.5+ turns instance-ID APIs into compile errors. Use `#if UNITY_6000_5_OR_NEWER` with the EntityId APIs (see `PoetixHierarchyIcons`).
-- Keyboard and gamepad choice navigation are one toggle because Unity's Event System can't tell them apart.
 - Core tests run with `dotnet test "Poetix/Tests~/Poetix.Tests.csproj"`. They cover Core only. `PackageIsolationTests` and `BuiltInPrefabTests` read package files directly.
 - To compile the Unity assemblies without opening Unity, copy the Unity-generated `.csproj` files from `PoetixDemo/` and make their relative `HintPath`/`Compile` paths absolute.
 - The app's simulator is `poetix-app/features/sceneSimulator/manager.ts` (with `interpolateText.ts`). The SDK's `SceneSimulatorManager` mirrors it, and `Tests~/Conformance` checks both against the same cases.
