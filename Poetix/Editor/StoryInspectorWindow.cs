@@ -327,7 +327,7 @@ namespace PoetixSDK.Editor
                         string fileName = Path.GetFileNameWithoutExtension(f);
                         _discoveredStories.Add(new DiscoveredStory
                         {
-                            DisplayName = $"{fileName} (not imported)",
+                            DisplayName = $"{fileName} (can't be used yet)",
                             FilePath = relPath,
                             Asset = null,
                             JsonPayload = content
@@ -503,7 +503,7 @@ namespace PoetixSDK.Editor
             if (_activeStory == null)
             {
                 string message = _discoveredStories.Count == 0
-                    ? "No stories found. Import a .poetix file from the Poetix app to begin."
+                    ? "No stories found. Add a .poetix file from the Poetix app to your project to begin."
                     : "This story file couldn't be read. See the Console for details.";
                 EditorGUILayout.HelpBox(message, MessageType.Info);
                 return;
@@ -1101,7 +1101,7 @@ namespace PoetixSDK.Editor
 
             if (errors > 0)
             {
-                EditorGUILayout.HelpBox("This story can't be imported until these errors are fixed in the Poetix app.", MessageType.Info);
+                EditorGUILayout.HelpBox("This story can't be used until these errors are fixed in the Poetix app.", MessageType.Info);
             }
 
             if (_validationReport != null && errors + warnings > 0)

@@ -263,7 +263,7 @@ namespace PoetixSDK.Editor
 
             if (s_storyPaths.Length == 0)
             {
-                EditorGUILayout.HelpBox(message + " Import a .poetix file exported from the Poetix app.", type);
+                EditorGUILayout.HelpBox(message + " Add a .poetix file exported from the Poetix app to your project.", type);
                 return;
             }
 

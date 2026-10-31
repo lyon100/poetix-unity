@@ -18,7 +18,7 @@ namespace PoetixSDK.Editor
     /// <summary>
     /// Brings the character images set in the Poetix app into Unity, as sprites saved in the project and assigned to the
     /// story's characters. The app is the source: an image changed or removed there changes or is removed here. Runs by
-    /// itself when a story is imported (see <see cref="StoryAutoImport"/>). Game code can still show another portrait
+    /// itself when a story is added or updated (see <see cref="StoryAutoImport"/>). Game code can still show another portrait
     /// with DialogueBox.SetPortraitResolver.
     /// </summary>
     public static class CharacterPortraitImporter
@@ -51,6 +51,8 @@ namespace PoetixSDK.Editor
             string folder = PortraitFolderFor(asset);
             var existing = importer.PortraitPaths();
             var changes = new Dictionary<string, Sprite?>(StringComparer.OrdinalIgnoreCase);
+            // Being offline fails every image the same way, so characters with the same problem share one line.
+            var problems = new Dictionary<string, List<string>>();
 
             foreach (var character in characters)
             {
@@ -75,9 +77,14 @@ namespace PoetixSDK.Editor
                 }
                 catch (Exception ex)
                 {
-                    string label = string.IsNullOrEmpty(character.Name) ? "A character without a name" : character.Name;
-                    result.Errors.Add($"{label}: {ex.Message}");
+                    if (!problems.TryGetValue(ex.Message, out var names)) problems[ex.Message] = names = new List<string>();
+                    names.Add(string.IsNullOrEmpty(character.Name) ? "A character without a name" : character.Name);
                 }
+            }
+
+            foreach (var problem in problems)
+            {
+                result.Errors.Add($"{string.Join(", ", problem.Value)}: {problem.Key}");
             }
 
             // Characters deleted in the app.
@@ -146,12 +153,23 @@ namespace PoetixSDK.Editor
         private static async Task<byte[]> DownloadAsync(string url)
         {
             using var client = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(DownloadTimeoutSeconds) };
-            using var response = await client.GetAsync(url);
-            if (!response.IsSuccessStatusCode)
+            try
             {
-                throw new InvalidOperationException($"download failed ({(int)response.StatusCode} {response.ReasonPhrase}).");
+                using var response = await client.GetAsync(url);
+                if (response.StatusCode == System.Net.HttpStatusCode.NotFound || response.StatusCode == System.Net.HttpStatusCode.Gone)
+                {
+                    throw new InvalidOperationException("couldn't download the image because it's no longer at its link. Set it again in the Poetix app.");
+                }
+                if (!response.IsSuccessStatusCode)
+                {
+                    throw new InvalidOperationException($"couldn't download the image because the image server had a problem (error {(int)response.StatusCode}). Try again later.");
+                }
+                return await response.Content.ReadAsByteArrayAsync();
             }
-            return await response.Content.ReadAsByteArrayAsync();
+            catch (Exception ex) when (ex is System.Net.Http.HttpRequestException || ex is TaskCanceledException)
+            {
+                throw new InvalidOperationException("couldn't download the image. Check your internet connection.");
+            }
         }
 
         private static Sprite? SavePortrait(string folder, string? previousPath, string characterId, byte[] bytes, string source)

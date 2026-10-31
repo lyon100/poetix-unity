@@ -152,6 +152,36 @@ namespace PoetixSDK.Tests.Editor
         }
 
         [UnityTest]
+        public IEnumerator Import_WithNoConnection_GivesOneClearLineForTheCharactersAffected()
+        {
+            // The .invalid domain never resolves, online or offline.
+            string link = "https://poetix.invalid/image.png";
+            string characters = Hero(link) + @", { ""id"": ""villain"", ""name"": ""Villain"", ""description"": """", ""img"": """ + link + @""" }";
+
+            var task = CharacterPortraitImporter.ImportAsync(WriteStory(StoryJson(characters)));
+            while (!task.IsCompleted) yield return null;
+
+            Assert.AreEqual(new[] { "Hero, Villain: couldn't download the image. Check your internet connection." }, task.Result.Errors.ToArray());
+        }
+
+        [Test]
+        public void SelectingAStory_ShowsOnlyTheStory()
+        {
+            WriteStory(StoryJson(string.Empty));
+
+            var editor = UnityEditor.Editor.CreateEditor(AssetImporter.GetAtPath(StoryPath));
+            try
+            {
+                Assert.IsInstanceOf<StoryImporterEditor>(editor);
+                Assert.IsFalse(((StoryImporterEditor)editor).showImportedObject);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(editor);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator ImportingAStory_BringsInItsImagesByItself_AndSettles()
         {
             StoryAutoImport.RunInBatchMode = true;

@@ -128,7 +128,7 @@ Each area lists what was found, the tasks and the open questions. Tasks are chec
 
 These are the two main remaining jobs on what is already built. They go one item at a time with the user, by eye, down to the small details.
 
-**A. Inspector and menu detail pass.** Tooltips and labels match the app's wording, sections and order make sense, warnings help, nothing shows an ID.
+**A. Inspector and menu detail pass.** Tooltips and labels match the app's wording, sections and order make sense, warnings help, nothing shows an ID. User-facing text says a story is *added* or *updated* rather than *imported*, since dropping a file in a folder isn't an import to the user (decided 2026-10-31).
 
 - [ ] **Story asset Inspector** (5.14).
 - [ ] **Dialogue Manager Inspector** (5.14).

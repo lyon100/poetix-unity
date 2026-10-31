@@ -472,7 +472,7 @@ audio.CustomPlayTypewriterBlip = () => myVoices.PlayBlip(Poetix.CurrentLine?.Cha
 
 Characters, their names and their images come from the Poetix app, and belong to a story. To change a character's image, change it in the app and update the story file.
 
-When a story is imported, Unity downloads its characters' images by itself into `Assets/Poetix/Portraits/<story name>/`. They are normal project files: commit them with your project, and they are included in builds, with nothing downloaded while the game runs. An image changed in the app replaces the file, and settings you changed on it (such as Filter Mode for pixel art) stay. An image removed in the app is removed here too.
+When a story is added or updated, Unity downloads its characters' images by itself into `Assets/Poetix/Portraits/<story name>/`. They are normal project files: commit them with your project, and they are included in builds, with nothing downloaded while the game runs. An image changed in the app replaces the file, and settings you changed on it (such as Filter Mode for pixel art) stay. An image removed in the app is removed here too.
 
 Select your story to see its characters and their images. If a download fails, for example with no internet, your work isn't blocked: the Console has a warning, and the story has a **Try Again** button. Images must be PNG or JPEG; other formats uploaded to the app are converted when downloaded.
 

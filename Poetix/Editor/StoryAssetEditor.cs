@@ -18,7 +18,6 @@ namespace PoetixSDK.Editor
         private Story? _cachedStory;
         private string? _cachedPayload;
         private ValidationReport? _lastValidationReport;
-        private bool _showRawJson = false;
         private bool _showCloudSync = false;
         private bool _isSyncing = false;
 
@@ -129,14 +128,6 @@ namespace PoetixSDK.Editor
                 StoryInspectorWindow.OpenWithAsset(asset);
             }
 
-            // --- Raw JSON Foldout ---
-            EditorGUILayout.Space(10);
-            _showRawJson = EditorGUILayout.Foldout(_showRawJson, "Inspect Raw Story JSON");
-            if (_showRawJson)
-            {
-                EditorGUILayout.TextArea(asset.JsonPayload, GUILayout.MaxHeight(250));
-            }
-
             // --- Cloud Sync Foldout ---
             EditorGUILayout.Space(10);
             _showCloudSync = EditorGUILayout.Foldout(_showCloudSync, "☁ Cloud Sync (Remote Export / CMS)");
@@ -216,10 +207,6 @@ namespace PoetixSDK.Editor
                 }
             }
 
-            EditorGUILayout.Space(2);
-            EditorGUILayout.LabelField("Images come from the Poetix app and update when the story does. Change them there.",
-                EditorStyles.wordWrappedMiniLabel);
-
             var problems = StoryAutoImport.GetProblems(path);
             if (problems.Length > 0) EditorGUILayout.HelpBox(string.Join("\n", problems), MessageType.Warning);
             if (missing || problems.Length > 0)
@@ -243,7 +230,7 @@ namespace PoetixSDK.Editor
             string? path = StoryConstantsFile.PathOf(asset);
             if (path == null)
             {
-                EditorGUILayout.LabelField("Use beat and variable names in code without typos: a C# file with one constant for each, " +
+                EditorGUILayout.LabelField("Write code without typos. Create a C# file with constants for beat and variable names, " +
                                            "kept up to date with the story. Only needed if you write code.", EditorStyles.wordWrappedMiniLabel);
                 if (GUILayout.Button("Generate"))
                 {
@@ -261,9 +248,10 @@ namespace PoetixSDK.Editor
                     EditorGUILayout.ObjectField("File", AssetDatabase.LoadMainAssetAtPath(path), typeof(UnityEngine.Object), false);
                 }
                 string prefix = StoryConstantsFile.PrefixOf(asset) ?? string.Empty;
-                EditorGUILayout.LabelField($"In code: {prefix}Beats and {prefix}Variables, in the PoetixSDK.Generated namespace. The file " +
-                                           "updates with the story, so code using a beat or variable that was renamed or removed in the " +
-                                           "app stops compiling, which shows you what to fix. You can move the file; deleting it stops the updates.",
+                EditorGUILayout.LabelField($"Use {prefix}Beats and {prefix}Variables in your code.",
+                    EditorStyles.wordWrappedMiniLabel);
+                EditorGUILayout.LabelField("This file updates with the story. If a beat or variable is renamed or removed, code using it " +
+                                           "shows a compile error, so you know what to fix. Delete the file to stop using it.",
                     EditorStyles.wordWrappedMiniLabel);
             }
 
