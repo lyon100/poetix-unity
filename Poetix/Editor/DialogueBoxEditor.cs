@@ -360,7 +360,7 @@ namespace PoetixSDK.Editor
             var current = themeProp.hasMultipleDifferentValues ? null : themeProp.objectReferenceValue as DialogueTheme;
 
             EditorGUILayout.BeginHorizontal();
-            EditorGUILayout.PrefixLabel(new GUIContent("Theme", "The look and feel of the dialogue box: fonts, panel, choices, motion and sounds."));
+            EditorGUILayout.PrefixLabel(new GUIContent("Theme", "The look and feel of the dialogue box: fonts, panel, choice buttons, motion and sounds."));
             string label = themeProp.hasMultipleDifferentValues ? "-" : current != null ? ThemeLabel(current) : NoThemeLabel();
             if (EditorGUILayout.DropdownButton(new GUIContent(label), FocusType.Keyboard))
             {
@@ -839,8 +839,7 @@ namespace PoetixSDK.Editor
                 problems.Add("The theme is not saved as an asset and will be lost when the scene reloads. Pick it again from the Theme menu.");
             }
 
-            bool tmpReady = TmpEssentials.IsInstalled;
-            if (!tmpReady)
+            if (!TmpEssentials.IsInstalled)
             {
                 EditorGUILayout.HelpBox("TextMesh Pro Essential Resources are missing, so the dialogue box cannot show any text.",
                     MessageType.Error);
@@ -853,11 +852,7 @@ namespace PoetixSDK.Editor
                 }
             }
 
-            if (problems.Count == 0)
-            {
-                if (tmpReady) EditorGUILayout.HelpBox("✓ Dialogue Box is set up correctly.", MessageType.Info);
-            }
-            else
+            if (problems.Count > 0)
             {
                 EditorGUILayout.HelpBox(string.Join("\n", problems), MessageType.Warning);
                 EditorGUILayout.BeginHorizontal();

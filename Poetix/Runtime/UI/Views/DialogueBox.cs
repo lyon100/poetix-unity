@@ -710,6 +710,13 @@ namespace PoetixSDK.UI
 
         private void OnValidate()
         {
+            // The box's Canvas is on a child and draws over the screen, so a plain Transform here moves nothing.
+            // A box of your own on a Rect Transform keeps it: there, it does place the box.
+            if (!(transform is RectTransform) && (transform.hideFlags & HideFlags.HideInInspector) == 0)
+            {
+                transform.hideFlags |= HideFlags.HideInInspector;
+            }
+
             // Opening a scene also calls OnValidate; the theme is only re-applied when the field changed, so loading a scene
             // never modifies it. Edits to the theme asset itself arrive through DialogueTheme.Changed (see the editor).
             // Deferred: modifying other components from inside OnValidate triggers Unity warnings.

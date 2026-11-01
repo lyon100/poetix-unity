@@ -26,8 +26,8 @@ namespace PoetixSDK
         [Tooltip("The beat that Play When Scene Starts begins from. Leave empty to use the story's root beat.")]
         [SerializeField] private string startingBeatName = "";
 
-        /// <summary>If true, the story starts playing as soon as the scene loads, e.g. for an intro cutscene.</summary>
-        [Tooltip("Start the story as soon as the scene loads, e.g. for an intro cutscene. Leave off when conversations are started by Dialogue Starters.")]
+        /// <summary>If true, the story starts playing as soon as the scene loads.</summary>
+        [Tooltip("Start the story as soon as the scene loads.")]
         [SerializeField] private bool playOnStart = false;
 
         [Tooltip("Use one Dialogue Manager for the whole game: it stays when a new scene loads, along with its Dialogue Box if it's on one, " +
@@ -165,7 +165,7 @@ namespace PoetixSDK
         /// <summary>The beat Play When Scene Starts begins from. Empty means the story's root beat.</summary>
         public string StartingBeatName { get => startingBeatName; set => startingBeatName = value ?? string.Empty; }
 
-        /// <summary>Starts the story as soon as the scene loads, e.g. for an intro cutscene.</summary>
+        /// <summary>Starts the story as soon as the scene loads.</summary>
         public bool PlayOnStart { get => playOnStart; set => playOnStart = value; }
 
         /// <summary>The conversation stops at the first story error with an exception while testing in the Editor. Builds never do this.</summary>

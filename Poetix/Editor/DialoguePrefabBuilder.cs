@@ -207,6 +207,8 @@ namespace PoetixSDK.Editor
             // The root holds only the settings users change; the Canvas lives on a child so its components (and the
             // canvas-driven Rect Transform) stay out of the root's Inspector.
             var root = new GameObject(DialogueBoxPrefabName);
+            // The Canvas draws over the whole screen wherever the root is, so its position means nothing.
+            root.transform.hideFlags = HideFlags.HideInInspector;
 
             var manager = root.AddComponent<DialogueManager>();
             // Adding the component assigns the project's only story (DialogueManager.Reset); the package prefab must not
