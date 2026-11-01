@@ -26,6 +26,7 @@ namespace PoetixSDK.Editor
         public override void OnInspectorGUI()
         {
             serializedObject.Update();
+            DialogueManagerGUI.WidenLabels();
 
             DialogueManagerGUI.DrawStoryRow(serializedObject);
             DialogueManagerGUI.DrawPlayOnStart(serializedObject);
@@ -41,8 +42,7 @@ namespace PoetixSDK.Editor
             int listeners = targets.Length == 1 ? DialogueManagerGUI.CountEventListeners((DialogueManager)target) : 0;
             if (DialogueManagerGUI.BeginSection(listeners > 0 ? $"Events ({listeners})" : "Events", "Events"))
             {
-                EditorGUILayout.LabelField("React to conversations without code, e.g. pause player movement while one is open.",
-                    EditorStyles.wordWrappedMiniLabel);
+                EditorGUILayout.LabelField(DialogueManagerGUI.EventsHelp, EditorStyles.wordWrappedMiniLabel);
                 DialogueManagerGUI.DrawEventFields(serializedObject);
                 DialogueManagerGUI.EndSection();
             }
@@ -62,6 +62,7 @@ namespace PoetixSDK.Editor
             DrawExtraProperties();
 
             serializedObject.ApplyModifiedProperties();
+            DialogueManagerGUI.ResetLabels();
         }
 
         /// <summary>
@@ -74,38 +75,39 @@ namespace PoetixSDK.Editor
 
             var boxes = Application.isPlaying ? LiveBoxes(manager) : PredictBoxes(manager);
 
-            EditorGUILayout.BeginHorizontal();
-            EditorGUILayout.PrefixLabel(new GUIContent("Dialogue Boxes",
-                "Dialogue boxes that show this story's lines. Dialogue boxes connect themselves; click one to select it."));
             if (boxes.Count == 0)
             {
-                EditorGUILayout.LabelField("None");
-            }
-            else
-            {
-                EditorGUILayout.BeginVertical();
-                foreach (var box in boxes)
-                {
-                    if (GUILayout.Button(box.name, EditorStyles.linkLabel))
-                    {
-                        Selection.activeObject = box.gameObject;
-                        EditorGUIUtility.PingObject(box.gameObject);
-                    }
-                }
-                EditorGUILayout.EndVertical();
-            }
-            EditorGUILayout.EndHorizontal();
-
-            if (boxes.Count == 0)
-            {
-                EditorGUILayout.HelpBox("With no Dialogue Box, the story's lines go to your own dialogue UI: listen to " +
-                                        "Poetix.LineReady and Poetix.ChoicesReady, and answer with Poetix.Continue and Poetix.Choose.", MessageType.Info);
+                EditorGUILayout.HelpBox("No Dialogue Box is connected. Use the ready-made Poetix one, or show the lines " +
+                                        "in your own UI with a little code.", MessageType.Info);
+                EditorGUILayout.BeginHorizontal();
                 if (!Application.isPlaying && GUILayout.Button("Create Dialogue Box"))
                 {
                     DialogueBoxCreator.CreateDialogueBoxMenu();
                     GUIUtility.ExitGUI();
                 }
+                if (GUILayout.Button(new GUIContent("Using Your Own UI", "Opens the guide to building your own dialogue UI.")))
+                {
+                    PoetixDocs.OpenCustomUiGuide();
+                    GUIUtility.ExitGUI();
+                }
+                EditorGUILayout.EndHorizontal();
+                return;
             }
+
+            EditorGUILayout.BeginHorizontal();
+            EditorGUILayout.PrefixLabel(new GUIContent("Dialogue Boxes",
+                "Dialogue boxes that show this story's lines. Dialogue boxes connect themselves; click one to select it."));
+            EditorGUILayout.BeginVertical();
+            foreach (var box in boxes)
+            {
+                if (GUILayout.Button(box.name, EditorStyles.linkLabel))
+                {
+                    Selection.activeObject = box.gameObject;
+                    EditorGUIUtility.PingObject(box.gameObject);
+                }
+            }
+            EditorGUILayout.EndVertical();
+            EditorGUILayout.EndHorizontal();
         }
 
         private static List<DialogueBox> LiveBoxes(DialogueManager manager)
@@ -184,6 +186,13 @@ namespace PoetixSDK.Editor
     /// </summary>
     internal static class DialogueManagerGUI
     {
+        public const string EventsHelp = "Make things happen at these moments: press +, drag in an object, then pick what it " +
+                                         "should do. For example, turn off player movement when a conversation starts and " +
+                                         "back on when it ends.";
+
+        // Wide enough for the longest setting names, indented, so they aren't cut off in a normal-sized Inspector.
+        private const float LabelWidth = 190f;
+
         private static readonly string[] EventProperties =
         {
             "onDialogueStarted", "onDialogueEnded", "onLineShown", "onChoicePicked"
@@ -198,6 +207,14 @@ namespace PoetixSDK.Editor
         };
 
         private static string[] s_storyPaths = System.Array.Empty<string>();
+
+        /// <summary>Call before drawing an Inspector, with <see cref="ResetLabels"/> after it so other components aren't affected.</summary>
+        public static void WidenLabels()
+        {
+            EditorGUIUtility.labelWidth = Mathf.Max(EditorGUIUtility.labelWidth, Mathf.Min(LabelWidth, EditorGUIUtility.currentViewWidth * 0.6f));
+        }
+
+        public static void ResetLabels() => EditorGUIUtility.labelWidth = 0f;
 
         public static void RefreshStoryPaths()
         {
@@ -301,7 +318,7 @@ namespace PoetixSDK.Editor
         public static void DrawDebuggingFields(SerializedObject so)
         {
             var strict = so.FindProperty("strictMode");
-            EditorGUILayout.PropertyField(strict, new GUIContent("Stop on Story Errors (Editor only)", strict.tooltip));
+            EditorGUILayout.PropertyField(strict, new GUIContent("Stop on Story Errors", strict.tooltip));
         }
 
         public static void DrawAdvancedFields(SerializedObject so)

@@ -482,17 +482,36 @@ A line with no character shows no name and no portrait.
 
 ---
 
-## 🎬 9. Serialized `UnityEvent` Suite (Visual Scripting)
+## 🎬 9. Inspector Events
 
-Connect dialogue progression directly to Cinemachine virtual cameras, Animator states, and audio stings without writing glue code!
+Run things in your game at key moments of a conversation. You connect them in the Inspector, so common cases need no code, but each one needs something in your scene or project to call.
 
-### Inspector Events (Dialogue Box > Events)
-- **On Dialogue Started**: a conversation begins. Connect to camera switching or HUD fade-outs.
-- **On Dialogue Ended**: a conversation ends. Connect to quest progress or resuming player input.
-- **On Line Shown (text)**: every line shown, with its text. Bind it to a text field (e.g. a subtitle log), or to a method that takes no value, such as `AudioSource.Play()` for a page-turn sound.
+### The Events (Dialogue Box > Events, or Dialogue Manager > Events)
+- **On Dialogue Started**: a conversation begins.
+- **On Dialogue Ended**: a conversation ends.
+- **On Line Shown (text)**: every line shown, with its text.
 - **On Choice Picked (text)**: the player picks a choice, with the choice's text as shown.
 
-The same moments exist in code: `Poetix.Started`, `Poetix.Ended`, `Poetix.LineReady` (the whole `SimLine`: text, speaker, choices) and `Poetix.ChoicesReady`. To react to conversations from code (e.g. to freeze the player), see Pattern C in section 4.
+### Connecting One
+1. Press **+** on the event.
+2. Drag an object from your scene into the empty slot.
+3. In the **No Function** dropdown, pick a component and what it should do.
+4. Fill in the value, if it has one.
+
+| To do this | Pick this | Value |
+| :--- | :--- | :--- |
+| Turn off player movement | `YourMovementScript > enabled` | Unticked (and ticked on **On Dialogue Ended**) |
+| Show or hide an object, such as a HUD or a camera | `GameObject > SetActive` | Ticked or unticked |
+| Play a sound | `AudioSource > Play ()` | None |
+| Start an animation | `Animator > SetTrigger (string)` | The trigger's name |
+| Write each line to a text field | `TMP_Text > text`, under **Dynamic string** on On Line Shown | Filled in for you |
+
+### When You Need Code
+- **Methods with more than one value can't be picked.** `Animator.SetBool("isTalking", true)` is one: use a trigger, or a small script of your own.
+- **These events don't tell you who is speaking or which beat is playing.** They fire the same way for every line. To react to one character, beat or variable, use `Poetix.LineReady` (the whole `SimLine`: text, speaker, choices), `Poetix.ChoicesReady` and `Poetix.WatchVar` (section 4).
+- **With Keep Between Scenes, connect only to objects that stay too.** A connection to an object in the old scene stops working when that scene is gone.
+
+The same moments exist in code: `Poetix.Started`, `Poetix.Ended`, `Poetix.LineReady` and `Poetix.ChoicesReady`. See Pattern C in section 4.
 
 Each **Dialogue Starter** also has **On Dialogue Started** / **On Dialogue Ended** for that NPC's conversation, plus **On Player Entered** / **On Player Exited** when the player comes in or out of range.
 
@@ -532,6 +551,8 @@ Both debug features are switched in the **Debugging** section of the `Dialogue B
 | **Developer Debug Menu** | Adds the in-game `DeveloperDebugHUD` panel (see section 14). |
 
 From code: `DialogueBox.ShowDebugInfo = true;`. The menu component keeps its own **Debug Mode** (`AutoDetect`, `AlwaysOn`, `AlwaysOff`); use `AlwaysOn` only for internal QA release builds.
+
+**Stop on Story Errors**, in the same section, sets what happens when a story has an error, such as a missing variable. On, the conversation stops at the error. Off, the conversation continues if possible. Errors are always logged, and in game builds this is always off.
 
 ---
 

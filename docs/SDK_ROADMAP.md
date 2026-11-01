@@ -74,7 +74,7 @@ Do not re-open these without a reason. Items marked **(re-opened)** are being di
 
 | Menu | Items |
 |---|---|
-| **Tools > Poetix** | Create Dialogue Box, Story Viewer, Developer > Rebuild Built-in UI Prefabs / Rebuild Built-in Themes |
+| **Tools > Poetix** | Create Dialogue Box, Story Viewer, Documentation, Developer > Rebuild Built-in UI Prefabs / Rebuild Built-in Themes |
 | **GameObject > Poetix** (Hierarchy right-click) | Dialogue Box, Dialogue Manager, Dialogue Area |
 | **Assets > Poetix** (Project right-click) | Open in Story Viewer |
 | **Assets > Create > Poetix** | New Story Template (.poetix) |
@@ -390,7 +390,7 @@ These are the structural changes. The small details come in the Inspector pass (
 - [ ] **Dialogue Starter Inspector** (with the bundle in 5.4).
 - [ ] **Story asset Inspector** (`StoryAssetEditor`): read-only characters and constants are in (5.9, 5.15). Still to do: use the same section style as the Dialogue Box, in the Inspector pass (5.1).
 - [ ] **Menus** (user's note: clean the menus in the Hierarchy and Tools):
-  - **Tools > Poetix**: Create Dialogue Box, Story Viewer, then Developer at the bottom. Hide Developer outside the SDK repo (a define or EditorPrefs switch).
+  - **Tools > Poetix**: Create Dialogue Box, Story Viewer, Documentation, then Developer at the bottom. Hide Developer outside the SDK repo (a define or EditorPrefs switch).
   - **GameObject > Poetix**: Dialogue Box, Dialogue Manager, then Dialogue Starter (talk to NPC) and Dialogue Area (walk in) with the bundle in 5.4.
   - **Assets > Poetix**: Open in Story Viewer.
   - Check the menu order numbers so Poetix items group together.
@@ -463,6 +463,7 @@ Tasks:
 - [ ] Split QUICKSTART into the pages above. Plain headings, the app's wording, no IDs.
 - [ ] Rewrite the README as a short overview with links, and fix the test counts (or remove them).
 - [ ] Set `documentationUrl` to the hosted docs.
+- [ ] When the Unity docs are hosted: add `[HelpURL]` to the components (Unity's **?** icon on the component opens the page), and point `PoetixDocs` and the Dialogue Manager's **Using Your Own UI** button at the web page. Until then they open `QUICKSTART.md`, because poetix.app/docs has no API page yet.
 - [ ] Review the XML doc comments of every public member (they show in IDE tooltips).
 - [ ] Update `Runtime/Core/README.md` for the pure C# use.
 

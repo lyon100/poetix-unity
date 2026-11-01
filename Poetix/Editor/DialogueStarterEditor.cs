@@ -34,6 +34,7 @@ namespace PoetixSDK.Editor
         public override void OnInspectorGUI()
         {
             serializedObject.Update();
+            DialogueManagerGUI.WidenLabels();
 
             DialogueManagerGUI.DrawStoryRow(serializedObject);
             var beat = serializedObject.FindProperty("startingBeatName");
@@ -84,6 +85,7 @@ namespace PoetixSDK.Editor
 
             DrawExtraProperties();
             serializedObject.ApplyModifiedProperties();
+            DialogueManagerGUI.ResetLabels();
         }
 
         private void DrawInteractFields()

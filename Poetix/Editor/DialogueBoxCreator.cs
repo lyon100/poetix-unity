@@ -54,6 +54,8 @@ namespace PoetixSDK.Editor
             }
 
             var go = new GameObject("PoetixDialogueManager");
+            // Nothing on this object is drawn, so its position means nothing. A manager added to another object keeps its Transform.
+            go.transform.hideFlags = HideFlags.HideInInspector;
             Undo.RegisterCreatedObjectUndo(go, "Create Dialogue Manager");
             var created = go.AddComponent<DialogueManager>();
             var story = FindOnlyStory();

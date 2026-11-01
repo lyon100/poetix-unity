@@ -162,6 +162,7 @@ namespace PoetixSDK.Editor
         public override void OnInspectorGUI()
         {
             serializedObject.Update();
+            DialogueManagerGUI.WidenLabels();
             var manager = targets.Length == 1 ? ((Component)target).GetComponent<DialogueManager>() : null;
             if (manager == null) _managerSo = null;
             else
@@ -202,6 +203,7 @@ namespace PoetixSDK.Editor
 
             serializedObject.ApplyModifiedProperties();
             _managerSo?.ApplyModifiedProperties();
+            DialogueManagerGUI.ResetLabels();
         }
 
         private static string? AdvancedLabel(string name) => name == "pauseWithGameTime" ? "Pause With Game Time" : null;
@@ -475,8 +477,7 @@ namespace PoetixSDK.Editor
             EditorGUI.indentLevel++;
             if (title == EventsTitle)
             {
-                EditorGUILayout.LabelField("React to conversations without code, e.g. pause player movement while one is open.",
-                    EditorStyles.wordWrappedMiniLabel);
+                EditorGUILayout.LabelField(DialogueManagerGUI.EventsHelp, EditorStyles.wordWrappedMiniLabel);
             }
             if (title == ReferencesTitle)
             {

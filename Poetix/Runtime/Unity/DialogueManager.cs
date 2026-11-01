@@ -30,9 +30,10 @@ namespace PoetixSDK
         [Tooltip("Start the story as soon as the scene loads, e.g. for an intro cutscene. Leave off when conversations are started by Dialogue Starters.")]
         [SerializeField] private bool playOnStart = false;
 
-        [Header("Cross-Scene Persistence")]
-        [Tooltip("Keep this object (and, on a Dialogue Box, the dialogue box itself) when a new scene loads. The new scene's " +
-                 "own Dialogue Box is removed and its triggers use this one. Story variables carry over between scenes either way.")]
+        [Tooltip("Use one Dialogue Manager for the whole game: it stays when a new scene loads, along with its Dialogue Box if it's on one, " +
+                 "and a conversation that is playing continues. If the new scene has its own, that one is removed.\n" +
+                 "Events connected to objects in the old scene stop working.\n" +
+                 "Leave this off to let each scene have its own. Story variables carry over between scenes either way.")]
         [SerializeField] private bool dontDestroyOnLoad = false;
 
         // True when this runner is a copy in a newly loaded scene that is being replaced by a runner kept between scenes.
@@ -112,7 +113,6 @@ namespace PoetixSDK
         /// <summary>Raised after dialogue state or blackboard variables are restored or reset from a save state.</summary>
         public event Action? OnStateRestored;
 
-        [Header("Inspector Events")]
         [Tooltip("Invoked when a conversation begins.")]
         [SerializeField] private UnityEvent onDialogueStarted = new();
 
@@ -137,17 +137,16 @@ namespace PoetixSDK
         /// <summary>Inspector UnityEvent fired when a choice is picked, with the choice's text. Code can use <see cref="OnChoiceSelected"/> for the whole choice.</summary>
         public UnityEvent<string> OnChoicePickedEvent => onChoicePicked;
 
-        [Header("Diagnostics & Quality Gates")]
         /// <summary>
-        /// When true, story errors (missing variables, missing target beats) stop the game with an exception, so they are
-        /// caught while testing. Only applies in the Unity Editor: builds always log the error and close the dialogue.
+        /// When true, the conversation stops at the first story error and throws an exception, so errors are hard to miss
+        /// while testing. Only applies in the Unity Editor. Either way the error is logged and the game keeps running.
         /// </summary>
-        [Tooltip("Stop the game with an exception when the story has an error (missing variable, missing target beat), so it is caught while testing.\n" +
-                 "Editor only: builds always log the error and close the dialogue, so players never crash.\n" +
-                 "Valid path endings (a choice with no target beat, no matching auto choice, every choice disabled) are never errors.")]
+        [Tooltip("What happens when a story has an error, such as a missing variable.\n" +
+                 "On: the conversation stops at the error.\n" +
+                 "Off: the conversation continues if possible.\n" +
+                 "Errors are always logged. In game builds, this is always off.")]
         [SerializeField] private bool strictMode = false;
 
-        [Header("History & Backlog")]
         /// <summary>Maximum number of dialogue turns retained in the rolling history backlog.</summary>
         [Tooltip("How many past lines are kept for history and backlog screens (and the debug menu).")]
         [SerializeField] private int maxHistoryCapacity = 100;
@@ -169,7 +168,7 @@ namespace PoetixSDK
         /// <summary>Starts the story as soon as the scene loads, e.g. for an intro cutscene.</summary>
         public bool PlayOnStart { get => playOnStart; set => playOnStart = value; }
 
-        /// <summary>Story errors stop the game with an exception while testing in the Editor. Builds always log the error and close the dialogue.</summary>
+        /// <summary>The conversation stops at the first story error with an exception while testing in the Editor. Builds never do this.</summary>
         public bool StrictMode { get => strictMode; set => strictMode = value; }
 
         /// <summary>How many past lines <see cref="GetHistory"/> keeps.</summary>

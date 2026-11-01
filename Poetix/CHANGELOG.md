@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+* **Tools > Poetix > Documentation** opens the guide that ships with the SDK. A Dialogue Manager with no Dialogue Box links to its section on building your own UI, next to **Create Dialogue Box**.
+* **A tidier Dialogue Manager Inspector.** A manager from **GameObject > Poetix > Dialogue Manager** hides its Transform, setting names are no longer cut off (also on the Dialogue Box and Dialogue Starter), the **Dialogue Boxes** row shows only when one is connected, and the headings above single settings are gone. **Stop on Story Errors** and **Keep Between Scenes** have clearer tooltips, including a fix: Stop on Story Errors stops the conversation, not the game.
 * **A cleaner story Inspector.** Selecting a `.poetix` file shows only the story, without Unity's Script, Asset Postprocessor and Imported Object rows. The raw JSON view is gone; the file itself opens with the Inspector's **Open** button.
 * **Constants for Code, opt-in per story.** **Generate** on a story creates one constants file in `Assets/Poetix/Generated/`. It updates by itself when the story does, writes only when something changed, can be moved, and stops updating when deleted. Class names start with the story's file name and stay fixed. This replaces **Tools** and **Assets > Poetix > Generate Story Constants**. Scene constants are gone, since nothing takes a scene ID.
 * **GameObject > Poetix > Dialogue Manager**: a Dialogue Manager with no Dialogue Box, for a dialogue UI of your own.
