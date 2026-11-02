@@ -41,9 +41,9 @@ namespace PoetixSDK.Editor
 
         /// <summary>
         /// Regenerates the built-in prefabs from code. Existing prefab files are overwritten in place, so their GUIDs
-        /// and every reference to them are kept. For SDK maintainers; users never need to run this.
+        /// and every reference to them are kept. For SDK maintainers, run in batch mode with -executeMethod; it has no
+        /// menu item so users never see it.
         /// </summary>
-        [MenuItem("Tools/Poetix/Developer/Rebuild Built-in UI Prefabs", false, 200)]
         public static void RebuildBuiltInPrefabs()
         {
             string folder = GetPrefabFolder();
@@ -64,7 +64,7 @@ namespace PoetixSDK.Editor
                 boxSo.ApplyModifiedPropertiesWithoutUndo();
                 uiObj.GetComponent<DialogueBox>().ActiveTheme = defaultTheme;
             }
-            else Debug.LogWarning("[Poetix] Built-in themes are missing; run Tools > Poetix > Developer > Rebuild Built-in Themes first.");
+            else Debug.LogWarning("[Poetix] Built-in themes are missing; run DialogueThemeBuilder.RebuildBuiltInThemes first.");
             PrefabUtility.SaveAsPrefabAsset(uiObj, $"{folder}/{DialogueBoxPrefabName}.prefab");
             Object.DestroyImmediate(uiObj);
 

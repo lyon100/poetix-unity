@@ -55,7 +55,7 @@ namespace PoetixSDK.UI
                 return true;
             }
 
-            return _box.EnableClickToAdvance && DialogueKeys.WasPointerPressed() && !IsPointerOverOtherUI();
+            return _box.EnableClickToAdvance && DialogueKeys.WasPointerPressed() && !DialogueKeys.IsPointerOverUI();
         }
 
         /// <summary>True while a Fast Forward key or the Fast Forward action is held (and fast forward is allowed).</summary>
@@ -123,17 +123,5 @@ namespace PoetixSDK.UI
         }
 
 #endif
-        private static bool IsPointerOverOtherUI()
-        {
-            var eventSystem = UnityEngine.EventSystems.EventSystem.current;
-            if (eventSystem != null)
-            {
-                if (eventSystem.IsPointerOverGameObject()) return true;
-#if !ENABLE_INPUT_SYSTEM
-                if (Input.touchCount > 0 && eventSystem.IsPointerOverGameObject(Input.GetTouch(0).fingerId)) return true;
-#endif
-            }
-            return DialogueInput.IsPointerOverOverlay || GUIUtility.hotControl != 0;
-        }
     }
 }

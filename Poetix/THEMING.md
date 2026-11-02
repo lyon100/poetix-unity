@@ -221,6 +221,6 @@ Missing parts are simply not styled.
 
 ## For SDK Maintainers
 
-The built-in themes are generated from code: **Tools > Poetix > Developer > Rebuild Built-in Themes** (`DialogueThemeBuilder`) sets the import settings of the theme and library sprites and sounds, and writes the six theme assets in place (their GUIDs are kept). Rebuild the prefab afterwards (**Rebuild Built-in UI Prefabs**), since new dialogue boxes start with Modern Minimal applied. `DialogueThemePreview.SaveBuiltInPreviews(folder)` writes a picture of each theme in its suggested layout, with choices and with the continue prompt, for checking changes.
+The built-in themes are generated from code by `DialogueThemeBuilder.RebuildBuiltInThemes` (run in batch mode with `-executeMethod`), which sets the import settings of the theme and library sprites and sounds, and writes the six theme assets in place (their GUIDs are kept). Rebuild the prefab afterwards (`DialoguePrefabBuilder.RebuildBuiltInPrefabs`), since new dialogue boxes start with Modern Minimal applied. `DialogueThemePreview.SaveBuiltInPreviews(folder)` writes a picture of each theme in its suggested layout, with choices and with the continue prompt, for checking changes.
 
 The package ships font files, not TextMesh Pro font assets: those are made in memory (`ThemeFonts`). A saved dynamic font asset would change whenever text is shown in the editor, and Unity 6 saves it in a format Unity 2021.3 cannot read; a Core test fails if one is added to the built-in themes.

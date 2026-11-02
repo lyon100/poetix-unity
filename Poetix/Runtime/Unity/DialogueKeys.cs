@@ -32,6 +32,26 @@ namespace PoetixSDK
         /// <summary>True while the key is held down.</summary>
         public static bool IsHeld(DialogueKey key) => Read(key, held: true);
 
+        /// <summary>True on the frame the mouse button or a touch went down or up (a UI click fires on release).</summary>
+        public static bool WasPointerClicked() => WasPointerPressed() || WasPointerReleased();
+
+        /// <summary>
+        /// True while the mouse or a touch is over Unity UI (a HUD button, the Dialogue Box) or a registered overlay such as
+        /// the debug menu, so a click there doesn't also count as a click in the game world.
+        /// </summary>
+        public static bool IsPointerOverUI()
+        {
+            var eventSystem = UnityEngine.EventSystems.EventSystem.current;
+            if (eventSystem != null)
+            {
+                if (eventSystem.IsPointerOverGameObject()) return true;
+#if !ENABLE_INPUT_SYSTEM
+                if (Input.touchCount > 0 && eventSystem.IsPointerOverGameObject(Input.GetTouch(0).fingerId)) return true;
+#endif
+            }
+            return DialogueInput.IsPointerOverOverlay || GUIUtility.hotControl != 0;
+        }
+
 #if ENABLE_INPUT_SYSTEM
         private static readonly Key[] DigitKeys =
         {
@@ -106,14 +126,30 @@ namespace PoetixSDK
             return touchscreen != null && touchscreen.primaryTouch.press.wasPressedThisFrame;
         }
 
-        /// <summary>True on the frame the mouse button or a touch went down or up (a UI click fires on release).</summary>
-        public static bool WasPointerClicked()
+        /// <summary>True on the frame the mouse button or a touch went up.</summary>
+        public static bool WasPointerReleased()
         {
-            if (WasPointerPressed()) return true;
             var mouse = Mouse.current;
             if (mouse != null && mouse.leftButton.wasReleasedThisFrame) return true;
             var touchscreen = Touchscreen.current;
             return touchscreen != null && touchscreen.primaryTouch.press.wasReleasedThisFrame;
+        }
+
+        /// <summary>
+        /// The screen position of the touch (while touching, and on the frame it ends) or else the mouse. False when
+        /// there is neither, e.g. a touch screen with no finger down.
+        /// </summary>
+        public static bool TryGetPointerPosition(out Vector2 position)
+        {
+            var touchscreen = Touchscreen.current;
+            if (touchscreen != null && (touchscreen.primaryTouch.press.isPressed || touchscreen.primaryTouch.press.wasReleasedThisFrame))
+            {
+                position = touchscreen.primaryTouch.position.ReadValue();
+                return true;
+            }
+            var mouse = Mouse.current;
+            position = mouse != null ? mouse.position.ReadValue() : Vector2.zero;
+            return mouse != null;
         }
 
         /// <summary>Turns on an assigned action so it can be read; actions start disabled.</summary>
@@ -183,10 +219,20 @@ namespace PoetixSDK
             return Input.GetMouseButtonDown(0) || (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began);
         }
 
-        public static bool WasPointerClicked()
+        public static bool WasPointerReleased()
         {
-            return WasPointerPressed() || Input.GetMouseButtonUp(0) ||
-                   (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Ended);
+            return Input.GetMouseButtonUp(0) || (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Ended);
+        }
+
+        public static bool TryGetPointerPosition(out Vector2 position)
+        {
+            if (Input.touchCount > 0)
+            {
+                position = Input.GetTouch(0).position;
+                return true;
+            }
+            position = Input.mousePosition;
+            return Input.mousePresent;
         }
 #endif
     }

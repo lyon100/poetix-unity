@@ -17,13 +17,16 @@ namespace PoetixSDK.Editor
     [CanEditMultipleObjects]
     public class DialogueStarterEditor : UnityEditor.Editor
     {
-        private static readonly string[] EventProperties = { "onPlayerEntered", "onPlayerExited", "onDialogueStarted", "onDialogueEnded" };
+        private static readonly string[] EventProperties =
+        {
+            "onPlayerEntered", "onPlayerExited", "onPointerEntered", "onPointerExited", "onDialogueStarted", "onDialogueEnded"
+        };
 
         private static readonly HashSet<string> KnownProperties = new()
         {
             "m_Script", "storyAsset", "startingBeatName", "startOn", "playOnce", "interactKey", "interactWithGamepad",
-            "interactAction", "playerTag", "interactionPrompt", "targetManager",
-            "onPlayerEntered", "onPlayerExited", "onDialogueStarted", "onDialogueEnded"
+            "interactAction", "clickOnlyInRange", "playerTag", "interactionPrompt", "targetManager",
+            "onPlayerEntered", "onPlayerExited", "onPointerEntered", "onPointerExited", "onDialogueStarted", "onDialogueEnded"
         };
 
         private void OnEnable()
@@ -54,8 +57,9 @@ namespace PoetixSDK.Editor
             {
                 EditorGUI.indentLevel++;
                 if (mode == DialogueStarter.StartMode.InteractKeyInRange || mode == null) DrawInteractFields();
+                if (mode == DialogueStarter.StartMode.WhenClicked || mode == null) DrawClickFields();
                 Draw("playOnce", "Play Once");
-                Draw("playerTag", "Player Tag");
+                if (UsesRange(mode)) Draw("playerTag", "Player Tag");
                 EditorGUI.indentLevel--;
             }
 
@@ -63,7 +67,11 @@ namespace PoetixSDK.Editor
             {
                 var starter = (DialogueStarter)target;
                 DrawStoryCheck(starter);
-                if (mode != DialogueStarter.StartMode.Manually && !EditorUtility.IsPersistent(starter)) DrawSetupChecks(starter, serializedObject.FindProperty("playerTag").stringValue);
+                if (!EditorUtility.IsPersistent(starter))
+                {
+                    if (mode == DialogueStarter.StartMode.WhenClicked) DrawClickChecks(starter);
+                    if (UsesRange(mode)) DrawSetupChecks(starter, serializedObject.FindProperty("playerTag").stringValue);
+                }
             }
 
             EditorGUILayout.Space(6);
@@ -71,7 +79,10 @@ namespace PoetixSDK.Editor
             {
                 foreach (string name in EventProperties)
                 {
-                    if (mode == DialogueStarter.StartMode.Manually && (name == "onPlayerEntered" || name == "onPlayerExited")) continue;
+                    bool rangeEvent = name == "onPlayerEntered" || name == "onPlayerExited";
+                    bool pointerEvent = name == "onPointerEntered" || name == "onPointerExited";
+                    if (rangeEvent && !UsesRange(mode)) continue;
+                    if (pointerEvent && mode != DialogueStarter.StartMode.WhenClicked && mode != null) continue;
                     EditorGUILayout.PropertyField(serializedObject.FindProperty(name));
                 }
                 DialogueManagerGUI.EndSection();
@@ -100,6 +111,50 @@ namespace PoetixSDK.Editor
             // Only exists when the project uses the Input System.
             if (action != null) EditorGUILayout.PropertyField(action, new GUIContent("Interact Action", action.tooltip));
             Draw("interactionPrompt", "Prompt");
+        }
+
+        private void DrawClickFields()
+        {
+            var inRange = serializedObject.FindProperty("clickOnlyInRange");
+            EditorGUILayout.PropertyField(inRange, new GUIContent("Only in Range", inRange.tooltip));
+            if (inRange.boolValue || inRange.hasMultipleDifferentValues) Draw("interactionPrompt", "Prompt");
+        }
+
+        // Whether the mode needs to know when the player is in range (the trigger collider and the player tag).
+        private bool UsesRange(DialogueStarter.StartMode? mode)
+        {
+            switch (mode)
+            {
+                case DialogueStarter.StartMode.Manually: return false;
+                case DialogueStarter.StartMode.WhenClicked:
+                    var inRange = serializedObject.FindProperty("clickOnlyInRange");
+                    return inRange.boolValue || inRange.hasMultipleDifferentValues;
+                default: return true;
+            }
+        }
+
+        // The mistakes that make clicks on the character do nothing: nothing solid to click, or no camera to click through.
+        private static void DrawClickChecks(DialogueStarter starter)
+        {
+            var go = starter.gameObject;
+            var parent = go.transform.parent;
+            bool solid = go.GetComponentsInChildren<Collider>().Any(c => !c.isTrigger) ||
+                         go.GetComponentsInChildren<Collider2D>().Any(c => !c.isTrigger) ||
+                         (parent != null && (parent.GetComponents<Collider>().Any(c => !c.isTrigger) ||
+                                             parent.GetComponents<Collider2D>().Any(c => !c.isTrigger)));
+            if (!solid)
+            {
+                string where = parent != null ? $"'{parent.name}' (the object this one is under)" : "this object";
+                EditorGUILayout.HelpBox($"There is nothing to click: add a collider without Is Trigger to {where}, covering " +
+                                        "the character's sprite or model. Trigger colliders don't count, so clicking inside " +
+                                        "the talking range doesn't start the conversation.", MessageType.Warning);
+            }
+
+            if (Camera.main == null)
+            {
+                EditorGUILayout.HelpBox("No camera is tagged MainCamera, so clicks can't reach the character. Select your " +
+                                        "game camera and set its Tag to MainCamera.", MessageType.Warning);
+            }
         }
 
         private void Draw(string property, string label)
@@ -244,42 +299,6 @@ namespace PoetixSDK.Editor
 #else
             return Object.FindObjectsOfType<T>();
 #endif
-        }
-
-        /// <summary>Creates an invisible area that starts a conversation once, the first time the player walks into it.</summary>
-        [MenuItem("GameObject/Poetix/Dialogue Area", false, 12)]
-        private static void CreateDialogueArea(MenuCommand command)
-        {
-            var go = new GameObject("Dialogue Area");
-            bool in2D = SceneView.lastActiveSceneView != null && SceneView.lastActiveSceneView.in2DMode;
-            if (in2D)
-            {
-                var box = go.AddComponent<BoxCollider2D>();
-                box.isTrigger = true;
-                box.size = new Vector2(3f, 3f);
-            }
-            else
-            {
-                var box = go.AddComponent<BoxCollider>();
-                box.isTrigger = true;
-                box.size = new Vector3(3f, 2f, 3f);
-            }
-
-            var starter = go.AddComponent<DialogueStarter>();
-            starter.StartOn = DialogueStarter.StartMode.WhenPlayerEnters;
-            starter.PlayOnce = true;
-
-            if (command.context is GameObject parent)
-            {
-                GameObjectUtility.SetParentAndAlign(go, parent);
-            }
-            else if (SceneView.lastActiveSceneView != null)
-            {
-                go.transform.position = SceneView.lastActiveSceneView.pivot;
-            }
-
-            Undo.RegisterCreatedObjectUndo(go, "Create Dialogue Area");
-            Selection.activeGameObject = go;
         }
     }
 }

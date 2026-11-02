@@ -32,7 +32,14 @@ namespace PoetixSDK
             s_managers.Clear();
             Started = null;
             Ended = null;
+            LastEndedFrame = -1;
         }
+
+        /// <summary>
+        /// The frame the last conversation ended in, so the key press or click that ended it doesn't also start the
+        /// next one (Dialogue Starters check this).
+        /// </summary>
+        internal static int LastEndedFrame { get; private set; } = -1;
 
         /// <summary>True while any Dialogue Manager is playing a conversation.</summary>
         public static bool IsActive
@@ -68,6 +75,10 @@ namespace PoetixSDK
 
         internal static void RaiseStarted() => Started?.Invoke();
 
-        internal static void RaiseEnded() => Ended?.Invoke();
+        internal static void RaiseEnded()
+        {
+            LastEndedFrame = Time.frameCount;
+            Ended?.Invoke();
+        }
     }
 }

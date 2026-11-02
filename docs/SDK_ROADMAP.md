@@ -2,7 +2,7 @@
 
 Internal planning doc for the Poetix Unity SDK (`com.poetix.sdk`). It lists everything the package contains, what is done, and what is left before release, so work can resume without re-deriving context. It replaces `DIALOGUE_UI_ROADMAP.md`, which covered only the dialogue box. Not shipped with the package.
 
-*Last updated: 2026-10-31.*
+*Last updated: 2026-11-02.*
 
 ---
 
@@ -233,18 +233,50 @@ Open question (later):
 - **"Dialogue Area"** (the user called it "DialogueZone") is not a separate component. It's a menu item (**GameObject > Poetix > Dialogue Area**) that creates an object with a trigger collider (2D or 3D, following the Scene view) and a `DialogueStarter` set to *When the player enters* + *Play Once*. It's a preset, not a feature.
 - The SDK should keep both as optional helpers and say clearly in the docs that games can ignore them.
 
+**Decided (2026-11-02):**
+- **One component**, `DialogueStarter`, with modes. No separate Trigger or Area components: they would duplicate the story, beat, Play Once, events and manager lookup. The variety comes from ready-made objects in **GameObject > Poetix**, which are presets of the same component.
+- **A new mode, When clicked** (mouse or touch). By default it works only while the player is in range (RPGs are the more common case). An option allows clicking from anywhere (point-and-click games).
+- **No prompt label by default.** The Prompt slot stays. An optional default prompt can be added from the Inspector, with its text following the interact key.
+- **Repeat visits are the story's job.** "The second time, start from…" is done with conditions and branches in the app, not a field on the starter.
+- **Saving a starter's state is the game's job.** Saves hold story data and variables, not scene objects. Play Once stays as a within-session setting (a walk-in area shouldn't replay each time the player steps back in), and its tooltip says it resets on load. The no-code way to make it permanent is a story variable plus a condition on the beat. `HasPlayed` stays public for games that save it themselves.
+
+**How a user adds it to their own character:** the NPC they built (sprite or model, Animator, solid collider) gets a child object with a trigger collider (the talking range) and the `DialogueStarter`. The child keeps the trigger separate from the solid collider. Animations hook into the starter's events (Dialogue Started → `Animator.SetBool("Talking", true)`). Two routes lead there:
+- Right-click the NPC in the Hierarchy > **Poetix > Talking Character** adds the range as a child of it.
+- **Add Component > Poetix > Dialogue Starter** on the NPC, and the Inspector's existing fix buttons add the trigger.
+
+The ready-made objects created on their own are placeholders: the user drops their art under them, or drags the range object onto their character.
+
+**Ready-made objects (GameObject > Poetix):**
+```
+Dialogue Box
+Dialogue Manager            (for your own UI)
+──────────
+Talking Character           (Interact key in range)
+Clickable Character         (When clicked)
+Dialogue Area               (When the player enters, Play Once)
+```
+2D or 3D follows the Scene view, as Dialogue Area does today. When the right-clicked object is selected, the item adds the range as a child of it.
+
+**When clicked, how it works:**
+- **Its own raycast, once per frame for all starters** (like `PressWinner`), reading the pointer through `DialogueKeys`. `OnMouseDown` doesn't fire with the Input System only, and the Event System route needs a Physics Raycaster on the camera that users don't know to add.
+- **A click doesn't count** when it's over UI (`IsPointerOverGameObject`), while `DialogueInput.IsBlocked` is on, or while a conversation is playing.
+- **Trigger colliders are ignored**, so clicking inside the talking range doesn't count. The click has to hit the character's own collider: the starter's object, its parent or its children.
+- **Pointer Enter / Pointer Exit events**, so games drive their own highlight or cursor. The SDK has no built-in highlight.
+
 Tasks:
-- [ ] Docs: open the "Starting a conversation" page with "your game decides". Show the code path first (`StartDialogue`), then the no-code helpers.
-- [ ] Make the relationship visible. The Dialogue Area object could be named after its role, and its Inspector could say "Dialogue Starter (starts when the player walks in)".
-- [ ] Review the Dialogue Starter Inspector like the Dialogue Box one: modes, setup warnings, events, and the interact-key toggles matching the Dialogue Box key toggles.
-- [ ] Add an "on click / tap" mode to the Dialogue Starter (click an NPC with the mouse or finger, `OnMouseDown` or an Event System pointer), since it's the third common case. Check that it works with the Input System only, where `OnMouseDown` may not fire.
+- [ ] Docs: open the "Starting a conversation" page with "your game decides". Show the code path first (`StartDialogue`), then the no-code helpers, then "adding it to your own character".
+- [x] Add the **When clicked** mode, its **Only in Range** option (on by default), and the pointer events (done 2026-11-02, play-mode tests in `Tests/PlayMode/PoetixStarterTests.cs` with a simulated mouse, passing in Unity 6.6; compiles in 2021.3 with the old Input Manager). Still to check by hand: touch, the old Input Manager at play time, and a UI button over the character.
+- [x] Ready-made objects: **Talking Character** and **Clickable Character**, and update **Dialogue Area** (done 2026-11-02, `DialogueStarterCreator`). A right-clicked object gets a **Talk Range** child; 2D or 3D follows what it already has, otherwise the Scene view. With nothing right-clicked, the placeholder has a solid collider but no visuals. Check by eye in the Editor.
+- [ ] Optional default prompt: a **Create Prompt** button in the Inspector that adds a small world-space label whose text follows the interact key or action. Decide the wording and look.
+- [ ] Scene view Gizmo: the range, the Poetix icon, and the beat name as a label.
+- [ ] Review the Dialogue Starter Inspector like the Dialogue Box one: modes, setup warnings, events, the interact-key toggles matching the Dialogue Box key toggles, and the Play Once tooltip (resets on load).
 - [ ] The Quickstart sample has its own trigger script that duplicates `DialogueStarter`. Replace it (see 5.17).
-- [ ] **Starter objects for 2D and 3D.** Ready-made objects a user drops in to get going, for example:
-  - a "Talking NPC (2D)" with a circle trigger, `DialogueStarter` on Interact Key and a prompt
-  - the same for 3D
-  - the Dialogue Area for both
-  
-  Make them menu items under **GameObject > Poetix**, like Dialogue Area, since those need no extra prefab files and follow the Scene view for 2D or 3D. A simple player for trying things out belongs in a sample, not the package.
+- [ ] Play-mode tests for the other modes (walk in, interact key). The click tests are done.
+- [x] Fixed: the interact-key press that ends a conversation could start it again in the same frame, depending on script order. `DialogueState.LastEndedFrame` guards both the key and clicks (5.5 noted the same problem for the game's own interact).
+- A simple player for trying things out belongs in a sample, not the package.
+
+Open question:
+- **Starting with the scene** stays on the Dialogue Manager (Play When Scene Starts) for now, with no matching starter mode, so there are no two ways to do the same thing. A starter always needs a Dialogue Manager in the scene. Revisit if a scene needs several intro conversations.
 
 ### 5.5 Game input while a conversation is open
 
@@ -390,8 +422,10 @@ These are the structural changes. The small details come in the Inspector pass (
 - [ ] **Dialogue Starter Inspector** (with the bundle in 5.4).
 - [ ] **Story asset Inspector** (`StoryAssetEditor`): read-only characters and constants are in (5.9, 5.15). Still to do: use the same section style as the Dialogue Box, in the Inspector pass (5.1).
 - [ ] **Menus** (user's note: clean the menus in the Hierarchy and Tools):
-  - **Tools > Poetix**: Create Dialogue Box, Story Viewer, Documentation, then Developer at the bottom. Hide Developer outside the SDK repo (a define or EditorPrefs switch).
-  - **GameObject > Poetix**: Dialogue Box, Dialogue Manager, then Dialogue Starter (talk to NPC) and Dialogue Area (walk in) with the bundle in 5.4.
+  - **Tools > Poetix**: Create Dialogue Box, Story Viewer, then Documentation. Nothing else (decided 2026-11-02).
+  - [x] **Remove the Developer submenu** (decided and done 2026-11-02). Its two rebuild items are only for SDK maintainers, and they run in batch mode with `-executeMethod` (see 8), which doesn't need the menu. Keep the public static methods.
+  - **Documentation** opens the hosted docs once they exist (5.18). Until then it opens `QUICKSTART.md`.
+  - **GameObject > Poetix**: Dialogue Box, Dialogue Manager, a separator, then Talking Character, Clickable Character and Dialogue Area with the bundle in 5.4.
   - **Assets > Poetix**: Open in Story Viewer.
   - Check the menu order numbers so Poetix items group together.
 

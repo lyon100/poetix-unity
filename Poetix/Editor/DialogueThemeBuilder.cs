@@ -177,7 +177,10 @@ namespace PoetixSDK.Editor
             return AssetDatabase.LoadAssetAtPath<DialogueTheme>(path);
         }
 
-        [MenuItem("Tools/Poetix/Developer/Rebuild Built-in Themes", false, 201)]
+        /// <summary>
+        /// Regenerates the built-in themes. For SDK maintainers, run in batch mode with -executeMethod; it has no menu
+        /// item so users never see it.
+        /// </summary>
         public static void RebuildBuiltInThemes()
         {
             string root = GetBuiltInFolder();

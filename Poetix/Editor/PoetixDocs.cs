@@ -11,7 +11,7 @@ namespace PoetixSDK.Editor
     {
         private const string CustomUiHeading = "### Building Your Own Dialogue UI";
 
-        [MenuItem("Tools/Poetix/Documentation", false, 2)]
+        [MenuItem("Tools/Poetix/Documentation", false, 20)]
         private static void OpenGuide() => Open(null);
 
         public static void OpenCustomUiGuide() => Open(CustomUiHeading);
