@@ -145,7 +145,7 @@ A hard drop shadow (**Shadow Color**, **Shadow Offset**), turned on separately f
 |---|---|
 | Number Style | *Prefix*: text before the choice. *Badge*: the number in a badge before the text. *None*: no number (the keys still work). |
 | Numerals | Arabic (1, 2, 3) or Roman (I, II, III). |
-| Number Format | How the number is written, `{0}` is the number (e.g. `{0}.` for "I."). Empty: the Dialogue Box's **Number Hint Format** for a prefix, the plain number in a badge. |
+| Number Format | How the number is written, `{0}` is the number (e.g. `{0}.` for "I."). Empty: `[1]` for a prefix, the plain number in a badge. |
 | Number Color, Highlighted Color | Alpha 0 uses the choice's text color. |
 | Badge, Highlighted Color, Size | The badge's sprite and tints. With an invisible badge (alpha 0) the numbers form a left-aligned column. |
 

@@ -18,7 +18,7 @@ namespace PoetixSDK.UI.Themes
     /// <summary>How a choice's number is shown.</summary>
     public enum ChoiceNumberStyle
     {
-        /// <summary>Text before the choice (the Dialogue Box's Number Hint Format).</summary>
+        /// <summary>Text before the choice, e.g. [1] (the theme's Number Format).</summary>
         Prefix,
 
         /// <summary>In a badge before the choice text.</summary>
@@ -276,13 +276,12 @@ namespace PoetixSDK.UI.Themes
         [Tooltip("Background sprite of a locked choice (e.g. stripes). Empty keeps the normal sprite.")]
         public Sprite? choiceLockedSprite;
 
-        [Tooltip("Prefix: text before the choice (the Dialogue Box's Number Hint Format). Badge: the number in a badge. None: no number (number keys still work).")]
+        [Tooltip("Prefix: the number as text before the choice, e.g. [1]. Badge: the number in a badge. None: no number (number keys still work).")]
         public ChoiceNumberStyle choiceNumberStyle = ChoiceNumberStyle.Prefix;
 
         public ChoiceNumerals choiceNumerals = ChoiceNumerals.Arabic;
 
-        [Tooltip("How the number is written, {0} is the number (e.g. \"{0}.\"). Empty: the Dialogue Box's Number Hint Format " +
-                 "for Prefix, the plain number for Badge.")]
+        [Tooltip("How the number is written, {0} is the number (e.g. \"{0}.\"). Empty: [1] for Prefix, the plain number for Badge.")]
         public string choiceNumberFormat = string.Empty;
 
         [Tooltip("Color of the number. Alpha 0 uses the choice text color.")]

@@ -33,7 +33,7 @@ namespace PoetixSDK
         [Tooltip("Use one Dialogue Manager for the whole game: it stays when a new scene loads, along with its Dialogue Box if it's on one, " +
                  "and a conversation that is playing continues. If the new scene has its own, that one is removed.\n" +
                  "Events connected to objects in the old scene stop working.\n" +
-                 "Leave this off to let each scene have its own. Story variables carry over between scenes either way.")]
+                 "Story variables carry over between scenes either way.")]
         [SerializeField] private bool dontDestroyOnLoad = false;
 
         // True when this runner is a copy in a newly loaded scene that is being replaced by a runner kept between scenes.

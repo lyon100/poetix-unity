@@ -690,15 +690,15 @@ MonoBehaviour:
   fastForwardWithTab: 1
   fastForwardWithGamepad: 1
   chooseWithNumberKeys: 1
-  choiceNumberFormat: '[{0}] '
   navigateWithArrows: 1
   navigateWithWS: 1
   navigateWithGamepad: 1
+  pickWithEnter: 1
+  pickWithSpace: 1
+  pickWithGamepad: 1
   choiceInputDelay: 0.25
-  allowSpaceToSubmitChoice: 1
   autoFocusFirstChoice: 1
   lockedChoices: 0
-  requireNavigationBeforeSubmit: 0
   enableFastForward: 1
   fastForwardLineDelay: 0.12
   advanceAction: {fileID: 0}

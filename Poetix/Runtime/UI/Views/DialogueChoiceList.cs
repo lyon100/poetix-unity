@@ -39,13 +39,10 @@ namespace PoetixSDK.UI
         /// <summary>Time the current choices appeared at, or -1.</summary>
         public float ShownTime { get; private set; } = -1f;
 
-        /// <summary>True once the player has moved between the current choices or hovered one.</summary>
-        public bool PlayerHasMoved { get; set; }
-
         /// <summary>Shows one button per entry under <paramref name="container"/>, replacing the current ones.</summary>
         /// <param name="style">Styles each button (the theme); called for reused buttons too.</param>
-        /// <param name="navigation">Some key can move the highlight; when false, nothing is highlighted.</param>
-        /// <param name="highlightFirst">Select the first pickable choice in the Event System (only with navigation).</param>
+        /// <param name="navigation">Some key moves the highlight or picks the highlighted choice; when false, nothing is highlighted.</param>
+        /// <param name="highlightFirst">Select the first pickable choice in the Event System (only with <paramref name="navigation"/>).</param>
         /// <param name="showLockDetails">Label locked choices with their failed condition (debug info).</param>
         /// <param name="showLockIcon">Show the theme's lock icon on locked choices.</param>
         public void Show(IReadOnlyList<ChoiceDisplayEntry> entries, Transform container, GameObject prefab, float now,
@@ -120,7 +117,6 @@ namespace PoetixSDK.UI
             _pickable.Clear();
             ShownFrame = -1;
             ShownTime = -1f;
-            PlayerHasMoved = false;
         }
 
         /// <summary>Destroys the kept buttons, so the next choice set starts from the prefab (e.g. after the theme changed).</summary>

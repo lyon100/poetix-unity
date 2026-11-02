@@ -91,7 +91,8 @@ A developer needs a different entry point for each kind of task:
 | `DialogueInput.Block(owner)`, `Unblock(owner)` | Confirmed working. Destroyed owners stop blocking on their own |
 | `DialogueInput.IsBlocked`, `HasBlockers`, `IsTypingInTextField`, `IsPointerOverOverlay` | |
 | Key toggles (`advanceWithSpace`, `advanceWithEnter`, `advanceWithE`, `enableClickToAdvance`, `advanceWithGamepad`, `fastForwardWith*`, `chooseWithNumberKeys`, `enableChoiceNavigation`, …) | On DialogueBox. ⚠️ Public fields |
-| `ChoiceInputDelay`, `AllowSpaceToSubmitChoice`, `AutoFocusFirstChoice`, `RequireNavigationBeforeSubmit` | On DialogueBox. 🔁 Each also exists as a public field with the same meaning (`choiceInputDelay`, …) |
+| `PickWithEnter`, `PickWithSpace`, `PickWithGamepad` | On DialogueBox. Keys that pick the highlighted choice |
+| `ChoiceInputDelay`, `AutoFocusFirstChoice` | On DialogueBox |
 | `IsFastForwarding`, `ContinueKeyName` | On DialogueBox |
 
 ### 2.6 History

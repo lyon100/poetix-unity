@@ -28,8 +28,8 @@ namespace PoetixSDK.Tests.PlayMode
             base.TearDown();
         }
 
-        // A box showing the test story's two choices, both pickable, with the first one highlighted.
-        private IEnumerator ShowTwoChoices(bool arrows, bool ws, bool gamepad)
+        // A box showing the test story's two choices, both pickable, with the first one highlighted (unless highlightFirst is off).
+        private IEnumerator ShowTwoChoices(bool arrows, bool ws, bool gamepad, bool highlightFirst = true)
         {
             _story = ScriptableObject.CreateInstance<StoryAsset>();
             _story.SetPayload(PoetixPlayModeTests.StoryJson);
@@ -47,6 +47,7 @@ namespace PoetixSDK.Tests.PlayMode
             box.NavigateWithArrows = arrows;
             box.NavigateWithWS = ws;
             box.NavigateWithGamepad = gamepad;
+            box.AutoFocusFirstChoice = highlightFirst;
             yield return null;
 
             Poetix.SetVar("Gold", 100); // makes the second choice pickable too
@@ -178,19 +179,48 @@ namespace PoetixSDK.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator EventSystemSubmit_CannotPick_WithTheKeyboardRowsOff()
+        public IEnumerator EventSystemSubmit_CannotPick_WithThePickKeysOff()
         {
             var keyboard = InputSystem.AddDevice<Keyboard>();
-            yield return ShowTwoChoices(arrows: false, ws: false, gamepad: false);
+            yield return ShowTwoChoices(arrows: true, ws: true, gamepad: false);
             var box = _boxObject!.GetComponent<DialogueBox>();
-            box.AllowSpaceToSubmitChoice = false;
-            box.AutoFocusFirstChoice = true;
-            // Highlight a choice the way a mouse hover or the game's own code would.
-            EventSystem.current.SetSelectedGameObject(box.GetComponentsInChildren<DialogueChoiceButton>(false)[0].gameObject);
+            box.PickWithEnter = false;
+            box.PickWithSpace = false;
+            Assert.AreEqual(0, HighlightedChoice());
             yield return new WaitForSecondsRealtime(0.4f);
 
             yield return Tap(keyboard.enterKey);
-            Assert.AreEqual(2, Poetix.CurrentChoices.Count, "Enter is not an allowed pick key when Arrows and W / S are off");
+            Assert.AreEqual(2, Poetix.CurrentChoices.Count, "Enter is turned off in Pick Choice");
+            yield return Tap(keyboard.spaceKey);
+            Assert.AreEqual(2, Poetix.CurrentChoices.Count, "Space is turned off in Pick Choice");
+        }
+
+        [UnityTest]
+        public IEnumerator Enter_Picks_WithTheMoveKeysOff()
+        {
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            yield return ShowTwoChoices(arrows: false, ws: false, gamepad: false);
+            Assert.AreEqual(0, HighlightedChoice(), "the first choice is highlighted even though no key moves the highlight");
+
+            yield return new WaitForSecondsRealtime(0.4f); // past the Choice Input Delay
+            yield return Tap(keyboard.enterKey);
+            Assert.AreEqual(0, Poetix.CurrentChoices.Count, "Enter picks on its own, not only with Arrows or W / S on");
+        }
+
+        [UnityTest]
+        public IEnumerator WithoutHighlightFirst_TheFirstPressHighlights_AndTheNextPicks()
+        {
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            yield return ShowTwoChoices(arrows: true, ws: true, gamepad: false, highlightFirst: false);
+            Assert.AreEqual(-1, HighlightedChoice(), "nothing is highlighted");
+            yield return new WaitForSecondsRealtime(0.4f); // past the Choice Input Delay
+
+            yield return Tap(keyboard.enterKey);
+            Assert.AreEqual(0, HighlightedChoice(), "the first press highlights the first choice");
+            Assert.AreEqual(2, Poetix.CurrentChoices.Count, "and picks nothing");
+
+            yield return Tap(keyboard.enterKey);
+            Assert.AreEqual(0, Poetix.CurrentChoices.Count, "the next press picks it");
         }
 
         [UnityTest]

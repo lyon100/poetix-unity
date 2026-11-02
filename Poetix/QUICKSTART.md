@@ -255,17 +255,16 @@ Each action has a row of toggles, so you pick which keys players use without cod
 | :--- | :--- |
 | **Advance** | Space ✔, Enter ✔, E ✘, Click / Tap ✔, Gamepad A ✔ |
 | **Fast Forward** (hold) | Ctrl ✔, Tab ✔, Gamepad RB ✔ |
-| **Choices** | Number Keys 1–9 ✔ |
-| **Move Highlight** | Arrows ↑↓ ✔, W / S ✔, Gamepad (D-pad / stick) ✔. Enter picks the highlighted choice while Arrows or W / S is on, Gamepad A while Gamepad is on. |
+| **Move Highlight** | Arrows ↑↓ ✔, W / S ✔, Gamepad (D-pad / stick) ✔ |
+| **Pick Choice** | Enter ✔, Space ✔, Gamepad A ✔ (pick the highlighted choice), Number Keys 1–9 ✔ (pick by number). Clicking a choice always works. |
 
 E is off by default because the Dialogue Starter starts conversations with E. Only up and down move between choices, so left and right always stay free for your game; if the arrows or W / S also move your player, turn that group off and the player keeps them. Below these rows:
-- **Number Hint Format**: the `[1]` shown before each choice while number keys are on.
-- **Highlight First Choice**: Enter or gamepad A picks the first choice right away.
-- **Space Picks a Choice**: turn off if players skip lines with Space and might pick a choice by accident.
-- **Must Move Before Picking**: a key only picks a choice after the player has moved between choices.
-- **Choice Input Delay**: seconds after choices appear during which every way of picking one (keys, mouse, gamepad) is ignored.
+- **Highlight First Choice**: the first choice is highlighted when choices appear, so a pick key picks it right away. When off, nothing is highlighted until the player moves, and the first press of a pick key highlights the first choice instead of picking it.
+- **Choice Input Delay**: how long choices ignore input after they appear (keys, mouse, gamepad), so a player skipping lines doesn't pick one by accident.
 
-Projects using the Input System also get **Custom Input Actions** for full rebinding: **Advance**, **Fast Forward**, **Move Highlight** (a Vector2 such as the UI Navigate action, or an axis) and **Pick Choice**. An assigned action replaces that row's keys. The Dialogue Box switches assigned actions on when it starts; after that, switching their action map off (for example while your menu is open) also turns these keys off. The Dialogue Starter has an **Interact Action** too, which replaces its Interact Key and Gamepad A.
+The number shown before each choice (`[1]`) comes from the theme: its **Number Style** (Prefix, Badge or None) and **Number Format**. Numbers show only while Number Keys is on.
+
+Projects using the Input System also get **Custom Input Actions** for full rebinding: **Advance**, **Fast Forward**, **Move Highlight** (a Vector2 such as the UI Navigate action, or an axis) and **Pick Choice**. An assigned action replaces that row's keys; Click / Tap and the number keys always stay. The Dialogue Box switches assigned actions on when it starts; after that, switching their action map off (for example while your menu is open) also turns these keys off. The Dialogue Starter has an **Interact Action** too, which replaces its Interact Key and Gamepad A.
 
 ### Fast-Forward / Skip Mode
 Holding a Fast Forward key shows each line briefly (**Text & Pacing > Fast Forward > Time per Line**, default 0.12 s) and **always stops at the next choice**, so a choice is never picked by accident. Turning **Fast Forward** off disables it entirely; its keys are under Input & Choices.

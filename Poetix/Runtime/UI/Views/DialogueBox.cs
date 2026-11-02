@@ -149,40 +149,40 @@ namespace PoetixSDK.UI
         [UnityEngine.Serialization.FormerlySerializedAs("enableKeyboardShortcuts")]
         [SerializeField] private bool chooseWithNumberKeys = true;
 
-        [Tooltip("Text placed before each choice while number keys are on. {0} is replaced by the number. Leave empty to show no number.")]
-        [SerializeField] private string choiceNumberFormat = "[{0}] ";
-
-        /// <summary>When true, the Up and Down arrow keys move between choices, and Enter picks the highlighted one.</summary>
-        [Tooltip("The Up and Down arrow keys move between choices, and Enter picks the highlighted one. Turn off when the arrows move your player.")]
+        /// <summary>When true, the Up and Down arrow keys move between choices.</summary>
+        [Tooltip("The Up and Down arrow keys move between choices. Turn off when the arrows move your player.")]
         [SerializeField] private bool navigateWithArrows = true;
 
-        /// <summary>When true, W and S move between choices, and Enter picks the highlighted one.</summary>
-        [Tooltip("W and S move between choices, and Enter picks the highlighted one. Turn off when W and S move your player.")]
+        /// <summary>When true, W and S move between choices.</summary>
+        [Tooltip("W and S move between choices. Turn off when W and S move your player.")]
         [SerializeField] private bool navigateWithWS = true;
 
-        /// <summary>When true, the gamepad's D-pad and left stick (up and down) move between choices, and gamepad A picks the highlighted one.</summary>
-        [Tooltip("The gamepad's D-pad and left stick (up and down) move between choices, and gamepad A picks the highlighted one.")]
+        /// <summary>When true, the gamepad's D-pad and left stick (up and down) move between choices.</summary>
+        [Tooltip("The gamepad's D-pad and left stick (up and down) move between choices.")]
         [SerializeField] private bool navigateWithGamepad = true;
 
-        [Tooltip("Seconds after choices appear during which every way of picking one is ignored, so a player skipping through lines does not pick a choice by accident.")]
+        [Tooltip("Enter picks the highlighted choice.")]
+        [SerializeField] private bool pickWithEnter = true;
+
+        [Tooltip("Space picks the highlighted choice.")]
+        [UnityEngine.Serialization.FormerlySerializedAs("allowSpaceToSubmitChoice")]
+        [SerializeField] private bool pickWithSpace = true;
+
+        [Tooltip("Gamepad A (Cross) picks the highlighted choice.")]
+        [SerializeField] private bool pickWithGamepad = true;
+
+        [Tooltip("How long choices ignore input after they appear, so a player skipping lines doesn't pick one by accident.")]
         [Range(0.0f, 1.0f)]
         [SerializeField] private float choiceInputDelay = 0.25f;
 
-        /// <summary>When true, Space picks the highlighted choice.</summary>
-        [Tooltip("Space picks the highlighted choice. Turn off if players use Space to skip lines and might pick a choice by accident.")]
-        [SerializeField] private bool allowSpaceToSubmitChoice = true;
-
-        /// <summary>When true, the first choice is highlighted when choices appear, so Enter or gamepad A picks it right away.</summary>
-        [Tooltip("Highlight the first choice when choices appear, so Enter or gamepad A picks it right away.")]
+        /// <summary>When true, the first choice is highlighted when choices appear.</summary>
+        [Tooltip("Highlight the first choice when choices appear. When off, nothing is highlighted until the player moves, " +
+                 "and the first press of a pick key highlights the first choice instead of picking it.")]
         [SerializeField] private bool autoFocusFirstChoice = true;
 
         /// <summary>How choices whose condition is not met are shown to players.</summary>
         [Tooltip("How choices whose condition is not met are shown to players. Debug info (Debugging section) always shows them with the failed condition.")]
         [SerializeField] private LockedChoiceDisplay lockedChoices = LockedChoiceDisplay.Hidden;
-
-        /// <summary>When true, a choice can only be picked with a key after the player has moved between choices (or hovered one with the mouse).</summary>
-        [Tooltip("A choice can only be picked with a key after the player has moved between choices (or hovered one with the mouse).")]
-        [SerializeField] private bool requireNavigationBeforeSubmit = false;
 
         [Tooltip("Holding a fast-forward key (set under Input & Choices) skips through lines until a choice appears.")]
         [SerializeField] private bool enableFastForward = true;
@@ -245,14 +245,23 @@ namespace PoetixSDK.UI
         /// <summary>Number keys 1-9 pick a choice directly.</summary>
         public bool ChooseWithNumberKeys { get => chooseWithNumberKeys; set => chooseWithNumberKeys = value; }
 
-        /// <summary>The Up and Down arrow keys move between choices, and Enter picks the highlighted one.</summary>
+        /// <summary>The Up and Down arrow keys move between choices.</summary>
         public bool NavigateWithArrows { get => navigateWithArrows; set => navigateWithArrows = value; }
 
-        /// <summary>W and S move between choices, and Enter picks the highlighted one.</summary>
+        /// <summary>W and S move between choices.</summary>
         public bool NavigateWithWS { get => navigateWithWS; set => navigateWithWS = value; }
 
-        /// <summary>The gamepad's D-pad and left stick (up and down) move between choices, and gamepad A picks the highlighted one.</summary>
+        /// <summary>The gamepad's D-pad and left stick (up and down) move between choices.</summary>
         public bool NavigateWithGamepad { get => navigateWithGamepad; set => navigateWithGamepad = value; }
+
+        /// <summary>Enter picks the highlighted choice.</summary>
+        public bool PickWithEnter { get => pickWithEnter; set => pickWithEnter = value; }
+
+        /// <summary>Space picks the highlighted choice.</summary>
+        public bool PickWithSpace { get => pickWithSpace; set => pickWithSpace = value; }
+
+        /// <summary>Gamepad A picks the highlighted choice.</summary>
+        public bool PickWithGamepad { get => pickWithGamepad; set => pickWithGamepad = value; }
 
         /// <summary>How choices whose condition is not met are shown to players.</summary>
         public LockedChoiceDisplay LockedChoices { get => lockedChoices; set => lockedChoices = value; }
@@ -268,7 +277,7 @@ namespace PoetixSDK.UI
                  "A Vector2 (e.g. the UI Navigate action) or an axis: up moves to the previous choice, down to the next.")]
         [SerializeField] private InputActionReference? navigateAction;
 
-        [Tooltip("Optional Input System action that replaces the keys that pick the highlighted choice (Enter, Gamepad A, Space).")]
+        [Tooltip("Optional Input System action that replaces the keys that pick the highlighted choice (Enter, Space, Gamepad A).")]
         [SerializeField] private InputActionReference? pickAction;
 #endif
 
@@ -279,15 +288,15 @@ namespace PoetixSDK.UI
         internal InputActionReference? PickAction => pickAction;
 #endif
 
-        /// <summary>True when some key or action can move the highlight between choices.</summary>
-        internal bool HasChoiceNavigation
+        /// <summary>True when some key or action uses the highlight: one that moves it, or one that picks the highlighted choice.</summary>
+        internal bool UsesChoiceHighlight
         {
             get
             {
 #if ENABLE_INPUT_SYSTEM
-                if (navigateAction != null) return true;
+                if (navigateAction != null || pickAction != null || advanceAction != null) return true;
 #endif
-                return navigateWithArrows || navigateWithWS || navigateWithGamepad;
+                return navigateWithArrows || navigateWithWS || navigateWithGamepad || pickWithEnter || pickWithSpace || pickWithGamepad;
             }
         }
 
@@ -382,14 +391,11 @@ namespace PoetixSDK.UI
         /// <summary>Gets or sets the grace period in seconds after choices appear during which confirmation inputs are ignored.</summary>
         public float ChoiceInputDelay { get => choiceInputDelay; set => choiceInputDelay = Mathf.Max(0f, value); }
 
-        /// <summary>Gets or sets whether Spacebar can select the currently focused choice.</summary>
-        public bool AllowSpaceToSubmitChoice { get => allowSpaceToSubmitChoice; set => allowSpaceToSubmitChoice = value; }
-
-        /// <summary>Gets or sets whether the first choice button is automatically focused when choices appear.</summary>
+        /// <summary>
+        /// Gets or sets whether the first choice is highlighted when choices appear. When false, the first press of a pick
+        /// key highlights the first choice instead of picking it.
+        /// </summary>
         public bool AutoFocusFirstChoice { get => autoFocusFirstChoice; set => autoFocusFirstChoice = value; }
-
-        /// <summary>Gets or sets whether explicit navigation input is required before a choice can be submitted.</summary>
-        public bool RequireNavigationBeforeSubmit { get => requireNavigationBeforeSubmit; set => requireNavigationBeforeSubmit = value; }
 
         /// <summary>Gets or sets the active theme, applying it right away. Null shows the layout's own look.</summary>
         public DialogueTheme? ActiveTheme
@@ -559,14 +565,17 @@ namespace PoetixSDK.UI
         private IReadOnlyList<SimChoice>? _shownChoices;
         private bool _shownIncludeLocked;
 
-        // The theme decides how numbers look: a prefix (the Number Hint Format, while number keys are on) in its numerals
-        // and color, a badge, or none. Both only while number keys are on.
+        /// <summary>The number prefix used when the theme sets no Number Format of its own.</summary>
+        internal const string DefaultChoiceNumberFormat = "[{0}] ";
+
+        // The theme decides how numbers look: a prefix in its format, numerals and color, a badge, or none. Both only
+        // while number keys are on.
         private List<ChoiceDisplayEntry> BuildChoiceEntries(IReadOnlyList<SimChoice> choices, bool includeLocked)
         {
             var theme = EffectiveTheme;
             bool noPrefix = theme != null && theme.choiceNumberStyle != ChoiceNumberStyle.Prefix;
             string? format = !chooseWithNumberKeys || noPrefix ? null
-                : theme != null && !string.IsNullOrEmpty(theme.choiceNumberFormat) ? theme.choiceNumberFormat : choiceNumberFormat;
+                : theme != null && !string.IsNullOrEmpty(theme.choiceNumberFormat) ? theme.choiceNumberFormat : DefaultChoiceNumberFormat;
             var numerals = theme != null ? theme.choiceNumerals : ChoiceNumerals.Arabic;
             string? color = theme != null && theme.choiceNumberColor.a > 0.001f ? "#" + ColorUtility.ToHtmlStringRGBA(theme.choiceNumberColor) : null;
             var entries = ChoiceDisplayBuilder.Build(choices, includeLocked, format, numerals, color);
@@ -1113,15 +1122,11 @@ namespace PoetixSDK.UI
             var input = Keys.ReadChoiceInput();
             if (input.NumberIndex >= 0)
             {
-                if (CanPickChoice(isSpaceKey: false, isDeliberate: true)) SelectChoiceByIndex(input.NumberIndex);
+                if (CanPickChoice()) SelectChoiceByIndex(input.NumberIndex);
                 return;
             }
 
-            if (input.Step != 0)
-            {
-                _choices.PlayerHasMoved = true;
-                _choices.Step(input.Step);
-            }
+            if (input.Step != 0) _choices.Step(input.Step);
 
             var eventSys = UnityEngine.EventSystems.EventSystem.current;
             if (input.Submit)
@@ -1132,40 +1137,37 @@ namespace PoetixSDK.UI
                     targetBtn = eventSys.currentSelectedGameObject.GetComponent<Button>() ??
                                 eventSys.currentSelectedGameObject.GetComponentInChildren<Button>();
                 }
-                if (targetBtn == null && !_choices.PlayerHasMoved && requireNavigationBeforeSubmit)
-                {
-                    return;
-                }
+                // Only a highlighted choice is picked. With nothing highlighted, the press highlights the first one.
                 if (targetBtn == null)
                 {
-                    targetBtn = _choices.FirstPickableButton();
+                    _choices.Step(1);
+                    _highlightedByPickFrame = Time.frameCount;
+                    return;
                 }
 
                 // The click goes through the same check as a mouse click (CanPickChoiceFromButton).
-                if (targetBtn != null && targetBtn.interactable)
-                {
-                    targetBtn.onClick.Invoke();
-                    return;
-                }
+                if (targetBtn.interactable) targetBtn.onClick.Invoke();
             }
         }
+
+        // The frame a pick key highlighted the first choice, so the Event System does not press it in the same frame.
+        private int _highlightedByPickFrame = -1;
 
         /// <summary>
         /// Whether a choice may be picked right now. Every way of picking one (number keys, Enter, Space, gamepad, mouse,
         /// and the Event System pressing a highlighted button) goes through this, so <see cref="choiceInputDelay"/> always applies.
+        /// Which keys may pick is decided where they are read (<see cref="DialogueBoxInput.WasPickPressed"/>).
         /// </summary>
-        /// <param name="isSpaceKey">The pick came from the Space key.</param>
-        /// <param name="isDeliberate">The player clearly aimed at a choice (a number key or the mouse), so "Must Move Before Picking" does not apply.</param>
-        private bool CanPickChoice(bool isSpaceKey, bool isDeliberate)
+        private bool CanPickChoice()
         {
             float timeSinceShown = _choices.ShownTime >= 0f ? Now - _choices.ShownTime : 0f;
             return ChoiceInputSafety.ShouldAcceptSubmit(
                 timeSinceShown,
                 choiceInputDelay,
-                isSpaceKey,
-                allowSpaceToSubmitChoice,
-                isDeliberate || _choices.PlayerHasMoved,
-                requireNavigationBeforeSubmit,
+                isSpaceKey: false,
+                allowSpaceToSubmit: true,
+                hasUserNavigated: true,
+                requireNavigationBeforeSubmit: false,
                 Time.frameCount,
                 _choices.ShownFrame);
         }
@@ -1175,11 +1177,13 @@ namespace PoetixSDK.UI
         {
             // Mouse clicks and the Event System's Submit reach the buttons directly, so the input block is checked here too.
             if (DialogueInput.IsBlocked) return false;
-            DialogueBoxInput.ClassifyChoicePress(out bool isSpaceKey, out bool isPointer);
-            // Unity's Event System presses the highlighted button with its own Submit keys; only the keys allowed in
-            // Input & Choices (or the Pick action) may pick a choice.
-            if (!isPointer && !Keys.WasPickPressed()) return false;
-            return CanPickChoice(isSpaceKey, isDeliberate: isPointer);
+            if (!DialogueKeys.WasPointerClicked())
+            {
+                // Unity's Event System presses the highlighted button with its own Submit keys; only the keys allowed in
+                // Input & Choices (or the Pick action) may pick a choice, and not the press that just highlighted it.
+                if (!Keys.WasPickPressed() || _highlightedByPickFrame == Time.frameCount) return false;
+            }
+            return CanPickChoice();
         }
 
         /// <summary>True on the frame an Advance key, the Advance action, or a click / tap outside other UI was pressed.</summary>
@@ -1490,14 +1494,10 @@ namespace PoetixSDK.UI
             _shownChoices = choices;
             _shownIncludeLocked = debug || lockedChoices != LockedChoiceDisplay.Hidden;
             var entries = BuildChoiceEntries(choices, _shownIncludeLocked);
-            _choices.Show(entries, choicesParent, choiceButtonPrefab, Now, HasChoiceNavigation, autoFocusFirstChoice,
+            _choices.Show(entries, choicesParent, choiceButtonPrefab, Now, UsesChoiceHighlight, autoFocusFirstChoice,
                 StyleChoice,
                 HandleChoiceSelected,
-                () =>
-                {
-                    _choices.PlayerHasMoved = true;
-                    audioConfig.PlayChoiceHover();
-                },
+                audioConfig.PlayChoiceHover,
                 CanPickChoiceFromButton,
                 showLockDetails: debug,
                 showLockIcon: lockedChoices == LockedChoiceDisplay.GreyedOutWithLock);

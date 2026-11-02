@@ -95,23 +95,19 @@ namespace PoetixSDK.UI
 
         /// <summary>
         /// True on the frame a key that picks the highlighted choice was pressed: the Pick action when one is set, otherwise
-        /// Space (Space Picks a Choice), Enter (with Arrows or W / S on, or a Navigate action), Gamepad A (with Gamepad on,
-        /// or a Navigate action) and the Advance action.
+        /// the Pick Choice keys turned on (Enter, Space, Gamepad A) and the Advance action.
         /// </summary>
         public bool WasPickPressed()
         {
-            bool keyboardNavigation = _box.NavigateWithArrows || _box.NavigateWithWS;
-            bool gamepadNavigation = _box.NavigateWithGamepad;
 #if ENABLE_INPUT_SYSTEM
             var pick = DialogueKeys.ActionOf(_box.PickAction);
             if (pick != null) return pick.WasPressedThisFrame();
-            if (_box.NavigateAction != null) keyboardNavigation = gamepadNavigation = true;
             var advance = DialogueKeys.ActionOf(_box.AdvanceAction);
             if (advance != null && advance.WasPressedThisFrame()) return true;
 #endif
-            return (_box.AllowSpaceToSubmitChoice && DialogueKeys.WasPressed(DialogueKey.Space)) ||
-                   (keyboardNavigation && DialogueKeys.WasPressed(DialogueKey.Enter)) ||
-                   (gamepadNavigation && DialogueKeys.WasPressed(DialogueKey.GamepadSouth));
+            return (_box.PickWithEnter && DialogueKeys.WasPressed(DialogueKey.Enter)) ||
+                   (_box.PickWithSpace && DialogueKeys.WasPressed(DialogueKey.Space)) ||
+                   (_box.PickWithGamepad && DialogueKeys.WasPressed(DialogueKey.GamepadSouth));
         }
 
 #if ENABLE_INPUT_SYSTEM
@@ -127,16 +123,6 @@ namespace PoetixSDK.UI
         }
 
 #endif
-        /// <summary>
-        /// For a choice button about to be pressed: whether the press came from the Space key, and whether it came from the
-        /// mouse or a touch (a deliberate pick, so "Must Move Before Picking" does not apply).
-        /// </summary>
-        public static void ClassifyChoicePress(out bool isSpaceKey, out bool isPointer)
-        {
-            isPointer = DialogueKeys.WasPointerClicked();
-            isSpaceKey = !isPointer && DialogueKeys.WasPressed(DialogueKey.Space);
-        }
-
         private static bool IsPointerOverOtherUI()
         {
             var eventSystem = UnityEngine.EventSystems.EventSystem.current;
