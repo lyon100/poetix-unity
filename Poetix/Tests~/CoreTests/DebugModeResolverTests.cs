@@ -20,25 +20,6 @@ namespace PoetixSDK.Tests.CoreTests
         }
 
         [Fact]
-        public void ShouldShowLockedChoiceReasons_SuppressesInReleaseUnderAutoDetect()
-        {
-            // In release build, AutoDetect must NEVER reveal internal condition expressions
-            bool releaseReasons = DebugModeResolver.ShouldShowLockedChoiceReasons(DialogueDebugMode.AutoDetect, isEditorOrDebugBuild: false);
-            Assert.False(releaseReasons);
-
-            // In editor or debug build, AutoDetect permits failure expressions
-            bool debugReasons = DebugModeResolver.ShouldShowLockedChoiceReasons(DialogueDebugMode.AutoDetect, isEditorOrDebugBuild: true);
-            Assert.True(debugReasons);
-        }
-
-        [Fact]
-        public void ShouldShowLockedChoiceReasons_AlwaysOff_NeverRevealsReasons()
-        {
-            Assert.False(DebugModeResolver.ShouldShowLockedChoiceReasons(DialogueDebugMode.AlwaysOff, isEditorOrDebugBuild: true));
-            Assert.False(DebugModeResolver.ShouldShowLockedChoiceReasons(DialogueDebugMode.AlwaysOff, isEditorOrDebugBuild: false));
-        }
-
-        [Fact]
         public void ShouldEnableDebugHUD_SuppressedInReleaseUnderAutoDetect()
         {
             // Production players must never get HUD cheats
@@ -62,15 +43,6 @@ namespace PoetixSDK.Tests.CoreTests
         {
             bool hudAlwaysOff = DebugModeResolver.ShouldEnableDebugHUD(DialogueDebugMode.AlwaysOff, isEditorOrDebugBuild: true);
             Assert.False(hudAlwaysOff);
-        }
-
-        [Theory]
-        [InlineData(false, false)]
-        [InlineData(true, true)]
-        public void ShouldShowLockedChoices_RespectsUserSetting(bool userSetting, bool expected)
-        {
-            bool actual = DebugModeResolver.ShouldShowLockedChoices(DialogueDebugMode.AutoDetect, isEditorOrDebugBuild: true, userSetting);
-            Assert.Equal(expected, actual);
         }
     }
 }

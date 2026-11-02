@@ -135,7 +135,8 @@ A developer needs a different entry point for each kind of task:
 | `OnDiagnostic`, `OnTrace`, `OnConditionEvaluated`, `TraceHistory`, `LastConditionEval` | On DialogueManager. ⚠️ `TraceHistory` is a public mutable `List` |
 | `strictMode`, `IsStrict` | On DialogueManager |
 | `logDiagnosticsToConsole` | 🗑️ Obsolete |
-| `ShowDebugInfo`, `IsDebugInfoActive` | On DialogueBox. 🗑️ `showLockedChoicesInDebug` and `DebugMode` are obsolete aliases |
+| `ShowFailedConditions`, `AreFailedConditionsShown` | On DialogueBox (were `ShowDebugInfo`, `IsDebugInfoActive`) |
+| `DeveloperDebugHUD.MenuKey` | The key that opens the Debug Menu (`OpenKey`, F1 by default) |
 | `DeveloperDebugHUD.Instance`, `IsOpen`, `OnHUDOpened/Closed`, `IsAnyDebugHUDOpen`, `IsEditingTextField`, `TakeSnapshot()`, `RestoreSnapshot()` | ⚠️ `IsEditingTextField` is still public. `DialogueInput` covers it now, and the Quickstart sample still uses it |
 
 ### 2.10 Story data and tools

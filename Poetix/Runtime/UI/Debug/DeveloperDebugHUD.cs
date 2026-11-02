@@ -14,11 +14,23 @@ namespace PoetixSDK.UI
     /// Generic, story-agnostic Developer Debug Suite for any Unity project using PoetixSDK SDK.
     /// Provides dynamic blackboard variable inspection & editing, story beat graph explorer & jumping,
     /// live simulation trace logging with condition evaluation reasons, and save-state persistence.
-    /// Toggle via [F1], [~], or the on-screen [Dev Tools] button.
+    /// Toggle via its Open Key (F1 by default) or the on-screen [Dev Tools] button.
     /// </summary>
     [AddComponentMenu("Poetix/Developer Debug HUD")]
     public class DeveloperDebugHUD : MonoBehaviour
     {
+        /// <summary>The keys that can open and close the debug menu.</summary>
+        public enum OpenKey
+        {
+            [InspectorName("None (button only)")] None,
+            F1,
+            F2,
+            F3,
+            F4,
+            F12,
+            [InspectorName("` / ~")] BackQuote,
+        }
+
         [Header("References")]
         [UnityEngine.Serialization.FormerlySerializedAs("dialogueRunner")]
         [SerializeField] private DialogueManager? dialogueManager;
@@ -30,6 +42,9 @@ namespace PoetixSDK.UI
 
         [Header("Settings")]
         [SerializeField] private bool isOpen = false;
+
+        [Tooltip("The key that opens and closes the menu. The on-screen Dev Tools button always works.")]
+        [SerializeField] private OpenKey openKey = OpenKey.F1;
 
         [Tooltip("Extra size multiplier. The HUD already grows with screens taller than 1080p; raise this to make it larger still.")]
         [Range(0.5f, 3f)]
@@ -127,6 +142,9 @@ namespace PoetixSDK.UI
                 }
             }
         }
+
+        /// <summary>The key that opens and closes the menu (<see cref="OpenKey.None"/>: only the on-screen button).</summary>
+        public OpenKey MenuKey { get => openKey; set => openKey = value; }
 
         /// <summary>Gets or sets the debug mode governing HUD activation and hotkey access.</summary>
         public DialogueDebugMode DebugMode
@@ -265,25 +283,7 @@ namespace PoetixSDK.UI
                 return;
             }
 
-            bool togglePressed = false;
-
-#if ENABLE_INPUT_SYSTEM
-            var kb = Keyboard.current;
-            if (kb != null)
-            {
-                if (kb.f1Key.wasPressedThisFrame || kb.backquoteKey.wasPressedThisFrame)
-                {
-                    togglePressed = true;
-                }
-            }
-#else
-            if (Input.GetKeyDown(KeyCode.F1) || Input.GetKeyDown(KeyCode.BackQuote))
-            {
-                togglePressed = true;
-            }
-#endif
-
-            if (togglePressed)
+            if (WasOpenKeyPressed())
             {
                 IsOpen = !IsOpen;
             }
@@ -293,6 +293,45 @@ namespace PoetixSDK.UI
                 _notificationTimer -= Time.deltaTime;
             }
         }
+
+        private bool WasOpenKeyPressed()
+        {
+            // ` types a character, so it must not close the menu while one of its text fields is being typed in.
+            if (openKey == OpenKey.None || (openKey == OpenKey.BackQuote && IsEditingTextField)) return false;
+#if ENABLE_INPUT_SYSTEM
+            var keyboard = Keyboard.current;
+            if (keyboard == null) return false;
+            var key = openKey switch
+            {
+                OpenKey.F2 => keyboard.f2Key,
+                OpenKey.F3 => keyboard.f3Key,
+                OpenKey.F4 => keyboard.f4Key,
+                OpenKey.F12 => keyboard.f12Key,
+                OpenKey.BackQuote => keyboard.backquoteKey,
+                _ => keyboard.f1Key,
+            };
+            return key.wasPressedThisFrame;
+#else
+            var code = openKey switch
+            {
+                OpenKey.F2 => KeyCode.F2,
+                OpenKey.F3 => KeyCode.F3,
+                OpenKey.F4 => KeyCode.F4,
+                OpenKey.F12 => KeyCode.F12,
+                OpenKey.BackQuote => KeyCode.BackQuote,
+                _ => KeyCode.F1,
+            };
+            return Input.GetKeyDown(code);
+#endif
+        }
+
+        // The key shown on the on-screen button, e.g. " [F1]"; empty with no key.
+        private string OpenKeyHint => openKey switch
+        {
+            OpenKey.None => string.Empty,
+            OpenKey.BackQuote => " [`]",
+            _ => $" [{openKey}]",
+        };
 
         private void HandleTraceReceived(SimulatorTraceEvent trace)
         {
@@ -424,7 +463,7 @@ namespace PoetixSDK.UI
             }
 
             // Top-right Toggle Button
-            if (GUI.Button(toggleRect, isOpen ? "✕ Close Dev Tools [F1 / ~]" : "Dev Tools [F1 / ~]"))
+            if (GUI.Button(toggleRect, (isOpen ? "✕ Close Dev Tools" : "Dev Tools") + OpenKeyHint))
             {
                 IsOpen = !IsOpen;
             }

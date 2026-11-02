@@ -148,7 +148,7 @@ namespace PoetixSDK
         [SerializeField] private bool strictMode = false;
 
         /// <summary>Maximum number of dialogue turns retained in the rolling history backlog.</summary>
-        [Tooltip("How many past lines are kept for history and backlog screens (and the debug menu).")]
+        [Tooltip("How many past lines and picked choices Poetix.History keeps, for a backlog screen in your game.")]
         [SerializeField] private int maxHistoryCapacity = 100;
 
         /// <summary>The story this Dialogue Manager plays. Changing it takes effect at the next conversation.</summary>

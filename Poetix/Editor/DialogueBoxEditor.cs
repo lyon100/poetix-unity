@@ -63,7 +63,7 @@ namespace PoetixSDK.Editor
             // Drawn by DrawAudioSection. Sound clips come from the theme; the box keeps the volume, output and typing sound.
             new(AudioTitle, "audioConfig", "playTypingSound", "typingSoundEvery"),
             new(EventsTitle),
-            new(DebuggingTitle, "showDebugInfo"),
+            new(DebuggingTitle, "showFailedConditions"),
             new(AdvancedTitle, "pauseWithGameTime"),
             // The objects the script drives; already connected in the built-in box, so last and collapsed.
             new(ReferencesTitle, "dialoguePanel", "speakerNameText", "dialogueBodyText", "portraitImage",
@@ -741,7 +741,7 @@ namespace PoetixSDK.Editor
             EditorGUI.showMixedValue = anyHasMenu && !allHaveMenu;
             EditorGUI.BeginChangeCheck();
             bool enable = EditorGUILayout.Toggle(new GUIContent("Developer Debug Menu",
-                "In-game panel (F1 or ~) for inspecting variables, history, and jumping between beats. " +
+                "In-game panel (F1 by default, set on the Debug Menu component) for inspecting variables, the log, and jumping between beats. " +
                 "Only active in the Editor and Development builds."), allHaveMenu);
             EditorGUI.showMixedValue = false;
             if (!EditorGUI.EndChangeCheck()) return;

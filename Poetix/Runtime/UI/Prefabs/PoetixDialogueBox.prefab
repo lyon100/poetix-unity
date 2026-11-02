@@ -680,7 +680,7 @@ MonoBehaviour:
     name: 0
     lineAlignment: 0
   _appliedLayoutKey: Classic|Bottom|Wide|Normal|AboveBox|Left|Inside|Left
-  showDebugInfo: 0
+  showFailedConditions: 0
   advanceWithSpace: 1
   advanceWithEnter: 1
   advanceWithE: 0

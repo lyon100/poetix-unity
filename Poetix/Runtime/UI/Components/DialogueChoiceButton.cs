@@ -40,10 +40,10 @@ namespace PoetixSDK.UI
 
         [SerializeField] private Image? ornamentRight;
 
-        [Tooltip("Label for a locked choice while debug info is on. {0} is the choice text.")]
+        [Tooltip("Label for a locked choice while Show Failed Conditions is on. {0} is the choice text.")]
         [SerializeField] private string lockedFormat = "<b><color=#888888>[LOCKED]</color></b> <color=#777777>{0}</color>";
 
-        [Tooltip("Appended to a locked choice's label while debug info is on. {0} is the failed condition.")]
+        [Tooltip("Appended to a locked choice's label while Show Failed Conditions is on. {0} is the failed condition.")]
         [SerializeField] private string lockReasonFormat = "  <color=#FF7777><size=16>[Unmet: {0}]</size></color>";
 
         private string _choiceId = string.Empty;
@@ -302,7 +302,7 @@ namespace PoetixSDK.UI
         /// <param name="lockReason">Optional description of the failed condition.</param>
         /// <param name="onHover">Optional callback invoked on pointer hover.</param>
         /// <param name="canSelect">Optional check run before each press; a press it rejects is ignored and the button stays usable.</param>
-        /// <param name="showLockDetails">Show a locked choice as "[LOCKED] text [Unmet: condition]" (debug info); otherwise as plain text.</param>
+        /// <param name="showLockDetails">Show a locked choice as "[LOCKED] text [Unmet: condition]" (Show Failed Conditions); otherwise as plain text.</param>
         /// <param name="showLockIcon">Show the style's lock icon on a locked choice.</param>
         /// <param name="number">The choice's number key (1-9), shown in the badge when the theme uses badges; 0 for none.</param>
         public void Setup(string choiceId, string text, Action<string> onSelected, bool isLocked = false, string? lockReason = null, Action? onHover = null,

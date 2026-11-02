@@ -43,7 +43,7 @@ namespace PoetixSDK.UI
         /// <param name="style">Styles each button (the theme); called for reused buttons too.</param>
         /// <param name="navigation">Some key moves the highlight or picks the highlighted choice; when false, nothing is highlighted.</param>
         /// <param name="highlightFirst">Select the first pickable choice in the Event System (only with <paramref name="navigation"/>).</param>
-        /// <param name="showLockDetails">Label locked choices with their failed condition (debug info).</param>
+        /// <param name="showLockDetails">Label locked choices with their failed condition (Show Failed Conditions).</param>
         /// <param name="showLockIcon">Show the theme's lock icon on locked choices.</param>
         public void Show(IReadOnlyList<ChoiceDisplayEntry> entries, Transform container, GameObject prefab, float now,
             bool navigation, bool highlightFirst, Action<GameObject>? style, Action<string> onSelected, Action onHover,

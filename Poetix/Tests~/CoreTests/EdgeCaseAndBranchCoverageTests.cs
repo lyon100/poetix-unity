@@ -614,7 +614,7 @@ namespace PoetixSDK.Tests.CoreTests
         {
             var invalidMode = (DialogueDebugMode)999;
             Assert.False(DebugModeResolver.IsDebugActive(invalidMode, isEditorOrDebugBuild: true));
-            Assert.False(DebugModeResolver.ShouldShowLockedChoiceReasons(invalidMode, isEditorOrDebugBuild: true));
+            Assert.False(DebugModeResolver.ShouldEnableDebugHUD(invalidMode, isEditorOrDebugBuild: true));
         }
 
         [Fact]

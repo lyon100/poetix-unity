@@ -50,7 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `DialoguePrefabBuilder` generates the built-in prefabs from code (**Tools > Poetix > Developer > Rebuild Built-in UI Prefabs**, for SDK maintainers).
 * `DialogueBox` Inspector redesigned: a short main view (manager, theme, characters, typing speed), a setup check with **Repair References**, and collapsed sections for everything else.
 * **Character portraits come from the app, automatically.** When a story is added or updated, its characters' images are downloaded into `Assets/Poetix/Portraits/<story>/` and assigned, with no button to press. The app is the source: a changed image replaces the file (keeping settings changed on it), and a removed image or character is removed. The story's **Characters** list shows them read-only, with **Try Again** if a download failed. Images that aren't PNG or JPEG are converted when the app's image host allows it. `StoryAsset.GetPortrait(characterId)` reads one from code, `DialogueBox.SetPortraitResolver` shows another at play time, and the Dialogue Box shows them automatically.
-* `DialogueBox.ShowDebugInfo` and a **Developer Debug Menu** toggle in the Inspector's Debugging section.
+* `DialogueBox.ShowFailedConditions` and a **Developer Debug Menu** toggle in the Inspector's Debugging section.
 * `DialogueBox` and its Inspector warn when two dialogue boxes are connected to the same Dialogue Manager.
 * **`DialogueManager` Inspector redesigned.** The main view shows the story, **Play When Scene Starts** (with **Start From**, shown only while it is ticked), and the dialogue boxes connected to the runner, with a warning and a **Create Dialogue Box** button when there are none. Events (with a count of connected listeners), Debugging and Advanced settings are in collapsed sections. A **Choose** menu lists every story in the project, and adding a runner to a project with a single story assigns it automatically.
 * The beat dropdown names the beat **Root Beat** will play (e.g. `★ Root Beat (Intro)`), warns when a story has several starting points, and shows an error when it has none.
@@ -65,7 +65,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * **Cloud Sync** (the window and the story's sync section). It only fetched a raw link, and the Poetix app has no such endpoint. Export a `.poetix` file from the app and add it to your project.
 * **API cleanup: obsolete and duplicate members.**
   * `DialogueBox.IsDialogueOpen`, `OnAnyDialogueOpened` and `OnAnyDialogueClosed`: use `DialogueState.IsActive`, `Started` and `Ended`, which also work with custom dialogue UIs.
-  * `DialogueBox.showLockedChoicesInDebug` and `DialogueBox.DebugMode`: use `ShowDebugInfo`.
+  * `DialogueBox.showLockedChoicesInDebug` and `DialogueBox.DebugMode`: use `ShowFailedConditions`.
+  * `DebugModeResolver.ShouldShowLockedChoices` and `ShouldShowLockedChoiceReasons` (Core): nothing used them. The Dialogue Box's **Locked Choices** and **Show Failed Conditions** decide this.
   * `DialogueManager.logDiagnosticsToConsole`: errors and warnings are always logged; subscribe to `OnDiagnostic` for custom handling.
   * `SimulatorOptions.AllowEmptyNextBeatIdToEndStory`: a choice with no target beat always ends the path.
   * `StartingBeatSelector`, `IStartingBeatProvider`, `StartingBeatResolver` and the `StartDialogue(IStartingBeatProvider)` / `SceneSimulatorManager(story, provider)` overloads: pass the beat name, or use a Dialogue Starter.
@@ -147,7 +148,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * **Keep Between Scenes (`dontDestroyOnLoad`) works with dialogue boxes in the next scene.** On a Dialogue Box this keeps the whole box; the next scene's own Dialogue Box is removed and its triggers use the kept one. Boxes, triggers and the debug menu that reference a runner being replaced now use the kept one, and the replaced copy no longer runs Play On Start. A dialogue box that connects while a conversation is playing is shown the current line and choices.
 * The beat dropdown no longer lists deleted beats, and beat names containing `/` are no longer split into submenus.
 * **Lines without a character have no speaker.** The name and portrait are hidden instead of showing "Narrator". `DialogueManager.GetCharacterName("")` returns an empty string, `TryGetCharacterName("")` returns `false`, and `DialogueHistoryEntry.SpeakerName` is empty for such lines. A character with the id `narrator` is now treated like any other character.
-* **Debug features are off by default.** Unmet choices are hidden unless **Show Debug Info** is on, and then only in the Editor and Development builds.
+* **Debug features are off by default.** Failed conditions are shown only while **Show Failed Conditions** is on, and then only in the Editor and Development builds.
+* **Show Debug Info is now Show Failed Conditions** (`ShowFailedConditions`, `AreFailedConditionsShown`; was `ShowDebugInfo`, `IsDebugInfoActive`), the one thing it does. Saved values are kept.
+* **The Debug Menu opens with one key, F1 by default.** The component's **Open Key** picks F1–F4, F12, `` ` `` or None (only the on-screen **Dev Tools** button), and the button shows the key. Before, both F1 and `~` opened it, and `~` is where many games open their own console (and sits elsewhere on non-US keyboards).
+* Clearer tooltips: **Output** (Audio), **Pause With Game Time**, **History Size** (it sizes `Poetix.History` for your game's backlog screen; the Debug Menu's Log has its own list) and the **Developer Debug Menu** toggle.
 * Creating a Dialogue Box no longer adds `DeveloperDebugHUD` automatically.
 * Themes no longer modify the choice button prefab asset. Choice buttons are styled as they are spawned, and switching or clearing a theme restores the original look.
 * **Sounds come from the theme.** The Dialogue Box's Audio section keeps the audio source, volume and typing sound settings; its own clip slots (and `DialogueAudioConfig.DialogueOpenClip` etc.) were removed, as was its typing pitch jitter (now the theme's **Typing Pitch Variation**).

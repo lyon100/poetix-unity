@@ -22,8 +22,8 @@ namespace PoetixSDK.UI.Audio
         [Tooltip("Volume of all dialogue sounds. Each sound's own volume is set in the theme.")]
         [Range(0f, 1f)][SerializeField] private float volume = 1f;
 
-        [Tooltip("The Audio Mixer group dialogue sounds play through, e.g. your SFX group so the game's sound volume " +
-                 "setting applies to them. Empty: they play straight to the output.")]
+        [Tooltip("The Audio Mixer group dialogue sounds play through, e.g. your sound effects group, so your game's volume " +
+                 "settings apply to them. Leave empty if your game has no Audio Mixer.")]
         [SerializeField] private AudioMixerGroup? output;
 
         /// <summary>

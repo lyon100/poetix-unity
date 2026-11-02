@@ -411,7 +411,7 @@ DialogueBox.ReduceMotion = true;  // no open/close, choice or continue-prompt an
 Save them with your game's settings; Poetix does not store them.
 
 ### Locked Choices
-**Input & Choices > Locked Choices** decides how choices whose condition is not met are shown to players: **Hidden** (default), **Greyed Out**, or **Greyed Out With Lock** (the theme's lock icon). The failed condition itself is only shown while **Show Debug Info** is on.
+**Input & Choices > Locked Choices** decides how choices whose condition is not met are shown to players: **Hidden** (default), **Greyed Out**, or **Greyed Out With Lock** (the theme's lock icon). The failed condition itself is only shown while **Show Failed Conditions** (Debugging) is on, and only while testing.
 
 For every theme setting, see [THEMING.md](THEMING.md).
 
@@ -546,10 +546,10 @@ Both debug features are switched in the **Debugging** section of the `Dialogue B
 
 | Switch | What it does |
 | :--- | :--- |
-| **Show Debug Info** | Shows choices whose conditions are not met, greyed out with the failed condition (e.g. `[Unmet: gold >= 50]`). When off, unmet choices are hidden. |
+| **Show Failed Conditions** | Shows every locked choice with the condition it failed (e.g. `[Unmet: gold >= 50]`), whatever **Locked Choices** is set to. |
 | **Developer Debug Menu** | Adds the in-game `DeveloperDebugHUD` panel (see section 14). |
 
-From code: `DialogueBox.ShowDebugInfo = true;`. The menu component keeps its own **Debug Mode** (`AutoDetect`, `AlwaysOn`, `AlwaysOff`); use `AlwaysOn` only for internal QA release builds.
+From code: `DialogueBox.ShowFailedConditions = true;`. The menu component keeps its own **Debug Mode** (`AutoDetect`, `AlwaysOn`, `AlwaysOff`); use `AlwaysOn` only for internal QA release builds.
 
 **Stop on Story Errors**, in the same section, sets what happens when a story has an error, such as a missing variable. On, the conversation stops at the error. Off, the conversation continues if possible. Errors are always logged, and in game builds this is always off.
 
@@ -651,10 +651,10 @@ A beat flagged with `"autoChoice": true` functions as an automated state router:
 
 ---
 
-## 🛠️ 14. In-Game Developer Debug Suite (`F1` / `~`)
+## 🛠️ 14. In-Game Developer Debug Suite (`F1`)
 
 Turn on **Developer Debug Menu** in the Debugging section of `Dialogue Box` (or add the `DeveloperDebugHUD` component yourself) for an instant diagnostic suite:
-* **Toggle Shortcut:** Press **`[F1]`** or **`[~]`** anytime in Play Mode.
+* **Toggle Shortcut:** Press **`[F1]`** anytime in Play Mode, or click the on-screen **Dev Tools** button. Change the key with the component's **Open Key** (F1–F4, F12, `` ` ``, or None for the button only) if your game uses F1.
 * **Live Variable Editing:** Inspect all runtime variables and click `[-10]`, `[-1]`, `[+1]`, `[+10]`, or toggle booleans to test branching conditions on the fly.
 * **Snapshots:** **Take Snapshot**, try changes, then **Restore Snapshot** to return to the same variables and the same point in the conversation. **Reset Variables** sets every variable back to its starting value. Snapshots last for the play session.
 * **Instant Beat Jumping:** Teleport and test dialogue beats without walking across levels.

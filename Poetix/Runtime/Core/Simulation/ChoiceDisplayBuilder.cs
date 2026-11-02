@@ -23,7 +23,7 @@ namespace PoetixSDK.Core
         /// <summary>The text on the button, including the number hint for selectable choices when one was asked for.</summary>
         public string Label { get; }
 
-        /// <summary>True when the choice's condition failed; only shown while debug info is on, and never pickable.</summary>
+        /// <summary>True when the choice's condition failed; shown when the view shows locked choices, and never pickable.</summary>
         public bool IsLocked { get; }
 
         /// <summary>The failed condition of a locked choice, when known.</summary>

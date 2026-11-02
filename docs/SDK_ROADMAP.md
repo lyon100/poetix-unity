@@ -45,7 +45,7 @@ Do not re-open these without a reason. Items marked **(re-opened)** are being di
 - **No localization feature.** The Poetix app has no multi-language support. `Story.EnableI18n` is parsed but unused.
 - **No portrait variants or emotions.** The app allows one image per character. Game code can still set a portrait from code.
 - **"Narrator" is never a default.** A line with no character shows no name and no portrait, everywhere (dialogue box, Story Viewer, debug menu).
-- **Debug features stay off by default**, as two separate switches (Show Debug Info, Debug Menu).
+- **Debug features stay off by default**, as two separate switches (Show Failed Conditions, Debug Menu).
 - **No inline text tags** (`{w=0.5}`, `{speed=2}`). The app does not support them. Punctuation pauses stay.
 - **No line hooks by line ID.** Line IDs are not visible in the app, so code cannot target a line.
 - **No per-character colors.** The app has none.
@@ -455,7 +455,7 @@ Planned pages:
 | Building your own dialogue UI | The Dialogue Manager on its own, `Poetix` events and calls, `ChoiceDisplayBuilder`, a full example (5.2, 5.14). |
 | Saving, loading and scenes | 5.7. |
 | Characters and images | Portraits, storage, and how updates work (5.9). |
-| Debugging | Debug menu, Show Debug Info, strict mode, validator, Story Viewer. |
+| Debugging | Debug menu, Show Failed Conditions, strict mode, validator, Story Viewer. |
 | Writing stories for Unity | Silent lines, auto-choice beats, templates, conditions (for writers, links to the app docs) (5.6). |
 | API reference | Generated from XML comments, or a maintained table. |
 

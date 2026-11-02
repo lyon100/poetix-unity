@@ -70,8 +70,7 @@ namespace PoetixSDK.UI
         [Tooltip("Play the typing sound once every this many letters (spaces are skipped).")]
         [Min(1)]
         [SerializeField] private int typingSoundEvery = 2;
-        [Tooltip("Dialogue stops while the game's time is stopped (Time.timeScale = 0): typing, auto-advance and fast-forward " +
-                 "wait until time runs again. Off: dialogue keeps running, e.g. in a pause menu that stops time.")]
+        [Tooltip("Dialogue stops while the game's time is stopped (Time.timeScale = 0).")]
         [SerializeField] private bool pauseWithGameTime = false;
 
         [Tooltip("Extra seconds after commas, semicolons, colons and dashes while typing. 0 for no pause.")]
@@ -115,9 +114,10 @@ namespace PoetixSDK.UI
         private Sprite? _shownPortrait;
         private bool _bodyHiddenForChoices;
 
-        [Tooltip("Show choices whose conditions are not met, greyed out with the failed condition. " +
-                 "Only takes effect in the Editor and Development builds; release builds never show it.")]
-        [SerializeField] private bool showDebugInfo = false;
+        [Tooltip("While testing, show every locked choice with the condition it failed, whatever Locked Choices is set to. " +
+                 "Editor and Development builds only.")]
+        [UnityEngine.Serialization.FormerlySerializedAs("showDebugInfo")]
+        [SerializeField] private bool showFailedConditions = false;
 
         [Tooltip("Space shows the next line, or the rest of the line being typed.")]
         [SerializeField] private bool advanceWithSpace = true;
@@ -181,7 +181,7 @@ namespace PoetixSDK.UI
         [SerializeField] private bool autoFocusFirstChoice = true;
 
         /// <summary>How choices whose condition is not met are shown to players.</summary>
-        [Tooltip("How choices whose condition is not met are shown to players. Debug info (Debugging section) always shows them with the failed condition.")]
+        [Tooltip("How choices whose condition is not met are shown to players. Show Failed Conditions (Debugging section) shows them all, with the condition, while testing.")]
         [SerializeField] private LockedChoiceDisplay lockedChoices = LockedChoiceDisplay.Hidden;
 
         [Tooltip("Holding a fast-forward key (set under Input & Choices) skips through lines until a choice appears.")]
@@ -380,13 +380,13 @@ namespace PoetixSDK.UI
         public float PauseAfterSentences { get => pauseAfterSentences; set => pauseAfterSentences = Mathf.Max(0f, value); }
 
         /// <summary>
-        /// Gets or sets whether locked choices are shown with their failed conditions.
-        /// Only takes effect in the Editor and Development builds.
+        /// Gets or sets whether every locked choice is shown with the condition it failed, whatever
+        /// <see cref="LockedChoices"/> is set to. Only takes effect in the Editor and Development builds.
         /// </summary>
-        public bool ShowDebugInfo { get => showDebugInfo; set => showDebugInfo = value; }
+        public bool ShowFailedConditions { get => showFailedConditions; set => showFailedConditions = value; }
 
-        /// <summary>Returns true if debug information is currently being shown in the dialogue box.</summary>
-        public bool IsDebugInfoActive => showDebugInfo && (Application.isEditor || UnityEngine.Debug.isDebugBuild);
+        /// <summary>True while failed conditions are shown: <see cref="ShowFailedConditions"/> is on, in the Editor or a Development build.</summary>
+        public bool AreFailedConditionsShown => showFailedConditions && (Application.isEditor || UnityEngine.Debug.isDebugBuild);
 
         /// <summary>Gets or sets the grace period in seconds after choices appear during which confirmation inputs are ignored.</summary>
         public float ChoiceInputDelay { get => choiceInputDelay; set => choiceInputDelay = Mathf.Max(0f, value); }
@@ -1490,7 +1490,7 @@ namespace PoetixSDK.UI
                 _bodyHiddenForChoices = true;
             }
 
-            bool debug = IsDebugInfoActive;
+            bool debug = AreFailedConditionsShown;
             _shownChoices = choices;
             _shownIncludeLocked = debug || lockedChoices != LockedChoiceDisplay.Hidden;
             var entries = BuildChoiceEntries(choices, _shownIncludeLocked);

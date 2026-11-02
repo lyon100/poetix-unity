@@ -23,37 +23,7 @@ namespace PoetixSDK.Core.Diagnostics
         }
 
         /// <summary>
-        /// Determines whether internal condition failure expressions (e.g. variable comparisons) should be revealed to players.
-        /// </summary>
-        /// <param name="mode">The configured debug mode.</param>
-        /// <param name="isEditorOrDebugBuild">True if running inside the Editor or in a development/debug build.</param>
-        /// <returns>True if locked choice failure reasons may be displayed; otherwise false.</returns>
-        public static bool ShouldShowLockedChoiceReasons(DialogueDebugMode mode, bool isEditorOrDebugBuild)
-        {
-            return IsDebugActive(mode, isEditorOrDebugBuild);
-        }
-
-        /// <summary>
-        /// Determines whether locked (unmet) choices should be visible in the dialogue UI.
-        /// </summary>
-        /// <param name="mode">The configured debug mode.</param>
-        /// <param name="isEditorOrDebugBuild">True if running inside the Editor or in a development/debug build.</param>
-        /// <param name="showLockedChoicesSetting">The inspector setting for showing locked choices.</param>
-        /// <returns>True if locked choices should be rendered; otherwise false.</returns>
-        public static bool ShouldShowLockedChoices(DialogueDebugMode mode, bool isEditorOrDebugBuild, bool showLockedChoicesSetting)
-        {
-            if (!showLockedChoicesSetting)
-            {
-                return false;
-            }
-
-            // In AutoDetect or AlwaysOff release environments, locked choices can still be displayed
-            // if configured by design, but reasons are suppressed via ShouldShowLockedChoiceReasons.
-            return true;
-        }
-
-        /// <summary>
-        /// Determines whether the Developer Debug HUD and its keyboard shortcuts (F1/~) should be active.
+        /// Determines whether the Developer Debug HUD and its toggle key should be active.
         /// </summary>
         /// <param name="mode">The configured debug mode.</param>
         /// <param name="isEditorOrDebugBuild">True if running inside the Editor or in a development/debug build.</param>
