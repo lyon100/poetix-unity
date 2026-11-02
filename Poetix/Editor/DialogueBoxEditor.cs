@@ -137,19 +137,24 @@ namespace PoetixSDK.Editor
             if (newExpanded != expanded) SessionState.SetBool(key, newExpanded);
             if (!newExpanded) return;
 
-            float width = EditorGUIUtility.currentViewWidth - 30f;
-            var rect = GUILayoutUtility.GetRect(width, width * 9f / 16f);
-            if (Event.current.type != EventType.Repaint) return;
-            var theme = box.EffectiveTheme;
-            string previewKey = box.Layout.Key;
-            if (_preview == null || previewKey != _previewKey || theme != _previewTheme)
+            // Rendered only in the Layout event: its height sets the row's, which must stay the same until the Repaint.
+            if (Event.current.type == EventType.Layout)
             {
-                _previewKey = previewKey;
-                _previewTheme = theme;
-                if (_preview != null) DestroyImmediate(_preview);
-                _preview = DialogueThemePreview.Render(theme, 960, 540, null, null, box.Layout);
+                var theme = box.EffectiveTheme;
+                string previewKey = box.Layout.Key;
+                if (_preview == null || previewKey != _previewKey || theme != _previewTheme)
+                {
+                    _previewKey = previewKey;
+                    _previewTheme = theme;
+                    if (_preview != null) DestroyImmediate(_preview);
+                    _preview = DialogueThemePreview.Render(theme, 960, 540, null, null, box.Layout, cropToBox: true);
+                }
             }
-            if (_preview != null) GUI.DrawTexture(rect, _preview, ScaleMode.ScaleToFit);
+
+            float width = EditorGUIUtility.currentViewWidth - 30f;
+            float shape = _preview != null ? (float)_preview.height / _preview.width : 9f / 16f;
+            var rect = GUILayoutUtility.GetRect(width, width * shape);
+            if (Event.current.type == EventType.Repaint && _preview != null) GUI.DrawTexture(rect, _preview, ScaleMode.ScaleToFit);
         }
 
         private void OnEnable()

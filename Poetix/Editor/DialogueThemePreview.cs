@@ -32,8 +32,9 @@ namespace PoetixSDK.Editor
         /// <param name="layout">Layout preset to show; null keeps the prefab's (Classic).</param>
         /// <param name="layoutSettings">Exact layout settings to show (e.g. a dialogue box's own); wins over <paramref name="layout"/>.</param>
         /// <param name="showChoices">Show sample choices; when false, the line waits with the continue prompt.</param>
+        /// <param name="cropToBox">Leave out the empty part of the screen beyond the box and choices (the texture is shorter).</param>
         public static Texture2D? Render(DialogueTheme? theme, int width, int height, Sprite? portrait = null, LayoutPreset? layout = null,
-            PoetixSDK.UI.Layout.DialogueLayoutSettings? layoutSettings = null, bool showChoices = true)
+            PoetixSDK.UI.Layout.DialogueLayoutSettings? layoutSettings = null, bool showChoices = true, bool cropToBox = false)
         {
             var prefab = DialoguePrefabBuilder.LoadBuiltInDialogueBox();
             if (prefab == null) return null;
@@ -88,8 +89,9 @@ namespace PoetixSDK.Editor
 
                 var previous = RenderTexture.active;
                 RenderTexture.active = target;
-                var texture = new Texture2D(width, height, TextureFormat.RGB24, false) { hideFlags = HideFlags.HideAndDontSave };
-                texture.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+                var area = cropToBox ? CropArea(box, width, height) : new Rect(0, 0, width, height);
+                var texture = new Texture2D(width, (int)area.height, TextureFormat.RGB24, false) { hideFlags = HideFlags.HideAndDontSave };
+                texture.ReadPixels(area, 0, 0);
                 texture.Apply();
                 RenderTexture.active = previous;
                 camera.targetTexture = null;
@@ -171,6 +173,42 @@ namespace PoetixSDK.Editor
             new SimChoice { Id = "3", Text = "Pay the toll of 50 gold.", ConditionEval = new ConditionEval { Result = false, Expression = "gold >= 50" } },
             new SimChoice { Id = "4", Text = "Turn back." },
         };
+
+        // The part of the render with the box and choices, from the screen edge the box sits on to just past them. A box in
+        // the middle of the screen, or a layout that reaches most of the way across it, keeps the whole screen.
+        private static Rect CropArea(DialogueBox box, int width, int height)
+        {
+            const float screenHeight = 1080f;
+            const float margin = 30f;
+            var full = new Rect(0, 0, width, height);
+            if (box.Layout.boxPosition == BoxPosition.Center) return full;
+
+            float low = float.MaxValue, high = float.MinValue;
+            var corners = new Vector3[4];
+            var parts = box.Parts;
+            var pieces = new[]
+            {
+                parts.Panel != null ? parts.Panel.rectTransform : null,
+                parts.ChoicesRect,
+                parts.LargePortrait != null ? parts.LargePortrait.rectTransform : null,
+            };
+            foreach (var rect in pieces)
+            {
+                if (rect == null || !rect.gameObject.activeInHierarchy) continue;
+                rect.GetWorldCorners(corners);
+                low = Mathf.Min(low, corners[0].y);
+                high = Mathf.Max(high, corners[1].y);
+            }
+            if (low > high) return full;
+
+            // World space runs from -540 to 540 here, with the canvas centered on the camera.
+            bool atBottom = box.Layout.boxPosition == BoxPosition.Bottom;
+            float reach = (atBottom ? high + screenHeight / 2f : screenHeight / 2f - low) + margin;
+            if (reach > screenHeight * 0.75f) return full;
+            int pixels = Mathf.Clamp(Mathf.CeilToInt(height * reach / screenHeight), 1, height);
+            // Pixel rows count up from the bottom of the render.
+            return new Rect(0, atBottom ? 0 : height - pixels, width, pixels);
+        }
 
         private static void RefreshLayout(GameObject root, Canvas canvas)
         {

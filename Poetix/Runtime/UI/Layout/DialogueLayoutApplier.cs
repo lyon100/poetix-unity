@@ -57,6 +57,14 @@ namespace PoetixSDK.UI.Layout
             if (parts.Body != null)
             {
                 parts.Body.alignment = result.Alignment == DialogueTextAlignment.Center ? TextAlignmentOptions.Top : TextAlignmentOptions.TopLeft;
+                // Set here as well as in the prefab: a prefab saved by Unity 6 stores this under a name older versions do not read.
+#if UNITY_6000_0_OR_NEWER
+                parts.Body.textWrappingMode = TextWrappingModes.Normal;
+#else
+#pragma warning disable CS0618
+                parts.Body.enableWordWrapping = true;
+#pragma warning restore CS0618
+#endif
             }
             ApplyNameRoom(result, parts);
             return result;

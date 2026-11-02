@@ -60,6 +60,27 @@ namespace PoetixSDK.Tests.CoreTests
         }
 
         [Fact]
+        public void DialogueBoxPrefab_WrapsTheLine()
+        {
+            string prefab = File.ReadAllText(Path.Combine(PrefabFolder, "PoetixDialogueBox.prefab"));
+            int line = prefab.IndexOf("m_text: Dialogue line will stream", System.StringComparison.Ordinal);
+            Assert.True(line >= 0);
+            string body = prefab.Substring(line, prefab.IndexOf("--- !u!", line, System.StringComparison.Ordinal) - line);
+
+            // A rebuild can turn wrapping off, e.g. in a project without TextMesh Pro's settings. Older Unity versions do not
+            // read this name; the layout turns wrapping on for them.
+            Assert.Contains("m_TextWrappingMode: 1", body);
+        }
+
+        [Fact]
+        public void DialogueBoxPrefab_HidesItsTransform()
+        {
+            string prefab = File.ReadAllText(Path.Combine(PrefabFolder, "PoetixDialogueBox.prefab"));
+
+            Assert.Matches(@"--- !u!4 &\d+\r?\nTransform:\r?\n  m_ObjectHideFlags: 2", prefab);
+        }
+
+        [Fact]
         public void DialogueBoxPrefab_HidesItsManager_BecauseTheBoxInspectorShowsItsSettings()
         {
             string prefab = File.ReadAllText(Path.Combine(PrefabFolder, "PoetixDialogueBox.prefab"));
