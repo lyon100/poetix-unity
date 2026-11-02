@@ -542,14 +542,14 @@ A read-only view of a whole story, in the same words as the Poetix app's tester.
 
 ## 🔒 11. Debug Features (Off by Default)
 
-Both debug features are switched in the **Debugging** section of the `Dialogue Box` Inspector. Both are off by default, and neither ever appears in release builds.
+Both debug features are switched in the **Debugging** section of the `Dialogue Box` Inspector. Both are off by default. Show Failed Conditions never appears in release builds; the Debug Menu only does with its **Also in Release Builds** setting.
 
 | Switch | What it does |
 | :--- | :--- |
 | **Show Failed Conditions** | Shows every locked choice with the condition it failed (e.g. `[Unmet: gold >= 50]`), whatever **Locked Choices** is set to. |
-| **Developer Debug Menu** | Adds the in-game `DeveloperDebugHUD` panel (see section 14). |
+| **Debug Menu** | Adds the in-game Debug Menu (`PoetixDebugMenu`, see section 14). Its settings appear under the toggle: **Open Key**, **Size** and **Also in Release Builds**. |
 
-From code: `DialogueBox.ShowFailedConditions = true;`. The menu component keeps its own **Debug Mode** (`AutoDetect`, `AlwaysOn`, `AlwaysOff`); use `AlwaysOn` only for internal QA release builds.
+From code: `DialogueBox.ShowFailedConditions = true;`. Turn on **Also in Release Builds** only for builds that go to testers: players of such a build can open the menu and change variables.
 
 **Stop on Story Errors**, in the same section, sets what happens when a story has an error, such as a missing variable. On, the conversation stops at the error. Off, the conversation continues if possible. Errors are always logged, and in game builds this is always off.
 
@@ -653,8 +653,8 @@ A beat flagged with `"autoChoice": true` functions as an automated state router:
 
 ## 🛠️ 14. In-Game Developer Debug Suite (`F1`)
 
-Turn on **Developer Debug Menu** in the Debugging section of `Dialogue Box` (or add the `DeveloperDebugHUD` component yourself) for an instant diagnostic suite:
-* **Toggle Shortcut:** Press **`[F1]`** anytime in Play Mode, or click the on-screen **Dev Tools** button. Change the key with the component's **Open Key** (F1–F4, F12, `` ` ``, or None for the button only) if your game uses F1.
+Turn on **Debug Menu** in the Debugging section of `Dialogue Box` (or add **Poetix > Debug Menu** to another object) for an instant diagnostic suite:
+* **Toggle Shortcut:** Press **`[F1]`** anytime in Play Mode, or click the on-screen **Dev Tools** button. Change the key with **Open Key** (F1–F4, F12, `` ` ``, or None for the button only) if your game uses F1.
 * **Live Variable Editing:** Inspect all runtime variables and click `[-10]`, `[-1]`, `[+1]`, `[+10]`, or toggle booleans to test branching conditions on the fly.
 * **Snapshots:** **Take Snapshot**, try changes, then **Restore Snapshot** to return to the same variables and the same point in the conversation. **Reset Variables** sets every variable back to its starting value. Snapshots last for the play session.
 * **Instant Beat Jumping:** Teleport and test dialogue beats without walking across levels.

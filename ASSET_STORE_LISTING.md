@@ -54,7 +54,7 @@ Whether you're developing branching NPC dialogue, complex quest condition trees,
 * **Your Own Dialogue UI in a Few Lines**: Build speech bubbles, visual novel panels or UI Toolkit views by listening to `Poetix.LineReady` and `Poetix.ChoicesReady`. Nothing to inherit; Poetix still runs the story logic.
 * **`[BeatPicker]` Inspector Attribute**: Pick story beats directly from searchable dropdown menus in the Unity Inspector.
 * **Static Story Graph Validator**: Catches broken transitions, missing variables, and orphaned beats at design time.
-* **Live In-Game Developer Debug HUD**: Press `[F1]` or `[Tab]` during play to inspect live variables, teleport to any story beat, and trace narrative state mutations.
+* **Live In-Game Developer Debug HUD**: Press `[F1]` during play to inspect live variables, teleport to any story beat, and trace narrative state mutations.
 
 ---
 
@@ -64,7 +64,7 @@ Whether you're developing branching NPC dialogue, complex quest condition trees,
 2. **Standard Presentation UI, Theming & Audio Blip System**: Ready-to-use dialogue box with TextMesh Pro support, 4 built-in themes, and studio typewriter cadence.
 3. **Zero-Code `DialogueStarter`**: 2D/3D drop-in interaction component.
 4. **Visual Story Viewer**: In-engine narrative browser (`Tools > Poetix > Story Viewer`).
-5. **In-Game Developer Debug Suite (`DeveloperDebugHUD`)**: Live runtime debugger with production safety modes.
+5. **In-Game Developer Debug Suite (`PoetixDebugMenu`)**: Live runtime debugger with production safety modes.
 6. **Editor Tools**:
    * **1-Click Dialogue Box** (`Tools > Poetix > Create Dialogue Box`).
    * Custom `StoryAsset` Inspector with Story Graph statistics and 1-click verification.

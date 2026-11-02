@@ -11,13 +11,13 @@ using PoetixSDK.Core.Diagnostics;
 namespace PoetixSDK.UI
 {
     /// <summary>
-    /// Generic, story-agnostic Developer Debug Suite for any Unity project using PoetixSDK SDK.
-    /// Provides dynamic blackboard variable inspection & editing, story beat graph explorer & jumping,
-    /// live simulation trace logging with condition evaluation reasons, and save-state persistence.
-    /// Toggle via its Open Key (F1 by default) or the on-screen [Dev Tools] button.
+    /// The in-game Debug Menu: edit story variables, take and restore snapshots, jump between beats, and read a log of
+    /// what the story did and why. Opens with its Open Key (F1 by default) or the on-screen Dev Tools button, in the
+    /// Editor and Development builds (and in release builds with <see cref="AlsoInReleaseBuilds"/>). On a Dialogue Box,
+    /// its settings are shown in the box's Debugging section.
     /// </summary>
-    [AddComponentMenu("Poetix/Developer Debug HUD")]
-    public class DeveloperDebugHUD : MonoBehaviour
+    [AddComponentMenu("Poetix/Debug Menu")]
+    public class PoetixDebugMenu : MonoBehaviour
     {
         /// <summary>The keys that can open and close the debug menu.</summary>
         public enum OpenKey
@@ -31,24 +31,24 @@ namespace PoetixSDK.UI
             [InspectorName("` / ~")] BackQuote,
         }
 
-        [Header("References")]
         [UnityEngine.Serialization.FormerlySerializedAs("dialogueRunner")]
+        [Tooltip("The Dialogue Manager the menu shows. Empty: the scene's Dialogue Manager.")]
         [SerializeField] private DialogueManager? dialogueManager;
-        [SerializeField] private DialogueBox? dialogueUI;
-
-        [Header("Production Safety & Debug Mode")]
-        [Tooltip("Governs whether the developer debug HUD and cheat hotkeys are active or suppressed.")]
-        [SerializeField] private DialogueDebugMode debugMode = DialogueDebugMode.AutoDetect;
-
-        [Header("Settings")]
-        [SerializeField] private bool isOpen = false;
 
         [Tooltip("The key that opens and closes the menu. The on-screen Dev Tools button always works.")]
         [SerializeField] private OpenKey openKey = OpenKey.F1;
 
-        [Tooltip("Extra size multiplier. The HUD already grows with screens taller than 1080p; raise this to make it larger still.")]
+        [Tooltip("Makes the menu larger or smaller. It already grows with screens taller than 1080p.")]
         [Range(0.5f, 3f)]
         [SerializeField] private float uiScale = 1f;
+
+        [Tooltip("Also allow the menu in release builds, e.g. for testers. Players of such a build can open it and change variables.")]
+        [SerializeField] private bool alsoInReleaseBuilds;
+
+        // The former Debug Mode dropdown (Always On became Also in Release Builds). -1 once read.
+        [SerializeField, HideInInspector] private int debugMode = -1;
+
+        private bool isOpen;
 
         private const float ReferenceHeight = 1080f;
         private const float ToggleBtnW = 210f;
@@ -57,33 +57,36 @@ namespace PoetixSDK.UI
         private const float PanelMaxH = 740f;
         private const float Margin = 16f;
 
-        /// <summary>Singleton instance of the active DeveloperDebugHUD in the scene.</summary>
-        public static DeveloperDebugHUD? Instance { get; private set; }
+        /// <summary>The active Debug Menu in the scene.</summary>
+        public static PoetixDebugMenu? Instance { get; private set; }
 
-        /// <summary>Fired when the Developer Debug HUD is opened.</summary>
-        public static event Action? OnHUDOpened;
+        /// <summary>Fired when the Debug Menu is opened.</summary>
+        public static event Action? Opened;
 
-        /// <summary>Fired when the Developer Debug HUD is closed.</summary>
-        public static event Action? OnHUDClosed;
+        /// <summary>Fired when the Debug Menu is closed.</summary>
+        public static event Action? Closed;
 
-        /// <summary>Returns true if any DeveloperDebugHUD instance is currently open and active.</summary>
-        public static bool IsAnyDebugHUDOpen => Instance != null && Instance.isActiveAndEnabled && Instance.isOpen &&
-            DebugModeResolver.ShouldEnableDebugHUD(Instance.debugMode, Application.isEditor || UnityEngine.Debug.isDebugBuild);
+        /// <summary>True while a Debug Menu is open.</summary>
+        public static bool IsAnyOpen => Instance != null && Instance.isActiveAndEnabled && Instance.isOpen && Instance.IsAllowed;
 
         /// <summary>True while a text field in the Debug Menu has keyboard focus. Game code reads <see cref="DialogueInput.IsTypingInTextField"/>, which includes this.</summary>
         internal static bool IsEditingTextField => Instance != null && Instance.isActiveAndEnabled && Instance.isOpen && GUIUtility.keyboardControl != 0;
+
+        // The Editor and Development builds always allow the menu; release builds only with Also in Release Builds.
+        private bool IsAllowed => alsoInReleaseBuilds || Application.isEditor || UnityEngine.Debug.isDebugBuild;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetDomainReload()
         {
             Instance = null;
-            OnHUDOpened = null;
-            OnHUDClosed = null;
+            Opened = null;
+            Closed = null;
         }
 
         private void Awake()
         {
             Instance = this;
+            ReadOldDebugMode();
 
             if (dialogueManager == null)
             {
@@ -93,22 +96,20 @@ namespace PoetixSDK.UI
                 dialogueManager = UnityEngine.Object.FindObjectOfType<DialogueManager>();
 #endif
             }
+        }
 
-            if (dialogueUI == null)
-            {
-#if UNITY_2023_1_OR_NEWER
-                dialogueUI = UnityEngine.Object.FindAnyObjectByType<DialogueBox>();
-#else
-                dialogueUI = UnityEngine.Object.FindObjectOfType<DialogueBox>();
-#endif
-            }
+        private void ReadOldDebugMode()
+        {
+            if (debugMode < 0) return;
+            if (debugMode == (int)DialogueDebugMode.AlwaysOn) alsoInReleaseBuilds = true;
+            debugMode = -1;
         }
 
         private void OnEnable()
         {
             Instance = this;
             // Typing in the menu or clicking on it must not advance the dialogue.
-            DialogueInput.AddOverlay(HasKeyboardFocus, IsPointerOverDebugHUD);
+            DialogueInput.AddOverlay(HasKeyboardFocus, IsPointerOverMenu);
         }
 
         private static bool HasKeyboardFocus() => IsEditingTextField;
@@ -118,17 +119,17 @@ namespace PoetixSDK.UI
             if (isOpen)
             {
                 isOpen = false;
-                OnHUDClosed?.Invoke();
+                Closed?.Invoke();
             }
 
             if (Instance == this)
             {
                 Instance = null;
-                DialogueInput.RemoveOverlay(HasKeyboardFocus, IsPointerOverDebugHUD);
+                DialogueInput.RemoveOverlay(HasKeyboardFocus, IsPointerOverMenu);
             }
         }
 
-        /// <summary>Gets or sets whether this developer debug HUD is currently open and visible.</summary>
+        /// <summary>Gets or sets whether this menu is open.</summary>
         public bool IsOpen
         {
             get => isOpen;
@@ -137,8 +138,8 @@ namespace PoetixSDK.UI
                 if (isOpen != value)
                 {
                     isOpen = value;
-                    if (isOpen) OnHUDOpened?.Invoke();
-                    else OnHUDClosed?.Invoke();
+                    if (isOpen) Opened?.Invoke();
+                    else Closed?.Invoke();
                 }
             }
         }
@@ -146,20 +147,30 @@ namespace PoetixSDK.UI
         /// <summary>The key that opens and closes the menu (<see cref="OpenKey.None"/>: only the on-screen button).</summary>
         public OpenKey MenuKey { get => openKey; set => openKey = value; }
 
-        /// <summary>Gets or sets the debug mode governing HUD activation and hotkey access.</summary>
-        public DialogueDebugMode DebugMode
+        /// <summary>Extra size of the menu (1 = normal). It already grows with screens taller than 1080p.</summary>
+        public float Size { get => uiScale; set => uiScale = Mathf.Clamp(value, 0.5f, 3f); }
+
+        /// <summary>Also allow the menu in release builds. Off: only in the Editor and Development builds.</summary>
+        public bool AlsoInReleaseBuilds { get => alsoInReleaseBuilds; set => alsoInReleaseBuilds = value; }
+
+#if UNITY_EDITOR
+        // On a Dialogue Box, the box's Inspector shows these settings, so this component is hidden to avoid showing them twice.
+        private void OnValidate()
         {
-            get => debugMode;
-            set => debugMode = value;
+            ReadOldDebugMode();
+            bool hide = GetComponent<DialogueBox>() != null;
+            var flags = hide ? hideFlags | HideFlags.HideInInspector : hideFlags & ~HideFlags.HideInInspector;
+            if (flags != hideFlags) hideFlags = flags;
         }
+#endif
 
         /// <summary>
-        /// Returns true if the pointer is currently positioned over any part of the active Developer Debug HUD.
+        /// Returns true if the pointer is currently positioned over any part of the active Debug Menu.
         /// </summary>
-        public static bool IsPointerOverDebugHUD()
+        public static bool IsPointerOverMenu()
         {
             if (Instance == null || !Instance.isActiveAndEnabled) return false;
-            if (!DebugModeResolver.ShouldEnableDebugHUD(Instance.debugMode, Application.isEditor || UnityEngine.Debug.isDebugBuild)) return false;
+            if (!Instance.IsAllowed) return false;
 
 #if ENABLE_INPUT_SYSTEM
             Vector2 mousePos = Vector2.zero;
@@ -242,10 +253,8 @@ namespace PoetixSDK.UI
             dialogueManager = DialogueManager.Resolve(dialogueManager);
 #if UNITY_2023_1_OR_NEWER
             if (dialogueManager == null) dialogueManager = UnityEngine.Object.FindAnyObjectByType<DialogueManager>();
-            if (dialogueUI == null) dialogueUI = UnityEngine.Object.FindAnyObjectByType<DialogueBox>();
 #else
             if (dialogueManager == null) dialogueManager = UnityEngine.Object.FindObjectOfType<DialogueManager>();
-            if (dialogueUI == null) dialogueUI = UnityEngine.Object.FindObjectOfType<DialogueBox>();
 #endif
 
             if (dialogueManager != null)
@@ -273,8 +282,7 @@ namespace PoetixSDK.UI
 
         private void Update()
         {
-            bool isDebugActive = DebugModeResolver.ShouldEnableDebugHUD(debugMode, Application.isEditor || UnityEngine.Debug.isDebugBuild);
-            if (!isDebugActive)
+            if (!IsAllowed)
             {
                 if (isOpen)
                 {
@@ -438,7 +446,7 @@ namespace PoetixSDK.UI
 
         private void OnGUI()
         {
-            if (!DebugModeResolver.ShouldEnableDebugHUD(debugMode, Application.isEditor || UnityEngine.Debug.isDebugBuild))
+            if (!IsAllowed)
             {
                 return;
             }

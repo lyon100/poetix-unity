@@ -136,8 +136,8 @@ A developer needs a different entry point for each kind of task:
 | `strictMode`, `IsStrict` | On DialogueManager |
 | `logDiagnosticsToConsole` | 🗑️ Obsolete |
 | `ShowFailedConditions`, `AreFailedConditionsShown` | On DialogueBox (were `ShowDebugInfo`, `IsDebugInfoActive`) |
-| `DeveloperDebugHUD.MenuKey` | The key that opens the Debug Menu (`OpenKey`, F1 by default) |
-| `DeveloperDebugHUD.Instance`, `IsOpen`, `OnHUDOpened/Closed`, `IsAnyDebugHUDOpen`, `IsEditingTextField`, `TakeSnapshot()`, `RestoreSnapshot()` | ⚠️ `IsEditingTextField` is still public. `DialogueInput` covers it now, and the Quickstart sample still uses it |
+| `PoetixDebugMenu.MenuKey` (`OpenKey`, F1 by default), `Size`, `AlsoInReleaseBuilds` | The Debug Menu's settings (was `DeveloperDebugHUD`, with `DebugMode`) |
+| `PoetixDebugMenu.Instance`, `IsOpen`, `Opened/Closed`, `IsAnyOpen`, `IsEditingTextField`, `TakeSnapshot()`, `RestoreSnapshot()` | ⚠️ `IsEditingTextField` is still public. `DialogueInput` covers it now, and the Quickstart sample still uses it |
 
 ### 2.10 Story data and tools
 

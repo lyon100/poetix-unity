@@ -44,8 +44,8 @@
 * **Out-of-the-Box Presentation UI**: Complete uGUI window (`DialogueBox`) with typewriter streaming, portrait display, click-anywhere advance, choice hotkeys (`1-9`), and gamepad navigation.
 * **Your Own Dialogue UI**: Listen to `Poetix.LineReady` and `Poetix.ChoicesReady`, answer with `Poetix.Continue()` and `Poetix.Choose()`. Nothing to inherit, and the built-in box uses the same events.
 * **`[BeatPicker]` Inspector Attribute**: Select story beats from a searchable Inspector dropdown populated directly from the `.poetix` asset.
-* **Debug Features, Off by Default**: Show unmet choices with their failed conditions, and add an in-game debug menu, each from one switch in the Inspector. Neither ever appears in release builds.
-* **In-Game Developer Debug Suite (`DeveloperDebugHUD`)**: Toggle live variable editing, snapshots, beat jumping, and an event log with `[F1]` (or a key of your choice).
+* **Debug Features, Off by Default**: Show unmet choices with their failed conditions, and add an in-game debug menu, each from one switch in the Inspector. Neither appears in release builds unless you allow the debug menu there.
+* **In-Game Debug Menu (`PoetixDebugMenu`)**: Toggle live variable editing, snapshots, beat jumping, and an event log with `[F1]` (or a key of your choice).
 
 ---
 

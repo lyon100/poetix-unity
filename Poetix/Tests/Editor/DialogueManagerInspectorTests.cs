@@ -48,6 +48,34 @@ namespace PoetixSDK.Tests.Editor
         }
 
         [Test]
+        public void DebugMenu_IsHiddenOnABox_AndKeepsAlwaysOnAsAlsoInReleaseBuilds()
+        {
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var boxObject = new GameObject("Box");
+            boxObject.SetActive(false);
+            boxObject.AddComponent<PoetixSDK.UI.DialogueBox>();
+            var onBox = boxObject.AddComponent<PoetixSDK.UI.PoetixDebugMenu>();
+            var alone = new GameObject("Alone");
+            alone.SetActive(false);
+            var standalone = alone.AddComponent<PoetixSDK.UI.PoetixDebugMenu>();
+
+            // A menu saved with the old Debug Mode set to Always On.
+            var so = new SerializedObject(standalone);
+            so.FindProperty("debugMode").intValue = 1;
+            so.ApplyModifiedProperties();
+
+            bool boxHidden = (onBox.hideFlags & HideFlags.HideInInspector) != 0;
+            bool aloneHidden = (standalone.hideFlags & HideFlags.HideInInspector) != 0;
+            bool release = standalone.AlsoInReleaseBuilds;
+            Object.DestroyImmediate(boxObject);
+            Object.DestroyImmediate(alone);
+
+            Assert.IsTrue(boxHidden, "on a Dialogue Box, the box's Inspector shows the menu's settings");
+            Assert.IsFalse(aloneHidden);
+            Assert.IsTrue(release, "Always On carries over");
+        }
+
+        [Test]
         public void Guide_IsFound_AndHasTheCustomUiSection()
         {
             string? path = PoetixDocs.GuidePath();

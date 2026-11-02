@@ -385,11 +385,10 @@ namespace PoetixDemo.Editor
             dialSo.FindProperty("choiceButtonPrefab").objectReferenceValue = buttonPrefab;
             dialSo.ApplyModifiedProperties();
 
-            // Developer Debug HUD (F1 / ~)
-            var debugHud = canvasObj.AddComponent<PoetixSDK.UI.DeveloperDebugHUD>();
+            // Debug Menu (F1)
+            var debugHud = canvasObj.AddComponent<PoetixSDK.UI.PoetixDebugMenu>();
             SerializedObject debugSo = new SerializedObject(debugHud);
             debugSo.FindProperty("dialogueManager").objectReferenceValue = runner;
-            debugSo.FindProperty("dialogueUI").objectReferenceValue = dialUI;
             debugSo.ApplyModifiedProperties();
 
             // Top-Center Toast Notification Banner (uGUI Canvas)

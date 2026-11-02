@@ -733,40 +733,63 @@ namespace PoetixSDK.Editor
             bool anyHasMenu = false;
             foreach (var targetObj in targets)
             {
-                bool has = ((Component)targetObj).GetComponent<DeveloperDebugHUD>() != null;
+                bool has = ((Component)targetObj).GetComponent<PoetixDebugMenu>() != null;
                 allHaveMenu &= has;
                 anyHasMenu |= has;
             }
 
             EditorGUI.showMixedValue = anyHasMenu && !allHaveMenu;
             EditorGUI.BeginChangeCheck();
-            bool enable = EditorGUILayout.Toggle(new GUIContent("Developer Debug Menu",
-                "In-game panel (F1 by default, set on the Debug Menu component) for inspecting variables, the log, and jumping between beats. " +
-                "Only active in the Editor and Development builds."), allHaveMenu);
+            bool enable = EditorGUILayout.Toggle(new GUIContent("Debug Menu",
+                "In-game menu for editing variables, jumping between beats and reading a log of what the story did. Works in the " +
+                "Editor and Development builds, and in release builds with Also in Release Builds."), allHaveMenu);
             EditorGUI.showMixedValue = false;
-            if (!EditorGUI.EndChangeCheck()) return;
-
-            foreach (var targetObj in targets)
+            if (EditorGUI.EndChangeCheck())
             {
-                var ui = (DialogueBox)targetObj;
-                var existing = ui.GetComponent<DeveloperDebugHUD>();
-                if (enable && existing == null)
+                foreach (var targetObj in targets)
                 {
-                    var hud = Undo.AddComponent<DeveloperDebugHUD>(ui.gameObject);
-                    var hudSo = new SerializedObject(hud);
-                    hudSo.FindProperty("dialogueUI").objectReferenceValue = ui;
-                    hudSo.FindProperty("dialogueManager").objectReferenceValue =
-                        serializedObject.FindProperty("dialogueManager")?.objectReferenceValue;
-                    hudSo.ApplyModifiedProperties();
+                    var ui = (DialogueBox)targetObj;
+                    var existing = ui.GetComponent<PoetixDebugMenu>();
+                    if (enable && existing == null)
+                    {
+                        var menu = Undo.AddComponent<PoetixDebugMenu>(ui.gameObject);
+                        // Hidden like the Dialogue Manager: its settings are drawn here.
+                        menu.hideFlags |= HideFlags.HideInInspector;
+                        var menuSo = new SerializedObject(menu);
+                        menuSo.FindProperty("dialogueManager").objectReferenceValue =
+                            serializedObject.FindProperty("dialogueManager")?.objectReferenceValue;
+                        menuSo.ApplyModifiedProperties();
+                    }
+                    else if (!enable && existing != null)
+                    {
+                        Undo.DestroyObjectImmediate(existing);
+                    }
                 }
-                else if (!enable && existing != null)
-                {
-                    Undo.DestroyObjectImmediate(existing);
-                }
+                serializedObject.ApplyModifiedProperties();
+                GUIUtility.ExitGUI();
             }
-            serializedObject.ApplyModifiedProperties();
-            GUIUtility.ExitGUI();
+
+            if (allHaveMenu) DrawDebugMenuSettings();
         }
+
+        /// <summary>The Debug Menu's own settings, under its toggle (the component itself is hidden on a Dialogue Box).</summary>
+        private void DrawDebugMenuSettings()
+        {
+            var menus = new Object[targets.Length];
+            for (int i = 0; i < targets.Length; i++) menus[i] = ((Component)targets[i]).GetComponent<PoetixDebugMenu>();
+            if (_debugMenuSo == null || _debugMenuSo.targetObjects.Length != menus.Length || _debugMenuSo.targetObject != menus[0])
+            {
+                _debugMenuSo = new SerializedObject(menus);
+            }
+
+            _debugMenuSo.Update();
+            EditorGUI.indentLevel++;
+            PoetixDebugMenuEditor.DrawSettings(_debugMenuSo);
+            EditorGUI.indentLevel--;
+            _debugMenuSo.ApplyModifiedProperties();
+        }
+
+        private SerializedObject? _debugMenuSo;
 
         /// <summary>Draws serialized fields added by subclasses so they are never hidden by the grouped layout.</summary>
         private void DrawExtraProperties()

@@ -40,7 +40,7 @@ namespace PoetixSDK.Tests.CoreTests
         public void DialogueUIPrefab_DoesNotIncludeDebugMenu()
         {
             string prefab = File.ReadAllText(Path.Combine(PrefabFolder, "PoetixDialogueBox.prefab"));
-            string hudGuid = MetaGuid(Path.Combine(PackageRoot, "Runtime", "UI", "Debug", "DeveloperDebugHUD.cs"));
+            string hudGuid = MetaGuid(Path.Combine(PackageRoot, "Runtime", "UI", "Debug", "PoetixDebugMenu.cs"));
 
             Assert.DoesNotContain(hudGuid, prefab);
         }

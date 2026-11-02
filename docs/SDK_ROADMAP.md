@@ -66,7 +66,7 @@ Do not re-open these without a reason. Items marked **(re-opened)** are being di
 |---|---|---|
 | **Core** (`Runtime/Core`, pure C#, .NET Standard 2.1) | JSON parser and models, simulator (`SceneSimulatorManager`), variables (`RuntimeBlackboard`, `StoryValue`), conditions, `{{var}}` templates, `StoryValidator`, story constants generator, typewriter and auto-advance timing, layout math (`DialogueLayoutCalculator`), save state (`SimulatorStateDTO`), `ChoiceDisplayBuilder`, `ColorContrast` | Well tested; API not reviewed recently |
 | **Unity runtime** (`Runtime/Unity`) | `DialogueManager`, `DialogueStarter`, `DialogueState`, `DialogueInput`, `DialogueKeys`, `StoryAsset`, `BeatPicker` | Partly reviewed |
-| **UI** (`Runtime/UI`) | `DialogueBox` and its internal pieces (animator, typewriter, input, choice list), `DialogueChoiceButton`, themes, layouts, `DialogueAudioConfig`, `DeveloperDebugHUD`, built-in prefabs | Mostly done |
+| **UI** (`Runtime/UI`) | `DialogueBox` and its internal pieces (animator, typewriter, input, choice list), `DialogueChoiceButton`, themes, layouts, `DialogueAudioConfig`, `PoetixDebugMenu`, built-in prefabs | Mostly done |
 | **Editor** (`Editor`) | Inspectors for Dialogue Box, Dialogue Manager, Dialogue Starter, theme and story; Story Viewer window; story importer; portrait importer; constants menu; prefab and theme builders; hierarchy icons; TMP Essentials setup; package exporter | Dialogue Box Inspector and Story Viewer done, the rest not |
 | **Around the package** | Quickstart sample, `PoetixDemo/` project, tests (`Tests~`), CI, README, QUICKSTART, THEMING, CHANGELOG, Asset Store listing | Mostly out of date |
 
@@ -135,7 +135,7 @@ These are the two main remaining jobs on what is already built. They go one item
 - [ ] **Theme Inspector.**
 - [ ] **Dialogue Box Inspector.** Audio and Text & Pacing (was Playback) are decluttered (5.12). Check every tooltip against the app's wording.
 - [ ] **Story Viewer window.** Check how a character with an empty name is shown, and how lines with no character are shown (no name, never "Narrator"). Check a story with zero roots and a story with several roots.
-- [ ] **Debug menu** (`DeveloperDebugHUD`). Check it at small and large resolutions and with each theme, and check its keyboard focus against `DialogueInput`.
+- [ ] **Debug menu** (`PoetixDebugMenu`). Check it at small and large resolutions and with each theme, and check its keyboard focus against `DialogueInput`.
 - [ ] **Menus** (5.14).
 
 The Dialogue Starter Inspector is tuned with the starting helpers (5.4).
@@ -430,7 +430,7 @@ Left:
 
 ### 5.17 Samples and demo
 
-- [ ] **Quickstart sample**: rebuild it on the current setup. Use `PoetixDialogueBox` + `DialogueStarter`, delete `QuickstartDialogueTrigger.cs` (it duplicates the starter, uses `DeveloperDebugHUD.IsEditingTextField` instead of `DialogueInput`, and has a `speakerPortrait` field that portraits on the story replaced), and set portraits on the story.
+- [ ] **Quickstart sample**: rebuild it on the current setup. Use `PoetixDialogueBox` + `DialogueStarter`, delete `QuickstartDialogueTrigger.cs` (it duplicates the starter, uses `PoetixDebugMenu.IsEditingTextField` instead of `DialogueInput`, and has a `speakerPortrait` field that portraits on the story replaced), and set portraits on the story.
 - [ ] **Demo project** (`PoetixDemo/`): replace the separate runner and UI objects with the package prefab. Assign portraits. Stop building the dialogue hierarchy in `SampleSceneBuilder`; a scene rebuilt by it today uses the fallback theme's sounds, not the demo's own dialogue sounds. Keep its HUD and toasts separate, and ideally rebuild the HUD gold counter with Story Variable Event (5.3) as a showcase.
 - [ ] Possibly a "Dialogue UI Gallery" sample: one story, every theme and layout, switchable at runtime.
 - [ ] Possibly a "Custom UI" sample: the events example from the docs.

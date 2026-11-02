@@ -27,8 +27,8 @@ namespace PoetixSDK.UI.Audio
         [SerializeField] private AudioMixerGroup? output;
 
         /// <summary>
-        /// The Audio Source the sounds play from. When none is set, the dialogue box adds a 2D one to itself. Set your own
-        /// for 3D sound or effects.
+        /// The Audio Source the sounds play from. When none is set, the dialogue box uses an Audio Source on its object as it
+        /// is set up, or adds a hidden 2D one. Set your own for 3D sound or effects.
         /// </summary>
         public AudioSource? AudioSource
         {
@@ -85,13 +85,16 @@ namespace PoetixSDK.UI.Audio
         {
             if (audioSource == null && host != null)
             {
+                // An Audio Source already on the object is the game's own: it is used as it is set up.
                 audioSource = host.GetComponent<AudioSource>();
                 if (audioSource == null)
                 {
                     audioSource = host.AddComponent<AudioSource>();
+                    audioSource.spatialBlend = 0f; // 2D UI sound
+                    audioSource.playOnAwake = false;
+                    // The box's Audio section has the settings that matter (Volume, Output), so the added source stays out of the Inspector.
+                    audioSource.hideFlags |= HideFlags.HideInInspector;
                 }
-                audioSource.spatialBlend = 0f; // 2D UI sound
-                audioSource.playOnAwake = false;
             }
             ApplyOutput();
         }

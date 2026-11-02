@@ -25,7 +25,7 @@
 | **Headless CI / Server Simulation** | ✅ **Yes** (`dotnet test` in ~100ms) | ⚠️ Complex setup | ⚠️ Complex setup | ❌ Requires Unity Editor |
 | **Statement Line Coverage** | ✅ **100.0% (34/34 classes)** | ⚠️ Unspecified | ⚠️ Partial | ❌ No automated tests |
 | **Compile-Time Typed Code Generation** | ✅ **Yes** (Beats, Vars, Scenes constants) | ❌ String-based / Roslyn parser | ❌ String-based queries | ❌ Lua strings / Magic strings |
-| **Out-of-the-Box In-Game Debug HUD** | ✅ **Yes** (`[F1]`/`[Tab]` beat teleport & live vars) | ❌ Custom UI needed | ❌ Custom UI needed | ⚠️ Separate window |
+| **Out-of-the-Box In-Game Debug HUD** | ✅ **Yes** (`[F1]` beat teleport & live vars) | ❌ Custom UI needed | ❌ Custom UI needed | ⚠️ Separate window |
 | **Fast-Forward & Typewriter Cadence** | ✅ **Yes** (Punctuation cadence + Ctrl/Tab skip) | ⚠️ Basic skip | ⚠️ Basic skip | ⚠️ Basic skip |
 | **Single-Line Save & Load** | ✅ **Yes** (`ExportStateJson` / `ImportStateJson`) | ⚠️ Manual variable storage | ⚠️ JSON snapshot string | ⚠️ Complex database system |
 | **1-Click Dialogue Box Setup** | ✅ **Yes** (`Tools > Poetix > Create Dialogue Box`) | ❌ Manual setup | ❌ Manual setup | ⚠️ Wizard menu |
@@ -49,7 +49,7 @@ graph TD
 
     subgraph "Pillar 2: Adaptable Presentation, Theming & Tools"
         UI["<b>Poetix.UI & Themes</b><br/>────────────────────────<br/>• Polymorphic Views<br/>• DialogueBox<br/>• 4 Built-in Themes<br/>• Character Audio/Faces<br/>• Fast-Forward Skip<br/>• Choice Buttons & SFX"]
-        DevTools["<b>Poetix.Editor & Tools</b><br/>────────────────────────<br/>• Visual Story Browser<br/>• Debug HUD (F1/Tab)<br/>• Live Execution Logger"]
+        DevTools["<b>Poetix.Editor & Tools</b><br/>────────────────────────<br/>• Visual Story Browser<br/>• Debug Menu (F1)<br/>• Live Execution Logger"]
     end
 
     subgraph "Pillar 3: Showcase Sample Game"
@@ -71,7 +71,7 @@ graph TD
    - Drop-in presentation layer with studio-grade typewriter streaming, natural punctuation pauses, dialogue that keeps running in pause menus, portrait presentation, theme sounds that can go through your Audio Mixer, and fast-forward skipping (`Ctrl`/`Tab`/Gamepad `RB`).
    - **6 Built-in Themes**: Modern Minimal, Fantasy Parchment, Retro Pixel, Sci-Fi HUD, Comic Pop and High Contrast, each with its own fonts, art, motion and sounds.
    - **1-Click Dialogue Box**: In any scene, select **Tools > Poetix > Create Dialogue Box** to add a complete dialogue system as a single object.
-   - Full diagnostic suite (`DeveloperDebugHUD`) toggled via `[F1]` or `[Tab]` with production safety modes (`DialogueDebugMode`).
+   - Full diagnostic suite (`PoetixDebugMenu`) toggled via `[F1]` with production safety modes (`DialogueDebugMode`).
 3. **[Showcase Sample Game (`PoetixDemo`)](PoetixDemo/README.md)**:
    - Playable 2D adventure: *The Forsaken Outpost*, demonstrating quests, karma mechanics, variable interpolation (`{{Gold}}`), sound effects, and NPC interactions.
 
@@ -161,7 +161,7 @@ private void Update()
 }
 ```
 
-5. Press Play! Press `[F1]` or `[Tab]` anytime during playmode to open the in-game debug HUD.
+5. Press Play! Press `[F1]` anytime during playmode to open the in-game debug HUD.
 
 👉 **[Read the Complete 3-Minute Quickstart & Recipe Guide](Poetix/QUICKSTART.md)** &nbsp;|&nbsp; 🌐 **[Poetix Web Editor & Documentation](https://www.poetix.app/docs)**
 

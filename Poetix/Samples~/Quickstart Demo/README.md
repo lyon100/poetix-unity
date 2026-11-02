@@ -36,7 +36,7 @@ If you imported this sample from the Unity Package Manager:
    - Notice the **natural punctuation cadence** (subtle breathing pauses on commas and periods).
    - Try holding **[Left Control]**, **[Tab]**, or Gamepad **[RB]** to test **Fast-Forward / Skip mode** (stops safely at choices!).
    - Select branching dialogue choices using mouse clicks, screen taps, or keyboard hotkeys **[1-4]**.
-   - To inspect live blackboard variables (`Gold`, `Accepted Quest`), select **DialogueCanvas**, turn on **Developer Debug Menu** under **Debugging**, then press **[F1]** during play.
+   - To inspect live blackboard variables (`Gold`, `Accepted Quest`), select **DialogueCanvas**, turn on **Debug Menu** under **Debugging**, then press **[F1]** during play.
 
 ---
 
