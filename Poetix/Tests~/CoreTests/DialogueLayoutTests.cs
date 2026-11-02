@@ -127,22 +127,53 @@ namespace PoetixSDK.Tests.CoreTests
         [Theory]
         [InlineData(BoxWidth.Full)]
         [InlineData(BoxWidth.Wide)]
-        public void ALargePortrait_StandsInFrontOfTheBox_AndTheTextMovesBesideIt(BoxWidth width)
+        public void ALargePortrait_StandsOnTheBox_AndTheLineKeepsTheFullWidth(BoxWidth width)
         {
-            var left = Calc(new DialogueLayoutOptions { Portrait = PortraitPlacement.LargeLeft, Width = width });
+            var metrics = DialogueLayoutMetrics.Default;
+            var options = new DialogueLayoutOptions { Portrait = PortraitPlacement.LargeLeft, Width = width, Height = BoxHeight.Tall, Name = NamePlacement.EdgeLeft };
+            var left = DialogueLayoutCalculator.Calculate(options, metrics);
             Assert.True(left.LargePortrait);
             Assert.False(left.InBoxPortrait);
-            // The portrait's right edge, measured from the box's left edge at the reference width.
-            float panelEdge = width == BoxWidth.Full
-                ? DialogueLayoutCalculator.FullWidthMargin
-                : (DialogueLayoutCalculator.ReferenceWidth - DialogueLayoutCalculator.WideWidth) / 2f;
-            float portraitRight = DialogueLayoutCalculator.LargePortraitMargin + DialogueLayoutCalculator.LargePortraitWidth - panelEdge;
-            Assert.True(left.TextInsetLeft + DialogueLayoutMetrics.Default.ContentPaddingSide > portraitRight, "text under the portrait");
+            Assert.Equal(0f, left.TextInsetLeft);
             Assert.Equal(0f, left.TextInsetRight);
 
-            var right = Calc(new DialogueLayoutOptions { Portrait = PortraitPlacement.LargeRight, Width = width });
-            Assert.Equal(left.TextInsetLeft, right.TextInsetRight);
-            Assert.Equal(0f, right.TextInsetLeft);
+            // On the box's top edge, lined up with the text's side padding, in the room above the box.
+            var rect = left.LargePortraitRect;
+            float boxTop = DialogueLayoutCalculator.ScreenMargin + DialogueLayoutCalculator.TallHeight;
+            Assert.Equal(boxTop, rect.Position.Y);
+            Assert.True(boxTop + rect.Size.Y <= DialogueLayoutCalculator.ReferenceHeight - DialogueLayoutCalculator.ScreenMargin, "off the top of the screen");
+            float panelLeft = width == BoxWidth.Full ? DialogueLayoutCalculator.FullWidthMargin : -DialogueLayoutCalculator.WideWidth / 2f;
+            Assert.Equal(width == BoxWidth.Full ? 0f : 0.5f, rect.AnchorMin.X);
+            Assert.Equal(panelLeft + metrics.ContentPaddingSide, rect.Position.X);
+
+            // The name on the edge moves beside it.
+            Assert.True(left.NameShiftForPortrait > DialogueLayoutCalculator.LargePortraitWidth);
+            Assert.Equal(left.NameShiftForPortrait, left.NamePlate.Position.X);
+
+            options.Portrait = PortraitPlacement.LargeRight;
+            var right = DialogueLayoutCalculator.Calculate(options, metrics);
+            Assert.Equal(-rect.Position.X, right.LargePortraitRect.Position.X);
+            Assert.Equal(1f, right.LargePortraitRect.Pivot.X);
+            Assert.Equal(0f, right.NameShiftForPortrait);
+        }
+
+        [Fact]
+        public void ALargePortrait_WithTheBoxAtTheTop_StandsInFrontOfIt_AndTheTextMovesBesideIt()
+        {
+            var result = Calc(new DialogueLayoutOptions { Portrait = PortraitPlacement.LargeLeft, Box = BoxPosition.Top });
+            Assert.Equal(DialogueLayoutCalculator.ScreenMargin, result.LargePortraitRect.Position.Y);
+            Assert.True(result.TextInsetLeft > DialogueLayoutCalculator.LargePortraitWidth, "text under the portrait");
+            Assert.Equal(0f, result.NameShiftForPortrait);
+        }
+
+        [Theory]
+        [InlineData(256f, 256f, 480f, 480f)]
+        [InlineData(400f, 1000f, 280f, 700f)]
+        [InlineData(1000f, 500f, 480f, 240f)]
+        public void ALargePortrait_TakesTheImagesShape(float imageWidth, float imageHeight, float width, float height)
+        {
+            var room = new LayoutVector(480f, 700f);
+            Assert.Equal(new LayoutVector(width, height), DialogueLayoutCalculator.FitLargePortrait(room, imageWidth, imageHeight));
         }
 
         [Theory]
@@ -191,13 +222,24 @@ namespace PoetixSDK.Tests.CoreTests
         }
 
         [Fact]
-        public void Subtitles_AreSmallCenteredAndWithoutPortrait()
+        public void Subtitles_AreCenteredText_WithoutPanelOrPortrait()
         {
             var result = Calc(DialogueLayoutOptions.For(LayoutPreset.Subtitles));
             Assert.Equal(DialogueTextAlignment.Center, result.Alignment);
             Assert.Equal(new LayoutVector(900f, 190f), result.Panel.Size);
+            Assert.False(result.ShowPanel);
             Assert.False(result.InBoxPortrait);
             Assert.Equal(0.5f, result.NamePlate.Pivot.X);
+        }
+
+        [Fact]
+        public void ThePanel_IsShownUnlessTurnedOff_AndTurningItOffIsCustom()
+        {
+            Assert.True(Calc(new DialogueLayoutOptions()).ShowPanel);
+            Assert.Equal(LayoutPreset.Custom, new DialogueLayoutOptions { ShowPanel = false }.MatchingPreset());
+            var boxed = DialogueLayoutOptions.For(LayoutPreset.Subtitles);
+            boxed.ShowPanel = true;
+            Assert.Equal(LayoutPreset.Custom, boxed.MatchingPreset());
         }
 
         [Fact]
@@ -206,7 +248,8 @@ namespace PoetixSDK.Tests.CoreTests
             var result = Calc(DialogueLayoutOptions.For(LayoutPreset.VisualNovel));
             Assert.True(result.LargePortrait);
             Assert.Equal(0.5f, result.Choices.AnchorMin.Y);
-            Assert.Equal(320f, result.Panel.Size.Y);
+            Assert.Equal(DialogueLayoutCalculator.NormalHeight, result.Panel.Size.Y);
+            Assert.Equal(0f, result.TextInsetLeft);
         }
 
         [Theory]

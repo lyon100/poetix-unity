@@ -112,6 +112,57 @@ namespace PoetixSDK.UI.Layout
             return height * Mathf.Cos(tilt) + width * Mathf.Sin(tilt);
         }
 
+        /// <summary>
+        /// For a layout without a panel: hides the theme's panel (its second layer, corners and shadow too) and outlines the
+        /// line, a name without a plate and a continue prompt without a button, so they read over the game. Applied after
+        /// the theme, which it overrides; the next application restores the theme's look. The panel stays clickable.
+        /// </summary>
+        public static void HidePanel(DialogueBoxParts parts)
+        {
+            if (parts.Panel != null) parts.Panel.color = Color.clear;
+            if (parts.PanelInner != null) parts.PanelInner.enabled = false;
+            foreach (var corner in parts.Corners) corner.gameObject.SetActive(false);
+            if (parts.PanelShadow != null) parts.PanelShadow.enabled = false;
+
+            Outline(parts.Body);
+            if (!IsShown(parts.NamePlate)) Outline(parts.SpeakerName);
+            if (!IsShown(parts.ContinueButton))
+            {
+                Outline(parts.ContinueGlyph);
+                Outline(parts.ContinueLabel);
+            }
+        }
+
+        private static bool IsShown(Image? image) => image != null && image.enabled && image.color.a > 0.01f;
+
+        // Outlined copies of font materials, by source material, shared by every box.
+        private static readonly System.Collections.Generic.Dictionary<Material, Material> s_outlined = new();
+
+        // Subtitle style: light text with a dark, solid-edged halo (the font material's underlay). Dark text, meant for the
+        // theme's panel, is lightened. Fonts whose shader has no underlay keep their material.
+        private static void Outline(TMP_Text? text)
+        {
+            if (text == null) return;
+            var c = text.color;
+            if (0.299f * c.r + 0.587f * c.g + 0.114f * c.b < 0.5f) text.color = Color.Lerp(c, new Color(1f, 1f, 1f, c.a), 0.8f);
+
+            var source = text.fontSharedMaterial;
+            if (source == null || !source.HasProperty(ShaderUtilities.ID_UnderlayColor)) return;
+            if (!s_outlined.TryGetValue(source, out var outlined) || outlined == null)
+            {
+                outlined = new Material(source) { name = source.name + " (Outlined)", hideFlags = HideFlags.DontSave };
+                outlined.EnableKeyword(ShaderUtilities.Keyword_Underlay);
+                outlined.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(0f, 0f, 0f, 0.85f));
+                outlined.SetFloat(ShaderUtilities.ID_UnderlayOffsetX, 0f);
+                outlined.SetFloat(ShaderUtilities.ID_UnderlayOffsetY, 0f);
+                outlined.SetFloat(ShaderUtilities.ID_UnderlayDilate, 0.75f);
+                outlined.SetFloat(ShaderUtilities.ID_UnderlaySoftness, 0.25f);
+                ShaderUtilities.UpdateShaderRatios(outlined);
+                s_outlined[source] = outlined;
+            }
+            text.fontSharedMaterial = outlined;
+        }
+
         private static void Place(RectTransform rect, LayoutRect place, bool setSize)
         {
             rect.anchorMin = ToVector(place.AnchorMin);

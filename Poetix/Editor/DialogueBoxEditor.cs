@@ -87,6 +87,7 @@ namespace PoetixSDK.Editor
             ("portrait", "Portrait"),
             ("name", "Speaker Name"),
             ("lineAlignment", "Line Alignment"),
+            ("showPanel", "Show Panel"),
         };
 
         private static readonly GUIContent[] RevealOptions = { new("Typewriter"), new("Instant") };

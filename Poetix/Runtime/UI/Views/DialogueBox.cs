@@ -514,8 +514,10 @@ namespace PoetixSDK.UI
             DialogueThemeApplier.RestoreBaseline(parts, _themeBaseline);
             var metrics = LayoutMetrics(theme, parts);
             _layoutResult = DialogueLayoutApplier.Apply(layout, parts, metrics);
+            _nameShift = 0f;
             _appliedLayoutKey = layout.Key;
             DialogueThemeApplier.ApplyTheme(theme, parts, _themeBaseline, textScale, namePlatePlacedByLayout: _layoutResult != null);
+            if (_layoutResult != null && !_layoutResult.ShowPanel) DialogueLayoutApplier.HidePanel(parts);
             _appliedTheme = theme;
             // The name plate's size is only known once the theme (font, padding, text size) is on it; the line and the
             // choices then make room for it.
@@ -530,6 +532,7 @@ namespace PoetixSDK.UI
                 }
             }
             ApplyPortraitLayout();
+            FitPanelToLine();
 
             if (theme != null)
             {
@@ -788,6 +791,7 @@ namespace PoetixSDK.UI
             {
                 dialogueBodyText.text = line;
                 dialogueBodyText.maxVisibleCharacters = int.MaxValue;
+                FitPanelToLine();
             }
             if (continueIndicator != null) continueIndicator.SetActive(choices.Count == 0);
             var choicesParent = ChoicesParent;
@@ -1320,6 +1324,23 @@ namespace PoetixSDK.UI
                 _currentLineLength = dialogueBodyText.textInfo.characterCount;
                 DisplayChoicesIfReady();
             }
+            FitPanelToLine();
+        }
+
+        // Without a panel the box fits its line: the name and line then sit at the box's screen edge, however long the
+        // line, and the continue prompt stays below it. With a panel (or choices inside it) the layout's height is kept.
+        private void FitPanelToLine()
+        {
+            if (_layoutResult == null || _layoutResult.ShowPanel || _layoutResult.ChoicesInsideBox || dialogueBodyText == null) return;
+            var panel = Parts.Panel;
+            if (panel == null) return;
+            var panelRect = panel.rectTransform;
+            var body = dialogueBodyText.rectTransform;
+            // Everything in the panel but the line: the paddings and the room for the name above it.
+            float around = panelRect.rect.height - body.rect.height;
+            float prompt = continueIndicator != null ? ((RectTransform)continueIndicator.transform).rect.height : 0f;
+            float line = dialogueBodyText.GetPreferredValues(dialogueBodyText.text, body.rect.width, 0f).y;
+            panelRect.sizeDelta = new Vector2(panelRect.sizeDelta.x, around + line + prompt);
         }
 
         // The portrait for a line: the portrait resolver's when it gives one, else the story's portrait for the character,
@@ -1346,6 +1367,9 @@ namespace PoetixSDK.UI
 
         private float _textAreaLeft = float.NaN;
 
+        // How far the name plate is moved from where the layout put it, to follow a large portrait's width.
+        private float _nameShift;
+
         // Shows the portrait where the layout puts it: in the box (Left/Right), large beside it, or not at all. Without an
         // in-box portrait the frame is hidden and the name and line use its space.
         private void ShowPortrait(Sprite? portrait)
@@ -1363,11 +1387,30 @@ namespace PoetixSDK.UI
             if (frame != null) frame.gameObject.SetActive(inBox);
 
             var largeImage = Parts.LargePortrait;
+            // How much narrower than its room the large portrait is, once sized to the image; the text moves in by as much.
+            float largeSpare = 0f;
             if (largeImage != null)
             {
                 largeImage.sprite = portrait;
                 largeImage.preserveAspect = true;
                 largeImage.gameObject.SetActive(large);
+                if (large)
+                {
+                    var room = _layoutResult!.LargePortraitRect.Size;
+                    var fit = DialogueLayoutCalculator.FitLargePortrait(room, portrait!.rect.width, portrait.rect.height);
+                    largeImage.rectTransform.sizeDelta = new Vector2(fit.X, fit.Y);
+                    largeSpare = room.X - fit.X;
+                }
+            }
+
+            // A name on the edge beside a portrait standing on the box follows the portrait's width, and goes back to the
+            // box's corner for lines without one.
+            var plate = Parts.NamePlate;
+            if (plate != null && _layoutResult != null && _layoutResult.NameShiftForPortrait > 0f)
+            {
+                float nameShift = large ? -largeSpare : -_layoutResult.NameShiftForPortrait;
+                plate.rectTransform.anchoredPosition += new Vector2(nameShift - _nameShift, 0f);
+                _nameShift = nameShift;
             }
 
             var textArea = Parts.TextArea;
@@ -1376,8 +1419,10 @@ namespace PoetixSDK.UI
             {
                 // The name and line make room for the portrait in the box, or a large one standing in front of it.
                 bool makeRoom = inBox || large;
-                textArea.offsetMin = new Vector2(makeRoom ? _layoutResult.TextInsetLeft : 0f, textArea.offsetMin.y);
-                textArea.offsetMax = new Vector2(makeRoom ? -_layoutResult.TextInsetRight : 0f, textArea.offsetMax.y);
+                float insetLeft = _layoutResult.TextInsetLeft > 0f ? Mathf.Max(0f, _layoutResult.TextInsetLeft - largeSpare) : 0f;
+                float insetRight = _layoutResult.TextInsetRight > 0f ? Mathf.Max(0f, _layoutResult.TextInsetRight - largeSpare) : 0f;
+                textArea.offsetMin = new Vector2(makeRoom ? insetLeft : 0f, textArea.offsetMin.y);
+                textArea.offsetMax = new Vector2(makeRoom ? -insetRight : 0f, textArea.offsetMax.y);
             }
             else
             {

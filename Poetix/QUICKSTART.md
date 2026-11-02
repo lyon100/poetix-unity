@@ -386,10 +386,10 @@ A theme decides how the dialogue box looks; the **Layout** decides where its par
 | **Side Choices** | Name on the box's top edge, choices in a list at the right. |
 | **Storybook** | Name centered on the box's top edge. |
 | **JRPG** | Full-width box, name on its edge, choices in a list at the right. |
-| **Visual Novel** | A large standing portrait in front of a tall full-width box, with the name and line beside it; choices in the middle of the screen. |
-| **Subtitles** | A small box without a portrait, with centered text. |
+| **Visual Novel** | A large portrait standing on a full-width box, with the name beside it on the box's edge; choices in the middle of the screen. |
+| **Subtitles** | Centered text at the bottom of the screen, without a panel or portrait. |
 
-The settings: **Box Position** (bottom, top, center), **Box Width** (wide, compact, full), **Box Height**, **Choices** (above the box, side list, inside the box in place of the line, center of the screen), **Portrait** (left, right, none, large left, large right), **Speaker Name** (inside, on the edge at the left, centered on the edge) and **Line Alignment**. **Arrange Pieces by Hand** turns the layout off, so pieces you drag in the Scene view (or in your own prefab of the box) stay where you put them; the theme still styles them. Turning it off puts them back where the settings say. From code this is `LayoutPreset.Manual`.
+The settings: **Box Position** (bottom, top, center), **Box Width** (wide, compact, full), **Box Height**, **Choices** (above the box, side list, inside the box in place of the line, center of the screen), **Portrait** (left, right, none, large left, large right), **Speaker Name** (inside, on the edge at the left, centered on the edge), **Line Alignment** and **Show Panel**. With Show Panel off, only the name and line are shown, with a dark outline so they read over the game; text the theme colored dark for its panel is lightened, and the theme's name plate and continue prompt stay. **Arrange Pieces by Hand** turns the layout off, so pieces you drag in the Scene view (or in your own prefab of the box) stay where you put them; the theme still styles them. Turning it off puts them back where the settings say. From code this is `LayoutPreset.Manual`.
 
 Each theme names a layout it is designed for (Fantasy Parchment: Storybook; Retro Pixel: JRPG; Sci-Fi HUD and Comic Pop: Side Choices). When the box uses another one, a **Use It** button appears under the Theme menu. The **Preview** foldout on the Dialogue Box shows the box with its theme and layout.
 

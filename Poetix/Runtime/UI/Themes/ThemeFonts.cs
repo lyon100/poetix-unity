@@ -37,7 +37,8 @@ namespace PoetixSDK.UI.Themes
             }
 #endif
             // 48 px sampling on a 512 atlas is enough for dialogue text up to about 48 px; more atlases are added when full.
-            var fontAsset = TMP_FontAsset.CreateFontAsset(fontFile, 48, 5, GlyphRenderMode.SDFAA, 512, 512, AtlasPopulationMode.Dynamic, true);
+            // The padding leaves room for the outline that text without a panel gets (a fifth of the letter height).
+            var fontAsset = TMP_FontAsset.CreateFontAsset(fontFile, 48, 10, GlyphRenderMode.SDFAA, 512, 512, AtlasPopulationMode.Dynamic, true);
             if (fontAsset == null) return null;
             fontAsset.name = name;
             fontAsset.hideFlags = HideFlags.DontSave;

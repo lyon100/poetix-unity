@@ -17,10 +17,10 @@ namespace PoetixSDK.Core.Layout
         /// <summary>A full-width box with the name on its top edge and choices in a list at the right.</summary>
         JRPG,
 
-        /// <summary>A large standing portrait beside a tall full-width box; choices in the middle of the screen.</summary>
+        /// <summary>A large portrait standing on a full-width box; choices in the middle of the screen.</summary>
         VisualNovel,
 
-        /// <summary>A small box without a portrait, with centered text, like subtitles.</summary>
+        /// <summary>Centered text at the bottom of the screen without a panel or portrait, like subtitles.</summary>
         Subtitles,
 
         /// <summary>Settings changed by hand after picking a preset.</summary>
@@ -78,6 +78,9 @@ namespace PoetixSDK.Core.Layout
         public NamePlacement Name { get; set; } = NamePlacement.Inside;
         public DialogueTextAlignment Alignment { get; set; } = DialogueTextAlignment.Left;
 
+        /// <summary>Whether the panel is drawn. Without it only the name and line show, outlined so they read over the game.</summary>
+        public bool ShowPanel { get; set; } = true;
+
         /// <summary>The settings a preset stands for (Custom and Manual return Classic's).</summary>
         public static DialogueLayoutOptions For(LayoutPreset preset)
         {
@@ -93,7 +96,6 @@ namespace PoetixSDK.Core.Layout
                     return new DialogueLayoutOptions
                     {
                         Width = BoxWidth.Full,
-                        Height = BoxHeight.Tall,
                         Choices = ChoicePlacement.CenterScreen,
                         Portrait = PortraitPlacement.LargeLeft,
                         Name = NamePlacement.EdgeLeft,
@@ -106,6 +108,7 @@ namespace PoetixSDK.Core.Layout
                         Portrait = PortraitPlacement.None,
                         Name = NamePlacement.Inside,
                         Alignment = DialogueTextAlignment.Center,
+                        ShowPanel = false,
                     };
                 default:
                     return new DialogueLayoutOptions();
@@ -125,7 +128,7 @@ namespace PoetixSDK.Core.Layout
 
         public bool Equals(DialogueLayoutOptions other) =>
             Box == other.Box && Width == other.Width && Height == other.Height && Choices == other.Choices &&
-            Portrait == other.Portrait && Name == other.Name && Alignment == other.Alignment;
+            Portrait == other.Portrait && Name == other.Name && Alignment == other.Alignment && ShowPanel == other.ShowPanel;
     }
 
     /// <summary>A 2D value (engine-agnostic Vector2).</summary>
@@ -225,6 +228,12 @@ namespace PoetixSDK.Core.Layout
         /// <summary>The portrait is shown large beside the box instead of in it.</summary>
         public bool LargePortrait { get; set; }
 
+        /// <summary>
+        /// How far a name on the box's edge is moved right to clear a large portrait standing on the box (included in
+        /// <see cref="NamePlate"/>; 0 when nothing stands there).
+        /// </summary>
+        public float NameShiftForPortrait { get; set; }
+
         /// <summary>Size of the in-box portrait (smaller than usual in a short box).</summary>
         public float PortraitSize { get; set; }
 
@@ -240,6 +249,9 @@ namespace PoetixSDK.Core.Layout
         public float LineTop { get; set; }
 
         public DialogueTextAlignment Alignment { get; set; }
+
+        /// <summary>The panel is drawn; without it the name and line are outlined to read over the game.</summary>
+        public bool ShowPanel { get; set; } = true;
     }
 
     /// <summary>
@@ -252,19 +264,18 @@ namespace PoetixSDK.Core.Layout
         public const float FullWidthMargin = 40f;
         public const float WideWidth = 1200f;
         public const float CompactWidth = 900f;
+        public const float ReferenceHeight = 1080f;
         public const float NormalHeight = 270f;
         public const float ShortHeight = 190f;
         public const float TallHeight = 320f;
         public const float ChoiceGap = 20f;
         public const float ChoiceListWidth = 800f;
         public const float SideListWidth = 560f;
-        public const float ReferenceWidth = 1920f;
         public const float PortraitSize = 190f;
         public const float MinPortraitSize = 60f;
         public const float PortraitTextGap = 35f;
         public const float LargePortraitWidth = 480f;
         public const float LargePortraitHeight = 760f;
-        public const float LargePortraitMargin = 60f;
         public const float NameGap = 6f;
         public const float DefaultNamePlateHeight = 44f;
         public const float EdgeNameRoom = 6f;
@@ -303,7 +314,7 @@ namespace PoetixSDK.Core.Layout
             float plateHeight = metrics.NamePlateHeight > 0f ? metrics.NamePlateHeight : DefaultNamePlateHeight;
             // A name on the edge is centered on it: half of it sticks out above the box, half reaches into it.
             float edgeReach = plateHeight / 2f + NameGap;
-            var result = new DialogueLayoutResult { Alignment = options.Alignment };
+            var result = new DialogueLayoutResult { Alignment = options.Alignment, ShowPanel = options.ShowPanel };
             float height = HeightOf(options.Height);
             float width = WidthOf(options.Width);
             bool full = options.Width == BoxWidth.Full;
@@ -367,15 +378,28 @@ namespace PoetixSDK.Core.Layout
                     {
                         bool left = options.Portrait == PortraitPlacement.LargeLeft;
                         result.LargePortrait = true;
-                        // Stands on the bottom of the screen in front of the box; the name and line move beside it. The box's
-                        // edge is measured at the reference width (exact for a full-width box).
-                        result.LargePortraitRect = LayoutRect.At(left ? 0f : 1f, 0f, left ? 0f : 1f, 0f,
-                            left ? LargePortraitMargin : -LargePortraitMargin, 0f, LargePortraitWidth, LargePortraitHeight);
-                        float panelEdge = full ? FullWidthMargin : (ReferenceWidth - width) / 2f;
-                        float covered = LargePortraitMargin + LargePortraitWidth - panelEdge - metrics.ContentPaddingSide;
-                        float inset = Math.Max(0f, covered + PortraitTextGap);
-                        if (left) result.TextInsetLeft = inset;
-                        else result.TextInsetRight = inset;
+                        // Lined up with the box's contents (the same side padding as the text). Its size is the most it
+                        // takes; FitLargePortrait shrinks it to the image.
+                        float sideX = (full ? FullWidthMargin : 0f) + metrics.ContentPaddingSide;
+                        float anchorX = full ? (left ? 0f : 1f) : 0.5f;
+                        float x = full ? (left ? sideX : -sideX) : (left ? -width / 2f + sideX : width / 2f - sideX);
+                        if (options.Box == BoxPosition.Bottom)
+                        {
+                            // Stands on the box's top edge, with the room above the box; the line keeps the box's full
+                            // width, and a name on the edge moves beside the portrait.
+                            float boxTop = ScreenMargin + height;
+                            float room = Math.Min(LargePortraitHeight, ReferenceHeight - boxTop - ScreenMargin);
+                            result.LargePortraitRect = LayoutRect.At(anchorX, 0f, left ? 0f : 1f, 0f, x, boxTop, LargePortraitWidth, room);
+                            if (left && options.Name == NamePlacement.EdgeLeft) result.NameShiftForPortrait = LargePortraitWidth + PortraitTextGap;
+                        }
+                        else
+                        {
+                            // Stands on the bottom of the screen in front of the box; the name and line move beside it.
+                            result.LargePortraitRect = LayoutRect.At(anchorX, 0f, left ? 0f : 1f, 0f, x, ScreenMargin, LargePortraitWidth, LargePortraitHeight);
+                            float inset = LargePortraitWidth + PortraitTextGap;
+                            if (left) result.TextInsetLeft = inset;
+                            else result.TextInsetRight = inset;
+                        }
                         break;
                     }
             }
@@ -394,11 +418,23 @@ namespace PoetixSDK.Core.Layout
                 float panelCenterX = result.InBoxPortrait ? (result.TextInsetRight - result.TextInsetLeft) / 2f : 0f;
                 result.NamePlate = centered
                     ? LayoutRect.At(0.5f, 1f, 0.5f, 0.5f, panelCenterX, contentPaddingTop, 0f, 0f)
-                    : LayoutRect.At(0f, 1f, 0f, 0.5f, 0f, contentPaddingTop, 0f, 0f);
+                    : LayoutRect.At(0f, 1f, 0f, 0.5f, result.NameShiftForPortrait, contentPaddingTop, 0f, 0f);
                 // The lower half of a name plate on the edge reaches into the panel; keep the line below it.
                 result.LineTop = Math.Max(EdgeNameRoom, edgeReach - contentPaddingTop);
             }
             return result;
+        }
+
+        /// <summary>
+        /// Size of a large portrait for an image of this size: as big as fits the large portrait's room, keeping the image's
+        /// shape, so a square or wide image stands on the box instead of floating in a tall empty slot.
+        /// </summary>
+        /// <param name="room">The most the portrait takes (<see cref="DialogueLayoutResult.LargePortraitRect"/>'s size).</param>
+        public static LayoutVector FitLargePortrait(LayoutVector room, float imageWidth, float imageHeight)
+        {
+            if (imageWidth <= 0f || imageHeight <= 0f) return room;
+            float scale = Math.Min(room.X / imageWidth, room.Y / imageHeight);
+            return new LayoutVector(imageWidth * scale, imageHeight * scale);
         }
 
         // A choice list next to the panel's far edge: above a bottom or centered box, below a top box.

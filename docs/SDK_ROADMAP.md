@@ -407,7 +407,8 @@ Tasks:
 
 ### 5.13 Themes and layouts: what's left
 
-- [ ] **A minimal theme** (user's note): words with almost nothing behind them, or a faint panel. For subtitles and for passing remarks from someone in town. Pairs with the Subtitles layout. Maybe also a world-space "bark" option later (text above a character's head).
+- [x] **Text without a panel** (user's note: for subtitles and passing remarks; done 2026-11-02). Done as a layout setting, not a theme, so it works with every theme: **Show Panel** (off in the Subtitles preset) hides the panel, outlines the text with a dark halo (lightening text meant for a panel), and fits the invisible box to each line. Passing remarks themselves are left to the Dialogue Starter. Maybe a world-space "bark" option later (text above a character's head).
+- [x] **Visual Novel portrait** fixed (done 2026-11-02): stands on the box's top edge, lined up with the text and sized to the image; the line keeps the full width and a name on the edge moves beside the portrait; box back to normal height.
 - [ ] **Customizing theme pieces** (user's question: are the ribbon and similar parts customizable?). Each piece (name plate, decoration, corner ornaments, portrait overlay and backdrop, continue button) is a sprite + tint in the theme, so **Customize** and then replacing the sprite works. Check that every piece of every built-in theme can be replaced this way, and document it.
 - [ ] **Style Library** (user's question: how is it used?). The theme Inspector has **Show Style Library**. Write how to use it: pick a panel or prompt, drag it into a theme slot, tint it.
 - [ ] Drop cap (Fantasy mockup), which needs the first lines laid out in two passes. Low priority.

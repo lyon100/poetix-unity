@@ -37,16 +37,20 @@ namespace PoetixSDK.UI.Layout
         [Tooltip("Alignment of the line.")]
         public DialogueTextAlignment lineAlignment = DialogueTextAlignment.Left;
 
+        [Tooltip("Off: only the name and line are shown, without the theme's panel, outlined so they read over the game (subtitles).")]
+        public bool showPanel = true;
+
         /// <summary>True when layouts are off (the prefab's own arrangement is kept).</summary>
         public bool IsManual => preset == LayoutPreset.Manual;
 
         /// <summary>A text key of all settings, to notice changes.</summary>
-        public string Key => $"{preset}|{boxPosition}|{boxWidth}|{boxHeight}|{choices}|{portrait}|{name}|{lineAlignment}";
+        public string Key => $"{preset}|{boxPosition}|{boxWidth}|{boxHeight}|{choices}|{portrait}|{name}|{lineAlignment}|{showPanel}";
 
         /// <summary>The settings as Core layout options.</summary>
         public DialogueLayoutOptions ToOptions() => new()
         {
             Box = boxPosition, Width = boxWidth, Height = boxHeight, Choices = choices, Portrait = portrait, Name = name, Alignment = lineAlignment,
+            ShowPanel = showPanel,
         };
 
         /// <summary>Selects a preset and fills in its settings (Custom and Manual keep the current settings).</summary>
@@ -62,6 +66,7 @@ namespace PoetixSDK.UI.Layout
             portrait = options.Portrait;
             name = options.Name;
             lineAlignment = options.Alignment;
+            showPanel = options.ShowPanel;
         }
 
         /// <summary>Sets the preset to the one these settings match, or Custom (Manual is kept).</summary>
