@@ -159,6 +159,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `DialogueManager` closes the dialogue with a single error diagnostic when the story data is broken (missing or duplicated target beats, several matching auto choices, auto-choice cycles), and rethrows in `strictMode`. It no longer matches on exception message text.
 
 ### Fixed
+* **The box no longer jumps as it closes.** The portrait was removed before the close animation, so the name and line moved into its space while the box faded out. It now stays until the box is closed.
 * **Dialogue lines wrap again.** The built-in Dialogue Box had word wrapping turned off, so a long line ran out of the box, in the game and in previews.
 * The Dialogue Box Inspector's **Preview** leaves out the empty part of the screen, so the box and choices appear larger. A box in the middle of the screen still shows the whole screen.
 * Choice buttons on screen now take the new style when the theme changes (they kept the old theme until the next choice set), and removing the theme returns them to the button's own look. Edits to a theme asset during Play Mode now update the dialogue boxes using it.

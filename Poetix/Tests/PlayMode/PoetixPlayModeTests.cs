@@ -151,6 +151,38 @@ namespace PoetixSDK.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Closing_KeepsThePortraitAndText_UntilTheBoxIsClosed()
+        {
+            var box = CreateBox();
+            var theme = ScriptableObject.CreateInstance<PoetixSDK.UI.Themes.DialogueTheme>();
+            theme.openAnimation = PoetixSDK.UI.Themes.DialogueOpenAnimation.Fade;
+            theme.closeDuration = 0.3f;
+            _created.Add(theme);
+            box.ActiveTheme = theme;
+            var texture = new Texture2D(4, 4);
+            _created.Add(texture);
+            var portrait = Sprite.Create(texture, new Rect(0, 0, 4, 4), Vector2.zero);
+            _created.Add(portrait);
+            yield return null;
+
+            Poetix.Play("Intro");
+            box.SetPortrait(portrait);
+            yield return new WaitForSecondsRealtime(0.3f); // past the open animation
+            var frame = box.Parts.PortraitFrame!.gameObject;
+            var textArea = box.Parts.TextArea!;
+            float textLeft = textArea.offsetMin.x;
+            Assert.IsTrue(frame.activeSelf);
+
+            Poetix.Stop();
+            yield return null;
+            Assert.IsTrue(frame.activeSelf, "the portrait stays while the box closes");
+            Assert.AreEqual(textLeft, textArea.offsetMin.x, "the name and line stay where they are");
+
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.IsFalse(frame.activeSelf, "removed once the box is closed");
+        }
+
+        [UnityTest]
         public IEnumerator SpeakerNameResolver_ChangesTheShownName_AndNullMeansTheStorysName()
         {
             var box = CreateBox();

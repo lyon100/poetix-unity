@@ -1571,9 +1571,15 @@ namespace PoetixSDK.UI
             ResetFastForward();
             ClearChoices();
             _activeCustomPortrait = null;
-            ShowPortrait(null);
-            if (isActiveAndEnabled && dialoguePanel != null && dialoguePanel.activeSelf) _animator.Close(EffectiveTheme, () => SetPanelVisible(false));
-            else SetPanelVisible(false);
+            // The portrait is removed once the box is closed: removing it first moves the name and line into its space
+            // while the box is still closing. A conversation started meanwhile keeps its own portrait.
+            void Closed()
+            {
+                SetPanelVisible(false);
+                if (!_isDialogueActive) ShowPortrait(null);
+            }
+            if (isActiveAndEnabled && dialoguePanel != null && dialoguePanel.activeSelf) _animator.Close(EffectiveTheme, Closed);
+            else Closed();
 
             audioConfig.PlayClose();
         }
