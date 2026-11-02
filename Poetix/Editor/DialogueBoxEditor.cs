@@ -194,7 +194,6 @@ namespace PoetixSDK.Editor
             {
                 if (_managerSo != null) DialogueManagerGUI.DrawStoryCheck(_managerSo);
                 DrawHealthCheck((DialogueBox)target);
-                DrawLayoutSource((DialogueBox)target);
                 DrawBoxPreview((DialogueBox)target);
             }
 
@@ -485,10 +484,9 @@ namespace PoetixSDK.Editor
             }
             if (title == ReferencesTitle)
             {
-                EditorGUILayout.LabelField("The objects this script fills in: where the name and line are written, where choices " +
-                                           "go, and so on. The built-in dialogue box connects them already; they only matter after " +
-                                           "changing an editable copy (Repair References reconnects them). Choice Button Prefab " +
-                                           "can be replaced with your own button.", EditorStyles.wordWrappedMiniLabel);
+                EditorGUILayout.LabelField("The parts of the box this script writes to. They are already connected; change them only " +
+                                           "when you build your own layout. Choice Button Prefab can be your own button.",
+                    EditorStyles.wordWrappedMiniLabel);
             }
             if (title == InputTitle)
             {
@@ -557,7 +555,7 @@ namespace PoetixSDK.Editor
             EditorGUI.showMixedValue = mixed;
             EditorGUI.BeginChangeCheck();
             bool newByHand = EditorGUILayout.Toggle(new GUIContent("Arrange Pieces by Hand",
-                "Turns the layout off: pieces you move in the Scene view (or in an editable copy of the prefab) stay where you put " +
+                "Turns the layout off: pieces you move in the Scene view (or in your own prefab of the box) stay where you put " +
                 "them. The theme still styles them."), byHand);
             EditorGUI.showMixedValue = false;
             if (EditorGUI.EndChangeCheck())
@@ -573,10 +571,11 @@ namespace PoetixSDK.Editor
             }
             if (byHand)
             {
-                EditorGUILayout.HelpBox("The layout no longer moves the pieces: drag them in the Scene view (or in your editable " +
-                                        "copy of the prefab). Turning this off puts them back where the layout settings say.",
+                EditorGUILayout.HelpBox("The layout no longer moves the pieces: drag them in the Scene view (or in your own " +
+                                        "prefab of the box). Turning this off puts them back where the layout settings say.",
                     MessageType.None);
             }
+            if (targets.Length == 1) DrawLayoutSource((DialogueBox)target);
         }
 
         // Changes the layout of every selected box with undo, then shows it with the theme.
@@ -901,8 +900,8 @@ namespace PoetixSDK.Editor
         }
 
         /// <summary>
-        /// When this dialogue box is linked directly to the built-in package prefab, offers to save it as the user's
-        /// own prefab variant so the layout can be edited without touching package files.
+        /// When this dialogue box is linked directly to the built-in package prefab, offers to save it as the user's own
+        /// prefab (a variant of the built-in one), for using it in several scenes or rearranging and removing its parts.
         /// </summary>
         private void DrawLayoutSource(DialogueBox ui)
         {
@@ -911,11 +910,11 @@ namespace PoetixSDK.Editor
             var source = PrefabUtility.GetCorrespondingObjectFromSource(ui.gameObject);
             if (!DialoguePrefabBuilder.IsBuiltInPrefab(source)) return;
 
-            EditorGUILayout.Space(2);
+            EditorGUILayout.Space(4);
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
-            EditorGUILayout.LabelField("Uses the built-in Poetix layout. To move, resize or restyle its parts, " +
-                                       "create an editable copy first. Package updates still reach the copy.", EditorStyles.wordWrappedMiniLabel);
-            if (GUILayout.Button("Create Editable Copy"))
+            EditorGUILayout.LabelField("To use this box in several scenes, or to rearrange or remove its parts, save it as your " +
+                                       "own prefab. Package updates still reach it.", EditorStyles.wordWrappedMiniLabel);
+            if (GUILayout.Button("Save as My Prefab"))
             {
                 CreateEditableCopy(ui);
                 GUIUtility.ExitGUI();
@@ -938,7 +937,7 @@ namespace PoetixSDK.Editor
             var variant = PrefabUtility.SaveAsPrefabAssetAndConnect(ui.gameObject, path, InteractionMode.UserAction);
             if (variant == null)
             {
-                EditorUtility.DisplayDialog("Poetix", $"Could not create an editable copy at {path}.", "OK");
+                EditorUtility.DisplayDialog("Poetix", $"Could not save the prefab at {path}.", "OK");
                 return;
             }
 
@@ -947,7 +946,7 @@ namespace PoetixSDK.Editor
             uiSo.ApplyModifiedProperties();
 
             EditorGUIUtility.PingObject(variant);
-            Debug.Log($"[Poetix] Created an editable Dialogue Box at {path}. Double-click it to edit the layout.", variant);
+            Debug.Log($"[Poetix] Saved the Dialogue Box as your own prefab at {path}. Double-click it to edit it.", variant);
         }
 
         /// <summary>Reconnects missing references to child objects with the standard names. Returns a summary.</summary>

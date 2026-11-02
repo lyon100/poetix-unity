@@ -101,7 +101,7 @@ This adds one object, **`PoetixDialogueBox`**, which is all a scene needs. Selec
 
 No `EventSystem` is needed in the scene: if there is none when the game runs, the Dialogue Box creates one for its choice buttons.
 
-To change the layout (move, resize or restyle its parts), click **Create Editable Copy** in the `Dialogue Box` Inspector. This saves your own prefab variant in `Assets/Poetix/UI/`. Edit that, never the package prefab: package updates still reach your copy.
+You can move, resize and restyle the box's parts right in the scene (turn on **Layout > Arrange Pieces by Hand** so the layout leaves them where you put them). To use your changed box in several scenes, or to rearrange or remove its parts, click **Save as My Prefab** under **Layout**. This saves your own prefab variant in `Assets/Poetix/UI/`. Edit that, never the package prefab: package updates still reach it.
 
 ### Step 2: Zero-Code NPC Interaction (`DialogueStarter`)
 To make any 2D or 3D NPC talk with zero code:
@@ -389,7 +389,7 @@ A theme decides how the dialogue box looks; the **Layout** decides where its par
 | **Visual Novel** | A large standing portrait in front of a tall full-width box, with the name and line beside it; choices in the middle of the screen. |
 | **Subtitles** | A small box without a portrait, with centered text. |
 
-The settings: **Box Position** (bottom, top, center), **Box Width** (wide, compact, full), **Box Height**, **Choices** (above the box, side list, inside the box in place of the line, center of the screen), **Portrait** (left, right, none, large left, large right), **Speaker Name** (inside, on the edge at the left, centered on the edge) and **Line Alignment**. **Arrange Pieces by Hand** turns the layout off, so pieces you drag in the Scene view (or in an editable copy of the prefab) stay where you put them; the theme still styles them. Turning it off puts them back where the settings say. From code this is `LayoutPreset.Manual`.
+The settings: **Box Position** (bottom, top, center), **Box Width** (wide, compact, full), **Box Height**, **Choices** (above the box, side list, inside the box in place of the line, center of the screen), **Portrait** (left, right, none, large left, large right), **Speaker Name** (inside, on the edge at the left, centered on the edge) and **Line Alignment**. **Arrange Pieces by Hand** turns the layout off, so pieces you drag in the Scene view (or in your own prefab of the box) stay where you put them; the theme still styles them. Turning it off puts them back where the settings say. From code this is `LayoutPreset.Manual`.
 
 Each theme names a layout it is designed for (Fantasy Parchment: Storybook; Retro Pixel: JRPG; Sci-Fi HUD and Comic Pop: Side Choices). When the box uses another one, a **Use It** button appears under the Theme menu. The **Preview** foldout on the Dialogue Box shows the box with its theme and layout.
 

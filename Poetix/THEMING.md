@@ -197,7 +197,7 @@ A theme styles the parts; the Dialogue Box's **Layout** (presets such as Classic
 
 ## Making a Layout Prefab Work With Themes
 
-A theme (and the layout settings) find the optional parts of a layout prefab by name. A custom layout prefab (e.g. an editable copy of the dialogue box) keeps working with every theme as long as it keeps these names:
+A theme (and the layout settings) find the optional parts of a layout prefab by name. A custom layout prefab (e.g. one saved with **Save as My Prefab**) keeps working with every theme as long as it keeps these names:
 
 | Name | What it is |
 |---|---|

@@ -26,7 +26,7 @@ namespace PoetixSDK.Core.Layout
         /// <summary>Settings changed by hand after picking a preset.</summary>
         Custom,
 
-        /// <summary>The layout system is off: the layout's own arrangement is kept (e.g. an editable copy arranged by hand).</summary>
+        /// <summary>The layout system is off: the layout's own arrangement is kept (e.g. pieces arranged by hand).</summary>
         Manual,
     }
 
