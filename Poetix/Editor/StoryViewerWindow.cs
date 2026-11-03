@@ -177,7 +177,7 @@ namespace PoetixSDK.Editor
         }
 
         /// <summary>Opens the Story Viewer window from the Unity Tools menu.</summary>
-        [MenuItem("Tools/Poetix/Story Viewer", false, 1)]
+        [MenuItem("Tools/Poetix/Story Viewer", false, 2)]
         public static void OpenWindow()
         {
             var window = GetWindow<StoryViewerWindow>("Story Viewer");

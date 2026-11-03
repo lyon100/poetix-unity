@@ -240,7 +240,7 @@ namespace PoetixSDK.Editor
             return null;
         }
 
-        private static string SanitizeFileName(string value)
+        internal static string SanitizeFileName(string value)
         {
             var chars = value.ToCharArray();
             var invalid = Path.GetInvalidFileNameChars();

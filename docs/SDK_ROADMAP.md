@@ -550,15 +550,18 @@ Tasks:
 - It costs more: a connection flow, an approval page, a settings page and more routes.
 - Starting with codes doesn't block it, since the export route stays the same.
 
-Tasks when this starts:
-- **App side**
+**Decided (2026-11-03):** codes, not account connection. Revoking is done by hand: when someone leaves, revoke the code they had and give the others a new one. Codes are stored hashed (one-way), so the app shows a code only once.
+
+Tasks:
+- **App side**: planned in [`CLOUD_SYNC_APP_PLAN.md`](CLOUD_SYNC_APP_PLAN.md), with the route's exact contract.
   - [ ] Code entity, creating and revoking codes in the UI, and the export route, with tests and the existing rate limiters.
   - [ ] Update `CLAUDE.md`'s note about Cloud Sync, which describes the removed SDK code.
-- **SDK side**
-  - [ ] Paste a code, then **Add to Project** or link an existing story. Keep the story ID in the story's `.meta`.
-  - [ ] On the story: what it's linked to, **Up to date** or **Update available**, **Update** and **Open in Poetix**.
-  - [ ] Clear errors: offline, revoked code, deleted story or snapshot, format version newer than the SDK.
-- [ ] Docs: the workflow, and what happens to local changes (none are kept; the app is the source).
+- **SDK side** (built 2026-11-03: `StorySyncClient`, `StorySync`, `StorySyncWindow`, the **Updates from Poetix** section in `StoryAssetEditor`, link fields in `StoryImporter`, `Tests/Editor/StorySyncTests.cs`)
+  - [x] Paste a code, then **Add to Project** or update the copy already in the project (**Tools > Poetix > Add Story from Poetix...**), or link an existing story from its Inspector. The link (story ID, version, ETag) is in the story's `.meta`; the code is in `EditorPrefs`.
+  - [x] On the story: version, last updated, **Up to date** or **Update available** (checked at most every 5 minutes), **Update**, **Check for Updates**, **Switch Version**, **Open in Poetix**. A revoked code or deleted snapshot shows a field for a new code in place of the buttons. No unlink button: updates only happen when asked for, so a link does no harm. A note when the code gets a different version than the file has.
+  - [x] Clear errors: offline, revoked code, deleted story or snapshot, no beats, rate limited, format version newer than the SDK, story with problems. Each leaves the file unchanged.
+  - [ ] Check by eye against the real app once the route exists (steps in the app plan).
+- [x] Docs: the workflow in `QUICKSTART.md` ("Before You Start: Add Your Story"), and that nothing changed locally is kept; the app is the source.
 
 ---
 

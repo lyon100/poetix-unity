@@ -33,6 +33,33 @@ namespace PoetixSDK.Editor
         [SerializeField, HideInInspector]
         private string constantsPrefix = string.Empty;
 
+        /// <summary>
+        /// The story in the Poetix app that this file gets its updates from (see <see cref="StorySync"/>). It's committed with
+        /// the project so teammates see the link, but the code that reads the story is kept on each machine.
+        /// </summary>
+        [Serializable]
+        internal class PoetixLink
+        {
+            public string storyId = string.Empty;
+            public bool isSnapshot;
+            public string snapshotDate = string.Empty;
+            public string etag = string.Empty;
+            public string updatedAt = string.Empty;
+        }
+
+        [SerializeField, HideInInspector]
+        private PoetixLink link = new();
+
+        internal PoetixLink Link => link ??= new PoetixLink();
+        internal bool IsLinked => !string.IsNullOrEmpty(Link.storyId);
+
+        /// <summary>Saves the link with the story's import settings. The caller re-imports the story.</summary>
+        internal void SetLink(PoetixLink? newLink)
+        {
+            link = newLink ?? new PoetixLink();
+            EditorUtility.SetDirty(this);
+        }
+
         internal string ConstantsFileGuid => constantsFileGuid;
         internal string ConstantsPrefix => constantsPrefix;
 

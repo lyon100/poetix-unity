@@ -679,7 +679,8 @@ MonoBehaviour:
     portrait: 0
     name: 0
     lineAlignment: 0
-  _appliedLayoutKey: Classic|Bottom|Wide|Normal|AboveBox|Left|Inside|Left
+    showPanel: 1
+  _appliedLayoutKey: Classic|Bottom|Wide|Normal|AboveBox|Left|Inside|Left|True
   showFailedConditions: 0
   advanceWithSpace: 1
   advanceWithEnter: 1

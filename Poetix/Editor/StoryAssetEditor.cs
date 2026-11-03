@@ -19,9 +19,24 @@ namespace PoetixSDK.Editor
         private string? _cachedPayload;
         private ValidationReport? _lastValidationReport;
 
-        private void OnEnable() => StoryAutoImport.StatusChanged += Repaint;
+        // Updates from Poetix
+        private string _codeInput = string.Empty;
+        private bool _switchingVersion;
+        private bool _needsNewCode;
+        private bool _syncing;
+        private string _syncError = string.Empty;
 
-        private void OnDisable() => StoryAutoImport.StatusChanged -= Repaint;
+        private void OnEnable()
+        {
+            StoryAutoImport.StatusChanged += Repaint;
+            StorySync.StatusChanged += Repaint;
+        }
+
+        private void OnDisable()
+        {
+            StoryAutoImport.StatusChanged -= Repaint;
+            StorySync.StatusChanged -= Repaint;
+        }
 
         public override void OnInspectorGUI()
         {
@@ -95,6 +110,10 @@ namespace PoetixSDK.Editor
 
             EditorGUILayout.Space(6);
 
+            DrawUpdates(asset);
+
+            EditorGUILayout.Space(6);
+
             DrawCharacters(asset, _cachedStory);
 
             EditorGUILayout.Space(6);
@@ -124,6 +143,138 @@ namespace PoetixSDK.Editor
             if (GUILayout.Button("Open in Story Viewer", GUILayout.Height(28)))
             {
                 StoryViewerWindow.OpenWithAsset(asset);
+            }
+        }
+
+        /// <summary>
+        /// Links the story to the Poetix app with a code, and updates it when asked. The code stays on this machine; the
+        /// link is in the story's import settings, so teammates see it and only need to paste a code.
+        /// </summary>
+        private void DrawUpdates(StoryAsset asset)
+        {
+            string path = AssetDatabase.GetAssetPath(asset);
+            if (AssetImporter.GetAtPath(path) is not StoryImporter importer) return;
+
+            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            EditorGUILayout.LabelField("Updates from Poetix", EditorStyles.boldLabel);
+
+            string code = StorySync.GetCode(path);
+            if (!importer.IsLinked || code.Length == 0)
+            {
+                EditorGUILayout.LabelField(importer.IsLinked
+                    ? "This story is linked to the Poetix app. To get updates on this computer, paste a code from the story's settings in Poetix."
+                    : "Get updates for this story from the Poetix app. In the story's settings in Poetix, create a code for Unity and paste it here.",
+                    EditorStyles.wordWrappedMiniLabel);
+                DrawCodeField(path, "Update from Poetix", canCancel: false);
+            }
+            else
+            {
+                var link = importer.Link;
+                if (!_syncing && !_switchingVersion && Event.current.type == EventType.Layout) _ = StorySync.CheckAsync(path);
+                var status = StorySync.GetStatus(path);
+
+                EditorGUILayout.LabelField("Version", StoryDownload.VersionLabel(link.isSnapshot, link.snapshotDate));
+                string updated = StoryDownload.FormatDate(link.updatedAt, withTime: true);
+                if (updated.Length > 0) EditorGUILayout.LabelField("Last updated", updated);
+                EditorGUILayout.LabelField("Status", _syncing ? "Updating..." : StatusLabel(status.state));
+
+                bool knowsVersion = status.state == StorySync.SyncState.UpToDate || status.state == StorySync.SyncState.UpdateAvailable;
+                if (knowsVersion && (status.isSnapshot != link.isSnapshot || (status.isSnapshot && status.snapshotDate != link.snapshotDate)))
+                {
+                    string version = StoryDownload.VersionLabel(status.isSnapshot, status.snapshotDate);
+                    EditorGUILayout.HelpBox($"Your code gets a different version: {version}. Update to switch to it.", MessageType.Info);
+                }
+
+                if (_switchingVersion)
+                {
+                    EditorGUILayout.LabelField("Each code gets one version of the story: the latest draft or one snapshot. In the story's settings " +
+                                               "in Poetix, create a code for the version you want, then paste it here.", EditorStyles.wordWrappedMiniLabel);
+                    DrawCodeField(path, "Switch", canCancel: true);
+                }
+                else if (_needsNewCode || (status.state == StorySync.SyncState.Failed && status.needsNewCode))
+                {
+                    // Nothing works until there's another code, so the field to paste it replaces the buttons.
+                    if (_syncError.Length == 0) EditorGUILayout.HelpBox(status.message, MessageType.Warning);
+                    DrawCodeField(path, "Update from Poetix", canCancel: false);
+                }
+                else
+                {
+                    if (status.state == StorySync.SyncState.Failed) EditorGUILayout.HelpBox(status.message, MessageType.Warning);
+                    using (new EditorGUI.DisabledScope(_syncing))
+                    {
+                        EditorGUILayout.BeginHorizontal();
+                        if (GUILayout.Button("Update")) RunUpdate(path, code);
+                        if (GUILayout.Button("Check for Updates")) _ = StorySync.CheckAsync(path, force: true);
+                        EditorGUILayout.EndHorizontal();
+
+                        EditorGUILayout.BeginHorizontal();
+                        if (GUILayout.Button(new GUIContent("Switch Version", "Use the latest draft or a snapshot, with a code for that version.")))
+                        {
+                            _switchingVersion = true;
+                            _codeInput = string.Empty;
+                            _syncError = string.Empty;
+                        }
+                        if (GUILayout.Button("Open in Poetix")) Application.OpenURL(StorySyncClient.StoryPageUrl(link.storyId));
+                        EditorGUILayout.EndHorizontal();
+                    }
+                }
+            }
+
+            if (_syncError.Length > 0) EditorGUILayout.HelpBox(_syncError, MessageType.Error);
+            EditorGUILayout.EndVertical();
+        }
+
+        private void DrawCodeField(string path, string action, bool canCancel)
+        {
+            using (new EditorGUI.DisabledScope(_syncing))
+            {
+                _codeInput = EditorGUILayout.TextField("Code", _codeInput);
+                EditorGUILayout.BeginHorizontal();
+                using (new EditorGUI.DisabledScope(string.IsNullOrWhiteSpace(_codeInput)))
+                {
+                    if (GUILayout.Button(_syncing ? "Updating..." : action)) RunUpdate(path, _codeInput);
+                }
+                if (canCancel && GUILayout.Button("Cancel", GUILayout.Width(70)))
+                {
+                    _switchingVersion = false;
+                    _codeInput = string.Empty;
+                    _syncError = string.Empty;
+                }
+                EditorGUILayout.EndHorizontal();
+            }
+        }
+
+        private static string StatusLabel(StorySync.SyncState state) => state switch
+        {
+            StorySync.SyncState.UpToDate => "Up to date",
+            StorySync.SyncState.UpdateAvailable => "Update available",
+            StorySync.SyncState.Failed => "Couldn't check",
+            _ => "Checking..."
+        };
+
+        private async void RunUpdate(string path, string code)
+        {
+            _syncing = true;
+            _syncError = string.Empty;
+            try
+            {
+                await StorySync.UpdateAsync(path, code, title => EditorUtility.DisplayDialog("A different story",
+                    $"This code is for \"{title}\", not the story in this file. Replace this file with it?", "Replace", "Cancel"));
+                _switchingVersion = false;
+                _needsNewCode = false;
+                _codeInput = string.Empty;
+            }
+            catch (StorySyncException ex)
+            {
+                _syncError = ex.Message;
+                // Pasting another code is the only way forward, unless the person is already doing that.
+                if (ex.NeedsNewCode && !_switchingVersion) _needsNewCode = true;
+            }
+            finally
+            {
+                _syncing = false;
+                // Updating re-imports the story, which may have replaced this Inspector.
+                if (this != null) Repaint();
             }
         }
 

@@ -17,7 +17,7 @@ namespace PoetixSDK.Editor
     public static class DialogueBoxCreator
     {
         [MenuItem("GameObject/Poetix/Dialogue Box", false, 10)]
-        [MenuItem("Tools/Poetix/Create Dialogue Box", false, 0)]
+        [MenuItem("Tools/Poetix/Create Dialogue Box", false, 1)]
         public static void CreateDialogueBoxMenu()
         {
             var existing = FindDialogueBoxes();
