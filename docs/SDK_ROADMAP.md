@@ -529,7 +529,7 @@ Tasks:
 
 **Decided (2026-10-31):** this waits until after launch. Until then, stories reach Unity by exporting a `.poetix` file from the app. The old Cloud Sync window and the story's sync section were removed, because they only fetched a raw link that the app doesn't offer. They are in git history (`StoryCloudSyncWindow`, `StoryCloudSyncUtility`). Sync will be in the free tier for now.
 
-**Plan: a code from the app, pasted into Unity** (the user's idea).
+**First plan (replaced below by one sync key per story): a code from the app, pasted into Unity** (the user's idea).
 - The app offers a read-only code in two places: next to the current draft (always the latest) and next to a snapshot (that version). To switch versions, paste a different code.
 - Only people who can edit the story can create a code. The app stores only a hash and lists codes so they can be revoked. A publication's token is a similar model to start from.
 - Unity keeps the code on each machine (EditorPrefs), never in `Assets/`, because a public repo would expose the whole story. Each teammate pastes it once.
@@ -552,15 +552,16 @@ Tasks:
 
 **Decided (2026-11-03):** codes, not account connection. Revoking is done by hand: when someone leaves, revoke the code they had and give the others a new one. Codes are stored hashed (one-way), so the app shows a code only once.
 
+**Decided (2026-11-03, later): one sync key per story, the version pinned per file.** Per-version codes meant everyone pasted a new code to switch snapshots, and a teammate with an old code could roll a committed file back. Now each story has one key (`pxs_…`), kept per machine under the story's ID, and each `.poetix` file's committed link pins its version (`versionId`: `draft` or a snapshot). So a project can hold several versions of a story side by side, "Update" always gets the file's own version, and a key for another story (even one with the same title) is refused. The contract and the SDK changes are in [`CLOUD_SYNC_SDK_PLAN.md`](CLOUD_SYNC_SDK_PLAN.md); the app's side is in the app repo (`docs/CLOUD_SYNC_APP_PLAN.md`).
+
 Tasks:
-- **App side**: planned in [`CLOUD_SYNC_APP_PLAN.md`](CLOUD_SYNC_APP_PLAN.md), with the route's exact contract.
-  - [ ] Code entity, creating and revoking codes in the UI, and the export route, with tests and the existing rate limiters.
+- **App side** (done in poetix-app): sync key per story (regenerate, turn off), `GET /api/sdk/v1/versions` and `GET /api/sdk/v1/story?version=…&engine=unity`, snapshot names.
   - [ ] Update `CLAUDE.md`'s note about Cloud Sync, which describes the removed SDK code.
-- **SDK side** (built 2026-11-03: `StorySyncClient`, `StorySync`, `StorySyncWindow`, the **Updates from Poetix** section in `StoryAssetEditor`, link fields in `StoryImporter`, `Tests/Editor/StorySyncTests.cs`)
-  - [x] Paste a code, then **Add to Project** or update the copy already in the project (**Tools > Poetix > Add Story from Poetix...**), or link an existing story from its Inspector. The link (story ID, version, ETag) is in the story's `.meta`; the code is in `EditorPrefs`.
-  - [x] On the story: version, last updated, **Up to date** or **Update available** (checked at most every 5 minutes), **Update**, **Check for Updates**, **Switch Version**, **Open in Poetix**. A revoked code or deleted snapshot shows a field for a new code in place of the buttons. No unlink button: updates only happen when asked for, so a link does no harm. A note when the code gets a different version than the file has.
-  - [x] Clear errors: offline, revoked code, deleted story or snapshot, no beats, rate limited, format version newer than the SDK, story with problems. Each leaves the file unchanged.
-  - [ ] Check by eye against the real app once the route exists (steps in the app plan).
+- **SDK side** (`StorySyncClient`, `StorySync`, `StorySyncWindow`, the **Updates from Poetix** section in `StoryAssetEditor`, link fields in `StoryImporter`, `Tests/Editor/StorySyncTests.cs`)
+  - [x] **Add Story from Poetix**: a known story or a pasted sync key, then **Get Versions**, a version (Live draft or a snapshot by name), a folder, and **Add to Project** as `{Title} - {Version}.poetix`, or **Update It** when that version is already in the project. Stories with the same title are told apart by the end of their key.
+  - [x] On the story: version, last updated, **Up to date** or **Update available** (checked at most every 5 minutes), **Update**, **Check for Updates**, **Change Version...** (same file, renamed if it still has the automatic name), **Open in Poetix**. No key on this machine or a key that stopped working shows a key field (**Save Key**, checked against the story) in place of the buttons; a deleted snapshot leaves only **Change Version...**. An unlinked file is linked with a key and a version.
+  - [x] Clear errors: offline, key changed or sync turned off, deleted story, deleted snapshot, no beats, rate limited, format version newer than the SDK, story with problems, key for another story. Each leaves the file unchanged.
+  - [ ] Check by eye against the real app (steps in `CLOUD_SYNC_SDK_PLAN.md`, "Check by hand").
 - [x] Docs: the workflow in `QUICKSTART.md` ("Before You Start: Add Your Story"), and that nothing changed locally is kept; the app is the source.
 
 ---

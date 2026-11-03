@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using UnityEditor;
 using UnityEngine;
 using PoetixSDK.Core;
@@ -20,9 +21,11 @@ namespace PoetixSDK.Editor
         private ValidationReport? _lastValidationReport;
 
         // Updates from Poetix
-        private string _codeInput = string.Empty;
-        private bool _switchingVersion;
-        private bool _needsNewCode;
+        private string _keyInput = string.Empty;
+        private bool _changingVersion;
+        private StoryVersions? _versions;
+        private int _versionIndex;
+        private bool _needsNewKey;
         private bool _syncing;
         private string _syncError = string.Empty;
 
@@ -147,8 +150,9 @@ namespace PoetixSDK.Editor
         }
 
         /// <summary>
-        /// Links the story to the Poetix app with a code, and updates it when asked. The code stays on this machine; the
-        /// link is in the story's import settings, so teammates see it and only need to paste a code.
+        /// Links the story to a version of its story in the Poetix app, and updates it when asked. The story's sync key stays
+        /// on this machine and covers every file of the story; the link, with the version, is in the story's import
+        /// settings, so teammates see it and only need to paste the key once.
         /// </summary>
         private void DrawUpdates(StoryAsset asset)
         {
@@ -158,61 +162,62 @@ namespace PoetixSDK.Editor
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
             EditorGUILayout.LabelField("Updates from Poetix", EditorStyles.boldLabel);
 
-            string code = StorySync.GetCode(path);
-            if (!importer.IsLinked || code.Length == 0)
+            if (!importer.IsLinked)
             {
-                EditorGUILayout.LabelField(importer.IsLinked
-                    ? "This story is linked to the Poetix app. To get updates on this computer, paste a code from the story's settings in Poetix."
-                    : "Get updates for this story from the Poetix app. In the story's settings in Poetix, create a code for Unity and paste it here.",
-                    EditorStyles.wordWrappedMiniLabel);
-                DrawCodeField(path, "Update from Poetix", canCancel: false);
+                DrawLink(path);
             }
             else
             {
                 var link = importer.Link;
-                if (!_syncing && !_switchingVersion && Event.current.type == EventType.Layout) _ = StorySync.CheckAsync(path);
+                bool hasKey = StorySync.GetKey(link.storyId).Length > 0;
+                if (hasKey && !_syncing && !_changingVersion && Event.current.type == EventType.Layout) _ = StorySync.CheckAsync(path);
                 var status = StorySync.GetStatus(path);
 
-                EditorGUILayout.LabelField("Version", StoryDownload.VersionLabel(link.isSnapshot, link.snapshotDate));
+                EditorGUILayout.LabelField("Version", StorySync.VersionLabel(link));
                 string updated = StoryDownload.FormatDate(link.updatedAt, withTime: true);
                 if (updated.Length > 0) EditorGUILayout.LabelField("Last updated", updated);
-                EditorGUILayout.LabelField("Status", _syncing ? "Updating..." : StatusLabel(status.state));
+                EditorGUILayout.LabelField("Status", _syncing ? "Updating..." : hasKey ? StatusLabel(status.state) : "Needs the sync key");
 
-                bool knowsVersion = status.state == StorySync.SyncState.UpToDate || status.state == StorySync.SyncState.UpdateAvailable;
-                if (knowsVersion && (status.isSnapshot != link.isSnapshot || (status.isSnapshot && status.snapshotDate != link.snapshotDate)))
+                bool failed = status.state == StorySync.SyncState.Failed;
+                if (_changingVersion)
                 {
-                    string version = StoryDownload.VersionLabel(status.isSnapshot, status.snapshotDate);
-                    EditorGUILayout.HelpBox($"Your code gets a different version: {version}. Update to switch to it.", MessageType.Info);
+                    DrawChangeVersion(path, link);
                 }
-
-                if (_switchingVersion)
+                else if (!hasKey || _needsNewKey || (failed && status.needsNewKey))
                 {
-                    EditorGUILayout.LabelField("Each code gets one version of the story: the latest draft or one snapshot. In the story's settings " +
-                                               "in Poetix, create a code for the version you want, then paste it here.", EditorStyles.wordWrappedMiniLabel);
-                    DrawCodeField(path, "Switch", canCancel: true);
-                }
-                else if (_needsNewCode || (status.state == StorySync.SyncState.Failed && status.needsNewCode))
-                {
-                    // Nothing works until there's another code, so the field to paste it replaces the buttons.
-                    if (_syncError.Length == 0) EditorGUILayout.HelpBox(status.message, MessageType.Warning);
-                    DrawCodeField(path, "Update from Poetix", canCancel: false);
+                    // Nothing works until there's a key, so the field to paste it replaces the buttons.
+                    if (!hasKey)
+                    {
+                        EditorGUILayout.LabelField("Paste this story's sync key to update it. Copy it from the story's settings in Poetix " +
+                                                   "(Game engines). It covers every file of this story on this computer.",
+                                                   EditorStyles.wordWrappedMiniLabel);
+                    }
+                    else if (_syncError.Length == 0)
+                    {
+                        EditorGUILayout.HelpBox(status.message, MessageType.Warning);
+                    }
+                    DrawKeyField(path, link.storyId);
                 }
                 else
                 {
-                    if (status.state == StorySync.SyncState.Failed) EditorGUILayout.HelpBox(status.message, MessageType.Warning);
+                    bool versionGone = failed && status.versionGone;
+                    if (failed && _syncError.Length == 0) EditorGUILayout.HelpBox(status.message, MessageType.Warning);
                     using (new EditorGUI.DisabledScope(_syncing))
                     {
-                        EditorGUILayout.BeginHorizontal();
-                        if (GUILayout.Button("Update")) RunUpdate(path, code);
-                        if (GUILayout.Button("Check for Updates")) _ = StorySync.CheckAsync(path, force: true);
-                        EditorGUILayout.EndHorizontal();
+                        // A deleted snapshot can't be updated, so choosing another version is the way forward.
+                        if (!versionGone)
+                        {
+                            EditorGUILayout.BeginHorizontal();
+                            if (GUILayout.Button("Update")) RunUpdate(path);
+                            if (GUILayout.Button("Check for Updates")) _ = StorySync.CheckAsync(path, force: true);
+                            EditorGUILayout.EndHorizontal();
+                        }
 
                         EditorGUILayout.BeginHorizontal();
-                        if (GUILayout.Button(new GUIContent("Switch Version", "Use the latest draft or a snapshot, with a code for that version.")))
+                        if (GUILayout.Button(new GUIContent("Change Version...", "Follow the live draft or another snapshot in this file.")))
                         {
-                            _switchingVersion = true;
-                            _codeInput = string.Empty;
-                            _syncError = string.Empty;
+                            _changingVersion = true;
+                            LoadVersions(StorySync.GetKey(link.storyId), link.storyId, StorySync.VersionOf(link));
                         }
                         if (GUILayout.Button("Open in Poetix")) Application.OpenURL(StorySyncClient.StoryPageUrl(link.storyId));
                         EditorGUILayout.EndHorizontal();
@@ -224,24 +229,82 @@ namespace PoetixSDK.Editor
             EditorGUILayout.EndVertical();
         }
 
-        private void DrawCodeField(string path, string action, bool canCancel)
+        /// <summary>For a story that isn't linked yet, e.g. one exported from the app by hand: paste the key, choose a version.</summary>
+        private void DrawLink(string path)
+        {
+            EditorGUILayout.LabelField("Get updates for this story from the Poetix app. Copy the sync key from the story's settings in " +
+                                       "Poetix (Game engines), paste it here, then choose a version.", EditorStyles.wordWrappedMiniLabel);
+            using (new EditorGUI.DisabledScope(_syncing))
+            {
+                if (_versions == null)
+                {
+                    _keyInput = EditorGUILayout.TextField("Sync key", _keyInput);
+                    using (new EditorGUI.DisabledScope(string.IsNullOrWhiteSpace(_keyInput)))
+                    {
+                        if (GUILayout.Button(_syncing ? "Getting the versions..." : "Get Versions"))
+                        {
+                            LoadVersions(_keyInput, StorySync.StoryIdInFile(path), StorySyncClient.DraftVersion);
+                        }
+                    }
+                    return;
+                }
+
+                _versionIndex = EditorGUILayout.Popup("Version", _versionIndex, _versions.Versions.Select(v => v.Label).ToArray());
+                EditorGUILayout.BeginHorizontal();
+                if (GUILayout.Button(_syncing ? "Linking..." : "Link") && _versionIndex < _versions.Versions.Count)
+                {
+                    RunLink(path, _keyInput, _versions.Versions[_versionIndex].Id);
+                }
+                if (GUILayout.Button("Cancel", GUILayout.Width(70))) ResetSyncUI();
+                EditorGUILayout.EndHorizontal();
+            }
+        }
+
+        private void DrawKeyField(string path, string storyId)
         {
             using (new EditorGUI.DisabledScope(_syncing))
             {
-                _codeInput = EditorGUILayout.TextField("Code", _codeInput);
+                _keyInput = EditorGUILayout.TextField("Sync key", _keyInput);
+                using (new EditorGUI.DisabledScope(string.IsNullOrWhiteSpace(_keyInput)))
+                {
+                    if (GUILayout.Button(_syncing ? "Checking the key..." : "Save Key")) RunSaveKey(path, storyId, _keyInput);
+                }
+            }
+        }
+
+        private void DrawChangeVersion(string path, StoryImporter.PoetixLink link)
+        {
+            if (_versions == null)
+            {
+                EditorGUILayout.LabelField("Getting the versions...", EditorStyles.miniLabel);
+                return;
+            }
+
+            EditorGUILayout.LabelField("Choose the version this file follows. Scenes that use it keep working.", EditorStyles.wordWrappedMiniLabel);
+            using (new EditorGUI.DisabledScope(_syncing))
+            {
+                _versionIndex = EditorGUILayout.Popup("Version", _versionIndex, _versions.Versions.Select(v => v.Label).ToArray());
+                var chosen = _versionIndex < _versions.Versions.Count ? _versions.Versions[_versionIndex] : null;
+
                 EditorGUILayout.BeginHorizontal();
-                using (new EditorGUI.DisabledScope(string.IsNullOrWhiteSpace(_codeInput)))
+                using (new EditorGUI.DisabledScope(chosen == null || chosen.Id == StorySync.VersionOf(link)))
                 {
-                    if (GUILayout.Button(_syncing ? "Updating..." : action)) RunUpdate(path, _codeInput);
+                    if (GUILayout.Button(_syncing ? "Changing..." : "Change") && chosen != null && ConfirmChange(path, link.storyId, chosen))
+                    {
+                        RunChangeVersion(path, chosen.Id);
+                    }
                 }
-                if (canCancel && GUILayout.Button("Cancel", GUILayout.Width(70)))
-                {
-                    _switchingVersion = false;
-                    _codeInput = string.Empty;
-                    _syncError = string.Empty;
-                }
+                if (GUILayout.Button("Cancel", GUILayout.Width(70))) ResetSyncUI();
                 EditorGUILayout.EndHorizontal();
             }
+        }
+
+        /// <summary>Asks first when another file already follows that version, since two copies would drift apart.</summary>
+        private static bool ConfirmChange(string path, string storyId, StoryVersion version)
+        {
+            string? other = StorySync.FindStoryFiles(storyId, version.Id).FirstOrDefault(p => p != path);
+            return other == null || EditorUtility.DisplayDialog("Version already in the project",
+                $"{other} already follows {version.Label}. Change anyway?", "Change", "Cancel");
         }
 
         private static string StatusLabel(StorySync.SyncState state) => state switch
@@ -252,23 +315,70 @@ namespace PoetixSDK.Editor
             _ => "Checking..."
         };
 
-        private async void RunUpdate(string path, string code)
+        private void ResetSyncUI()
+        {
+            _changingVersion = false;
+            _versions = null;
+            _versionIndex = 0;
+            _keyInput = string.Empty;
+            _syncError = string.Empty;
+        }
+
+        /// <summary>Gets the versions the key can get, for linking or changing version, with <paramref name="current"/> chosen.</summary>
+        private async void LoadVersions(string key, string storyId, string current)
         {
             _syncing = true;
             _syncError = string.Empty;
             try
             {
-                await StorySync.UpdateAsync(path, code, title => EditorUtility.DisplayDialog("A different story",
-                    $"This code is for \"{title}\", not the story in this file. Replace this file with it?", "Replace", "Cancel"));
-                _switchingVersion = false;
-                _needsNewCode = false;
-                _codeInput = string.Empty;
+                _versions = await StorySync.GetVersionsAsync(key, storyId);
+                _versionIndex = Math.Max(0, _versions.Versions.FindIndex(v => v.Id == current));
             }
             catch (StorySyncException ex)
             {
                 _syncError = ex.Message;
-                // Pasting another code is the only way forward, unless the person is already doing that.
-                if (ex.NeedsNewCode && !_switchingVersion) _needsNewCode = true;
+                if (_changingVersion)
+                {
+                    _changingVersion = false;
+                    // A key that stopped working has to be pasted again.
+                    if (ex.NeedsNewKey) _needsNewKey = true;
+                }
+            }
+            finally
+            {
+                _syncing = false;
+                if (this != null) Repaint();
+            }
+        }
+
+        private void RunUpdate(string path) => Run(() => StorySync.UpdateAsync(path));
+
+        private void RunChangeVersion(string path, string versionId) => Run(() => StorySync.ChangeVersionAsync(path, versionId));
+
+        private void RunLink(string path, string key, string versionId) => Run(() => StorySync.LinkAsync(path, key, versionId));
+
+        private void RunSaveKey(string path, string storyId, string key) => Run(async () =>
+        {
+            await StorySync.SaveKeyAsync(storyId, key);
+            // The same key pasted again doesn't reset the file's status, so it's checked again here.
+            _ = StorySync.CheckAsync(path, force: true);
+        });
+
+        private async void Run(Func<Task> action)
+        {
+            _syncing = true;
+            _syncError = string.Empty;
+            try
+            {
+                await action();
+                ResetSyncUI();
+                _needsNewKey = false;
+            }
+            catch (StorySyncException ex)
+            {
+                _syncError = ex.Message;
+                // Pasting the current key is the only way forward, unless the person is linking with a pasted key.
+                if (ex.NeedsNewKey && _versions == null) _needsNewKey = true;
             }
             finally
             {

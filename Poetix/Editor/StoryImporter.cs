@@ -9,7 +9,7 @@ using PoetixSDK.Core;
 
 namespace PoetixSDK.Editor
 {
-    [ScriptedImporter(3, "poetix")]
+    [ScriptedImporter(4, "poetix")]
     public class StoryImporter : ScriptedImporter
     {
         /// <summary>A character's portrait, stored by asset GUID so it can be resolved safely during import.</summary>
@@ -35,12 +35,17 @@ namespace PoetixSDK.Editor
 
         /// <summary>
         /// The story in the Poetix app that this file gets its updates from (see <see cref="StorySync"/>). It's committed with
-        /// the project so teammates see the link, but the code that reads the story is kept on each machine.
+        /// the project so teammates see the link and every update gets the same version, but the sync key that reads the
+        /// story is kept on each machine.
         /// </summary>
         [Serializable]
         internal class PoetixLink
         {
             public string storyId = string.Empty;
+            // "draft" or a snapshot id. Pinned per file, so a project can hold several versions of a story side by side.
+            public string versionId = string.Empty;
+            // The snapshot's name at the last update. Empty for the live draft and for a snapshot without a name.
+            public string versionName = string.Empty;
             public bool isSnapshot;
             public string snapshotDate = string.Empty;
             public string etag = string.Empty;

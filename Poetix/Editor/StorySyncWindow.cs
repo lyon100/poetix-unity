@@ -6,15 +6,26 @@ using UnityEngine;
 
 namespace PoetixSDK.Editor
 {
-    /// <summary>Adds a story from the Poetix app to the project with a code, so it can be updated later from its Inspector.</summary>
+    /// <summary>
+    /// Adds a version of a story from the Poetix app to the project, so it can be updated later from its Inspector. The
+    /// story's sync key is pasted once per machine; more versions of the same story can be added without pasting again.
+    /// </summary>
     internal class StorySyncWindow : EditorWindow
     {
-        private string _code = string.Empty;
+        private List<StorySync.KnownStory> _known = new();
+        private int _storyIndex;
+        private string _key = string.Empty;
+        // A known story whose key stopped working, e.g. regenerated in the app, shows a field to paste the current one.
+        private bool _replacingKey;
         private string _folder = StorySync.DefaultFolder;
         private bool _busy;
         private string _error = string.Empty;
-        private StoryDownload? _download;
-        private List<string> _existing = new();
+
+        private StoryVersions? _versions;
+        private string _versionsKey = string.Empty;
+        private int _versionIndex;
+        // The files already in the project for each version id.
+        private Dictionary<string, List<string>> _existing = new();
 
         [MenuItem("Tools/Poetix/Add Story from Poetix...", false, 0)]
         private static void Open()
@@ -25,6 +36,15 @@ namespace PoetixSDK.Editor
             window.Show();
         }
 
+        private void OnEnable()
+        {
+            _known = StorySync.GetKnownStories();
+        }
+
+        private bool AnotherStory => _storyIndex >= _known.Count;
+
+        private string ChosenKey => AnotherStory || _replacingKey ? _key.Trim() : StorySync.GetKey(_known[_storyIndex].id);
+
         private void OnGUI()
         {
             var content = EditorGUILayout.BeginVertical();
@@ -33,7 +53,7 @@ namespace PoetixSDK.Editor
             FitHeight(content);
         }
 
-        /// <summary>Makes the window as tall as its contents, which grow once the story is found. The width can still change.</summary>
+        /// <summary>Makes the window as tall as its contents, which grow once the versions are found. The width can still change.</summary>
         private void FitHeight(Rect content)
         {
             if (Event.current.type != EventType.Repaint) return;
@@ -48,52 +68,95 @@ namespace PoetixSDK.Editor
         private void DrawContents()
         {
             EditorGUILayout.Space(6);
-            EditorGUILayout.LabelField("In the Poetix app, open the story's settings and create a code for Unity. Paste it here. " +
-                                       "You can update the story later from its Inspector.", EditorStyles.wordWrappedLabel);
+            EditorGUILayout.LabelField("Copy the sync key from the story's settings in Poetix (Game engines), paste it here, then choose a " +
+                                       "version. You can add more versions of the same story later without pasting again.",
+                                       EditorStyles.wordWrappedLabel);
             EditorGUILayout.Space(6);
 
             using (new EditorGUI.DisabledScope(_busy))
             {
                 EditorGUI.BeginChangeCheck();
-                _code = EditorGUILayout.TextField("Code", _code);
-                if (EditorGUI.EndChangeCheck())
+                if (_known.Count > 0) _storyIndex = EditorGUILayout.Popup("Story", _storyIndex, StoryNames());
+                bool storyChanged = EditorGUI.EndChangeCheck();
+                if (storyChanged)
                 {
-                    _download = null;
+                    _replacingKey = false;
+                    _key = string.Empty;
+                }
+
+                EditorGUI.BeginChangeCheck();
+                if (AnotherStory || _replacingKey) _key = EditorGUILayout.TextField("Sync key", _key);
+                if (EditorGUI.EndChangeCheck() || storyChanged)
+                {
+                    _versions = null;
                     _error = string.Empty;
                 }
 
-                using (new EditorGUI.DisabledScope(string.IsNullOrWhiteSpace(_code)))
+                using (new EditorGUI.DisabledScope(ChosenKey.Length == 0))
                 {
-                    if (_download == null && GUILayout.Button(_busy ? "Getting the story..." : "Get Story", GUILayout.Height(24))) Download();
+                    if (_versions == null && GUILayout.Button(_busy ? "Getting the versions..." : "Get Versions", GUILayout.Height(24))) GetVersions();
                 }
             }
 
             if (_error.Length > 0) EditorGUILayout.HelpBox(_error, MessageType.Error);
-            if (_download != null) DrawDownload(_download);
+            if (_versions != null) DrawVersions(_versions);
         }
 
-        private void DrawDownload(StoryDownload download)
+        /// <summary>The known stories by title, then "Another story…". Stories with the same title show the end of their key.</summary>
+        private string[] StoryNames()
+        {
+            var names = _known.Select(s =>
+            {
+                string title = string.IsNullOrWhiteSpace(s.title) ? "Untitled story" : s.title;
+                if (_known.Count(o => o.title == s.title) < 2) return title;
+                string key = StorySync.GetKey(s.id);
+                return $"{title} (…{key.Substring(System.Math.Max(0, key.Length - 4))})";
+            }).ToList();
+            names.Add("Another story…");
+            return names.ToArray();
+        }
+
+        private void DrawVersions(StoryVersions versions)
         {
             EditorGUILayout.Space(6);
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
-            EditorGUILayout.LabelField(download.Title, EditorStyles.boldLabel);
-            EditorGUILayout.LabelField("Version", download.Version);
-            EditorGUILayout.LabelField("Beats", (download.Story.Beats?.Count(b => b != null && b.DeletedAt == null) ?? 0).ToString());
-            EditorGUILayout.LabelField("Characters", (download.Story.Characters?.Count ?? 0).ToString());
+            EditorGUILayout.BeginHorizontal();
+            EditorGUILayout.LabelField(string.IsNullOrWhiteSpace(versions.Title) ? "Untitled story" : versions.Title, EditorStyles.boldLabel);
+            using (new EditorGUI.DisabledScope(_busy))
+            {
+                // Snapshots made in the app while this window is open.
+                if (GUILayout.Button(new GUIContent("Refresh", "Get the story's versions again from Poetix."), GUILayout.Width(70))) GetVersions();
+            }
+            EditorGUILayout.EndHorizontal();
+            EditorGUILayout.LabelField("Version", EditorStyles.miniBoldLabel);
+            for (int i = 0; i < versions.Versions.Count; i++)
+            {
+                var version = versions.Versions[i];
+                string label = _existing.ContainsKey(version.Id) ? $"{version.Label}  (in project)" : version.Label;
+                if (GUILayout.Toggle(_versionIndex == i, label, EditorStyles.radioButton) && _versionIndex != i) _versionIndex = i;
+            }
             EditorGUILayout.EndVertical();
             EditorGUILayout.Space(6);
 
-            if (_existing.Count > 0)
+            if (versions.Versions.Count == 0) return;
+            var chosen = versions.Versions[Mathf.Clamp(_versionIndex, 0, versions.Versions.Count - 1)];
+
+            bool inProject = _existing.TryGetValue(chosen.Id, out var paths);
+            if (inProject)
             {
-                EditorGUILayout.HelpBox("This story is already in the project. Update that file to keep one copy.", MessageType.Info);
-                foreach (string path in _existing)
+                EditorGUILayout.HelpBox($"{chosen.Label} is already in the project. Update that file to keep one copy.", MessageType.Info);
+                foreach (string path in paths!)
                 {
                     EditorGUILayout.BeginHorizontal();
+                    EditorGUILayout.LabelField("In project", GUILayout.Width(70));
                     using (new EditorGUI.DisabledScope(true))
                     {
                         EditorGUILayout.ObjectField(AssetDatabase.LoadMainAssetAtPath(path), typeof(Object), false);
                     }
-                    if (GUILayout.Button("Update It", GUILayout.Width(90))) Finish(path);
+                    using (new EditorGUI.DisabledScope(_busy))
+                    {
+                        if (GUILayout.Button("Update It", GUILayout.Width(90))) UpdateExisting(path);
+                    }
                     EditorGUILayout.EndHorizontal();
                 }
                 EditorGUILayout.Space(6);
@@ -106,27 +169,46 @@ namespace PoetixSDK.Editor
 
             bool validFolder = _folder == "Assets" || _folder.StartsWith("Assets/");
             if (!validFolder) EditorGUILayout.HelpBox("Choose a folder inside Assets.", MessageType.Warning);
-            using (new EditorGUI.DisabledScope(!validFolder))
+            using (new EditorGUI.DisabledScope(!validFolder || _busy))
             {
-                if (GUILayout.Button(_existing.Count > 0 ? "Add a Copy" : "Add to Project", GUILayout.Height(28)))
-                {
-                    Finish(existingPath: null);
-                }
+                string action = _busy ? "Adding..." : inProject ? "Add a Copy" : "Add to Project";
+                if (GUILayout.Button(action, GUILayout.Height(28))) Add(chosen.Id);
             }
         }
 
-        private async void Download()
+        private async void GetVersions()
         {
+            // A refresh uses the key the versions came from, which may have been pasted to replace a known story's key.
+            string key = _versions != null ? _versionsKey : ChosenKey;
+            // A key pasted in place of a known story's must be that story's.
+            string? storyId = _replacingKey ? _known[_storyIndex].id : null;
+            string? chosenId = _versions != null ? _versions.Versions.ElementAtOrDefault(_versionIndex)?.Id : null;
             _busy = true;
             _error = string.Empty;
             try
             {
-                _download = await StorySync.DownloadAsync(_code);
-                _existing = _download != null ? StorySync.FindStoryFiles(_download.Story.Id) : new List<string>();
+                var versions = await StorySync.GetVersionsAsync(key, storyId);
+                StorySync.SetKey(versions.StoryId, key, versions.Title);
+                _versions = versions;
+                _versionsKey = key;
+                _replacingKey = false;
+                // A refresh keeps the chosen version when it's still there.
+                _versionIndex = Mathf.Max(0, versions.Versions.FindIndex(v => v.Id == chosenId));
+                _existing = new Dictionary<string, List<string>>();
+                foreach (var version in versions.Versions)
+                {
+                    var paths = StorySync.FindStoryFiles(versions.StoryId, version.Id);
+                    if (paths.Count > 0) _existing[version.Id] = paths;
+                }
             }
             catch (StorySyncException ex)
             {
                 _error = ex.Message;
+                if (ex.NeedsNewKey && !AnotherStory)
+                {
+                    _replacingKey = true;
+                    _versions = null;
+                }
             }
             finally
             {
@@ -145,24 +227,48 @@ namespace PoetixSDK.Editor
             _folder = chosen.StartsWith(project) ? chosen.Substring(project.Length) : chosen;
         }
 
-        /// <summary>Updates <paramref name="existingPath"/>, or adds a new file in the chosen folder when it's null.</summary>
-        private void Finish(string? existingPath)
+        // Both run after an await, outside of drawing this window, so saving and importing assets is safe.
+
+        private async void Add(string versionId)
         {
-            if (_download == null) return;
-            var download = _download;
-            string code = _code;
-            string folder = _folder;
-            // Saving imports assets, which shouldn't happen in the middle of drawing this window.
-            EditorApplication.delayCall += () =>
+            _busy = true;
+            _error = string.Empty;
+            try
             {
-                string path = existingPath ?? StorySync.AddToProject(download, code, folder);
-                if (existingPath != null) StorySync.Save(download, existingPath, code);
-                var asset = AssetDatabase.LoadMainAssetAtPath(path);
-                Selection.activeObject = asset;
-                EditorGUIUtility.PingObject(asset);
-            };
-            Close();
-            GUIUtility.ExitGUI();
+                var download = await StorySync.DownloadAsync(_versionsKey, versionId);
+                Finish(StorySync.AddToProject(download!, _versionsKey, _folder));
+            }
+            catch (StorySyncException ex)
+            {
+                _error = ex.Message;
+                _busy = false;
+                Repaint();
+            }
+        }
+
+        private async void UpdateExisting(string path)
+        {
+            _busy = true;
+            _error = string.Empty;
+            try
+            {
+                await StorySync.UpdateAsync(path);
+                Finish(path);
+            }
+            catch (StorySyncException ex)
+            {
+                _error = ex.Message;
+                _busy = false;
+                Repaint();
+            }
+        }
+
+        private void Finish(string path)
+        {
+            var asset = AssetDatabase.LoadMainAssetAtPath(path);
+            Selection.activeObject = asset;
+            EditorGUIUtility.PingObject(asset);
+            if (this != null) Close();
         }
     }
 }

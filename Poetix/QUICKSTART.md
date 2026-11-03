@@ -94,19 +94,21 @@ Now your scripts have **100% compile-time autocomplete and safety**—typos in b
 
 Stories are written in the Poetix app. There are two ways to get one into Unity:
 
-- **With a code (recommended).** In the app, open the story's settings and create a code for Unity. A code gets either the latest draft or one snapshot. In Unity, select **`Tools > Poetix > Add Story from Poetix...`**, paste the code and click **Add to Project**. The story is saved as a `.poetix` file in `Assets/Stories/`.
-- **As a file.** Export the story from the app and drop the `.poetix` file into your project. To get updates for it later, select it and paste a code under **Updates from Poetix**.
+- **With a sync key (recommended).** In the app, open the story's settings and copy the sync key (**Game engines**). In Unity, select **`Tools > Poetix > Add Story from Poetix...`**, paste the key, click **Get Versions**, choose the **Live draft** or a snapshot, and click **Add to Project**. The story is saved in `Assets/Stories/` as a `.poetix` file named after the story and its version, for example `Ruben's_Dagger_-_Live_draft.poetix`.
+- **As a file.** Export the story from the app and drop the `.poetix` file into your project. To get updates for it later, select it, paste the sync key under **Updates from Poetix** and choose a version.
 
 #### Keeping a story up to date
 
-Select the story to see **Updates from Poetix**: the version it has, when it was last updated, and whether the app has changes (**Up to date** or **Update available**). Click **Update** to bring them in. Updates happen only when you ask, so a half-finished edit never reaches your game by itself. Images and constants follow on their own.
+Select the story to see **Updates from Poetix**: the version it follows, when it was last updated, and whether the app has changes (**Up to date** or **Update available**). Click **Update** to bring them in. Updates happen only when you ask, so a half-finished edit never reaches your game by itself. Images and constants follow on their own.
 
 - **The app is the source.** An update replaces the whole file, so make story changes in the app, not in the file.
-- **A failed update changes nothing.** With no internet, a revoked code, or a story with problems, the file stays as it was and the Inspector says why.
-- **Codes stay on your computer**, never in the project, because anyone with a code can read the whole story. The link to the story is saved with the project, so teammates see it and paste a code once to get updates.
-- **Each code gets one version**: the latest draft or one snapshot. To switch, for example from the draft to a snapshot, click **Switch Version** and paste a code for that version. **Open in Poetix** opens the story in the app.
-- **If a code stops working** (it was revoked, or its snapshot was deleted), the Inspector asks for a new one. Paste it where the buttons were.
-- **A code works until it's revoked in the app.** Revoke it when someone leaves the team, and give the others a new one.
+- **One sync key per story.** Paste it once on each computer, and it works for every file of that story. To add another version, open **Add Story from Poetix** again and pick the story from the list, with no need to paste the key again.
+- **Several versions side by side.** Each file follows one version, for example the Live draft for writing and a snapshot named "Alpha" for a build. **Update** always gets that file's own version, whoever clicks it, so nobody moves a file to another version by accident.
+- **Change Version...** makes a file follow another version. The file is updated in place, so scenes that use it keep working. A file still named after its old version is renamed after the new one.
+- **Working with a team.** Commit the `.poetix` files: the version each one follows is saved with the project. The sync key stays on your computer and is never saved in the project, because anyone with it can read the whole story. Each teammate pastes the key once, in the Inspector of any file of the story.
+- **A failed update changes nothing.** With no internet, a key that stopped working, or a story with problems, the file stays as it was and the Inspector says why.
+- **Regenerating the key** or **turning off sync** in the app stops the old key. Unity then asks for the key again: paste the new one once, and every file of the story works again.
+- **If a snapshot is deleted** in the app, its file says so. Use **Change Version...** to follow another version.
 
 ### Step 1: 1-Click Dialogue Box Setup
 In the Unity Editor menu bar, select:
