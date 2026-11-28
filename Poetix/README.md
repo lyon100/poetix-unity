@@ -150,17 +150,16 @@ public class PlayerMovement : MonoBehaviour
 ### Step 3: Mutate Variables from Code
 ```csharp
 using PoetixSDK;
-using PoetixSDK.Generated;
 
-// Read with type safety and fallback (using generated constants or string names)
-int gold = Poetix.GetVar<int>(StoryVariables.Gold, defaultValue: 0);
+// Variables are found by their name on the blackboard in Poetix
+int gold = Poetix.GetVar<int>("Gold", defaultValue: 0);
 
 // Change variables
-Poetix.SetVar(StoryVariables.Gold, gold + 50);
-Poetix.SetVar(StoryVariables.SwordUpgraded, true);
+Poetix.SetVar("Gold", gold + 50);
+Poetix.SetVar("Sword Upgraded", true);
 
 // React whenever a variable changes, e.g. a HUD counter
-Poetix.WatchVar<int>(StoryVariables.Gold, (before, after) => goldLabel.text = after.ToString(), callNow: true);
+Poetix.WatchVar<int>("Gold", (before, after) => goldLabel.text = after.ToString(), callNow: true);
 ```
 
 ---
@@ -184,8 +183,9 @@ Fully Covered Classes:   34 / 34 classes (100.0%)
 
 ## 📚 Comprehensive Documentation
 
-* **[Poetix Web Editor Guides](https://www.poetix.app/docs)**: Official documentation for the visual web authoring tool, canvas, blackboard, and AI co-writer.
-* **[Quickstart & Recipes Guide](QUICKSTART.md)**: Full API reference, JSON story syntax cheat-sheet, audio recipes, and custom view guides.
+* **[Unity SDK Documentation](https://www.poetix.app/docs/unity-quickstart)**: The guides for the SDK, from the quickstart to building your own dialogue UI, and the [API Reference](https://www.poetix.app/docs/unity-api-reference).
+* **[Quickstart](QUICKSTART.md)**: The five-minute start, offline, with links to the guides.
+* **[Poetix Web Editor Guides](https://www.poetix.app/docs)**: Writing stories in Poetix: the canvas, the blackboard, playtesting, and the AI co-writer.
 * **[Core C# Simulation Engine](Runtime/Core/README.md)**: Headless simulation, CLI testing, and server-side narrative validation.
 * **[Changelog](CHANGELOG.md)**: Release history and version notes.
 * **[Third Party Notices](Third%20Party%20Notices.md)**: Open-source component attributions.

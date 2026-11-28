@@ -24,7 +24,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="..\..\PoetixDemo\Assets\Story\sample_adventure.poetix" Link="Fixtures\sample_adventure.poetix">
+    <None Include="Fixtures\sample_adventure.poetix">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>

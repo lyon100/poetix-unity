@@ -11,6 +11,7 @@ namespace PoetixSDK
     /// Unity MonoBehaviour wrapper orchestrating dialogue simulation, event routing,
     /// type-safe blackboard variable access, and 1-line save/load persistence.
     /// </summary>
+    [HelpURL(PoetixDocsUrls.Scripting)]
     [AddComponentMenu("Poetix/Dialogue Manager")]
     [DisallowMultipleComponent]
     public class DialogueManager : MonoBehaviour

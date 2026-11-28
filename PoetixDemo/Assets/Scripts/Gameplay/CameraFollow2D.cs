@@ -21,19 +21,16 @@ namespace PoetixDemo.Gameplay
 
         private void Start()
         {
-            if (target == null && PlayerController2D.Instance != null)
+            if (target == null)
             {
-                target = PlayerController2D.Instance.transform;
+                var player = GameObject.FindWithTag("Player");
+                if (player != null) target = player.transform;
             }
         }
 
         private void LateUpdate()
         {
-            if (target == null)
-            {
-                if (PlayerController2D.Instance != null) target = PlayerController2D.Instance.transform;
-                return;
-            }
+            if (target == null) return;
 
             Vector3 targetPosition = target.position + offset;
 

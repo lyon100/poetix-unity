@@ -65,9 +65,9 @@ graph TD
 
 1. **[Poetix SDK (`Poetix`)](Poetix/README.md)**:
    - **Pure .NET Standard 2.1**: Zero `UnityEngine` dependencies in `Poetix.Core`. Evaluates dialogue graphs, conditions, mathematical comparisons, and auto-choices.
-   - Includes **DialogueStarter** for zero-code 2D/3D interaction, **StoryConstantsGenerator** for compile-time constants (`StoryVariables`, `StoryBeats`), **StoryViewerWindow** for visual story browsing, and `[BeatPicker]` dropdowns.
+   - Includes **DialogueStarter** for zero-code 2D/3D interaction, **StoryConstantsGenerator** for compile-time constants named after each story (`ForsakenOutpostBeats`, `ForsakenOutpostVariables`), **StoryViewerWindow** for visual story browsing, and `[BeatPicker]` dropdowns.
    - **422 Automated Unit Tests**: Runs in **<150ms** via CLI (`dotnet test`).
-2. **[Adaptable UI, Theming & Developer Suite (`Poetix/Runtime/UI`)](Poetix/QUICKSTART.md#6-adaptable-ui--presentation-layer-poetixui)**:
+2. **[Adaptable UI, Theming & Developer Suite (`Poetix/Runtime/UI`)](https://www.poetix.app/docs/unity-dialogue-box)**:
    - Drop-in presentation layer with studio-grade typewriter streaming, natural punctuation pauses, dialogue that keeps running in pause menus, portrait presentation, theme sounds that can go through your Audio Mixer, and fast-forward skipping (`Ctrl`/`Tab`/Gamepad `RB`).
    - **6 Built-in Themes**: Modern Minimal, Fantasy Parchment, Retro Pixel, Sci-Fi HUD, Comic Pop and High Contrast, each with its own fonts, art, motion and sounds.
    - **1-Click Dialogue Box**: In any scene, select **Tools > Poetix > Create Dialogue Box** to add a complete dialogue system as a single object.
@@ -163,7 +163,7 @@ private void Update()
 
 5. Press Play! Press `[F1]` anytime during playmode to open the in-game debug HUD.
 
-👉 **[Read the Complete 3-Minute Quickstart & Recipe Guide](Poetix/QUICKSTART.md)** &nbsp;|&nbsp; 🌐 **[Poetix Web Editor & Documentation](https://www.poetix.app/docs)**
+👉 **[Unity SDK Documentation](https://www.poetix.app/docs/unity-quickstart)** &nbsp;|&nbsp; 📄 **[Offline Quickstart](Poetix/QUICKSTART.md)** &nbsp;|&nbsp; 🔎 **[API Reference](https://www.poetix.app/docs/unity-api-reference)**
 
 ---
 

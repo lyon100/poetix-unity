@@ -14,6 +14,7 @@ namespace PoetixSDK
     /// presses the interact key while in range, or when the player clicks or taps the character. Games with their own
     /// interaction system use <see cref="StartMode.Manually"/> and call <see cref="Play"/> from it.
     /// </summary>
+    [HelpURL(PoetixDocsUrls.DialogueStarter)]
     [AddComponentMenu("Poetix/Dialogue Starter")]
     public class DialogueStarter : MonoBehaviour
     {

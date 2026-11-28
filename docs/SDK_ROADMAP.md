@@ -425,7 +425,7 @@ These are the structural changes. The small details come in the Inspector pass (
 - [ ] **Menus** (user's note: clean the menus in the Hierarchy and Tools):
   - **Tools > Poetix**: Create Dialogue Box, Story Viewer, then Documentation. Nothing else (decided 2026-11-02).
   - [x] **Remove the Developer submenu** (decided and done 2026-11-02). Its two rebuild items are only for SDK maintainers, and they run in batch mode with `-executeMethod` (see 8), which doesn't need the menu. Keep the public static methods.
-  - **Documentation** opens the hosted docs once they exist (5.18). Until then it opens `QUICKSTART.md`.
+  - **Documentation** opens the hosted docs once they exist (5.18). It opens poetix.app/docs/unity-quickstart.
   - **GameObject > Poetix**: Dialogue Box, Dialogue Manager, a separator, then Talking Character, Clickable Character and Dialogue Area with the bundle in 5.4.
   - **Assets > Poetix**: Open in Story Viewer.
   - Check the menu order numbers so Poetix items group together.
@@ -455,7 +455,7 @@ Done:
 
 Left:
 - [ ] Duplicate beat or variable names get `_2` in story order, so reordering could swap which one a constant means. Consider a stable rule if this matters in practice.
-- [ ] Docs: QUICKSTART's examples still use a story called `Story` (`StoryBeats`) and say so. Revisit in the docs split (5.18).
+- [x] Docs: QUICKSTART's examples still use a story called `Story` (`StoryBeats`) and say so. Fixed in the docs split (5.18): the guides use names, or constants named after the story file.
 
 ### 5.16 Authoring tools
 
@@ -477,28 +477,29 @@ Left:
 - README test counts are out of date: CI says 344, there are about 420 tests.
 - `package.json` `documentationUrl` is a relative path; the Package Manager probably needs a full web link.
 
-Planned pages:
+Planned pages, on poetix.app/docs (slugs fixed in poetix-app's `app/(root)/docs/guides.ts`, since the editor links to them). The website is the documentation; QUICKSTART.md becomes a short offline start that links there.
 
 | Page | Covers |
 |---|---|
-| Getting started | Install, Create Dialogue Box, assign the story, play. Five minutes. |
-| The Dialogue Box | Every Inspector section, themes and layouts, player settings, locked choices, auto advance, input keys. |
-| Themes | THEMING.md, plus customizing pieces and the Style Library (5.13). |
-| Starting a conversation | Code first, then Dialogue Starter and Dialogue Area (5.4). |
-| Pausing your game | `DialogueState`, `DialogueInput` (5.5). |
-| Reacting to the story | Events, `WatchVar`, Story Variable Event, constants (5.3, 5.15). |
-| Building your own dialogue UI | The Dialogue Manager on its own, `Poetix` events and calls, `ChoiceDisplayBuilder`, a full example (5.2, 5.14). |
-| Saving, loading and scenes | 5.7. |
-| Characters and images | Portraits, storage, and how updates work (5.9). |
-| Debugging | Debug menu, Show Failed Conditions, strict mode, validator, Story Viewer. |
-| Writing stories for Unity | Silent lines, auto-choice beats, templates, conditions (for writers, links to the app docs) (5.6). |
-| API reference | Generated from XML comments, or a maintained table. |
+| `export-and-sync` (app section) | Download a `.poetix` file vs. a sync key; live draft vs. snapshots; replacing a key. Engine-agnostic. |
+| `unity-quickstart` | Install, add the story, Create Dialogue Box, a Dialogue Starter on a character, play. Five minutes. |
+| `unity-importing-and-syncing` | Add Story from Poetix, versions per file, updates, the story Inspector, constants for code. |
+| `unity-dialogue-starter` | Triggers (key in range, click, area), picking a beat, Inspector events. Links to code for the rest. |
+| `unity-dialogue-box` | Input keys, advancing and choices, skip, typewriter and auto advance, sounds, portraits, locked choices, events. |
+| `unity-themes-and-layouts` | Built-in themes, making one, layouts, switching at runtime, player settings. Concepts; the Inspector covers each setting. |
+| `unity-scripting` | The conversation's lifecycle, `Poetix`, starting and stopping, pausing the game (`DialogueState`, `BlockInput`), events. |
+| `unity-variables-and-saving` | `GetVar` / `SetVar` / `WatchVar`, variables across conversations and scenes, save and load. |
+| `unity-custom-ui` | Your own UI from `LineReady` / `ChoicesReady`, `Continue` / `Choose`, a full example. |
+| `unity-debugging` | Story Viewer, Debug Menu, debug modes, validator warnings. |
+| `unity-api-reference` | Generated from XML comments, or checked against them each release. |
+
+Left to the Inspector and the reference for now: each theme setting, layout prefabs that work with themes, audio config details, typewriter timing, choice input safety, Poetix.Core in plain .NET, and the SDK's own tests. Writing rules (silent lines, auto-choice beats, templates, conditions) link to the app's guides.
 
 Tasks:
-- [ ] Split QUICKSTART into the pages above. Plain headings, the app's wording, no IDs.
+- [x] Split QUICKSTART into the pages above. Plain headings, the app's wording, no IDs. QUICKSTART.md is now the five-minute start, offline, with links to the pages.
 - [ ] Rewrite the README as a short overview with links, and fix the test counts (or remove them).
-- [ ] Set `documentationUrl` to the hosted docs.
-- [ ] When the Unity docs are hosted: add `[HelpURL]` to the components (Unity's **?** icon on the component opens the page), and point `PoetixDocs` and the Dialogue Manager's **Using Your Own UI** button at the web page. Until then they open `QUICKSTART.md`, because poetix.app/docs has no API page yet.
+- [x] Set `documentationUrl` to the hosted docs.
+- [x] Add `[HelpURL]` to the components (Unity's **?** icon on the component opens the page), and point `PoetixDocs` and the Dialogue Manager's **Using Your Own UI** button at the web pages. The links are in `Runtime/Unity/PoetixDocsUrls.cs`; the slugs are fixed in poetix-app's `app/(root)/docs/guides.ts`.
 - [ ] Review the XML doc comments of every public member (they show in IDE tooltips).
 - [ ] Update `Runtime/Core/README.md` for the pure C# use.
 

@@ -1,133 +1,137 @@
-# 🎮 The Forsaken Outpost (A Poetix Showcase)
+# The Forsaken Outpost: a Poetix demo
 
-A complete 2D top-down / platformer showcase game built with Unity to demonstrate how to integrate and use the **Poetix SDK (`com.poetix.sdk`)** in a commercial project.
+A small 2D side-scroller that shows the **Poetix SDK** (`com.poetix.sdk`) in a real game. You walk between three characters, talk to them, pay gold, get items, and reach one of several endings at the gate. All the dialogue comes from one Poetix story.
 
----
-
-## 🚀 Quick Setup & Scene Entrypoint
-
-1. Open the project in Unity `2021.3+`.
-2. Open the main showcase scene:
-   ```text
-   Assets/Scenes/SampleGameScene.unity
-   ```
-3. Press **Play**!
-
-> [!TIP]
-> **1-Click Scene Rebuilder**: If you ever want to regenerate all procedural art, audio, and the level hierarchy from scratch, click **`Tools > Poetix > Samples > Build The Forsaken Outpost Scene`** in the Unity menu bar.
+Use it to see what the SDK does by itself, and how little game code is needed around it.
 
 ---
 
-## 🕹️ Controls & Keybindings
+## Run it
 
-| Action | Primary Key | Alternate Key |
-| :--- | :--- | :--- |
-| **Move Left / Right** | `A` / `D` | `Left` / `Right` Arrows |
-| **Jump** | `Space` | `W` / `Up` Arrow |
-| **Interact with NPC** | `E` | `Space` / `Enter` |
-| **Pick Dialogue Choice** | `1`, `2`, `3`, `4` | Left Mouse Click |
-| **Advance Dialogue Line** | `Space`, `Enter`, `E` | Left Mouse Click |
-| **Toggle Developer Debug HUD**| `F1` | `~` |
+1. Open this folder (`PoetixDemo/`) in **Unity 6000.1** or newer. The SDK is linked from `../Poetix`.
+2. Open `Assets/Scenes/SampleGameScene.unity`. The first time, Unity starts with an empty untitled scene, so double-click this one in the Project window.
+3. Press **Play**.
+
+## Controls
+
+| Action | Keys |
+| :--- | :--- |
+| Move | `A` / `D` or `←` / `→` |
+| Jump | `Space`, `W` or `↑` |
+| Talk (when **[E] Talk** shows above a character) | `E` |
+| Next line | `Space`, `Enter` or click |
+| Pick a choice | `1`–`9`, or `↑` / `↓` and `Enter`, or click |
+| Skip through lines (stops at choices) | Hold `Ctrl` or `Tab` |
+| Debug Menu | `F1` |
+
+## The story
+
+`Assets/Stories/ForsakenOutpost.poetix`. Double-click it to open it in the **Story Viewer**.
+
+You start with **40 gold**, and the Guardian Spirit seals the catacombs. There is coin for only one way past it:
+
+- **Blacksmith Varek** (forge) reforges your blade for **30 gold**. He answers differently if you can't afford it, or already did.
+- **Hunter Kael** (campfire) trades his amulet for a **20 gold** offering (Karma +2). You can also tell him your name.
+- **On the way to the gate**, the Guardian warns you once as you walk past.
+- **At the gate**, an *auto-choice* beat checks what you carry: the blade cuts through the wards, the amulet dissolves them, and with neither you are turned back. Either victory sets the story variable **Gate Open**: the seal fades, the doorway opens, and Kael and the Guardian talk about it afterwards.
+- **Through the gate**, a short epilogue plays and the game is complete. **Play Again** starts a new game.
+
+| SDK feature | Where in the story |
+| :--- | :--- |
+| `{{variables}}` in text | "You still carry {{Gold}} gold pieces", "[Give {{Offering Cost}} Gold]" |
+| Conditions on lines | Varek's greeting changes with your gold and blade |
+| Conditions on choices | The offering disappears once you can't afford it, or already gave it |
+| Results | Choices and lines change Gold, Karma, Sword Upgraded, Has Ancient Relic, Gate Open |
+| Auto-choice beat | "Guardian - Seal Assessment" picks the ending by itself |
+| Lines with no character | Narration such as "*The furnace roars...*" shows without a name or portrait |
+| A variable driving gameplay | `Gate Open` opens the gate (`CatacombGate2D.cs`) |
+| An Inspector event | The epilogue's Dialogue Area calls the end screen from **On Dialogue Ended** |
 
 ---
 
-## 🗺️ The Story & Quests (`sample_adventure.poetix`)
+## What the SDK does, and what the demo does
 
-The sample game features a branching quest with state-tracking and secret endings:
+Everything about dialogue is the SDK, set up from its menus and Inspectors. The demo's own code only does game things.
 
-### 1. Hunter Kael (Campfire Outpost)
-* **Greetings**: Introduces the world and observes the player's gold (`Few dare venture... You still carry {{Gold}} gold pieces.`).
-* **Karma Offering**: Give Kael 10 gold to earn his blessing (`Gold -10`, `Karma +2`).
-* **Identity Choice**: Choose to introduce yourself as **Dawnseeker** (`Player Name = "Dawnseeker"`), unlocking custom Guardian Spirit reactions.
+| Poetix SDK (no demo code) | Where to look |
+| :--- | :--- |
+| Dialogue box: text, typing, choices, keys, fast-forward | `PoetixDialogueBox` in the scene, the package prefab (**Tools > Poetix > Create Dialogue Box**) |
+| Look and sounds | The **Forsaken Outpost** theme (`Assets/Poetix/Themes/`), a customized copy of Modern Minimal |
+| Where things go on screen | **Layout** on the Dialogue Box (Classic) |
+| Character portraits and names | From the story. Downloaded into `Assets/Poetix/Portraits/` when the story was imported |
+| Talking to characters with **E** | A **Dialogue Starter** on each character's `Talk Range` child, which also shows and hides **[E] Talk** |
+| The gate cutscene | `GateApproachArea`: a Dialogue Starter set to **When the player enters** and **Play Once** (**GameObject > Poetix > Dialogue Area**) |
+| Debug Menu (`F1`) | **Debugging > Debug Menu** on the Dialogue Box |
+| Constants for beat and variable names | `Assets/Poetix/Generated/ForsakenOutpostConstants.cs`, made with **Generate** on the story |
 
-### 2. Blacksmith Varek (Sunken Forge)
-* **Reforge Rusty Blade**: Pay 30 gold (`{{Reforge Cost}}`) to forge a tempered blade (`Sword Upgraded = true`, `Gold -30`).
-* **Dynamic Advice**: Varek gives dynamic dialogue if you don't have enough gold or if your sword is already upgraded.
-
-### 3. Guardian Spirit (Gate of Shadows)
-* **Auto-Choice Assessment (`autoChoice: true`)**:
-  * Approaching the gate triggers an automated ward test without manual choice buttons.
-  * **Disjunctive Logic (`||`)**: If you carry the sacred relic **OR** the tempered blade, the barrier dissolves and grants entry.
-* **Secret Ascended Ending**:
-  * If you donated to Hunter Kael (`Karma >= 2`), a hidden choice `[Seek Sanctuary]` unlocks, dissolving the barrier with compassion rather than force of arms!
+| Demo code | What it does |
+| :--- | :--- |
+| `Gameplay/PlayerController2D.cs` | Movement. Stops while a conversation is open |
+| `UI/BlackboardHUD.cs` | The Gold / Blade / Relic / Karma panel |
+| `UI/NotificationToastUI.cs` | "+10 Gold" and "Item acquired" banners, with coin and item sounds |
+| `Gameplay/CatacombGate2D.cs` | Opens the gate when the story sets **Gate Open** |
+| `UI/EndScreenUI.cs` | The "Complete" screen; **Play Again** calls `Poetix.ResetState()` and reloads the scene |
+| `Interaction/FloatingPrompt2D.cs` | Makes the **[E] Talk** label bob |
+| `Audio/`, `Gameplay/CameraFollow2D.cs`, `ParallaxBackground2D.cs`, `SpriteAnimator2D.cs` | Music, game sounds, camera, background, sprite animation. They don't use Poetix |
 
 ---
 
-## 🛠️ Architecture & Integration Points
+## The code that talks to Poetix
 
-This sample game demonstrates clean, decoupled architecture:
-
-```text
-PoetixDemo/Assets/Scripts/
-├── Gameplay/
-│   └── PlayerController2D.cs      <-- Listens to DialogueState.Started to freeze movement
-├── Interaction/
-│   ├── NPCInteractable2D.cs       <-- Displays floating prompt; starts the conversation with Poetix.Play
-│   └── FloatingPrompt2D.cs        <-- World-space prompt hovering over NPCs
-├── Audio/
-│   └── AudioSFXManager.cs         <-- Sound effects for footsteps, jump, dialogue open, and coin chimes
-└── UI/
-    ├── DialogueUI.cs              <-- Subclasses package DialogueBox (preserves scene GUIDs)
-    ├── DeveloperDebugHUD.cs       <-- Subclasses package DeveloperDebugHUD (preserves scene GUIDs)
-    ├── BlackboardHUD.cs           <-- On-screen HUD displaying live Gold, Blade, Relic, and Karma
-    └── NotificationToastUI.cs     <-- Toast popups when quest variables change
-```
-
-### 1. Freezing Movement Cleanly
-In [`PlayerController2D.cs`](Assets/Scripts/Gameplay/PlayerController2D.cs), the player freezes without any direct reference to UI gameobjects:
+### Stopping the player during a conversation
+Poetix doesn't pause your game; your game decides. [`PlayerController2D.cs`](Assets/Scripts/Gameplay/PlayerController2D.cs):
 
 ```csharp
 private void OnEnable()
 {
-    DialogueState.Started += HandleDialogueOpened;
-    DialogueState.Ended += HandleDialogueClosed;
+    Poetix.Started += HandleConversationStarted;
+    Poetix.Ended += HandleConversationEnded;
 }
 ```
 
-### 2. Triggering NPC Conversations
-In [`NPCInteractable2D.cs`](Assets/Scripts/Interaction/NPCInteractable2D.cs), starting dialogue is a single line with `[BeatPicker]` support and human-readable beat names:
+It also ignores jump input in the frame a conversation ends, because `Space` both closes the last line and jumps.
+
+### Showing story variables in a HUD
+[`BlackboardHUD.cs`](Assets/Scripts/UI/BlackboardHUD.cs) watches each variable. `callNow: true` shows the starting value right away. Later changes arrive from the story, the Debug Menu or a loaded save:
 
 ```csharp
-Poetix.Play(storyAsset, startingBeatName);
+Poetix.WatchVar<int>(ForsakenOutpostVariables.Gold, (before, after) => SetGold(after), callNow: true);
 ```
 
-### 3. Reactive HUD & Audio SFX
-In [`BlackboardHUD.cs`](Assets/Scripts/UI/BlackboardHUD.cs), gameplay HUD badges and audio chimes react to blackboard events without polling, using strongly-typed `StoryVariables` constants:
+### Reacting to what the story gives you
+[`NotificationToastUI.cs`](Assets/Scripts/UI/NotificationToastUI.cs) watches the same variables, but only shows a banner while a conversation is playing. Edits from the Debug Menu or a loaded save update the HUD without a banner:
 
 ```csharp
-using PoetixSDK.Generated;
-
-private void Start()
+private void OnGoldChanged(int before, int after)
 {
-    dialogueRunner.OnVarChanged += details =>
-    {
-        if (string.Equals(details.Name, StoryVariables.Gold, StringComparison.OrdinalIgnoreCase))
-        {
-            SetGold((int)details.NewValue.NumberValue);
-            AudioSFXManager.PlayGoldChange(); // Plays coin chime
-        }
-    };
+    if (!Poetix.IsPlaying) return;
+    // ... show "+10 GOLD" and play the coin sound
 }
 ```
 
-### 4. Compile-Time Story Constants (`StoryConstants.cs`)
-Run **`Tools > Poetix > Generate Story Constants`** (or click the button in the `.poetix` Inspector) anytime your `.poetix` file is updated. This auto-generates `Assets/Scripts/Generated/StoryConstants.cs`:
-* `StoryVariables`: `StoryVariables.Gold`, `StoryVariables.SwordUpgraded`, `StoryVariables.HasAncientRelic`, `StoryVariables.Karma`
-* `StoryBeats`: `StoryBeats.KaelCampfireGreeting`, `StoryBeats.VarekForgeGreeting`, `StoryBeats.GuardianTheCatacombsGate`
-* `StoryCharacters`: `StoryCharacters.OldHunterKael`, `StoryCharacters.BlacksmithVarek`, `StoryCharacters.GuardianSpirit`
-
-In [`SampleSceneBuilder.cs`](Assets/Scripts/Editor/SampleSceneBuilder.cs), NPCs are wired up using these compile-time constants:
-```csharp
-CreateNPC(npcsParent, "NPC_Kael_Campfire", new Vector3(2f, 0, 0), allKaelSprites, kaelPortrait,
-    storyAsset, StoryBeats.KaelCampfireGreeting, "Old Hunter Kael");
-```
+### Names checked by the compiler
+`ForsakenOutpostVariables.Gold` and `ForsakenOutpostBeats.KaelCampfireGreeting` come from the generated constants file. Rename a beat or variable in the Poetix app, update the story, and the compiler shows every place that needs changing.
 
 ---
 
-## 🧪 Testing
+## Try this
 
-The package powering this game includes 59 automated unit tests covering the core simulator, blackboard, relational operators, and code generation:
+- **Switch the look.** Select `PoetixDialogueBox` and pick another **Theme** (Retro Pixel, Sci-Fi HUD, …) or **Layout** (Visual Novel, Subtitles, …). This also works during Play.
+- **Edit the theme.** Select `Assets/Poetix/Themes/ForsakenOutpost.asset`; its Inspector shows a live preview.
+- **Read the story.** Double-click `ForsakenOutpost.poetix`. The **Issues** tab checks the whole story.
+- **Cheat with the Debug Menu.** Press `F1` during Play to set Gold to 100, jump to any beat, or take a snapshot and restore it.
+- **Try both endings.** Pay Varek for the blade, or give Kael your gold for the amulet: you can't afford both, and the Guardian answers each differently. The Debug Menu's **Reset Variables** starts over.
 
-```bash
-dotnet test ../Poetix.sln
-```
+---
+
+## Where things are
+
+| Folder | What's in it |
+| :--- | :--- |
+| `Assets/Stories/` | The story, `ForsakenOutpost.poetix`, as exported from the Poetix app |
+| `Assets/Poetix/Portraits/` | Character images, downloaded by the SDK when the story was added |
+| `Assets/Poetix/Generated/` | The story's constants file (**Generate** on the story) |
+| `Assets/Poetix/Themes/` | The Forsaken Outpost theme (**Customize** on the Dialogue Box) |
+| `Assets/Scenes/` | `SampleGameScene`, the whole game |
+| `Assets/Scripts/` | The game's own code: movement, camera, HUD, banners, the gate |
+| `Assets/Art/`, `Assets/Audio/` | Sprites, background, music and sound effects |

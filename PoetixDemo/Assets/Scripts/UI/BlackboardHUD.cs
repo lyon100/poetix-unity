@@ -1,22 +1,20 @@
 using UnityEngine;
 using TMPro;
 using PoetixSDK;
-using PoetixSDK.Core;
 using PoetixSDK.Generated;
-using PoetixDemo.Audio;
 
 namespace PoetixDemo.UI
 {
     /// <summary>
-    /// Live HUD in the top-left corner displaying runtime blackboard variables (Gold, Blade, Relic, Karma)
-    /// with interactive audio feedback whenever gold or items change, and instant updates when a snapshot is restored or the state is reset.
+    /// Top-left HUD showing the story variables the player cares about: Gold, Blade, Relic and Karma.
+    ///
+    /// Each label watches one variable with Poetix.WatchVar. The callback runs whenever the variable changes:
+    /// from the story, from the Debug Menu, from game code, or when a save is loaded. callNow: true also runs it
+    /// once at start, so the HUD shows the story's starting values before the first conversation.
+    /// The variable names come from the generated ForsakenOutpostVariables constants.
     /// </summary>
     public class BlackboardHUD : MonoBehaviour
     {
-        [Header("Dialogue Manager")]
-        [SerializeField] private DialogueManager dialogueRunner;
-
-        [Header("HUD Text Labels")]
         [SerializeField] private TMP_Text goldLabel;
         [SerializeField] private TMP_Text bladeLabel;
         [SerializeField] private TMP_Text relicLabel;
@@ -24,88 +22,10 @@ namespace PoetixDemo.UI
 
         private void Start()
         {
-            if (dialogueRunner == null) dialogueRunner = FindFirstObjectByType<DialogueManager>();
-
-            if (dialogueRunner != null)
-            {
-                dialogueRunner.OnVarChanged += HandleVarChanged;
-                dialogueRunner.OnStateRestored += RefreshAll;
-            }
-
-            RefreshAll();
-        }
-
-        private void OnDestroy()
-        {
-            if (dialogueRunner != null)
-            {
-                dialogueRunner.OnVarChanged -= HandleVarChanged;
-                dialogueRunner.OnStateRestored -= RefreshAll;
-            }
-        }
-
-        public void RefreshAll()
-        {
-            if (dialogueRunner != null)
-            {
-                int gold = dialogueRunner.GetVar<int>(StoryVariables.Gold, 40);
-                bool blade = dialogueRunner.GetVar<bool>(StoryVariables.SwordUpgraded, false);
-                bool relic = dialogueRunner.GetVar<bool>(StoryVariables.HasAncientRelic, false);
-                int karma = dialogueRunner.GetVar<int>(StoryVariables.Karma, 0);
-                UpdateHUD(gold, blade, relic, karma);
-            }
-            else
-            {
-                UpdateHUD(40, false, false, 0);
-            }
-        }
-
-        private void HandleVarChanged(OnVarChangedDetails details)
-        {
-            string varName = details.Name;
-
-            if (string.Equals(varName, StoryVariables.Gold, System.StringComparison.OrdinalIgnoreCase))
-            {
-                int newGold = (int)details.NewValue.NumberValue;
-                int prevGold = (int)details.PrevValue.NumberValue;
-                SetGold(newGold);
-                if (newGold != prevGold)
-                {
-                    AudioSFXManager.PlayGoldChange();
-                }
-            }
-            else if (string.Equals(varName, StoryVariables.SwordUpgraded, System.StringComparison.OrdinalIgnoreCase))
-            {
-                bool upgraded = details.NewValue.BoolValue;
-                bool prevUpgraded = details.PrevValue.Type == StoryVarType.Boolean && details.PrevValue.BoolValue;
-                SetBlade(upgraded);
-                if (upgraded && !prevUpgraded)
-                {
-                    AudioSFXManager.PlayItemReceived();
-                }
-            }
-            else if (string.Equals(varName, StoryVariables.HasAncientRelic, System.StringComparison.OrdinalIgnoreCase))
-            {
-                bool hasRelic = details.NewValue.BoolValue;
-                bool prevRelic = details.PrevValue.Type == StoryVarType.Boolean && details.PrevValue.BoolValue;
-                SetRelic(hasRelic);
-                if (hasRelic && !prevRelic)
-                {
-                    AudioSFXManager.PlayItemReceived();
-                }
-            }
-            else if (string.Equals(varName, StoryVariables.Karma, System.StringComparison.OrdinalIgnoreCase))
-            {
-                SetKarma((int)details.NewValue.NumberValue);
-            }
-        }
-
-        public void UpdateHUD(int gold, bool bladeUpgraded, bool hasRelic, int karma)
-        {
-            SetGold(gold);
-            SetBlade(bladeUpgraded);
-            SetRelic(hasRelic);
-            SetKarma(karma);
+            Poetix.WatchVar<int>(ForsakenOutpostVariables.Gold, (before, after) => SetGold(after), callNow: true);
+            Poetix.WatchVar<bool>(ForsakenOutpostVariables.SwordUpgraded, (before, after) => SetBlade(after), callNow: true);
+            Poetix.WatchVar<bool>(ForsakenOutpostVariables.HasAncientRelic, (before, after) => SetRelic(after), callNow: true);
+            Poetix.WatchVar<int>(ForsakenOutpostVariables.Karma, (before, after) => SetKarma(after), callNow: true);
         }
 
         private void SetGold(int gold)
@@ -115,27 +35,23 @@ namespace PoetixDemo.UI
 
         private void SetBlade(bool upgraded)
         {
-            if (bladeLabel != null)
-            {
-                bladeLabel.text = upgraded
-                    ? "<b>Blade:</b> <color=#00FFFF>Reforged Blade [Tempered]</color>"
-                    : "<b>Blade:</b> <color=#AAAAAA>Rusty Steel</color>";
-            }
+            if (bladeLabel == null) return;
+            bladeLabel.text = upgraded
+                ? "<b>Blade:</b> <color=#00FFFF>Reforged Blade [Tempered]</color>"
+                : "<b>Blade:</b> <color=#AAAAAA>Rusty Steel</color>";
         }
 
         private void SetRelic(bool hasRelic)
         {
-            if (relicLabel != null)
-            {
-                relicLabel.text = hasRelic
-                    ? "<b>Relic:</b> <color=#FF88FF>Ancient Amulet [Active]</color>"
-                    : "<b>Relic:</b> <color=#AAAAAA>None</color>";
-            }
+            if (relicLabel == null) return;
+            relicLabel.text = hasRelic
+                ? "<b>Relic:</b> <color=#FF88FF>Ancient Amulet [Active]</color>"
+                : "<b>Relic:</b> <color=#AAAAAA>None</color>";
         }
 
         private void SetKarma(int karma)
         {
-            if (karmaLabel != null) karmaLabel.text = $"<b>Karma:</b> <color=#88FF88>+{karma}</color>";
+            if (karmaLabel != null) karmaLabel.text = $"<b>Karma:</b> <color=#88FF88>{karma:+0;-0;0}</color>";
         }
     }
 }

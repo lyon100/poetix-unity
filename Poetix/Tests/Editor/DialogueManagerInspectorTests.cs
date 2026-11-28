@@ -1,5 +1,4 @@
 #nullable enable
-using System.IO;
 using NUnit.Framework;
 using PoetixSDK.Editor;
 using UnityEditor;
@@ -8,7 +7,7 @@ using UnityEngine;
 
 namespace PoetixSDK.Tests.Editor
 {
-    /// <summary>The standalone Dialogue Manager object and the guide its Inspector links to.</summary>
+    /// <summary>The standalone Dialogue Manager object and the guides the Inspectors link to.</summary>
     public class DialogueManagerInspectorTests
     {
         [Test]
@@ -75,23 +74,18 @@ namespace PoetixSDK.Tests.Editor
             Assert.IsTrue(release, "Always On carries over");
         }
 
-        [Test]
-        public void Guide_IsFound_AndHasTheCustomUiSection()
+        [TestCase(typeof(DialogueManager))]
+        [TestCase(typeof(DialogueStarter))]
+        [TestCase(typeof(StoryAsset))]
+        [TestCase(typeof(UI.DialogueBox))]
+        [TestCase(typeof(UI.PoetixDebugMenu))]
+        [TestCase(typeof(UI.Themes.DialogueTheme))]
+        public void Component_HelpIcon_OpensAUnityGuide(System.Type type)
         {
-            string? path = PoetixDocs.GuidePath();
+            var help = (HelpURLAttribute?)System.Attribute.GetCustomAttribute(type, typeof(HelpURLAttribute));
 
-            Assert.IsNotNull(path);
-            Assert.IsTrue(File.Exists(path), path);
-            Assert.Greater(PoetixDocs.CustomUiLine(File.ReadAllText(path!)), 0);
-        }
-
-        [Test]
-        public void FindLine_FindsAWholeHeading_AndNothingElse()
-        {
-            const string text = "# Title\r\n### Other heading\n### Heading\n";
-
-            Assert.AreEqual(3, PoetixDocs.FindLine(text, "### Heading"));
-            Assert.AreEqual(-1, PoetixDocs.FindLine(text, "### Head"));
+            Assert.IsNotNull(help, type.Name);
+            StringAssert.StartsWith("https://www.poetix.app/docs/unity-", help!.URL);
         }
     }
 }

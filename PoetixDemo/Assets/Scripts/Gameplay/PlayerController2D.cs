@@ -3,120 +3,84 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 #endif
 using PoetixSDK;
-using PoetixSDK.UI;
 
 namespace PoetixDemo.Gameplay
 {
     /// <summary>
-    /// Smooth 2D platformer movement with jumping, ground detection, animation state driving, and dialogue freeze.
-    /// Fully compatible with Unity 6 (linearVelocity) and older Unity versions (velocity).
+    /// 2D platformer movement with jumping and animation, which stops while a conversation is open.
+    /// Poetix never pauses your game by itself: this script decides, by listening to Poetix.Started and Poetix.Ended.
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D), typeof(Collider2D))]
     public class PlayerController2D : MonoBehaviour
     {
-        [Header("Movement Settings")]
+        [Header("Movement")]
         [SerializeField] private float moveSpeed = 7.0f;
-        [SerializeField] private float jumpForce = 11.5f;
-
-        [Header("Ground Check")]
-        [SerializeField] private Transform groundCheck;
-        [SerializeField] private float groundCheckRadius = 0.25f;
-        [SerializeField] private LayerMask groundLayer;
+        [Tooltip("Upward speed of a jump. With the Rigidbody 2D's Gravity Scale of 3, 9.5 clears about 1.5 units.")]
+        [SerializeField] private float jumpForce = 9.5f;
 
         [Header("Visuals & Animation")]
         [SerializeField] private SpriteRenderer spriteRenderer;
         [SerializeField] private SpriteAnimator2D animator;
 
         private Rigidbody2D _rb;
+        private ContactFilter2D _groundFilter;
+        private readonly RaycastHit2D[] _groundHits = new RaycastHit2D[4];
         private bool _isGrounded;
+        private float _lastGroundedTime = -1f;
+
+        // A short grace period, so one physics step without ground doesn't count as a jump (that made the run flicker).
+        private const float GroundGrace = 0.1f;
+        private const float GroundCheckDistance = 0.06f;
         private float _horizontalInput;
-        private bool _canMove = true;
-
-        public static PlayerController2D Instance { get; private set; }
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetDomainReload()
-        {
-            Instance = null;
-        }
-
-        private Vector2 Velocity
-        {
-            get
-            {
-#if UNITY_6000_0_OR_NEWER
-                return _rb != null ? _rb.linearVelocity : Vector2.zero;
-#else
-                return _rb != null ? _rb.velocity : Vector2.zero;
-#endif
-            }
-            set
-            {
-                if (_rb != null)
-                {
-#if UNITY_6000_0_OR_NEWER
-                    _rb.linearVelocity = value;
-#else
-                    _rb.velocity = value;
-#endif
-                }
-            }
-        }
-
-        public bool CanMove
-        {
-            get => _canMove;
-            set
-            {
-                _canMove = value;
-                if (!_canMove && _rb != null)
-                {
-                    Velocity = new Vector2(0, Velocity.y);
-                    if (animator != null) animator.Play("Idle");
-                }
-            }
-        }
+        private bool _inConversation;
+        private int _conversationEndedFrame = -1;
 
         private void Awake()
         {
-            Instance = this;
             _rb = GetComponent<Rigidbody2D>();
             if (spriteRenderer == null) spriteRenderer = GetComponentInChildren<SpriteRenderer>();
             if (animator == null) animator = GetComponentInChildren<SpriteAnimator2D>();
+
+            // Grounded = solid ground just below the feet (any non-trigger collider), so no layer setup is needed.
+            _groundFilter = new ContactFilter2D { useTriggers = false };
         }
 
         private void OnEnable()
         {
-            DialogueState.Started += HandleDialogueOpened;
-            DialogueState.Ended += HandleDialogueClosed;
+            Poetix.Started += HandleConversationStarted;
+            Poetix.Ended += HandleConversationEnded;
         }
 
         private void OnDisable()
         {
-            DialogueState.Started -= HandleDialogueOpened;
-            DialogueState.Ended -= HandleDialogueClosed;
+            Poetix.Started -= HandleConversationStarted;
+            Poetix.Ended -= HandleConversationEnded;
         }
 
-        private void HandleDialogueOpened() => CanMove = false;
-        private void HandleDialogueClosed() => CanMove = true;
-
-        private void OnDestroy()
+        private void HandleConversationStarted()
         {
-            if (Instance == this)
-            {
-                Instance = null;
-            }
+            _inConversation = true;
+            _horizontalInput = 0f;
+            Velocity = new Vector2(0f, Velocity.y);
+            if (animator != null) animator.Play("Idle");
+        }
+
+        private void HandleConversationEnded()
+        {
+            _inConversation = false;
+            // The key that closed the last line (Space) is also our jump key: ignore it this frame.
+            _conversationEndedFrame = Time.frameCount;
         }
 
         private void Update()
         {
-            if (!_canMove || DialogueInput.IsTypingInTextField)
+            if (_inConversation || Time.frameCount == _conversationEndedFrame)
             {
                 _horizontalInput = 0f;
-                if (animator != null) animator.Play("Idle");
                 return;
             }
 
+            bool jumpPressed = false;
 #if ENABLE_INPUT_SYSTEM
             var kb = Keyboard.current;
             if (kb != null)
@@ -125,32 +89,25 @@ namespace PoetixDemo.Gameplay
                 if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) move -= 1f;
                 if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) move += 1f;
                 _horizontalInput = move;
-
-                if ((kb.spaceKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame) && _isGrounded)
-                {
-                    Velocity = new Vector2(Velocity.x, jumpForce);
-                }
+                jumpPressed = kb.spaceKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame;
             }
 #else
             _horizontalInput = Input.GetAxisRaw("Horizontal");
-
-            if ((Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.UpArrow)) && _isGrounded)
-            {
-                Velocity = new Vector2(Velocity.x, jumpForce);
-            }
+            jumpPressed = Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.UpArrow);
 #endif
 
-            // Flip sprite based on movement direction
-            if (_horizontalInput > 0.05f && spriteRenderer != null)
+            if (jumpPressed && Time.time - _lastGroundedTime <= GroundGrace)
             {
-                spriteRenderer.flipX = false;
-            }
-            else if (_horizontalInput < -0.05f && spriteRenderer != null)
-            {
-                spriteRenderer.flipX = true;
+                Velocity = new Vector2(Velocity.x, jumpForce);
+                _lastGroundedTime = -1f; // no second jump from the same grace period
             }
 
-            // Update Animations
+            if (spriteRenderer != null)
+            {
+                if (_horizontalInput > 0.05f) spriteRenderer.flipX = false;
+                else if (_horizontalInput < -0.05f) spriteRenderer.flipX = true;
+            }
+
             UpdateAnimation();
         }
 
@@ -158,38 +115,37 @@ namespace PoetixDemo.Gameplay
         {
             if (animator == null) return;
 
-            if (!_isGrounded)
-            {
-                animator.Play("Jump");
-            }
-            else if (Mathf.Abs(_horizontalInput) > 0.05f)
-            {
-                animator.Play("Run");
-            }
-            else
-            {
-                animator.Play("Idle");
-            }
+            // In the air: off the ground for longer than the grace period, or clearly moving up or down.
+            bool airborne = !_isGrounded && (Time.time - _lastGroundedTime > GroundGrace || Mathf.Abs(Velocity.y) > 0.5f);
+            if (airborne) animator.Play("Jump");
+            else if (Mathf.Abs(_horizontalInput) > 0.05f) animator.Play("Run");
+            else animator.Play("Idle");
         }
 
         private void FixedUpdate()
         {
-            // Ground check
-            Vector2 checkPos = groundCheck != null ? (Vector2)groundCheck.position : (Vector2)transform.position + Vector2.down * 0.5f;
-            _isGrounded = Physics2D.OverlapCircle(checkPos, groundCheckRadius, groundLayer);
-
-            // Apply horizontal velocity
-            if (_canMove)
+            _isGrounded = false;
+            int count = _rb.Cast(Vector2.down, _groundFilter, _groundHits, GroundCheckDistance);
+            for (int i = 0; i < count; i++)
+            {
+                if (_groundHits[i].normal.y > 0.6f) { _isGrounded = true; break; }
+            }
+            if (_isGrounded) _lastGroundedTime = Time.time;
+            if (!_inConversation)
             {
                 Velocity = new Vector2(_horizontalInput * moveSpeed, Velocity.y);
             }
         }
 
-        private void OnDrawGizmosSelected()
+        private Vector2 Velocity
         {
-            Vector2 checkPos = groundCheck != null ? (Vector2)groundCheck.position : (Vector2)transform.position + Vector2.down * 0.5f;
-            Gizmos.color = Color.green;
-            Gizmos.DrawWireSphere(checkPos, groundCheckRadius);
+#if UNITY_6000_0_OR_NEWER
+            get => _rb.linearVelocity;
+            set => _rb.linearVelocity = value;
+#else
+            get => _rb.velocity;
+            set => _rb.velocity = value;
+#endif
         }
     }
 }

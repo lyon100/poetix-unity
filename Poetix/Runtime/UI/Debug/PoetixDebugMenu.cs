@@ -16,6 +16,7 @@ namespace PoetixSDK.UI
     /// Editor and Development builds (and in release builds with <see cref="AlsoInReleaseBuilds"/>). On a Dialogue Box,
     /// its settings are shown in the box's Debugging section.
     /// </summary>
+    [HelpURL(PoetixDocsUrls.Debugging)]
     [AddComponentMenu("Poetix/Debug Menu")]
     public class PoetixDebugMenu : MonoBehaviour
     {

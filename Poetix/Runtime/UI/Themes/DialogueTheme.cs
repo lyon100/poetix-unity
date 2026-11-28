@@ -135,6 +135,7 @@ namespace PoetixSDK.UI.Themes
     /// background dimmer, motion and sounds. The layout (where things are) comes from the dialogue box prefab; a theme
     /// only styles its parts, so every theme works with every layout.
     /// </summary>
+    [HelpURL(PoetixDocsUrls.ThemesAndLayouts)]
     [CreateAssetMenu(fileName = "NewDialogueTheme", menuName = "Poetix/Dialogue Theme", order = 10)]
     public class DialogueTheme : ScriptableObject
     {

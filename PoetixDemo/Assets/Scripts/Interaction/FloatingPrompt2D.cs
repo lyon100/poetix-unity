@@ -1,11 +1,10 @@
 using UnityEngine;
-using TMPro;
 
 namespace PoetixDemo.Interaction
 {
     /// <summary>
-    /// Smooth floating in-world prompt badge above an NPC displaying "[E] Talk".
-    /// Uses native World-Space SpriteRenderer and TextMeshPro for crisp, exact sizing.
+    /// Gently bobs the "[E] Talk" label above an NPC. The NPC's Dialogue Starter shows and hides this object
+    /// (its Interaction Prompt), so this script only handles the motion.
     /// </summary>
     public class FloatingPrompt2D : MonoBehaviour
     {
@@ -13,40 +12,21 @@ namespace PoetixDemo.Interaction
         [SerializeField] private float bobHeight = 0.08f;
 
         private Vector3 _initialLocalPos;
-        private bool _isVisible;
-        private SpriteRenderer _spriteRenderer;
-        private TextMeshPro _textMeshPro;
 
         private void Awake()
         {
             _initialLocalPos = transform.localPosition;
-            _spriteRenderer = GetComponent<SpriteRenderer>();
-            _textMeshPro = GetComponent<TextMeshPro>() ?? GetComponentInChildren<TextMeshPro>(true);
-            SetVisible(false);
+        }
+
+        private void OnDisable()
+        {
+            transform.localPosition = _initialLocalPos;
         }
 
         private void Update()
         {
-            if (!_isVisible) return;
-
-            // Smooth gentle bobbing motion
-            float newY = _initialLocalPos.y + Mathf.Sin(Time.time * bobSpeed) * bobHeight;
-            transform.localPosition = new Vector3(_initialLocalPos.x, newY, _initialLocalPos.z);
-        }
-
-        public void SetVisible(bool visible)
-        {
-            _isVisible = visible;
-            gameObject.SetActive(visible);
-
-            if (_spriteRenderer != null)
-            {
-                _spriteRenderer.enabled = visible;
-            }
-            if (_textMeshPro != null)
-            {
-                _textMeshPro.enabled = visible;
-            }
+            float y = _initialLocalPos.y + Mathf.Sin(Time.time * bobSpeed) * bobHeight;
+            transform.localPosition = new Vector3(_initialLocalPos.x, y, _initialLocalPos.z);
         }
     }
 }

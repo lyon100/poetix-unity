@@ -143,6 +143,20 @@ namespace PoetixSDK.Tests.Editor
         }
 
         [Test]
+        public void Rename_KeepsTheStorysIdInsideTheFile_SoSceneReferencesSurvive()
+        {
+            var story = WriteStory(StoryJson(string.Empty));
+            Assert.IsTrue(AssetDatabase.TryGetGUIDAndLocalFileIdentifier(story, out string guid, out long idBefore));
+
+            Assert.IsEmpty(AssetDatabase.RenameAsset(StoryPath, "RenamedStory"));
+            var renamed = AssetDatabase.LoadAssetAtPath<StoryAsset>(Folder + "/RenamedStory.poetix");
+
+            Assert.IsTrue(AssetDatabase.TryGetGUIDAndLocalFileIdentifier(renamed, out string guidAfter, out long idAfter));
+            Assert.AreEqual(guid, guidAfter);
+            Assert.AreEqual(idBefore, idAfter, "a scene stores this ID; if it changes, the scene loses the story");
+        }
+
+        [Test]
         public void Import_ReportsAnImageThatIsNotALink()
         {
             var result = CharacterPortraitImporter.ImportAsync(WriteStory(StoryJson(Hero("some_sprite")))).GetAwaiter().GetResult();

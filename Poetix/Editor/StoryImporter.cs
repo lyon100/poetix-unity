@@ -9,9 +9,11 @@ using PoetixSDK.Core;
 
 namespace PoetixSDK.Editor
 {
-    [ScriptedImporter(4, "poetix")]
+    [ScriptedImporter(5, "poetix")]
     public class StoryImporter : ScriptedImporter
     {
+        internal const string MainObjectIdentifier = "Story";
+
         /// <summary>A character's portrait, stored by asset GUID so it can be resolved safely during import.</summary>
         [Serializable]
         private class PortraitAssignment
@@ -121,9 +123,11 @@ namespace PoetixSDK.Editor
             var asset = ScriptableObject.CreateInstance<StoryAsset>();
             asset.SetPayload(json);
             asset.SetPortraits(ResolvePortraits(ctx));
+            asset.name = Path.GetFileNameWithoutExtension(ctx.assetPath);
 
-            string assetName = Path.GetFileNameWithoutExtension(ctx.assetPath);
-            ctx.AddObjectToAsset(assetName, asset);
+            // The identifier decides the object's ID inside the file, which scenes use to reference the story. It must not
+            // come from the file name: renaming the file (as Change Version... does) would break every reference.
+            ctx.AddObjectToAsset(MainObjectIdentifier, asset);
             ctx.SetMainObject(asset);
         }
 

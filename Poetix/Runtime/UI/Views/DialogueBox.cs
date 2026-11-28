@@ -38,6 +38,7 @@ namespace PoetixSDK.UI
     /// (<see cref="DialogueManager.OnLineReady"/>, <see cref="DialogueManager.OnChoicesReady"/>,
     /// <see cref="DialogueManager.Continue"/>, <see cref="DialogueManager.SelectChoice"/>).
     /// </summary>
+    [HelpURL(PoetixDocsUrls.DialogueBox)]
     [AddComponentMenu("Poetix/Dialogue Box")]
     [DisallowMultipleComponent]
     public sealed class DialogueBox : MonoBehaviour

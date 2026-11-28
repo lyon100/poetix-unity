@@ -1,0 +1,199 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b709b2da582a3440882f1c007d34923, type: 3}
+  m_Name: ForsakenOutpost
+  m_EditorClassIdentifier: 
+  themeName: Forsaken Outpost
+  description: Dark stone panel with a gold frame, for The Forsaken Outpost demo.
+    Made with Customize from Modern Minimal.
+  suggestedLayout: 0
+  speakerName:
+    fontFile: {fileID: 12800000, guid: 2271d0c6fb6c5a446932f5c358956031, type: 3}
+    font: {fileID: 0}
+    material: {fileID: 0}
+    color: {r: 1, g: 0.82, b: 0.42, a: 1}
+    size: 0.95
+    characterSpacing: 2
+    fontStyle: 0
+  body:
+    fontFile: {fileID: 12800000, guid: 9fdaee4c6db1ab24ebba0c7b1756c82a, type: 3}
+    font: {fileID: 0}
+    material: {fileID: 0}
+    color: {r: 0.93, g: 0.92, b: 0.88, a: 1}
+    size: 1.15
+    characterSpacing: 0
+    fontStyle: 0
+  choiceText:
+    fontFile: {fileID: 12800000, guid: 9fdaee4c6db1ab24ebba0c7b1756c82a, type: 3}
+    font: {fileID: 0}
+    material: {fileID: 0}
+    color: {r: 0.9, g: 0.89, b: 0.85, a: 1}
+    size: 1.1
+    characterSpacing: 0
+    fontStyle: 0
+  panel:
+    sprite: {fileID: 21300000, guid: 7a8b9c0d1e2f30415263748596a7b80a, type: 3}
+    color: {r: 1, g: 1, b: 1, a: 1}
+    borderScale: 1
+    tiled: 0
+  panelInner:
+    sprite: {fileID: 0}
+    color: {r: 0, g: 0, b: 0, a: 0}
+    borderScale: 1
+    tiled: 0
+  panelInnerInset:
+    left: 0
+    right: 0
+    top: 0
+    bottom: 0
+  contentPadding:
+    left: 28
+    right: 28
+    top: 22
+    bottom: 22
+  namePlate:
+    sprite: {fileID: 0}
+    color: {r: 0, g: 0, b: 0, a: 0}
+    borderScale: 1
+    tiled: 0
+  namePlatePadding:
+    left: 16
+    right: 16
+    top: 4
+    bottom: 6
+  namePlateOffset: {x: 0, y: 0}
+  namePlateDecoration:
+    sprite: {fileID: 0}
+    color: {r: 0, g: 0, b: 0, a: 0}
+    borderScale: 1
+    tiled: 0
+  namePlateDecorationSize: {x: 48, y: 20}
+  namePlateDecorationOffset: {x: 8, y: 0}
+  namePlateRotation: 0
+  portraitFrame:
+    sprite: {fileID: 21300000, guid: 8b9c0d1e2f30415263748596a7b8c90b, type: 3}
+    color: {r: 1, g: 1, b: 1, a: 1}
+    borderScale: 1
+    tiled: 0
+  portraitMask: {fileID: 0}
+  portraitPadding: 10
+  portraitOverlay:
+    sprite: {fileID: 0}
+    color: {r: 0, g: 0, b: 0, a: 0}
+    borderScale: 1
+    tiled: 0
+  portraitOverlayInset: 0
+  portraitBackdrop:
+    sprite: {fileID: 0}
+    color: {r: 0, g: 0, b: 0, a: 0}
+    borderScale: 1
+    tiled: 0
+  portraitRotation: 0
+  panelCornerOrnament:
+    sprite: {fileID: 0}
+    color: {r: 0, g: 0, b: 0, a: 0}
+    borderScale: 1
+    tiled: 0
+  panelCornerSize: 24
+  panelCornerInset: 6
+  shadowColor: {r: 0, g: 0, b: 0, a: 0}
+  shadowOffset: {x: 6, y: -6}
+  shadowOnPanel: 1
+  shadowOnNamePlate: 1
+  shadowOnChoices: 1
+  shadowOnPortrait: 1
+  choiceBackground:
+    sprite: {fileID: 21300000, guid: 9c0d1e2f30415263748596a7b8c9da0c, type: 3}
+    color: {r: 0.8, g: 0.8, b: 0.85, a: 1}
+    borderScale: 1
+    tiled: 0
+  choiceHighlightedSprite: {fileID: 0}
+  choiceHighlightedColor: {r: 1, g: 1, b: 1, a: 1}
+  choicePressedSprite: {fileID: 0}
+  choicePressedColor: {r: 0.65, g: 0.65, b: 0.7, a: 1}
+  choiceLockedColor: {r: 0.12, g: 0.13, b: 0.16, a: 0.6}
+  choiceHighlightedTextColor: {r: 1, g: 0.82, b: 0.42, a: 1}
+  choiceLockedTextColor: {r: 0.5, g: 0.52, b: 0.56, a: 1}
+  choiceHeight: 52
+  choiceSpacing: 8
+  choiceTextInset: 12
+  choiceHighlightScale: 1.03
+  choiceHighlightRotation: 0
+  choiceHighlightedFontStyle: 0
+  choiceLockedSprite: {fileID: 0}
+  choiceNumberStyle: 1
+  choiceNumerals: 0
+  choiceNumberFormat: 
+  choiceNumberColor: {r: 0.62, g: 0.66, b: 0.74, a: 1}
+  choiceNumberHighlightedColor: {r: 1, g: 0.82, b: 0.42, a: 1}
+  choiceNumberBadge:
+    sprite: {fileID: 21300000, guid: 0193b5d840ef36347959171a3388d038, type: 3}
+    color: {r: 1, g: 1, b: 1, a: 0.08}
+    borderScale: 1
+    tiled: 0
+  choiceNumberBadgeHighlightedColor: {r: 1, g: 1, b: 1, a: 0.25}
+  choiceNumberBadgeSize: {x: 26, y: 26}
+  choiceMarkerPosition: 1
+  choiceMarkerColor: {r: 1, g: 0.82, b: 0.42, a: 1}
+  choiceListPanel:
+    sprite: {fileID: 0}
+    color: {r: 0, g: 0, b: 0, a: 0}
+    borderScale: 1
+    tiled: 0
+  choiceListPadding:
+    left: 0
+    right: 0
+    top: 0
+    bottom: 0
+  choiceMarkerText: 
+  choiceMarkerSprite: {fileID: 21300000, guid: 18b44ff5a10482c489ac09a35eeeb323, type: 3}
+  lockIcon: {fileID: 21300000, guid: c775c8ca185cf0148af30b1e6a6fce1a, type: 3}
+  continueText: "\u25BC"
+  continueSprite: {fileID: 21300000, guid: a6aeb403f194bd04193a6bafb89abb56, type: 3}
+  continueColor: {r: 1, g: 0.82, b: 0.42, a: 1}
+  continueAnimation: 2
+  continueLabel: 
+  continueLabelColor: {r: 0, g: 0, b: 0, a: 0}
+  continueShowKey: 1
+  continueKeyStyle:
+    sprite: {fileID: 21300000, guid: a91d5fb97682f9a4eb30af05dee7d5d8, type: 3}
+    color: {r: 1, g: 0.82, b: 0.42, a: 0.5}
+    borderScale: 1
+    tiled: 0
+  continueButton:
+    sprite: {fileID: 0}
+    color: {r: 0, g: 0, b: 0, a: 0}
+    borderScale: 1
+    tiled: 0
+  continueSize: 36
+  dimmer:
+    sprite: {fileID: 21300000, guid: 2c537458216ec8b4abd3d9f6c5c41c0d, type: 3}
+    color: {r: 0, g: 0, b: 0, a: 0.55}
+    borderScale: 1
+    tiled: 0
+  openAnimation: 2
+  openDuration: 0.22
+  closeDuration: 0.15
+  choiceStagger: 0.05
+  openSound: {fileID: 8300000, guid: 3215584d81214991a6550cb7c24e177d, type: 3}
+  openVolume: 0.75
+  closeSound: {fileID: 8300000, guid: 33174f8b421e4c70be03ec21e6582bd9, type: 3}
+  closeVolume: 0.75
+  nextLineSound: {fileID: 8300000, guid: 566bbfb9a884467b97b9215b79533634, type: 3}
+  nextLineVolume: 0.65
+  choiceHoverSound: {fileID: 8300000, guid: 29ff245d1a5743c0aafb21253be90d6f, type: 3}
+  choiceHoverVolume: 0.55
+  choiceSelectSound: {fileID: 8300000, guid: 566bbfb9a884467b97b9215b79533634, type: 3}
+  choiceSelectVolume: 0.75
+  typingSound: {fileID: 8300000, guid: 7097bb462aecc8649a82c25caf5516ee, type: 3}
+  typingVolume: 0.35
+  typingPitchVariation: 0.06

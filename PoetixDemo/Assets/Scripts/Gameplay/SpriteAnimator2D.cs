@@ -84,7 +84,8 @@ namespace PoetixDemo.Gameplay
 
         public void Play(string clipName, bool forceRestart = false)
         {
-            if (!forceRestart && _currentClip != null && _currentClip.name == clipName && _isPlaying)
+            // Already showing this clip (a finished one-shot clip such as Jump holds its last frame): keep it going.
+            if (!forceRestart && _currentClip != null && string.Equals(_currentClip.name, clipName, StringComparison.OrdinalIgnoreCase))
             {
                 return;
             }

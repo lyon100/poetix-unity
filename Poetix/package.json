@@ -9,7 +9,7 @@
     "com.unity.textmeshpro": "3.0.6",
     "com.unity.inputsystem": "1.0.0"
   },
-  "documentationUrl": "QUICKSTART.md",
+  "documentationUrl": "https://www.poetix.app/docs/unity-quickstart",
   "changelogUrl": "CHANGELOG.md",
   "keywords": [
     "poetix",

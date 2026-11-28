@@ -20,6 +20,7 @@ namespace PoetixSDK
     /// character portraits assigned in Unity. Created automatically by <see cref="Poetix.Editor.StoryImporter"/>
     /// when importing .poetix JSON files.
     /// </summary>
+    [HelpURL(PoetixDocsUrls.ImportingAndSyncing)]
     public class StoryAsset : ScriptableObject
     {
         [SerializeField, HideInInspector]

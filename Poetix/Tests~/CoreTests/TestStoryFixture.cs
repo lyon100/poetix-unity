@@ -7,7 +7,8 @@ namespace PoetixSDK.Tests
 {
     /// <summary>
     /// Centralized fixture loader for story payload assets used across tests.
-    /// Resolves from build output directory, project fixtures, or sample game assets.
+    /// Resolves from the build output directory or the project fixtures. The demo project has its own, newer story;
+    /// this frozen copy keeps the tests independent of it.
     /// </summary>
     public static class TestStoryFixture
     {
@@ -20,13 +21,6 @@ namespace PoetixSDK.Tests
             // 2. Relative to bin/Debug/net8.0
             string relativeFixtures = Path.Combine("..", "..", "..", "Fixtures", "sample_adventure.poetix");
             if (File.Exists(relativeFixtures)) return relativeFixtures;
-
-            // 3. Fallback to PoetixDemo Assets/Story
-            string sampleGameStory = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "..", "..", "PoetixDemo", "Assets", "Story", "sample_adventure.poetix");
-            if (File.Exists(sampleGameStory)) return Path.GetFullPath(sampleGameStory);
-
-            string cwdSampleGameStory = Path.Combine(Directory.GetCurrentDirectory(), "..", "PoetixDemo", "Assets", "Story", "sample_adventure.poetix");
-            if (File.Exists(cwdSampleGameStory)) return Path.GetFullPath(cwdSampleGameStory);
 
             throw new FileNotFoundException("Could not locate sample_adventure.poetix fixture in any expected path.");
         }
