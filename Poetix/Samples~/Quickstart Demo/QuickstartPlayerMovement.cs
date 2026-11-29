@@ -1,5 +1,5 @@
 using UnityEngine;
-using PoetixSDK.UI;
+using PoetixSDK;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
@@ -7,76 +7,62 @@ using UnityEngine.InputSystem;
 namespace PoetixSDK.Samples.Quickstart
 {
     /// <summary>
-    /// Demonstrates how to lock and unlock player input during dialogue
-    /// using PoetixSDK static lifecycle events.
+    /// Walks the player left and right. The only Poetix code in the sample: the player stands still while a
+    /// conversation is playing, because Poetix never pauses your game by itself.
     /// </summary>
+    [RequireComponent(typeof(Rigidbody2D))]
     public class QuickstartPlayerMovement : MonoBehaviour
     {
-        [Tooltip("Movement speed units per second.")]
-        [SerializeField] private float moveSpeed = 4.5f;
+        [Tooltip("Walking speed, in units per second.")]
+        [SerializeField] private float moveSpeed = 3f;
 
-        private bool _canMove = true;
+        [Tooltip("How far left and right the player can walk.")]
+        [SerializeField] private float minX = -6f;
+        [SerializeField] private float maxX = 6f;
 
-        private void OnEnable()
+        private Rigidbody2D _body;
+        private SpriteRenderer _sprite;
+        private float _input;
+
+        private void Awake()
         {
-            // Subscribe to static lifecycle events to freeze/unfreeze movement automatically
-            DialogueState.Started += FreezeMovement;
-            DialogueState.Ended += UnfreezeMovement;
-        }
-
-        private void OnDisable()
-        {
-            // Always unsubscribe to prevent dangling listener leaks
-            DialogueState.Started -= FreezeMovement;
-            DialogueState.Ended -= UnfreezeMovement;
-        }
-
-        private void FreezeMovement()
-        {
-            _canMove = false;
-        }
-
-        private void UnfreezeMovement()
-        {
-            _canMove = true;
+            _body = GetComponent<Rigidbody2D>();
+            _sprite = GetComponentInChildren<SpriteRenderer>();
         }
 
         private void Update()
         {
-            if (!_canMove) return;
+            // Stand still while a conversation is playing.
+            _input = Poetix.IsPlaying ? 0f : ReadHorizontal();
+            if (_sprite != null && _input != 0f) _sprite.flipX = _input < 0f;
+        }
 
+        private void FixedUpdate()
+        {
+            Vector2 position = _body.position;
+            position.x = Mathf.Clamp(position.x + _input * moveSpeed * Time.fixedDeltaTime, minX, maxX);
+            _body.MovePosition(position);
+        }
+
+        private static float ReadHorizontal()
+        {
             float horizontal = 0f;
-            float vertical = 0f;
-
 #if ENABLE_INPUT_SYSTEM
-            var kb = Keyboard.current;
-            if (kb != null)
+            var keyboard = Keyboard.current;
+            if (keyboard != null)
             {
-                if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) horizontal -= 1f;
-                if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) horizontal += 1f;
-                if (kb.sKey.isPressed || kb.downArrowKey.isPressed) vertical -= 1f;
-                if (kb.wKey.isPressed || kb.upArrowKey.isPressed) vertical += 1f;
+                if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed) horizontal -= 1f;
+                if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed) horizontal += 1f;
             }
-            var gp = Gamepad.current;
-            if (gp != null)
+            var gamepad = Gamepad.current;
+            if (gamepad != null && Mathf.Abs(gamepad.leftStick.ReadValue().x) > 0.2f)
             {
-                var stick = gp.leftStick.ReadValue();
-                if (Mathf.Abs(stick.x) > 0.1f) horizontal = stick.x;
-                if (Mathf.Abs(stick.y) > 0.1f) vertical = stick.y;
+                horizontal = Mathf.Sign(gamepad.leftStick.ReadValue().x);
             }
 #else
-            try
-            {
-                horizontal = Input.GetAxisRaw("Horizontal");
-                vertical = Input.GetAxisRaw("Vertical");
-            }
-            catch (System.InvalidOperationException)
-            {
-            }
+            horizontal = Input.GetAxisRaw("Horizontal");
 #endif
-
-            Vector3 direction = new Vector3(horizontal, vertical, 0f).normalized;
-            transform.position += direction * (moveSpeed * Time.deltaTime);
+            return horizontal;
         }
     }
 }

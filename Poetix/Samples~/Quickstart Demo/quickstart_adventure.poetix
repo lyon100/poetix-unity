@@ -2,16 +2,16 @@
   "formatVersion": 1,
   "story": {
     "_id": "story_quickstart_001",
-    "title": "Quickstart Dialogue Demo",
-    "logline": "A brief conversation demonstrating Poetix branching dialogue, variables, and conditions.",
-    "synopsis": "Traveler meets the Village Elder at the crossroads and chooses whether to explore the whispering grove or accept a parting gift.",
-    "elevatorPitch": "Experience Poetix branching narrative, typewriter playback, choices, and state mutation in 60 seconds.",
+    "title": "Quickstart: The Village Elder",
+    "logline": "A short conversation that shows lines, choices, variables and conditions.",
+    "synopsis": "A traveler arrives in a village at dusk and talks to its elder, who can share some coin and asks for help with the quiet woods past the old tower.",
+    "elevatorPitch": "The Poetix SDK sample: one character, one story, no code.",
     "thumbnail": "dark_fantasy_background.jpg",
     "characters": [
       {
         "id": "char_elder_001",
         "name": "Village Elder",
-        "description": "The wise guardian of the crossroads.",
+        "description": "The old man who watches the road into the village.",
         "img": ""
       }
     ],
@@ -29,7 +29,12 @@
         "value": false
       }
     ],
-    "scenes": [],
+    "scenes": [
+      {
+        "id": "scene_village_001",
+        "name": "The Village"
+      }
+    ],
     "enableVoiceover": false,
     "enableCharacters": true,
     "enableI18n": false,
@@ -44,60 +49,61 @@
       "autoChoice": false,
       "lines": [
         {
-          "id": "line_welcome_001",
-          "characterId": "char_elder_001",
-          "txt": "Greetings, traveler. Welcome to the Poetix crossroads.",
+          "id": "line_welcome_1",
+          "order": "a0",
+          "txt": "Evening, traveler. You've walked a long road to reach our village.",
           "logic": "&&",
           "conditions": [],
           "results": [],
-          "order": "a0"
+          "characterId": "char_elder_001"
         },
         {
-          "id": "line_welcome_002",
-          "characterId": "char_elder_001",
-          "txt": "You carry {{Gold}} gold coins in your satchel. The road ahead is perilous.",
+          "id": "line_welcome_2",
+          "order": "a1",
+          "txt": "You carry {{Gold}} gold. Not much, for the road ahead.",
           "logic": "&&",
           "conditions": [],
           "results": [],
-          "order": "a1"
+          "characterId": "char_elder_001"
         }
       ],
       "choices": [
         {
           "id": "choice_001",
-          "txt": "Tell me of the peril ahead.",
-          "nextBeatId": "beat_lore_001",
+          "order": "a0",
+          "txt": "What's on the road ahead?",
           "logic": "&&",
           "conditions": [],
           "results": [],
-          "order": "a0"
+          "nextBeatId": "beat_lore_001"
         },
         {
           "id": "choice_002",
-          "txt": "I need supplies. Can you spare any coin?",
-          "nextBeatId": "beat_gift_001",
+          "order": "a1",
+          "txt": "Could you spare some coin?",
           "logic": "&&",
           "conditions": [
             {
               "storyVarId": "var_gold_001",
-              "operator": "<=",
-              "value": 100
+              "operator": "<",
+              "value": 75
             }
           ],
           "results": [],
-          "order": "a1"
+          "nextBeatId": "beat_gift_001"
         },
         {
           "id": "choice_003",
-          "txt": "I am ready for anything. Farewell.",
-          "nextBeatId": "beat_farewell_001",
+          "order": "a2",
+          "txt": "I'll be on my way.",
           "logic": "&&",
           "conditions": [],
           "results": [],
-          "order": "a2"
+          "nextBeatId": "beat_farewell_001"
         }
       ],
-      "storyId": "story_quickstart_001"
+      "storyId": "story_quickstart_001",
+      "sceneId": "scene_village_001"
     },
     {
       "_id": "beat_lore_001",
@@ -105,45 +111,73 @@
       "autoChoice": false,
       "lines": [
         {
-          "id": "line_lore_001",
-          "characterId": "char_elder_001",
-          "txt": "Beyond the mist lies the Whispering Grove. Ancient relics await those bold enough to claim them.",
+          "id": "line_lore_1",
+          "order": "a0",
+          "txt": "Past the old tower, the woods have gone quiet. No birds, no wind.",
           "logic": "&&",
           "conditions": [],
           "results": [],
-          "order": "a0"
+          "characterId": "char_elder_001"
         },
         {
-          "id": "line_lore_002",
-          "characterId": "char_elder_001",
-          "txt": "Will you heed my call and investigate the ancient ruins?",
+          "id": "line_lore_2",
+          "order": "a1",
+          "txt": "Someone should go and see why. Will you?",
           "logic": "&&",
-          "conditions": [],
+          "conditions": [
+            {
+              "storyVarId": "var_accepted_quest_001",
+              "operator": "==",
+              "value": false
+            }
+          ],
           "results": [],
-          "order": "a1"
+          "characterId": "char_elder_001"
+        },
+        {
+          "id": "line_lore_3",
+          "order": "a2",
+          "txt": "You already said you'd go. The woods won't wait forever.",
+          "logic": "&&",
+          "conditions": [
+            {
+              "storyVarId": "var_accepted_quest_001",
+              "operator": "==",
+              "value": true
+            }
+          ],
+          "results": [],
+          "characterId": "char_elder_001"
         }
       ],
       "choices": [
         {
-          "id": "choice_accept_quest",
-          "txt": "I will venture into the grove.",
-          "nextBeatId": "beat_quest_accepted_001",
+          "id": "choice_004",
+          "order": "a0",
+          "txt": "I'll go.",
           "logic": "&&",
-          "conditions": [],
+          "conditions": [
+            {
+              "storyVarId": "var_accepted_quest_001",
+              "operator": "==",
+              "value": false
+            }
+          ],
           "results": [],
-          "order": "a0"
+          "nextBeatId": "beat_quest_accepted_001"
         },
         {
-          "id": "choice_decline_quest",
-          "txt": "Perhaps another time.",
-          "nextBeatId": "beat_farewell_001",
+          "id": "choice_005",
+          "order": "a1",
+          "txt": "Not today.",
           "logic": "&&",
           "conditions": [],
           "results": [],
-          "order": "a1"
+          "nextBeatId": "beat_farewell_001"
         }
       ],
-      "storyId": "story_quickstart_001"
+      "storyId": "story_quickstart_001",
+      "sceneId": "scene_village_001"
     },
     {
       "_id": "beat_gift_001",
@@ -151,9 +185,9 @@
       "autoChoice": false,
       "lines": [
         {
-          "id": "line_gift_001",
-          "characterId": "char_elder_001",
-          "txt": "A modest sum, but it may save your life. Take this gift.",
+          "id": "line_gift_1",
+          "order": "a0",
+          "txt": "Here. It's not much, but it's honest.",
           "logic": "&&",
           "conditions": [],
           "results": [
@@ -163,30 +197,39 @@
               "value": 25
             }
           ],
-          "order": "a0"
+          "characterId": "char_elder_001"
         },
         {
-          "id": "line_gift_002",
-          "characterId": "char_elder_001",
-          "txt": "Now you carry {{Gold}} gold coins. Spend them wisely!",
+          "id": "line_gift_2",
+          "order": "a1",
+          "txt": "The elder presses a few coins into your hand.",
+          "logic": "&&",
+          "conditions": [],
+          "results": []
+        },
+        {
+          "id": "line_gift_3",
+          "order": "a2",
+          "txt": "Now you carry {{Gold}} gold. Spend it well.",
           "logic": "&&",
           "conditions": [],
           "results": [],
-          "order": "a1"
+          "characterId": "char_elder_001"
         }
       ],
       "choices": [
         {
-          "id": "choice_gift_thanks",
-          "txt": "Thank you, Elder. Farewell.",
-          "nextBeatId": "beat_farewell_001",
+          "id": "choice_006",
+          "order": "a0",
+          "txt": "Thank you.",
           "logic": "&&",
           "conditions": [],
           "results": [],
-          "order": "a0"
+          "nextBeatId": "beat_farewell_001"
         }
       ],
-      "storyId": "story_quickstart_001"
+      "storyId": "story_quickstart_001",
+      "sceneId": "scene_village_001"
     },
     {
       "_id": "beat_quest_accepted_001",
@@ -194,9 +237,9 @@
       "autoChoice": false,
       "lines": [
         {
-          "id": "line_quest_accepted_001",
-          "characterId": "char_elder_001",
-          "txt": "May fortune favor your blade.",
+          "id": "line_quest_1",
+          "order": "a0",
+          "txt": "Then go carefully, and come back to tell me what you find.",
           "logic": "&&",
           "conditions": [],
           "results": [
@@ -206,11 +249,12 @@
               "value": true
             }
           ],
-          "order": "a0"
+          "characterId": "char_elder_001"
         }
       ],
       "choices": [],
-      "storyId": "story_quickstart_001"
+      "storyId": "story_quickstart_001",
+      "sceneId": "scene_village_001"
     },
     {
       "_id": "beat_farewell_001",
@@ -218,17 +262,18 @@
       "autoChoice": false,
       "lines": [
         {
-          "id": "line_farewell_001",
-          "characterId": "char_elder_001",
-          "txt": "Safe journeys, traveler. Return whenever you need counsel.",
+          "id": "line_farewell_1",
+          "order": "a0",
+          "txt": "Safe roads, traveler. Come back if you need advice.",
           "logic": "&&",
           "conditions": [],
           "results": [],
-          "order": "a0"
+          "characterId": "char_elder_001"
         }
       ],
       "choices": [],
-      "storyId": "story_quickstart_001"
+      "storyId": "story_quickstart_001",
+      "sceneId": "scene_village_001"
     }
   ]
 }

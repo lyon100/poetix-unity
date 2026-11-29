@@ -98,3 +98,6 @@ PoetixTest
 # Downloaded theme source packs (fonts, Kenney); only the files used are copied into the package
 ThemeSources/
 DemoAssetSources/
+
+# Internal notes (roadmap, plans, store listing draft); kept locally, not published.
+internal-docs/

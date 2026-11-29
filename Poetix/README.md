@@ -26,7 +26,7 @@ Or import the `.unitypackage` from the [Releases page](https://github.com/lyon10
 - Unity 2021.3 or newer
 - The Built-in Render Pipeline or URP, in 2D or 3D
 - The Input System, the old Input Manager, or both
-- uGUI and TextMesh Pro (installed with the package)
+- uGUI and TextMesh Pro (installed with the package; the SDK imports the TextMesh Pro essentials when they're missing)
 
 ## More
 

@@ -14,7 +14,7 @@ Play stories written in [Poetix](https://www.poetix.app) inside your Unity game.
 
 - **A Swiss army dialogue box that does everything for you.** One customizable object in the scene shows names, portraits, lines and choices, with typing, fast-forward, auto-advance and sounds.
 - **Six themes and six layouts.** Modern Minimal, Fantasy Parchment, Retro Pixel, Sci-Fi HUD, Comic Pop and High Contrast, in Classic, Side Choices, Storybook, JRPG, Visual Novel or Subtitles layouts. Any theme works with any layout, and **Customize** makes one your own.
-- **Conversations without code.** Right-click a character, choose **Poetix > Talking Character**, and it talks when the player presses nearby. Clicking a character and walking into an area work the same way.
+- **Conversations without code.** Right-click a character, choose **Poetix > Talking Character**, and it talks when the player presses **E** nearby. Clicking a character and walking into an area work the same way.
 - **The story plays by the same rules as in Poetix.** Conditions, results, variables and `{{variable}}` text behave as in the app's simulator, and a shared test suite checks both.
 - **Stories stay up to date.** Add a story with its sync key and click **Update** when the writer changes it. Character images come along. Or drop in an exported `.poetix` file.
 - **A small API for game code.** `Poetix.Play`, `IsPlaying`, `GetVar` / `SetVar` / `WatchVar`, `SaveState` / `LoadState`, and events for building your own dialogue UI.
@@ -59,7 +59,7 @@ Poetix never pauses your game or freezes your player by itself. It tells you whe
 - Unity 2021.3 or newer
 - The Built-in Render Pipeline or URP, in 2D or 3D
 - The Input System, the old Input Manager, or both
-- TextMesh Pro (Unity adds it, and the SDK imports its essentials when they're missing)
+- uGUI and TextMesh Pro (installed with the package; the SDK imports the TextMesh Pro essentials when they're missing)
 
 ## Samples and demo
 

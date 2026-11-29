@@ -1,36 +1,32 @@
 ---
-name: Bug Report
-about: Create a report to help us improve Poetix SDK
-title: "[BUG] "
+name: Bug report
+about: Something in the Poetix SDK doesn't work as expected
+title: ""
 labels: bug
 assignees: ''
 
 ---
 
-**Describe the Bug**
-A clear and concise description of what the bug is.
+**What happened**
+What you did, what you expected, and what happened instead.
 
-**Environment Information**
-- **Poetix SDK Version:** (e.g. 1.0.0)
-- **Unity Version:** (e.g. 2022.3.10f1 or Headless .NET)
-- **Render Pipeline:** (e.g. URP, HDRP, Built-in, or N/A)
-- **Target Platform:** (e.g. Windows Standalone, WebGL, Android, iOS)
-- **Scripting Backend:** (e.g. Mono or IL2CPP)
+**Steps to reproduce**
+1. 
+2. 
+3. 
 
-**To Reproduce**
-Steps to reproduce the behavior:
-1. Open story file '...'
-2. Trigger dialogue beat '...'
-3. Select choice '...'
-4. See error
+**Setup**
+- Poetix SDK version: (e.g. 1.0.0, shown in the Package Manager)
+- Unity version: (e.g. 2022.3.10f1)
+- Render pipeline: (Built-in or URP)
+- Input: (Input System, old Input Manager, or both)
+- How the story got into Unity: (sync key or downloaded file)
+- Platform, if it only happens in a build: (e.g. Windows, WebGL, Android; Mono or IL2CPP)
 
-**Expected Behavior**
-A clear and concise description of what you expected to happen.
-
-**Console Logs / Stack Trace**
+**Console messages**
 ```text
-(Paste any relevant Unity console errors, exception stack traces, or terminal logs here)
+Paste any errors or warnings from the Console here.
 ```
 
-**Additional Context**
-Add any other context about the problem here (e.g. screenshots, story JSON snippets, or reproduction scripts).
+**Anything else**
+Screenshots, or the story's name and the beat where it happens. If you can, attach the `.poetix` file or a small one that shows the problem.

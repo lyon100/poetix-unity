@@ -69,5 +69,12 @@ The fonts are unmodified. Under the SIL Open Font License they may be used, bund
 
 ---
 
+## Gothicvania art (`Samples~/Quickstart Demo/Art/`)
+* **Components**: the village background, ground, house, street lamp, traveler and elder sprites in the Quickstart Demo sample, from *Gothicvania Town* and *Gothicvania Cemetery*. The characters are single frames cut from the original sheets.
+* **Author**: Luis Zuno (ansimuz.itch.io)
+* **License**: Creative Commons Zero (CC0 1.0), public domain. Credit is not required; it is given here anyway.
+
+---
+
 ## Poetix-made theme assets
 The Modern Minimal, High Contrast, Sci-Fi HUD and Comic Pop sprites, the Fantasy Parchment frame, ribbon, arch, rivets, diamonds, choice buttons and wax seal, the Retro Pixel sprites and sounds, the background gradient, and the Style Library's generated shapes, dimmers and voice/beep typing sounds were made for this package and are covered by the package license.

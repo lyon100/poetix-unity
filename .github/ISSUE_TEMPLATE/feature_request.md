@@ -1,31 +1,20 @@
 ---
-name: Feature Request
-about: Suggest an idea or feature enhancement for Poetix SDK
-title: "[FEATURE] "
+name: Feature request
+about: Suggest something the Poetix SDK should do
+title: ""
 labels: enhancement
 assignees: ''
 
 ---
 
-**Is your feature request related to a problem? Please describe.**
-A clear and concise description of what the problem is. Ex: I'm always frustrated when [...]
+**What are you trying to do?**
+Describe the game or the situation, and what's missing or hard today.
 
-**Describe the Solution You'd Like**
-A clear and concise description of what you want to happen. Include proposed API syntax or workflow if applicable.
+**What would help?**
+How you'd like it to work: in the Inspector, a menu, a theme or layout setting, or from code.
 
-```csharp
-// Example API proposal
-DialogueRunner.Current.SomeNewFeature();
-```
+**What do you do now instead?**
+Any workaround you're using.
 
-**Describe Alternatives You've Considered**
-A clear and concise description of any alternative solutions or workarounds you've considered.
-
-**Which Layer Does This Impact?**
-- [ ] `PoetixSDK.Core` (Pure C# engine / Simulation / Parsing)
-- [ ] `Poetix.Runtime` (Unity MonoBehaviour / ScriptableObject integration)
-- [ ] `PoetixSDK.UI` (uGUI presentation / Typewriter / Dialogue Box)
-- [ ] `PoetixSDK.Editor` (Asset inspector / Code generator / Importer)
-
-**Additional Context**
-Add any other context, screenshots, or mockups about the feature request here.
+**Anything else**
+Screenshots, mockups or examples from other games.
