@@ -64,7 +64,7 @@ Poetix never pauses your game or freezes your player by itself. It tells you whe
 ## Samples and demo
 
 - **Quickstart Demo** (in the package): open **Window > Package Manager**, select **Poetix SDK**, and import it from the **Samples** tab.
-- **[The Forsaken Outpost](PoetixDemo/README.md)** (in this repository): a small 2D game with three characters, items, gold and several endings, all from one Poetix story. Open `PoetixDemo/` in Unity 6000.1 or newer.
+- **[The Tower](PoetixDemo/README.md)** (in this repository): a small 2D game with three characters, items, gold and several endings, all from one Poetix story. Open `PoetixDemo/` in Unity 6000.1 or newer.
 
 ## Repository layout
 

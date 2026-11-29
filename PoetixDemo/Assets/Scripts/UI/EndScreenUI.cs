@@ -37,9 +37,9 @@ namespace PoetixDemo.UI
 
             if (endingText != null)
             {
-                endingText.text = Poetix.GetVar<bool>(ForsakenOutpostVariables.SwordUpgraded)
-                    ? "You cut through the wards with Varek's tempered blade."
-                    : "Kael's amulet dissolved the seal.";
+                endingText.text = Poetix.GetVar<bool>(TheTowerVariables.SwordUpgraded)
+                    ? "Varek's silvered blade broke the lock."
+                    : "Kael's amulet opened the gate.";
             }
             if (panel != null) panel.SetActive(true);
 

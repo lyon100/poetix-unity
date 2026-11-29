@@ -1,0 +1,1416 @@
+{
+  "formatVersion": 1,
+  "story": {
+    "_id": "6b0bebb36a370d2bcfaefad4",
+    "title": "The Tower",
+    "logline": "A hunter comes to the last town before the old tower to find out where its people are vanishing to, and has coin for only one way past the Guardian of the catacombs.",
+    "synopsis": "For a month, people in the last town before the old tower have vanished in the night, and every trail ends at the catacombs beneath it. A hunter arrives with a rusty blade and 40 gold to end it. The catacombs are sealed by a Guardian Spirit that lets through only those it judges worthy: those with steel worthy of the dark, or those with a heart that gives without asking. The blacksmith Varek can silver the hunter's blade for 30 gold. Old Kael, whose grandson Tomas was the last one taken, has nothing to sell, but kindness to him is answered. There is coin for only one way through.",
+    "elevatorPitch": "A short side-scroller showing the Poetix SDK in a real game: three characters, one choice that matters, and a gate the story opens.",
+    "thumbnail": "https://res.cloudinary.com/dbdrnjhpm/image/upload/v1774601342/thumbnails/image_00505__qttbhl.png",
+    "characters": [
+      {
+        "id": "0dcc5b5b-3b6c-4015-bdd1-2c739474eb01",
+        "name": "Old Hunter Kael",
+        "description": "A hunter too old to go down himself. His grandson Tomas was the last one taken. He keeps a fire burning at the edge of town.",
+        "img": "https://res.cloudinary.com/dbdrnjhpm/image/upload/v1795943543/poetix/qilazroclep4qw4dt0uc.png"
+      },
+      {
+        "id": "f5421ccb-5c5e-4d23-a3a4-ccbed71653e4",
+        "name": "Blacksmith Varek",
+        "description": "The town's blacksmith. Gruff and practical, and the only one who still sells steel to anyone going toward the tower.",
+        "img": "https://res.cloudinary.com/dbdrnjhpm/image/upload/v1795943574/poetix/cpbteopllery017fxsg8.png"
+      },
+      {
+        "id": "4653252d-c5e2-444c-a072-defa4266b26a",
+        "name": "Guardian Spirit",
+        "description": "The sentinel bound to the catacombs beneath the old tower. It lets no one pass who might feed what sleeps below.",
+        "img": ""
+      }
+    ],
+    "blackboard": [
+      {
+        "id": "43c7a121-f93c-463c-ab97-04f8e0fcba56",
+        "name": "Player Name",
+        "type": "string",
+        "value": "Stranger"
+      },
+      {
+        "id": "69bcc5f3-02af-4e89-8bbe-5f9631f0a74e",
+        "name": "Gold",
+        "type": "number",
+        "value": 40
+      },
+      {
+        "id": "6aab85d0-24ed-440a-8b46-bd86a8f9b403",
+        "name": "Has Ancient Relic",
+        "type": "boolean",
+        "value": false
+      },
+      {
+        "id": "6184a09b-38ad-4b16-be6b-ac212f56089f",
+        "name": "Sword Upgraded",
+        "type": "boolean",
+        "value": false
+      },
+      {
+        "id": "ff71d333-1d1f-4a0b-9b29-2407e492cb40",
+        "name": "Karma",
+        "type": "number",
+        "value": 0
+      },
+      {
+        "id": "3aa53bce-dfc6-4dc3-8e60-362e3e6fa3c6",
+        "name": "Gate Open",
+        "type": "boolean",
+        "value": false
+      }
+    ],
+    "scenes": [
+      {
+        "id": "daadf085-aa61-4410-b95d-c354ca0fed0b",
+        "name": "Nightfall"
+      },
+      {
+        "id": "8c233e2e-d423-43b4-8d59-7687b26fb8f4",
+        "name": "Kael's Campfire"
+      },
+      {
+        "id": "1d4a130d-495b-4f01-bee8-f919816d99fc",
+        "name": "The Forge"
+      },
+      {
+        "id": "65a0f6be-f412-40b5-9f03-c02f59bca4e0",
+        "name": "The Tower Gate"
+      }
+    ],
+    "enableVoiceover": false,
+    "enableCharacters": false,
+    "enableI18n": false,
+    "createdAt": 1795943347030,
+    "updatedAt": 1795954335833,
+    "deletedAt": null
+  },
+  "beats": [
+    {
+      "_id": "6b0bec396a370d2bcfaefb09",
+      "name": "Intro - Nightfall",
+      "autoChoice": false,
+      "storyId": "6b0bebb36a370d2bcfaefad4",
+      "sceneId": "daadf085-aa61-4410-b95d-c354ca0fed0b",
+      "coords": {
+        "x": 151,
+        "y": 381
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      },
+      "lines": [
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "c7d87f3a-9931-4beb-af80-ec79aa252122",
+          "order": "a0",
+          "txt": "Night falls on the town, you see the old tower just ahead.",
+          "characterId": "",
+          "results": []
+        },
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "b458e3dc-15cf-4fba-966f-0ebe9f12dda0",
+          "order": "a1",
+          "txt": "For a month, its people have vanished from their beds. Something beneath the tower.. is what the people say. the catacombs.",
+          "characterId": "",
+          "results": []
+        },
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "a1716ea4-d109-4b74-ae47-5d68e217e19f",
+          "order": "a2",
+          "txt": "You came to end it. But the way down is sealed, and its Guardian lets no one through.",
+          "characterId": "",
+          "results": []
+        },
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "12affae4-678d-4315-bf7b-d65b2fcc7d1e",
+          "order": "a3",
+          "txt": "You carry a rusty blade and {{Gold}} gold. Someone in town must know how to get past.",
+          "characterId": "",
+          "results": []
+        }
+      ],
+      "choices": [],
+      "createdAt": 1795943481812,
+      "updatedAt": 1795950866410,
+      "deletedAt": null
+    },
+    {
+      "_id": "6b0beda56a370d2bcfaefc36",
+      "name": "Kael - Campfire Greeting",
+      "autoChoice": false,
+      "storyId": "6b0bebb36a370d2bcfaefad4",
+      "sceneId": "8c233e2e-d423-43b4-8d59-7687b26fb8f4",
+      "coords": {
+        "x": 135,
+        "y": 497
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      },
+      "lines": [
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "3ba09e44-da79-4a74-9836-78d1a22de0a7",
+          "order": "a0",
+          "txt": "Sit, {{Player Name}}. This fire's the only warm thing left in this town.",
+          "characterId": "0dcc5b5b-3b6c-4015-bdd1-2c739474eb01",
+          "results": []
+        },
+        {
+          "conditions": [
+            {
+              "storyVarId": "3aa53bce-dfc6-4dc3-8e60-362e3e6fa3c6",
+              "operator": "==",
+              "value": false
+            }
+          ],
+          "logic": "&&",
+          "id": "18133980-e3cd-4ac3-8c4c-a89ae2b68909",
+          "order": "a1",
+          "txt": "You've come about the vanishings. Four gone this month. My grandson Tomas was the last.",
+          "characterId": "0dcc5b5b-3b6c-4015-bdd1-2c739474eb01",
+          "results": []
+        },
+        {
+          "conditions": [
+            {
+              "storyVarId": "3aa53bce-dfc6-4dc3-8e60-362e3e6fa3c6",
+              "operator": "==",
+              "value": false
+            },
+            {
+              "storyVarId": "ff71d333-1d1f-4a0b-9b29-2407e492cb40",
+              "operator": ">",
+              "value": 0
+            }
+          ],
+          "logic": "&&",
+          "id": "4a7f8158-9e00-4f86-a2f6-98ce3ef1d268",
+          "order": "a2",
+          "txt": "You've been kind to an old man. Don't let the dark take that from you.",
+          "characterId": "0dcc5b5b-3b6c-4015-bdd1-2c739474eb01",
+          "results": []
+        },
+        {
+          "conditions": [
+            {
+              "storyVarId": "3aa53bce-dfc6-4dc3-8e60-362e3e6fa3c6",
+              "operator": "==",
+              "value": true
+            }
+          ],
+          "logic": "&&",
+          "id": "8143bed8-1c8c-412c-9013-72044084cc3e",
+          "order": "a3",
+          "txt": "So the gate is open. Then go, and bring Tomas home if you can.",
+          "characterId": "0dcc5b5b-3b6c-4015-bdd1-2c739474eb01",
+          "results": []
+        }
+      ],
+      "choices": [
+        {
+          "conditions": [
+            {
+              "storyVarId": "3aa53bce-dfc6-4dc3-8e60-362e3e6fa3c6",
+              "operator": "==",
+              "value": false
+            }
+          ],
+          "logic": "&&",
+          "id": "7a51a865-4aff-4111-b0ff-047ea76b01c6",
+          "order": "a0",
+          "txt": "How do I get past the Guardian?",
+          "nextBeatId": "6b0bee4d6a370d2bcfaefcfd",
+          "results": []
+        },
+        {
+          "conditions": [
+            {
+              "storyVarId": "69bcc5f3-02af-4e89-8bbe-5f9631f0a74e",
+              "operator": ">=",
+              "value": 20
+            },
+            {
+              "storyVarId": "6aab85d0-24ed-440a-8b46-bd86a8f9b403",
+              "operator": "==",
+              "value": false
+            }
+          ],
+          "logic": "&&",
+          "id": "a9e5cb2b-c658-462b-87d7-32a85ac28da4",
+          "order": "a1",
+          "txt": "[Give 20 Gold] You need this more than I do.",
+          "nextBeatId": "6b0bee756a370d2bcfaefd48",
+          "results": [
+            {
+              "storyVarId": "69bcc5f3-02af-4e89-8bbe-5f9631f0a74e",
+              "action": "decrement",
+              "value": 20
+            },
+            {
+              "storyVarId": "ff71d333-1d1f-4a0b-9b29-2407e492cb40",
+              "action": "increment",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "conditions": [
+            {
+              "storyVarId": "43c7a121-f93c-463c-ab97-04f8e0fcba56",
+              "operator": "==",
+              "value": "Stranger"
+            }
+          ],
+          "logic": "&&",
+          "id": "42ca2fea-c287-4be2-ba4d-fbd405227fe7",
+          "order": "a2",
+          "txt": "Not \"Stranger\". My name is Dawn.",
+          "nextBeatId": "6b0beec76a370d2bcfaefde7",
+          "results": [
+            {
+              "storyVarId": "43c7a121-f93c-463c-ab97-04f8e0fcba56",
+              "action": "set",
+              "value": "Dawn"
+            }
+          ]
+        },
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "e02e2a84-544a-4d97-a386-0bab975a16fc",
+          "order": "a3",
+          "txt": "I'll be on my way.",
+          "nextBeatId": "",
+          "results": []
+        }
+      ],
+      "createdAt": 1795943845799,
+      "updatedAt": 1795958535910,
+      "deletedAt": null
+    },
+    {
+      "_id": "6b0bee4d6a370d2bcfaefcfd",
+      "name": "Kael - How to pass",
+      "autoChoice": false,
+      "storyId": "6b0bebb36a370d2bcfaefad4",
+      "sceneId": "8c233e2e-d423-43b4-8d59-7687b26fb8f4",
+      "coords": {
+        "x": 355,
+        "y": 449
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      },
+      "lines": [
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "531c08f5-d7f9-4478-8da5-45b4786f90dc",
+          "order": "a0",
+          "txt": "The Guardian lets no one down there unproven. It weighs what you carry.",
+          "characterId": "0dcc5b5b-3b6c-4015-bdd1-2c739474eb01",
+          "results": []
+        },
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "4fb81a80-055e-432c-9b2c-8bfbfd28553b",
+          "order": "a1",
+          "txt": "Steel worthy of the dark, or a heart that gives without asking. One or the other.",
+          "characterId": "0dcc5b5b-3b6c-4015-bdd1-2c739474eb01",
+          "results": []
+        },
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "a7becc64-7911-482a-a45a-6e6f34d4c5ba",
+          "order": "a2",
+          "txt": "Varek can silver your blade, if you can pay his price. The other can't be bought.",
+          "characterId": "0dcc5b5b-3b6c-4015-bdd1-2c739474eb01",
+          "results": []
+        },
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "3e22bd5f-a8c4-4876-806f-d045441d260e",
+          "order": "a3",
+          "txt": "Kael stirs the embers with a charred branch, watching the sparks drift toward the tower.",
+          "characterId": "",
+          "results": []
+        }
+      ],
+      "choices": [
+        {
+          "conditions": [
+            {
+              "storyVarId": "ff71d333-1d1f-4a0b-9b29-2407e492cb40",
+              "operator": "<",
+              "value": 1
+            }
+          ],
+          "logic": "&&",
+          "id": "a38b72fd-fc57-49b0-83ff-ed820bd8a7ce",
+          "order": "a0",
+          "txt": "I'll find Tomas. I promise.",
+          "nextBeatId": "6b0bef3e6a370d2bcfaefebe",
+          "results": [
+            {
+              "storyVarId": "ff71d333-1d1f-4a0b-9b29-2407e492cb40",
+              "action": "increment",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "dab8478d-2943-4e7c-8537-983c7bd581e1",
+          "order": "a1",
+          "txt": "Thank you, Kael.",
+          "nextBeatId": "",
+          "results": []
+        }
+      ],
+      "createdAt": 1795944013365,
+      "updatedAt": 1795958490249,
+      "deletedAt": null
+    },
+    {
+      "_id": "6b0bee756a370d2bcfaefd48",
+      "name": "Kael - Gift Received",
+      "autoChoice": false,
+      "storyId": "6b0bebb36a370d2bcfaefad4",
+      "sceneId": "8c233e2e-d423-43b4-8d59-7687b26fb8f4",
+      "coords": {
+        "x": 355,
+        "y": 579
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      },
+      "lines": [
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "b58c9739-0a9f-4331-9df2-12e394935ff4",
+          "order": "a0",
+          "txt": "For me? Kindness is rare in this town now.",
+          "characterId": "0dcc5b5b-3b6c-4015-bdd1-2c739474eb01",
+          "results": []
+        },
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "58ce3203-fc62-4cee-b02c-b50a2e9b9ecf",
+          "order": "a0V",
+          "txt": "You have {{Gold}} gold left.",
+          "characterId": "",
+          "results": []
+        },
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "3093657f-893b-45f1-a03b-dd6d7b99937f",
+          "order": "a1",
+          "txt": "Then take this. It was Tomas's mother's. The Guardian might know its light.",
+          "characterId": "0dcc5b5b-3b6c-4015-bdd1-2c739474eb01",
+          "results": [
+            {
+              "storyVarId": "6aab85d0-24ed-440a-8b46-bd86a8f9b403",
+              "action": "set",
+              "value": true
+            }
+          ]
+        }
+      ],
+      "choices": [
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "6d6d0c2d-e583-4d96-a4b3-848450b7529c",
+          "order": "a0",
+          "txt": "Farewell, Kael.",
+          "nextBeatId": "",
+          "results": []
+        }
+      ],
+      "createdAt": 1795944053174,
+      "updatedAt": 1795951059077,
+      "deletedAt": null
+    },
+    {
+      "_id": "6b0beec76a370d2bcfaefde7",
+      "name": "Kael - Name Revealed",
+      "autoChoice": false,
+      "storyId": "6b0bebb36a370d2bcfaefad4",
+      "sceneId": "8c233e2e-d423-43b4-8d59-7687b26fb8f4",
+      "coords": {
+        "x": 355,
+        "y": 709
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      },
+      "lines": [
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "7353d3ba-6775-4c0b-94d8-d8053650c730",
+          "order": "a0",
+          "txt": "Dawn... a good name for a long night. Stand tall, {{Player Name}}.",
+          "characterId": "0dcc5b5b-3b6c-4015-bdd1-2c739474eb01",
+          "results": []
+        }
+      ],
+      "choices": [
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "20dd0b33-e0f3-450f-bd69-c293f6550086",
+          "order": "a0",
+          "txt": "Thank you, Kael. Farewell.",
+          "nextBeatId": "",
+          "results": []
+        }
+      ],
+      "createdAt": 1795944135521,
+      "updatedAt": 1795951090414,
+      "deletedAt": null
+    },
+    {
+      "_id": "6b0bef3e6a370d2bcfaefebe",
+      "name": "Kael - The Promise",
+      "autoChoice": false,
+      "storyId": "6b0bebb36a370d2bcfaefad4",
+      "sceneId": "8c233e2e-d423-43b4-8d59-7687b26fb8f4",
+      "coords": {
+        "x": 505,
+        "y": 449
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      },
+      "lines": [
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "b9e9524d-1eb8-46a1-8ce4-f403c5ec9250",
+          "order": "a0",
+          "txt": "Kael is quiet for a long moment.",
+          "characterId": "",
+          "results": []
+        },
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "fffd0884-bba7-4678-a0c3-b20de4c5cf3a",
+          "order": "a1",
+          "txt": "Few make promises in this town anymore. Fewer keep them. Thank you, {{Player Name}}.",
+          "characterId": "0dcc5b5b-3b6c-4015-bdd1-2c739474eb01",
+          "results": []
+        }
+      ],
+      "choices": [],
+      "createdAt": 1795944254355,
+      "updatedAt": 1795951038454,
+      "deletedAt": null
+    },
+    {
+      "_id": "6b0bf1a26a370d2bcfaeffd0",
+      "name": "Varek - Forge Greeting",
+      "autoChoice": false,
+      "storyId": "6b0bebb36a370d2bcfaefad4",
+      "sceneId": "1d4a130d-495b-4f01-bee8-f919816d99fc",
+      "coords": {
+        "x": 126,
+        "y": 340
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      },
+      "lines": [
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "f663b11f-3231-4aaa-83d7-f1d5f36ad6de",
+          "order": "a0",
+          "txt": "CLANG! CLANG!",
+          "characterId": "f5421ccb-5c5e-4d23-a3a4-ccbed71653e4",
+          "results": []
+        },
+        {
+          "conditions": [
+            {
+              "storyVarId": "6184a09b-38ad-4b16-be6b-ac212f56089f",
+              "operator": "==",
+              "value": true
+            }
+          ],
+          "logic": "&&",
+          "id": "b6ac78be-ee0a-432e-817d-699a2526a599",
+          "order": "a1",
+          "txt": "Keep that edge clean. Whatever's down there won't fall to dull iron.",
+          "characterId": "f5421ccb-5c5e-4d23-a3a4-ccbed71653e4",
+          "results": []
+        },
+        {
+          "conditions": [
+            {
+              "storyVarId": "6184a09b-38ad-4b16-be6b-ac212f56089f",
+              "operator": "==",
+              "value": false
+            },
+            {
+              "storyVarId": "69bcc5f3-02af-4e89-8bbe-5f9631f0a74e",
+              "operator": ">=",
+              "value": 30
+            }
+          ],
+          "logic": "&&",
+          "id": "8044c262-7af8-4c2b-ad09-331674460794",
+          "order": "a2",
+          "txt": "Going down after the missing, are you? Not with that rusty nail.",
+          "characterId": "f5421ccb-5c5e-4d23-a3a4-ccbed71653e4",
+          "results": []
+        },
+        {
+          "conditions": [
+            {
+              "storyVarId": "69bcc5f3-02af-4e89-8bbe-5f9631f0a74e",
+              "operator": "<",
+              "value": 30
+            },
+            {
+              "storyVarId": "6184a09b-38ad-4b16-be6b-ac212f56089f",
+              "operator": "==",
+              "value": false
+            }
+          ],
+          "logic": "&&",
+          "id": "a51c1988-e9f5-4ed3-8864-83bb21f8af30",
+          "order": "a3",
+          "txt": "Silvering a blade costs 30 gold. Good steel isn't cheap, hunter.",
+          "characterId": "f5421ccb-5c5e-4d23-a3a4-ccbed71653e4",
+          "results": []
+        },
+        {
+          "conditions": [
+            {
+              "storyVarId": "6aab85d0-24ed-440a-8b46-bd86a8f9b403",
+              "operator": "==",
+              "value": true
+            },
+            {
+              "storyVarId": "6184a09b-38ad-4b16-be6b-ac212f56089f",
+              "operator": "==",
+              "value": false
+            }
+          ],
+          "logic": "&&",
+          "id": "23521d61-1270-4c69-a80d-124ad3e6e877",
+          "order": "a4",
+          "txt": "Gave your coin to old Kael, I hear. Then you'll walk in with a prayer instead of steel.",
+          "characterId": "f5421ccb-5c5e-4d23-a3a4-ccbed71653e4",
+          "results": []
+        }
+      ],
+      "choices": [
+        {
+          "conditions": [
+            {
+              "storyVarId": "69bcc5f3-02af-4e89-8bbe-5f9631f0a74e",
+              "operator": ">=",
+              "value": 30
+            },
+            {
+              "storyVarId": "6184a09b-38ad-4b16-be6b-ac212f56089f",
+              "operator": "==",
+              "value": false
+            }
+          ],
+          "logic": "&&",
+          "id": "d420fc22-0781-4745-831c-f187109e1dd0",
+          "order": "a0",
+          "txt": "[Pay 30 Gold] Silver my blade, Varek.",
+          "nextBeatId": "6b0bf3466a370d2bcfaf0165",
+          "results": [
+            {
+              "storyVarId": "69bcc5f3-02af-4e89-8bbe-5f9631f0a74e",
+              "action": "decrement",
+              "value": 30
+            },
+            {
+              "storyVarId": "6184a09b-38ad-4b16-be6b-ac212f56089f",
+              "action": "set",
+              "value": true
+            }
+          ]
+        },
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "b935b096-57ad-46c2-a2c2-8b3746ef9a50",
+          "order": "a1",
+          "txt": "What's down there beneath the tower?",
+          "nextBeatId": "6b0bf32c6a370d2bcfaf0122",
+          "results": []
+        },
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "a32f7a1a-dbff-4bbc-951f-c83ccb2940c7",
+          "order": "a2",
+          "txt": "Farewell, Varek.",
+          "nextBeatId": "",
+          "results": []
+        }
+      ],
+      "createdAt": 1795944866137,
+      "updatedAt": 1795954566979,
+      "deletedAt": null
+    },
+    {
+      "_id": "6b0bf32c6a370d2bcfaf0122",
+      "name": "Varek - Catacombs Lore",
+      "autoChoice": false,
+      "storyId": "6b0bebb36a370d2bcfaefad4",
+      "sceneId": "1d4a130d-495b-4f01-bee8-f919816d99fc",
+      "coords": {
+        "x": 277,
+        "y": 471
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      },
+      "lines": [
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "6b765fe0-a87e-4cc7-a14e-7b72c48d6c82",
+          "order": "a0",
+          "txt": "The old tower was built over the town's dead. The Guardian was bound there to keep them resting.",
+          "characterId": "f5421ccb-5c5e-4d23-a3a4-ccbed71653e4",
+          "results": []
+        },
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "b9c6f631-26bf-40bb-8c3e-cd4c2e3e8bfa",
+          "order": "a1",
+          "txt": "This winter, something down there woke up. Since then, people vanish in the night, and their tracks end at the tower.",
+          "characterId": "f5421ccb-5c5e-4d23-a3a4-ccbed71653e4",
+          "results": []
+        },
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "eaabc19a-c76f-4a8a-9d33-73ed08d85da9",
+          "order": "a2",
+          "txt": "The Guardian lets through only those strong enough, or good enough, to come back out.",
+          "characterId": "f5421ccb-5c5e-4d23-a3a4-ccbed71653e4",
+          "results": []
+        },
+        {
+          "conditions": [
+            {
+              "storyVarId": "6aab85d0-24ed-440a-8b46-bd86a8f9b403",
+              "operator": "==",
+              "value": true
+            }
+          ],
+          "logic": "&&",
+          "id": "4c715bf3-6629-4b5f-a5bc-c21180780644",
+          "order": "a3",
+          "txt": "That amulet of Kael's... the Guardian may simply let you pass.",
+          "characterId": "f5421ccb-5c5e-4d23-a3a4-ccbed71653e4",
+          "results": []
+        },
+        {
+          "conditions": [
+            {
+              "storyVarId": "6aab85d0-24ed-440a-8b46-bd86a8f9b403",
+              "operator": "==",
+              "value": false
+            }
+          ],
+          "logic": "&&",
+          "id": "1c002bca-1df6-4982-ad35-77a690ab2f7d",
+          "order": "a4",
+          "txt": "Bring it steel fit for a fight. Or go and ask old Kael.",
+          "characterId": "f5421ccb-5c5e-4d23-a3a4-ccbed71653e4",
+          "results": []
+        }
+      ],
+      "choices": [
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "96bc48f5-0500-4955-89fd-c301aeb7aeb5",
+          "order": "a0",
+          "txt": "Understood.",
+          "nextBeatId": "",
+          "results": []
+        }
+      ],
+      "createdAt": 1795945260845,
+      "updatedAt": 1795951482428,
+      "deletedAt": null
+    },
+    {
+      "_id": "6b0bf3466a370d2bcfaf0165",
+      "name": "Varek - Blade Reforged",
+      "autoChoice": false,
+      "storyId": "6b0bebb36a370d2bcfaefad4",
+      "sceneId": "1d4a130d-495b-4f01-bee8-f919816d99fc",
+      "coords": {
+        "x": 275,
+        "y": 277
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      },
+      "lines": [
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "74a1bf0d-b951-4dfd-9eb0-905df0013d60",
+          "order": "a0",
+          "txt": "The furnace roars as Varek hammers the glowing steel and works silver into the edge.",
+          "characterId": "",
+          "results": []
+        },
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "eb1049d3-1a83-4a7f-9ca2-40bbd67aee58",
+          "order": "a1",
+          "txt": "There. Silvered and tempered. That edge will cut through the Guardian's wards, and whatever waits behind them.",
+          "characterId": "f5421ccb-5c5e-4d23-a3a4-ccbed71653e4",
+          "results": []
+        },
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "283879b8-2411-457b-83b8-d5a25377760c",
+          "order": "a1V",
+          "txt": "You count your remaining gold in your hand. You have {{Gold}} gold left.",
+          "characterId": "",
+          "results": []
+        },
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "64763316-f01a-466b-a4f0-e79248941f43",
+          "order": "a2",
+          "txt": "Not enough for anything else I sell.",
+          "characterId": "f5421ccb-5c5e-4d23-a3a4-ccbed71653e4",
+          "results": []
+        }
+      ],
+      "choices": [
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "3d34d631-c611-4a98-9b46-470ad0e72b02",
+          "order": "a0",
+          "txt": "Thank you, Master Smith.",
+          "nextBeatId": "",
+          "results": []
+        }
+      ],
+      "createdAt": 1795945286280,
+      "updatedAt": 1795951372345,
+      "deletedAt": null
+    },
+    {
+      "_id": "6b0bf9ef6a370d2bcfaf030c",
+      "name": "Guardian - Gate Approach",
+      "autoChoice": false,
+      "storyId": "6b0bebb36a370d2bcfaefad4",
+      "sceneId": "65a0f6be-f412-40b5-9f03-c02f59bca4e0",
+      "coords": {
+        "x": 232,
+        "y": 227
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      },
+      "lines": [
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "3292379f-9253-469a-827e-f6f9520440f8",
+          "order": "a0",
+          "txt": "Halt, hunter. Beyond this point, the air belongs to the dead.",
+          "characterId": "4653252d-c5e2-444c-a072-defa4266b26a",
+          "results": []
+        },
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "06dbb289-c5fc-4f1d-a521-c1ae8d404c98",
+          "order": "a1",
+          "txt": "Many were taken into the dark below. Will you be another, {{Player Name}}?",
+          "characterId": "4653252d-c5e2-444c-a072-defa4266b26a",
+          "results": []
+        },
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "b0bc958d-780b-4867-ad07-edb05eab39e6",
+          "order": "a2",
+          "txt": "Come before me when you are ready to be judged.",
+          "characterId": "4653252d-c5e2-444c-a072-defa4266b26a",
+          "results": []
+        }
+      ],
+      "choices": [],
+      "createdAt": 1795946991298,
+      "updatedAt": 1795952543325,
+      "deletedAt": null
+    },
+    {
+      "_id": "6b0bfa136a370d2bcfaf035b",
+      "name": "Guardian - The Catacombs Gate",
+      "autoChoice": false,
+      "storyId": "6b0bebb36a370d2bcfaefad4",
+      "sceneId": "65a0f6be-f412-40b5-9f03-c02f59bca4e0",
+      "coords": {
+        "x": 218,
+        "y": 575
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      },
+      "lines": [
+        {
+          "conditions": [
+            {
+              "storyVarId": "3aa53bce-dfc6-4dc3-8e60-362e3e6fa3c6",
+              "operator": "==",
+              "value": true
+            }
+          ],
+          "logic": "&&",
+          "id": "8e93017b-3185-4f55-aab1-6210e8c25e9c",
+          "order": "a0",
+          "txt": "The way stands open, {{Player Name}}. Find the lost, and come back to us.",
+          "characterId": "4653252d-c5e2-444c-a072-defa4266b26a",
+          "results": []
+        },
+        {
+          "conditions": [
+            {
+              "storyVarId": "3aa53bce-dfc6-4dc3-8e60-362e3e6fa3c6",
+              "operator": "==",
+              "value": false
+            },
+            {
+              "storyVarId": "43c7a121-f93c-463c-ab97-04f8e0fcba56",
+              "operator": "!=",
+              "value": "Stranger"
+            }
+          ],
+          "logic": "&&",
+          "id": "c06df38a-e80f-422c-8f4b-e4ee0069dfd7",
+          "order": "a1",
+          "txt": "{{Player Name}}... the winds spoke that name. Let us see if you deserve it.",
+          "characterId": "4653252d-c5e2-444c-a072-defa4266b26a",
+          "results": []
+        },
+        {
+          "conditions": [
+            {
+              "storyVarId": "43c7a121-f93c-463c-ab97-04f8e0fcba56",
+              "operator": "==",
+              "value": "Stranger"
+            },
+            {
+              "storyVarId": "3aa53bce-dfc6-4dc3-8e60-362e3e6fa3c6",
+              "operator": "==",
+              "value": false
+            }
+          ],
+          "logic": "&&",
+          "id": "29f92466-4bfd-444c-bfef-be609e406e28",
+          "order": "a2",
+          "txt": "Another hunter, come to find lost souls. What do you bring me?",
+          "characterId": "4653252d-c5e2-444c-a072-defa4266b26a",
+          "results": []
+        },
+        {
+          "conditions": [
+            {
+              "storyVarId": "3aa53bce-dfc6-4dc3-8e60-362e3e6fa3c6",
+              "operator": "==",
+              "value": false
+            }
+          ],
+          "logic": "&&",
+          "id": "a59dc50d-ce14-4468-8053-e8056d339533",
+          "order": "a3",
+          "txt": "The tower keeps the unworthy.",
+          "characterId": "4653252d-c5e2-444c-a072-defa4266b26a",
+          "results": []
+        }
+      ],
+      "choices": [
+        {
+          "conditions": [
+            {
+              "storyVarId": "3aa53bce-dfc6-4dc3-8e60-362e3e6fa3c6",
+              "operator": "==",
+              "value": false
+            }
+          ],
+          "logic": "&&",
+          "id": "c5deb85f-7229-4fa8-bb72-77661848d786",
+          "order": "a0",
+          "txt": "[Approach the gate] Judge me.",
+          "nextBeatId": "6b0bfad56a370d2bcfaf046e",
+          "results": []
+        },
+        {
+          "conditions": [
+            {
+              "storyVarId": "3aa53bce-dfc6-4dc3-8e60-362e3e6fa3c6",
+              "operator": "==",
+              "value": false
+            }
+          ],
+          "logic": "&&",
+          "id": "e6b7f7ae-d20c-4e6b-8640-eb1118e26456",
+          "order": "a1",
+          "txt": "[Read the marks on the doorway]",
+          "nextBeatId": "6b0bfafd6a370d2bcfaf04c3",
+          "results": []
+        },
+        {
+          "conditions": [
+            {
+              "storyVarId": "3aa53bce-dfc6-4dc3-8e60-362e3e6fa3c6",
+              "operator": "==",
+              "value": false
+            }
+          ],
+          "logic": "&&",
+          "id": "4b78a513-781f-4312-81a8-f3afdb322b48",
+          "order": "a2",
+          "txt": "I am not ready yet.",
+          "nextBeatId": "6b0c06c66a370d2bcfaf0661",
+          "results": []
+        },
+        {
+          "conditions": [
+            {
+              "storyVarId": "3aa53bce-dfc6-4dc3-8e60-362e3e6fa3c6",
+              "operator": "==",
+              "value": true
+            }
+          ],
+          "logic": "&&",
+          "id": "349ed371-fed8-40ef-a384-8dd0de8e3668",
+          "order": "a3",
+          "txt": "Farewell, Guardian.",
+          "nextBeatId": "",
+          "results": []
+        }
+      ],
+      "createdAt": 1795947027949,
+      "updatedAt": 1795953331185,
+      "deletedAt": null
+    },
+    {
+      "_id": "6b0bfad56a370d2bcfaf046e",
+      "name": "Guardian - Gate Assessment",
+      "autoChoice": true,
+      "storyId": "6b0bebb36a370d2bcfaefad4",
+      "sceneId": "65a0f6be-f412-40b5-9f03-c02f59bca4e0",
+      "coords": {
+        "x": 368,
+        "y": 575
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      },
+      "lines": [
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "725e73f2-e165-482e-9f0b-a0681288cf40",
+          "order": "a0",
+          "txt": "The air ripples as unseen eyes weigh what you carry...",
+          "characterId": "",
+          "results": []
+        }
+      ],
+      "choices": [
+        {
+          "conditions": [
+            {
+              "storyVarId": "6184a09b-38ad-4b16-be6b-ac212f56089f",
+              "operator": "==",
+              "value": true
+            }
+          ],
+          "logic": "&&",
+          "id": "fa6184f8-5260-4f8f-bba0-65ea9c66c599",
+          "order": "a0",
+          "txt": "[The blade breaks the lock]",
+          "nextBeatId": "6b0c068b6a370d2bcfaf05f5",
+          "results": []
+        },
+        {
+          "conditions": [
+            {
+              "storyVarId": "6184a09b-38ad-4b16-be6b-ac212f56089f",
+              "operator": "==",
+              "value": false
+            },
+            {
+              "storyVarId": "6aab85d0-24ed-440a-8b46-bd86a8f9b403",
+              "operator": "==",
+              "value": true
+            }
+          ],
+          "logic": "&&",
+          "id": "88ec9730-97f3-463a-b8a6-f1bc6215d1ce",
+          "order": "a1",
+          "txt": "[The amulet answers]",
+          "nextBeatId": "6b0c069c6a370d2bcfaf061a",
+          "results": []
+        },
+        {
+          "conditions": [
+            {
+              "storyVarId": "6aab85d0-24ed-440a-8b46-bd86a8f9b403",
+              "operator": "==",
+              "value": false
+            },
+            {
+              "storyVarId": "6184a09b-38ad-4b16-be6b-ac212f56089f",
+              "operator": "==",
+              "value": false
+            }
+          ],
+          "logic": "&&",
+          "id": "65b5ec44-faa9-4d09-9599-ba708cce49c6",
+          "order": "a2",
+          "txt": "[The gate holds fast]",
+          "nextBeatId": "6b0c06c66a370d2bcfaf0661",
+          "results": []
+        }
+      ],
+      "createdAt": 1795947221194,
+      "updatedAt": 1795958411130,
+      "deletedAt": null
+    },
+    {
+      "_id": "6b0bfafd6a370d2bcfaf04c3",
+      "name": "Guardian - Gate Marks Inspection",
+      "autoChoice": false,
+      "storyId": "6b0bebb36a370d2bcfaefad4",
+      "sceneId": "65a0f6be-f412-40b5-9f03-c02f59bca4e0",
+      "coords": {
+        "x": 368,
+        "y": 705
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      },
+      "lines": [
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "d51b3084-379f-4801-ada8-6db462e6c300",
+          "order": "a0",
+          "txt": "Simple marks wind around the doorway, glowing as you follow them with your finger.",
+          "characterId": "",
+          "results": []
+        },
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "29115a46-c269-43a5-aee9-266b7f076705",
+          "order": "a1",
+          "txt": "\"Steel worthy of the dark, or a heart that gives freely. Only these may pass.\"",
+          "characterId": "",
+          "results": []
+        },
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "759deedc-7b6b-43b6-ac72-86edc49afa82",
+          "order": "a2",
+          "txt": "Four names scratched in the stone. The last one: TOMAS.",
+          "characterId": "",
+          "results": []
+        }
+      ],
+      "choices": [
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "7270b1ad-eb80-4ec0-8d08-22aad3154979",
+          "order": "a0",
+          "txt": "[Approach the gate] Judge me.",
+          "nextBeatId": "6b0bfad56a370d2bcfaf046e",
+          "results": []
+        },
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "c92b8402-b05a-4715-b29a-beb17d4ee2ad",
+          "order": "a1",
+          "txt": "Step back from the archway.",
+          "nextBeatId": "",
+          "results": []
+        }
+      ],
+      "createdAt": 1795947261326,
+      "updatedAt": 1795953339215,
+      "deletedAt": null
+    },
+    {
+      "_id": "6b0c068b6a370d2bcfaf05f5",
+      "name": "Guardian - Blade Path Victory",
+      "autoChoice": false,
+      "storyId": "6b0bebb36a370d2bcfaefad4",
+      "sceneId": "65a0f6be-f412-40b5-9f03-c02f59bca4e0",
+      "coords": {
+        "x": 521,
+        "y": 577
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      },
+      "lines": [
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "c291b623-8641-4730-8043-49662ab35117",
+          "order": "a0",
+          "txt": "Steel, made for the dark. With a harsh crack, your blade shatters the lock.",
+          "characterId": "4653252d-c5e2-444c-a072-defa4266b26a",
+          "results": []
+        },
+        {
+          "conditions": [
+            {
+              "storyVarId": "ff71d333-1d1f-4a0b-9b29-2407e492cb40",
+              "operator": ">",
+              "value": 0
+            }
+          ],
+          "logic": "&&",
+          "id": "08ac649b-3b8f-416c-9ca9-4b1dac53fc8f",
+          "order": "a1",
+          "txt": "And you made a promise to an old man. Keep it.",
+          "characterId": "4653252d-c5e2-444c-a072-defa4266b26a",
+          "results": []
+        },
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "a5d2c6c4-584b-42dd-b771-9683b0287900",
+          "order": "a1",
+          "txt": "The stone grinds apart. Go down, {{Player Name}}, and bring them back.",
+          "characterId": "4653252d-c5e2-444c-a072-defa4266b26a",
+          "results": [
+            {
+              "storyVarId": "3aa53bce-dfc6-4dc3-8e60-362e3e6fa3c6",
+              "action": "set",
+              "value": true
+            }
+          ]
+        }
+      ],
+      "choices": [],
+      "createdAt": 1795950219144,
+      "updatedAt": 1795953731420,
+      "deletedAt": null
+    },
+    {
+      "_id": "6b0c069c6a370d2bcfaf061a",
+      "name": "Guardian - Amulet Path Victory",
+      "autoChoice": false,
+      "storyId": "6b0bebb36a370d2bcfaefad4",
+      "sceneId": "65a0f6be-f412-40b5-9f03-c02f59bca4e0",
+      "coords": {
+        "x": 518,
+        "y": 705
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      },
+      "lines": [
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "7233a075-a21c-4de6-bba5-90fcaaee0ef8",
+          "order": "a0",
+          "txt": "The amulet glows. A heart that gives cannot be kept in the dark.",
+          "characterId": "4653252d-c5e2-444c-a072-defa4266b26a",
+          "results": []
+        },
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "eb3261fb-1493-4cdc-adff-51ac89cf1e75",
+          "order": "a1",
+          "txt": "The gate is open. Go down, {{Player Name}}, and bring them back.",
+          "characterId": "4653252d-c5e2-444c-a072-defa4266b26a",
+          "results": [
+            {
+              "storyVarId": "3aa53bce-dfc6-4dc3-8e60-362e3e6fa3c6",
+              "action": "set",
+              "value": true
+            }
+          ]
+        }
+      ],
+      "choices": [],
+      "createdAt": 1795950236863,
+      "updatedAt": 1795953728316,
+      "deletedAt": null
+    },
+    {
+      "_id": "6b0c06c66a370d2bcfaf0661",
+      "name": "Guardian - Turned Back",
+      "autoChoice": false,
+      "storyId": "6b0bebb36a370d2bcfaefad4",
+      "sceneId": "65a0f6be-f412-40b5-9f03-c02f59bca4e0",
+      "coords": {
+        "x": 376,
+        "y": 404
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      },
+      "lines": [
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "b31346d3-33f6-486b-b0bf-12709340dbf4",
+          "order": "a0",
+          "txt": "You carry neither steel worthy of the dark nor a heart proven kind. Go back, before it hears you.",
+          "characterId": "4653252d-c5e2-444c-a072-defa4266b26a",
+          "results": []
+        }
+      ],
+      "choices": [],
+      "createdAt": 1795950278528,
+      "updatedAt": 1795952835620,
+      "deletedAt": null
+    },
+    {
+      "_id": "6b0c07956a370d2bcfaf07fa",
+      "name": "Epilogue - Into the Catacombs",
+      "autoChoice": false,
+      "storyId": "6b0bebb36a370d2bcfaefad4",
+      "sceneId": "65a0f6be-f412-40b5-9f03-c02f59bca4e0",
+      "coords": {
+        "x": 402,
+        "y": 226
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      },
+      "lines": [
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "1eb09bb8-6b29-44bb-b6c1-c1df60a457a8",
+          "order": "a0",
+          "txt": "You step through the archway. Cold air rises from the stairs below.",
+          "characterId": "",
+          "results": []
+        },
+        {
+          "conditions": [
+            {
+              "storyVarId": "6184a09b-38ad-4b16-be6b-ac212f56089f",
+              "operator": "==",
+              "value": true
+            }
+          ],
+          "logic": "&&",
+          "id": "8a01de7e-5df3-46c9-b1f8-4f93eb4cbdf7",
+          "order": "a1",
+          "txt": "Varek's silvered blade hums in the dark. Whatever took them will have to face it.",
+          "characterId": "",
+          "results": []
+        },
+        {
+          "conditions": [
+            {
+              "storyVarId": "6aab85d0-24ed-440a-8b46-bd86a8f9b403",
+              "operator": "==",
+              "value": true
+            }
+          ],
+          "logic": "&&",
+          "id": "59eb1cbf-0f77-4dcd-b294-19d669e6ccb9",
+          "order": "a2",
+          "txt": "Kael's amulet glows brighter with each step, it knows the way to Tomas.",
+          "characterId": "",
+          "results": []
+        },
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "50d50482-a710-4d10-9a8d-869588a93344",
+          "order": "a3",
+          "txt": "Far below, you sense something shifting.",
+          "characterId": "",
+          "results": []
+        },
+        {
+          "conditions": [],
+          "logic": "&&",
+          "id": "f2058174-7fa2-4375-ba4e-03dd4a85745f",
+          "order": "a4",
+          "txt": "The town fades behind you. The hunt begins.",
+          "characterId": "",
+          "results": []
+        }
+      ],
+      "choices": [],
+      "createdAt": 1795950485318,
+      "updatedAt": 1795953830773,
+      "deletedAt": null
+    }
+  ]
+}

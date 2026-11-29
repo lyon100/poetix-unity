@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: fdcfb271ebd803a4e9d9eaefe8eecd8a
+guid: 841e8d88509905c4aadf9c436c8e7f3b
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -7831591571330249716
-    second: 3ee65c9a-123f-4cd5-866e-4bacf6180bfd_0
+      213: -1775060915627780834
+    second: 0dcc5b5b-3b6c-4015-bdd1-2c739474eb01_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -37,7 +37,7 @@ TextureImporter:
   maxTextureSize: 2048
   textureSettings:
     serializedVersion: 2
-    filterMode: 1
+    filterMode: 0
     aniso: 1
     mipBias: 0
     wrapU: 1
@@ -75,7 +75,7 @@ TextureImporter:
     maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
-    textureCompression: 1
+    textureCompression: 0
     compressionQuality: 50
     crunchedCompression: 0
     allowsAlphaSplitting: 0
@@ -88,7 +88,7 @@ TextureImporter:
     maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
-    textureCompression: 1
+    textureCompression: 0
     compressionQuality: 50
     crunchedCompression: 0
     allowsAlphaSplitting: 0
@@ -100,7 +100,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: 3ee65c9a-123f-4cd5-866e-4bacf6180bfd_0
+      name: 0dcc5b5b-3b6c-4015-bdd1-2c739474eb01_0
       rect:
         serializedVersion: 2
         x: 0
@@ -115,8 +115,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: c0ccaec95f8905390800000000000000
-      internalID: -7831591571330249716
+      spriteID: e15935d7087bd57e0800000000000000
+      internalID: -1775060915627780834
       vertices: []
       indices: 
       edges: []
@@ -135,9 +135,9 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      3ee65c9a-123f-4cd5-866e-4bacf6180bfd_0: -7831591571330249716
+      0dcc5b5b-3b6c-4015-bdd1-2c739474eb01_0: -1775060915627780834
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
-  userData: https://res.cloudinary.com/dbdrnjhpm/image/upload/v1795932376/Fisherman_Loef_hat_rest_rsyhik.png
+  userData: https://res.cloudinary.com/dbdrnjhpm/image/upload/v1795943543/poetix/qilazroclep4qw4dt0uc.png
   assetBundleName: 
   assetBundleVariant: 

@@ -38,17 +38,17 @@ namespace PoetixDemo.UI
 
         private void Start()
         {
-            Poetix.WatchVar<int>(ForsakenOutpostVariables.Gold, OnGoldChanged);
-            Poetix.WatchVar<int>(ForsakenOutpostVariables.Karma, OnKarmaChanged);
-            Poetix.WatchVar<bool>(ForsakenOutpostVariables.SwordUpgraded, (before, after) => OnItemChanged(after, "Reforged Blade [Tempered]"));
-            Poetix.WatchVar<bool>(ForsakenOutpostVariables.HasAncientRelic, (before, after) => OnItemChanged(after, "Ancient Amulet"));
-            Poetix.WatchVar<bool>(ForsakenOutpostVariables.GateOpen, OnGateChanged);
+            Poetix.WatchVar<int>(TheTowerVariables.Gold, OnGoldChanged);
+            Poetix.WatchVar<int>(TheTowerVariables.Karma, OnKarmaChanged);
+            Poetix.WatchVar<bool>(TheTowerVariables.SwordUpgraded, (before, after) => OnItemChanged(after, "Silvered Blade"));
+            Poetix.WatchVar<bool>(TheTowerVariables.HasAncientRelic, (before, after) => OnItemChanged(after, "Kael's Amulet"));
+            Poetix.WatchVar<bool>(TheTowerVariables.GateOpen, OnGateChanged);
         }
 
         private void OnGateChanged(bool before, bool after)
         {
             if (!Poetix.IsPlaying || !after || before) return;
-            Show("<color=#8FF0FF><b>[ THE GATE IS OPEN ]</b></color>", "The way into the catacombs is clear");
+            Show("<color=#8FF0FF><b>[ THE GATE IS OPEN ]</b></color>", "The way down to the catacombs is clear");
             AudioSFXManager.PlayItemReceived();
         }
 

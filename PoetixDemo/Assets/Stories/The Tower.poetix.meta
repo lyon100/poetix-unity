@@ -1,0 +1,27 @@
+fileFormatVersion: 2
+guid: 50638d10fd292a4478d13b5c0a80eaba
+ScriptedImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 2
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 11500000, guid: 6606d6c6d636d864d9043e3615d40d3a, type: 3}
+  portraits:
+  - characterId: 0dcc5b5b-3b6c-4015-bdd1-2c739474eb01
+    spriteGuid: 841e8d88509905c4aadf9c436c8e7f3b
+    spriteName: 0dcc5b5b-3b6c-4015-bdd1-2c739474eb01
+  - characterId: f5421ccb-5c5e-4d23-a3a4-ccbed71653e4
+    spriteGuid: 50b05b2d50036114db181c9250d62551
+    spriteName: f5421ccb-5c5e-4d23-a3a4-ccbed71653e4
+  constantsFileGuid: c3dd6cac54169f44ba9c13bfcf576286
+  constantsPrefix: TheTower
+  link:
+    storyId: 6b0bebb36a370d2bcfaefad4
+    versionId: draft
+    versionName: 
+    isSnapshot: 0
+    snapshotDate: 
+    etag: W/"c24b099ece41099524a0d301a2be67403abba10611d976724f66fdb2d6c23882"
+    updatedAt: 2026-11-29T13:23:32.6282683Z

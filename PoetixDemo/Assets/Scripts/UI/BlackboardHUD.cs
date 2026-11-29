@@ -11,7 +11,7 @@ namespace PoetixDemo.UI
     /// Each label watches one variable with Poetix.WatchVar. The callback runs whenever the variable changes:
     /// from the story, from the Debug Menu, from game code, or when a save is loaded. callNow: true also runs it
     /// once at start, so the HUD shows the story's starting values before the first conversation.
-    /// The variable names come from the generated ForsakenOutpostVariables constants.
+    /// The variable names come from the generated TheTowerVariables constants.
     /// </summary>
     public class BlackboardHUD : MonoBehaviour
     {
@@ -22,10 +22,10 @@ namespace PoetixDemo.UI
 
         private void Start()
         {
-            Poetix.WatchVar<int>(ForsakenOutpostVariables.Gold, (before, after) => SetGold(after), callNow: true);
-            Poetix.WatchVar<bool>(ForsakenOutpostVariables.SwordUpgraded, (before, after) => SetBlade(after), callNow: true);
-            Poetix.WatchVar<bool>(ForsakenOutpostVariables.HasAncientRelic, (before, after) => SetRelic(after), callNow: true);
-            Poetix.WatchVar<int>(ForsakenOutpostVariables.Karma, (before, after) => SetKarma(after), callNow: true);
+            Poetix.WatchVar<int>(TheTowerVariables.Gold, (before, after) => SetGold(after), callNow: true);
+            Poetix.WatchVar<bool>(TheTowerVariables.SwordUpgraded, (before, after) => SetBlade(after), callNow: true);
+            Poetix.WatchVar<bool>(TheTowerVariables.HasAncientRelic, (before, after) => SetRelic(after), callNow: true);
+            Poetix.WatchVar<int>(TheTowerVariables.Karma, (before, after) => SetKarma(after), callNow: true);
         }
 
         private void SetGold(int gold)
@@ -37,15 +37,15 @@ namespace PoetixDemo.UI
         {
             if (bladeLabel == null) return;
             bladeLabel.text = upgraded
-                ? "<b>Blade:</b> <color=#00FFFF>Reforged Blade [Tempered]</color>"
-                : "<b>Blade:</b> <color=#AAAAAA>Rusty Steel</color>";
+                ? "<b>Blade:</b> <color=#00FFFF>Silvered Blade</color>"
+                : "<b>Blade:</b> <color=#AAAAAA>Rusty Blade</color>";
         }
 
         private void SetRelic(bool hasRelic)
         {
             if (relicLabel == null) return;
             relicLabel.text = hasRelic
-                ? "<b>Relic:</b> <color=#FF88FF>Ancient Amulet [Active]</color>"
+                ? "<b>Relic:</b> <color=#FF88FF>Kael's Amulet</color>"
                 : "<b>Relic:</b> <color=#AAAAAA>None</color>";
         }
 

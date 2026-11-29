@@ -17,7 +17,7 @@ namespace PoetixDemo.Editor
                 Directory.CreateDirectory(buildDir);
             }
 
-            string exePath = Path.Combine(buildDir, "TheForsakenOutpost.exe");
+            string exePath = Path.Combine(buildDir, "TheTower.exe");
             Debug.Log($"[CommandLineBuild] Starting build to: {exePath}");
 
             var buildPlayerOptions = new BuildPlayerOptions

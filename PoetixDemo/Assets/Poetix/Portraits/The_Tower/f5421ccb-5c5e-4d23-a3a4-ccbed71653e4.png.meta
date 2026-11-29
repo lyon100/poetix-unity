@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: a0241a56a3ceed84fa35551b9277b613
+guid: 50b05b2d50036114db181c9250d62551
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 2436254513516724872
-    second: 8aaab3ba-b1a6-46b1-9a6d-db6814465713_0
+      213: 3141058521595545607
+    second: f5421ccb-5c5e-4d23-a3a4-ccbed71653e4_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -37,7 +37,7 @@ TextureImporter:
   maxTextureSize: 2048
   textureSettings:
     serializedVersion: 2
-    filterMode: 1
+    filterMode: 0
     aniso: 1
     mipBias: 0
     wrapU: 1
@@ -75,7 +75,7 @@ TextureImporter:
     maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
-    textureCompression: 1
+    textureCompression: 0
     compressionQuality: 50
     crunchedCompression: 0
     allowsAlphaSplitting: 0
@@ -88,7 +88,7 @@ TextureImporter:
     maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
-    textureCompression: 1
+    textureCompression: 0
     compressionQuality: 50
     crunchedCompression: 0
     allowsAlphaSplitting: 0
@@ -100,7 +100,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: 8aaab3ba-b1a6-46b1-9a6d-db6814465713_0
+      name: f5421ccb-5c5e-4d23-a3a4-ccbed71653e4_0
       rect:
         serializedVersion: 2
         x: 0
@@ -115,8 +115,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 8824b9c72905fc120800000000000000
-      internalID: 2436254513516724872
+      spriteID: 7088a665518479b20800000000000000
+      internalID: 3141058521595545607
       vertices: []
       indices: 
       edges: []
@@ -135,9 +135,9 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      8aaab3ba-b1a6-46b1-9a6d-db6814465713_0: 2436254513516724872
+      f5421ccb-5c5e-4d23-a3a4-ccbed71653e4_0: 3141058521595545607
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
-  userData: https://res.cloudinary.com/dbdrnjhpm/image/upload/v1795932376/Blacksmith_dekkar_rest_dtg9ee.png
+  userData: https://res.cloudinary.com/dbdrnjhpm/image/upload/v1795943574/poetix/cpbteopllery017fxsg8.png
   assetBundleName: 
   assetBundleVariant: 

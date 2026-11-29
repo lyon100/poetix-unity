@@ -8,34 +8,34 @@ namespace PoetixSDK.Generated
     /// <summary>
     /// Strongly-typed constant names for Blackboard story variables.
     /// </summary>
-    public static class ForsakenOutpostVariables
+    public static class TheTowerVariables
     {
         public const string PlayerName = "Player Name";
         public const string Gold = "Gold";
         public const string HasAncientRelic = "Has Ancient Relic";
         public const string SwordUpgraded = "Sword Upgraded";
         public const string Karma = "Karma";
-        public const string ReforgeCost = "Reforge Cost";
-        public const string OfferingCost = "Offering Cost";
         public const string GateOpen = "Gate Open";
     }
 
     /// <summary>
     /// Strongly-typed constant names for story dialogue beats.
     /// </summary>
-    public static class ForsakenOutpostBeats
+    public static class TheTowerBeats
     {
+        public const string IntroNightfall = "Intro - Nightfall";
         public const string KaelCampfireGreeting = "Kael - Campfire Greeting";
-        public const string KaelExplainingTheSeal = "Kael - Explaining the Seal";
+        public const string KaelHowToPass = "Kael - How to pass";
         public const string KaelGiftReceived = "Kael - Gift Received";
         public const string KaelNameRevealed = "Kael - Name Revealed";
+        public const string KaelThePromise = "Kael - The Promise";
         public const string VarekForgeGreeting = "Varek - Forge Greeting";
-        public const string VarekBladeReforged = "Varek - Blade Reforged";
         public const string VarekCatacombsLore = "Varek - Catacombs Lore";
+        public const string VarekBladeReforged = "Varek - Blade Reforged";
         public const string GuardianGateApproach = "Guardian - Gate Approach";
         public const string GuardianTheCatacombsGate = "Guardian - The Catacombs Gate";
-        public const string GuardianGateRunesInspection = "Guardian - Gate Runes Inspection";
-        public const string GuardianSealAssessment = "Guardian - Seal Assessment";
+        public const string GuardianGateAssessment = "Guardian - Gate Assessment";
+        public const string GuardianGateMarksInspection = "Guardian - Gate Marks Inspection";
         public const string GuardianBladePathVictory = "Guardian - Blade Path Victory";
         public const string GuardianAmuletPathVictory = "Guardian - Amulet Path Victory";
         public const string GuardianTurnedBack = "Guardian - Turned Back";
@@ -45,10 +45,10 @@ namespace PoetixSDK.Generated
     /// <summary>
     /// Strongly-typed constant IDs for story characters.
     /// </summary>
-    public static class ForsakenOutpostCharacters
+    public static class TheTowerCharacters
     {
-        public const string OldHunterKael = "3ee65c9a-123f-4cd5-866e-4bacf6180bfd";
-        public const string BlacksmithVarek = "8aaab3ba-b1a6-46b1-9a6d-db6814465713";
-        public const string GuardianSpirit = "d3015a3c-2bb5-44be-baa1-cd7b2a0f9304";
+        public const string OldHunterKael = "0dcc5b5b-3b6c-4015-bdd1-2c739474eb01";
+        public const string BlacksmithVarek = "f5421ccb-5c5e-4d23-a3a4-ccbed71653e4";
+        public const string GuardianSpirit = "4653252d-c5e2-444c-a072-defa4266b26a";
     }
 }

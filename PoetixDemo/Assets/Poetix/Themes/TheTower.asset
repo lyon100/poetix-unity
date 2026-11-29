@@ -10,11 +10,11 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7b709b2da582a3440882f1c007d34923, type: 3}
-  m_Name: ForsakenOutpost
+  m_Name: TheTower
   m_EditorClassIdentifier: 
-  themeName: Forsaken Outpost
-  description: Dark stone panel with a gold frame, for The Forsaken Outpost demo.
-    Made with Customize from Modern Minimal.
+  themeName: The Tower
+  description: Dark stone panel with a gold frame, for The Tower demo. Made with
+    Customize from Modern Minimal.
   suggestedLayout: 0
   speakerName:
     fontFile: {fileID: 12800000, guid: 2271d0c6fb6c5a446932f5c358956031, type: 3}
@@ -125,12 +125,12 @@ MonoBehaviour:
   choiceLockedTextColor: {r: 0.5, g: 0.52, b: 0.56, a: 1}
   choiceHeight: 52
   choiceSpacing: 8
-  choiceTextInset: 12
+  choiceTextInset: 24
   choiceHighlightScale: 1.03
   choiceHighlightRotation: 0
   choiceHighlightedFontStyle: 0
   choiceLockedSprite: {fileID: 0}
-  choiceNumberStyle: 1
+  choiceNumberStyle: 2
   choiceNumerals: 0
   choiceNumberFormat: 
   choiceNumberColor: {r: 0.62, g: 0.66, b: 0.74, a: 1}
