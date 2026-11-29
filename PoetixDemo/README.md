@@ -134,4 +134,15 @@ private void OnGoldChanged(int before, int after)
 | `Assets/Poetix/Themes/` | The Forsaken Outpost theme (**Customize** on the Dialogue Box) |
 | `Assets/Scenes/` | `SampleGameScene`, the whole game |
 | `Assets/Scripts/` | The game's own code: movement, camera, HUD, banners, the gate |
-| `Assets/Art/`, `Assets/Audio/` | Sprites, background, music and sound effects |
+| `Assets/Art/Gothicvania/` | Characters, town, tower and props (see Credits) |
+| `Assets/Art/Handmade/` | The campfire and anvil, drawn for this demo |
+| `Assets/Art/Sprites/` | The dialogue theme's panel, choice and portrait frames, and the light glows |
+| `Assets/Audio/` | Music and sound effects |
+
+---
+
+## Credits
+
+- **Characters, town, tower and props:** [Gothicvania Town](https://ansimuz.itch.io/gothicvania-town) and [Gothicvania Cemetery](https://ansimuz.itch.io/gothicvania-cemetery) by Luis Zuno ([ansimuz](https://ansimuz.itch.io)), CC0. The tower is from the Cemetery add-on.
+- **Character portraits:** [64x64 Fantasy Pixel Portraits](https://rangerfox.itch.io/64x64-fantasy-pixel-portraits) by Rangerfox. They are set on the story's characters in the Poetix app, and the SDK downloads them into `Assets/Poetix/Portraits/`.
+- **Campfire and anvil:** drawn for this demo, under the repository's license.

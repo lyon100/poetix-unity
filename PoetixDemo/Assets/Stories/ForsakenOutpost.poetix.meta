@@ -10,14 +10,11 @@ ScriptedImporter:
   script: {fileID: 11500000, guid: 6606d6c6d636d864d9043e3615d40d3a, type: 3}
   portraits:
   - characterId: 3ee65c9a-123f-4cd5-866e-4bacf6180bfd
-    spriteGuid: 822bdf4d0e905a94a8790feb2673671a
+    spriteGuid: fdcfb271ebd803a4e9d9eaefe8eecd8a
     spriteName: 3ee65c9a-123f-4cd5-866e-4bacf6180bfd
   - characterId: 8aaab3ba-b1a6-46b1-9a6d-db6814465713
-    spriteGuid: a04d99b25f14fa94e80858b8204b2183
+    spriteGuid: a0241a56a3ceed84fa35551b9277b613
     spriteName: 8aaab3ba-b1a6-46b1-9a6d-db6814465713
-  - characterId: d3015a3c-2bb5-44be-baa1-cd7b2a0f9304
-    spriteGuid: 3a91b1c04ff5ef8469f1203aadab17d2
-    spriteName: d3015a3c-2bb5-44be-baa1-cd7b2a0f9304
   constantsFileGuid: 8008424550e814f4eb882029bc34ceff
   constantsPrefix: ForsakenOutpost
   link:

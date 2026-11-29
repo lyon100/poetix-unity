@@ -597,7 +597,7 @@ Written 2026-11-29. The SDK and the Unity docs are done. **The product is ready,
 - [ ] Set the 1.0.0 date in the changelog at release.
 
 **B. Art, demo and sample** (art by the user; wiring by Claude)
-- [ ] Re-skin `PoetixDemo/` with one CC0 pack (a Kenney pixel set fits; the themes already credit Kenney): background, character sheets, gate, portraits. Upload the portraits to the demo story in the app so they import automatically, and remove the old `Assets/Poetix/Portraits/ForsakenOutpost/*`. Credit the pack in `Third Party Notices.md` and the demo README.
+- [x] (2026-11-29, still to check by eye in Play Mode) Re-skin `PoetixDemo/` with one CC0 pack: done with Gothicvania Town + Cemetery, Rangerfox portraits (Kael, Varek; the Guardian has none), and a hand-drawn campfire and anvil. Credits in the demo README and `Art/Gothicvania/CREDITS.md`. Originally planned: (a Kenney pixel set fits; the themes already credit Kenney): background, character sheets, gate, portraits. Upload the portraits to the demo story in the app so they import automatically, and remove the old `Assets/Poetix/Portraits/ForsakenOutpost/*`. Credit the pack in `Third Party Notices.md` and the demo README.
 - [ ] Rebuild the Quickstart sample (5.17): Dialogue Box + Talking Character, delete `QuickstartDialogueTrigger.cs`, CC0 background in place of `dark_fantasy_background.jpg`, and a README that follows the docs' quickstart.
 - [ ] A theme/layout switcher in the demo (keys or a corner menu) that cycles the six themes and layouts at runtime. It makes the demo the theme gallery too (5.17).
 - [ ] Retake the docs' theme screenshots with real portraits instead of grey silhouettes (`unity-comic-theme.png`, `unity-visual-novel-layout.png`, ...).
