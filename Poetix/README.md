@@ -15,7 +15,7 @@ In **Window > Package Manager**, click **+**, choose **Add package from git URL.
 https://github.com/lyon100/poetix-unity.git?path=Poetix
 ```
 
-Or import the `.unitypackage` from the [Releases page](https://github.com/lyon100/poetix-unity/releases).
+Or download `com.poetix.sdk-<version>.tgz` from [Releases](https://github.com/lyon100/poetix-unity/releases), put it in your project folder (next to `Assets`), and in the Package Manager choose **+ > Add package from tarball...**. Keep the file there: Unity installs the package from it.
 
 ## Sample
 

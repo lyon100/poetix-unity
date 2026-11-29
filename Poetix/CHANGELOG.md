@@ -4,7 +4,7 @@ All notable changes to the Poetix SDK (`com.poetix.sdk`) are listed here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and the SDK follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.0.0] - Unreleased
+## [1.0.0] - 2026-11-29
 
 The first public release.
 

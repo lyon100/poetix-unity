@@ -101,3 +101,6 @@ DemoAssetSources/
 
 # Internal notes (roadmap, plans, store listing draft); kept locally, not published.
 internal-docs/
+
+# Release tarballs made by scripts/pack_release.py; they go on GitHub Releases, not in git.
+Releases/

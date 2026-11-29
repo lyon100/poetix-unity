@@ -48,3 +48,10 @@ dotnet test Poetix.sln -c Release
 ## Questions
 
 Open an [issue](https://github.com/lyon100/poetix-unity/issues) using one of the templates.
+
+## Making a release
+
+1. Set the version in `Poetix/package.json` and add its entry, with the date, to `Poetix/CHANGELOG.md`.
+2. Commit, and tag the commit `v<version>` (for example `v1.0.0`).
+3. Run `python scripts/pack_release.py`. It writes `Releases/com.poetix.sdk-<version>.tgz`.
+4. On GitHub, create a release from the tag and attach the `.tgz`.
