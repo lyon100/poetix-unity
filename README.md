@@ -1,216 +1,96 @@
-# ⚔️ Poetix SDK for Unity
+# Poetix SDK for Unity
 
-[![Unity Version](https://img.shields.io/badge/Unity-2021.3%20%E2%86%92%206.6-blue.svg)](https://unity.com/)
-[![Target Framework](https://img.shields.io/badge/.NET%20Standard-2.1-purple.svg)](https://dotnet.microsoft.com/)
-[![CI Build & Tests](https://img.shields.io/badge/CI-422%2F422%20Passed-brightgreen.svg)](.github/workflows/ci.yml)
-[![Coverage](https://img.shields.io/badge/Coverage-100.0%25%20Line%20(34%2F34%20Classes)%20%7C%2091.9%25%20Branch-success.svg)](Poetix/Tests~)
-[![Code Style](https://img.shields.io/badge/Code%20Style-dotnet%20format%20verified-informational.svg)](.editorconfig)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE.md)
+[![CI](https://github.com/lyon100/poetix-unity/actions/workflows/ci.yml/badge.svg)](https://github.com/lyon100/poetix-unity/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE.md)
+![Unity 2021.3+](https://img.shields.io/badge/Unity-2021.3%2B-blue.svg)
 
-**Poetix SDK** is a high-performance, graph-based narrative dialogue and simulation engine for **Unity** and **pure C# applications**. Built from the ground up for commercial games requiring branching dialogue, stateful blackboards, conditional logic trees, auto-choice evaluation, and instant 1-line save/load persistence.
+<!-- TODO before launch: a 15-second GIF of one line shown in all six themes. -->
 
-> 🎨 **Author your stories visually at [poetix.app](https://www.poetix.app)**
-> **Poetix** is a non-linear story editor for game writers. Design branching dialogue and plot on one simple primitive &mdash; **the beat**. Co-write with an AI assistant, test every path in the browser simulator, and export straight into Unity. Free to use with full commercial rights.
+Play stories written in [Poetix](https://www.poetix.app) inside your Unity game. Write branching dialogue in the browser, test every path there, then bring it into Unity with a ready-made dialogue box, or drive your own UI from code.
 
----
+**[Documentation](https://www.poetix.app/docs/unity-quickstart)** · **[Get Poetix (free)](https://www.poetix.app)** · **[API Reference](https://www.poetix.app/docs/unity-api-reference)**
 
-## ⚖️ Why Poetix? (Feature Comparison)
+## What you get
 
-| Feature | **Poetix SDK** | **Yarn Spinner** | **Ink (inkle)** | **Dialogue System for Unity** |
-| :--- | :---: | :---: | :---: | :---: |
-| **Pure C# Decoupled Core** | ✅ **Yes** (`.NET Standard 2.1`) | ⚠️ Partial (Custom VM) | ⚠️ Partial (C# Port of Ink VM) | ❌ No (Tied to `UnityEngine`) |
-| **Universal Zero-Code Trigger** | ✅ **Yes** (`DialogueStarter` 2D/3D/Keys) | ⚠️ Sample scripts only | ❌ Manual C# coding | ⚠️ Complex component |
-| **ScriptableObject Theming** | ✅ **Yes** (4 Themes + Live Preview) | ❌ Manual UI styling | ❌ Manual UI styling | ⚠️ Template swapping |
-| **Visual In-Engine Story Viewer** | ✅ **Yes** (Beats, Scenes, Vars, Jump Links) | ⚠️ Graph view window | ❌ Inky external app only | ⚠️ Heavy DB window |
-| **Headless CI / Server Simulation** | ✅ **Yes** (`dotnet test` in ~100ms) | ⚠️ Complex setup | ⚠️ Complex setup | ❌ Requires Unity Editor |
-| **Statement Line Coverage** | ✅ **100.0% (34/34 classes)** | ⚠️ Unspecified | ⚠️ Partial | ❌ No automated tests |
-| **Compile-Time Typed Code Generation** | ✅ **Yes** (Beats, Vars, Scenes constants) | ❌ String-based / Roslyn parser | ❌ String-based queries | ❌ Lua strings / Magic strings |
-| **Out-of-the-Box In-Game Debug HUD** | ✅ **Yes** (`[F1]` beat teleport & live vars) | ❌ Custom UI needed | ❌ Custom UI needed | ⚠️ Separate window |
-| **Fast-Forward & Typewriter Cadence** | ✅ **Yes** (Punctuation cadence + Ctrl/Tab skip) | ⚠️ Basic skip | ⚠️ Basic skip | ⚠️ Basic skip |
-| **Single-Line Save & Load** | ✅ **Yes** (`ExportStateJson` / `ImportStateJson`) | ⚠️ Manual variable storage | ⚠️ JSON snapshot string | ⚠️ Complex database system |
-| **1-Click Dialogue Box Setup** | ✅ **Yes** (`Tools > Poetix > Create Dialogue Box`) | ❌ Manual setup | ❌ Manual setup | ⚠️ Wizard menu |
-| **Static Design-Time Graph Validation** | ✅ **Yes** (`StoryValidator` with error logs) | ⚠️ Compiler diagnostics | ⚠️ Inky compiler warnings | ⚠️ Inspector checks |
-| **Lightweight Footprint** | ✅ **Yes** (<250 KB runtime dll) | ⚠️ Medium | ⚠️ Medium | ❌ Heavy (100+ MB) |
-| **Architecture** | Clean MVC + Polymorphic Views | Node-based Script | Narrative Scripting Language | Database / Lua-driven Engine |
-| **License** | **MIT License** | MIT License | MIT License | Commercial ($85+) |
+- **A dialogue box you don't have to build.** One object in the scene shows names, portraits, lines and choices, with typing, fast-forward, auto-advance and sounds.
+- **Six themes and six layouts.** Modern Minimal, Fantasy Parchment, Retro Pixel, Sci-Fi HUD, Comic Pop and High Contrast, in Classic, Side Choices, Storybook, JRPG, Visual Novel or Subtitles layouts. Any theme works with any layout, and **Customize** makes one your own.
+- **Conversations without code.** Right-click a character, choose **Poetix > Talking Character**, and it talks when the player presses E nearby. Clicking a character and walking into an area work the same way.
+- **The story plays by the same rules as in Poetix.** Conditions, results, variables and `{{variable}}` text behave as in the app's simulator, and a shared test suite checks both.
+- **Stories stay up to date.** Add a story with its sync key and click **Update** when the writer changes it. Character images come along. Or drop in an exported `.poetix` file.
+- **A small API for game code.** `Poetix.Play`, `IsPlaying`, `GetVar` / `SetVar` / `WatchVar`, `SaveState` / `LoadState`, and events for building your own dialogue UI.
+- **Tools for finding problems.** A Story Viewer window, an in-game debug menu (F1) for changing variables and jumping between beats, and story warnings that name the beat and line.
 
----
+## Install
 
-## 🏛️ Project Architecture: The 3 Pillars
+In Unity, open **Window > Package Manager**, click **+**, choose **Add package from git URL...** and paste:
 
-This repository is structured into three cleanly decoupled tiers:
-
-```mermaid
-graph TD
-    subgraph "Pillar 1: Core Engine SDK (UPM Package)"
-        Core["<b>Poetix.Core (.NET 2.1)</b><br/>────────────────────────<br/>• Simulator Engine<br/>• Blackboard State<br/>• Condition Evaluator<br/>• Story Graph Validator<br/>• Code Constants Gen<br/>• Typewriter Cadence"]
-        UnityBridge["<b>Poetix.Runtime (Unity)</b><br/>────────────────────────<br/>• DialogueManager (Mono)<br/>• Trigger (2D/3D/Keys)<br/>• StoryAsset (SO)<br/>• BeatPicker Drawer"]
-    end
-
-    subgraph "Pillar 2: Adaptable Presentation, Theming & Tools"
-        UI["<b>Poetix.UI & Themes</b><br/>────────────────────────<br/>• Polymorphic Views<br/>• DialogueBox<br/>• 4 Built-in Themes<br/>• Character Audio/Faces<br/>• Fast-Forward Skip<br/>• Choice Buttons & SFX"]
-        DevTools["<b>Poetix.Editor & Tools</b><br/>────────────────────────<br/>• Visual Story Browser<br/>• Debug Menu (F1)<br/>• Live Execution Logger"]
-    end
-
-    subgraph "Pillar 3: Showcase Sample Game"
-        Sample["<b>The Forsaken Outpost</b><br/>────────────────────────<br/>• 2D Top-Down Demo Game<br/>• Kael, Varek & Guardian<br/>• Player Controller 2D<br/>• Quests, Karma & Choices"]
-    end
-
-    Core --> UnityBridge
-    UnityBridge --> UI
-    UnityBridge --> DevTools
-    UI -.->|"Sample Scene"| Sample
-    DevTools -.->|"Authoring & Debugging"| Sample
-```
-
-1. **[Poetix SDK (`Poetix`)](Poetix/README.md)**:
-   - **Pure .NET Standard 2.1**: Zero `UnityEngine` dependencies in `Poetix.Core`. Evaluates dialogue graphs, conditions, mathematical comparisons, and auto-choices.
-   - Includes **DialogueStarter** for zero-code 2D/3D interaction, **StoryConstantsGenerator** for compile-time constants named after each story (`ForsakenOutpostBeats`, `ForsakenOutpostVariables`), **StoryViewerWindow** for visual story browsing, and `[BeatPicker]` dropdowns.
-   - **422 Automated Unit Tests**: Runs in **<150ms** via CLI (`dotnet test`).
-2. **[Adaptable UI, Theming & Developer Suite (`Poetix/Runtime/UI`)](https://www.poetix.app/docs/unity-dialogue-box)**:
-   - Drop-in presentation layer with studio-grade typewriter streaming, natural punctuation pauses, dialogue that keeps running in pause menus, portrait presentation, theme sounds that can go through your Audio Mixer, and fast-forward skipping (`Ctrl`/`Tab`/Gamepad `RB`).
-   - **6 Built-in Themes**: Modern Minimal, Fantasy Parchment, Retro Pixel, Sci-Fi HUD, Comic Pop and High Contrast, each with its own fonts, art, motion and sounds.
-   - **1-Click Dialogue Box**: In any scene, select **Tools > Poetix > Create Dialogue Box** to add a complete dialogue system as a single object.
-   - Full diagnostic suite (`PoetixDebugMenu`) toggled via `[F1]` with production safety modes (`DialogueDebugMode`).
-3. **[Showcase Sample Game (`PoetixDemo`)](PoetixDemo/README.md)**:
-   - Playable 2D adventure: *The Forsaken Outpost*, demonstrating quests, karma mechanics, variable interpolation (`{{Gold}}`), sound effects, and NPC interactions.
-
----
-
-## 🚀 The End-to-End Workflow: From Idea to Playable Game
-
-Poetix bridges narrative design and game development into a streamlined 4-step pipeline:
-
-```mermaid
-flowchart LR
-    A["1. Design on poetix.app<br/>Visual Canvas & AI"] --> B["2. Test in Browser<br/>Zero-Code Simulator"]
-    B --> C["3. Export to Unity<br/>.poetix file"]
-    C --> D["4. Play in Engine<br/>DialogueStarter & UI"]
-```
-
-1. **Write & Design Visually at [poetix.app](https://www.poetix.app)**:
-   * Structure narrative on an infinite visual canvas using one unified primitive &mdash; **the beat**.
-   * Create dialogue lines, branching choices, character portraits, and stateful **Blackboard** variables (`Gold`, `HasAncientKey`, `Karma`).
-   * Use the **AI Co-Writer** to flesh out alternate paths, polish dialogue, or resolve dead ends.
-2. **Instant Browser Playtesting**:
-   * Step through your story in the built-in web simulator to verify branching paths, conditions, and variable mutations before touching code.
-3. **Export**:
-   * Download the `.poetix` file from the editor and add it to your Unity project.
-4. **Plug & Play in Unity**:
-   * Drop a `DialogueStarter` onto your 2D/3D NPC, select your starting beat from the `[BeatPicker]` dropdown, and press Play!
-
----
-
-## ⚡ 60-Second Quickstart
-
-### 1. Installation
-
-#### Option A: Unity Package Manager (Git URL)
-Add directly via Unity's Package Manager (**Window > Package Manager > [+] > Add package from git URL...**):
 ```text
 https://github.com/lyon100/poetix-unity.git?path=Poetix
 ```
 
-#### Option B: Manifest JSON
-Add to your project's `Packages/manifest.json`:
-```json
-{
-  "dependencies": {
-    "com.poetix.sdk": "https://github.com/lyon100/poetix-unity.git?path=Poetix",
-    "com.unity.ugui": "1.0.0",
-    "com.unity.inputsystem": "1.0.0"
-  }
-}
-```
+Or download the `.unitypackage` from [Releases](https://github.com/lyon100/poetix-unity/releases) and drag it into your project.
 
-#### Option C: Unity Package (.unitypackage)
-Download the latest `Poetix-v1.1.0.unitypackage` from [GitHub Releases](https://github.com/lyon100/poetix-unity/releases) or the [Unity Asset Store](https://assetstore.unity.com).
+## Quickstart
 
----
+1. In Poetix, open your story's **Settings > Game engines**, turn on sync and copy the sync key.
+2. In Unity, open **Tools > Poetix > Add Story from Poetix...**, paste the key and add the **Live draft**.
+3. Choose **Tools > Poetix > Create Dialogue Box**.
+4. Right-click your character in the Hierarchy and choose **Poetix > Talking Character**. Pick the beat it starts from.
+5. Press Play, walk up to the character and press **E**.
 
-### 2. Scene Setup (1-Click)
+The [Unity Quickstart](https://www.poetix.app/docs/unity-quickstart) walks through each step with screenshots. [QUICKSTART.md](Poetix/QUICKSTART.md) has the same steps offline.
 
-1. In your scene, select **Tools > Poetix > Create Dialogue Box**.
-   - This adds a single `PoetixDialogueBox` object holding the `DialogueManager` and the dialogue UI (text, portrait, choices). No EventSystem is needed in the scene.
-2. Assign your `.poetix` asset (e.g. `sample_adventure.poetix`) to `DialogueManager`.
-3. Trigger conversation from your NPC or quest script:
+## From code
 
 ```csharp
-using UnityEngine;
 using PoetixSDK;
 
-public class QuestNPC : MonoBehaviour
-{
-    [SerializeField] private StoryAsset storyAsset;
-    [SerializeField, BeatPicker("storyAsset")] private string startingBeat = "Greeting";
-
-    public void OnInteract()
-    {
-        Poetix.Play(storyAsset, startingBeat);
-    }
-}
+Poetix.Play("Campfire Greeting");          // start a conversation from a beat
+if (Poetix.IsPlaying) return;              // in Update: let your game decide what pauses
+int gold = Poetix.GetVar<int>("Gold");     // read a story variable
+Poetix.SetVar("Gold", gold + 10);          // change it
+string save = Poetix.SaveState();          // store this with your save game
 ```
 
-4. Poetix never stops your player by itself, so your game decides what dialogue pauses. For example, no walking while a conversation is open:
+Poetix never pauses your game or freezes your player by itself. It tells you when a conversation is playing, and your game decides. See [Controlling Dialogue from Code](https://www.poetix.app/docs/unity-scripting) and [Building Your Own Dialogue UI](https://www.poetix.app/docs/unity-custom-ui).
 
-```csharp
-private void Update()
-{
-    if (Poetix.IsPlaying) return;
-    // ... movement ...
-}
-```
+## Requirements
 
-5. Press Play! Press `[F1]` anytime during playmode to open the in-game debug HUD.
+- Unity 2021.3 or newer
+- The Built-in Render Pipeline or URP, in 2D or 3D
+- The Input System, the old Input Manager, or both
+- TextMesh Pro (Unity adds it, and the SDK imports its essentials when they're missing)
 
-👉 **[Unity SDK Documentation](https://www.poetix.app/docs/unity-quickstart)** &nbsp;|&nbsp; 📄 **[Offline Quickstart](Poetix/QUICKSTART.md)** &nbsp;|&nbsp; 🔎 **[API Reference](https://www.poetix.app/docs/unity-api-reference)**
+## Samples and demo
 
----
+- **Quickstart Demo** (in the package): open **Window > Package Manager**, select **Poetix SDK**, and import it from the **Samples** tab.
+- **[The Forsaken Outpost](PoetixDemo/README.md)** (in this repository): a small 2D game with three characters, items, gold and several endings, all from one Poetix story. Open `PoetixDemo/` in Unity 6000.1 or newer.
 
-## 🧪 Testing & Quality Assurance
+## Repository layout
 
-Poetix enforces strict software engineering standards with zero compiler warnings and 100% line coverage:
+| Folder | Contents |
+| :--- | :--- |
+| [`Poetix/`](Poetix/) | The Unity package (`com.poetix.sdk`) |
+| [`Poetix/Runtime/Core/`](Poetix/Runtime/Core/) | The story engine in plain C# (.NET Standard 2.1), with no Unity dependency |
+| [`Poetix/Runtime/`](Poetix/Runtime/) | The Unity components, the Dialogue Box, themes and layouts |
+| [`Poetix/Editor/`](Poetix/Editor/) | Inspectors, the Story Viewer, story import and sync |
+| [`Poetix/Tests~/`](Poetix/Tests~/) | Core tests, run with `dotnet test` |
+| [`PoetixDemo/`](PoetixDemo/) | The demo game |
+
+## Development
+
+The Core tests run without Unity:
 
 ```bash
-# Verify formatting
-dotnet format Poetix.sln --verify-no-changes
-
-# Build with zero warnings as errors
-dotnet build Poetix.sln -c Release /p:TreatWarningsAsErrors=true
-
-# Run all 422 automated unit tests
 dotnet test Poetix.sln -c Release
 ```
 
-```text
-Passed!  - Failed: 0, Passed: 422, Skipped: 0, Total: 422, Duration: ~150 ms
-Statement Line Coverage: 100.0% (1,482 / 1,482 lines)
-Branch Coverage:         91.9% (720 / 784 branches)
-Fully Covered Classes:   34 / 34 classes (100.0%)
-```
+The Unity tests are in `Poetix/Tests/`. Add `"testables": ["com.poetix.sdk"]` to a project's `Packages/manifest.json` to run them in Unity's Test Runner. See [CONTRIBUTING.md](CONTRIBUTING.md) for the rest.
 
----
+## Feedback
 
-## 📁 Repository Directory Layout
+Found a bug or missing something? [Open an issue](https://github.com/lyon100/poetix-unity/issues). The SDK is new, and reports from real projects shape what comes next.
 
-| Folder | Description | Target Profile |
-| :--- | :--- | :--- |
-| **[`Poetix/`](Poetix/)** | Standalone UPM package ready for Unity Package Manager & Asset Store. | Unity 2021.3+ |
-| ├── [`Runtime/Core/`](Poetix/Runtime/Core/) | Pure C# simulation engine, blackboard state & code generator. | `.NET Standard 2.1` |
-| ├── [`Runtime/Unity/`](Poetix/Runtime/Unity/) | MonoBehaviour runner, ScriptableObject wrapper, and beat pickers. | Unity Runtime |
-| ├── [`Runtime/UI/`](Poetix/Runtime/UI/) | Adaptable presentation views, choice buttons, and Developer Suite. | Unity uGUI / TMP |
-| ├── [`Editor/`](Poetix/Editor/) | Custom property drawers, StoryAsset inspector, code generator & package exporter. | Unity Editor |
-| ├── [`Samples~/`](Poetix/Samples~) | Self-contained Quickstart Demo imported via Package Manager. | Unity Runtime |
-| └── [`Tests~/`](Poetix/Tests~) | 422 automated unit and integration tests. | `.NET 8.0` / xUnit |
-| **[`PoetixDemo/`](PoetixDemo/)** | *The Forsaken Outpost* 2D top-down showcase game demonstrating the SDK. | Unity 6.1+ (URP 17) |
-| **[`.github/`](.github/)** | GitHub Actions CI workflow, issue templates, and pull request configs. | GitHub |
+## License
 
----
-
-## 🤝 Contributing
-Contributions are welcome! Please review [CONTRIBUTING.md](CONTRIBUTING.md) for architectural guidelines, coding style, and testing instructions.
-
----
-
-## 📄 License
-This project is licensed under the [MIT License](LICENSE.md).
+The SDK is released under the [MIT License](LICENSE.md). Stories you write in Poetix and games you make with them are yours.

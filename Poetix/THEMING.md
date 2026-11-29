@@ -1,4 +1,4 @@
-# 🎨 Poetix Themes
+# Poetix Themes
 
 A **theme** (`DialogueTheme`) is the complete look and feel of a dialogue box: fonts, panel, name plate, portrait frame, choice buttons, continue prompt, background dimmer, animations and sounds. It is a ScriptableObject asset, so artists can build one without code, and a game can switch themes at any time.
 

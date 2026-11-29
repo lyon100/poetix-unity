@@ -1,92 +1,50 @@
-# Contributing to Poetix SDK
+# Contributing to the Poetix SDK
 
-Thank you for your interest in contributing to **Poetix SDK**! We welcome contributions, bug reports, and feature proposals to make Poetix the premier narrative dialogue engine for Unity and pure C# projects.
+Thanks for helping. Bug reports, ideas and pull requests are all welcome. For anything larger than a small fix, please open an issue first so we can agree on the approach.
 
----
+## How the code is split
 
-## 🏛️ Architecture & Clean Separation
+1. **`PoetixSDK.Core`** (`Poetix/Runtime/Core/`): plain C# (.NET Standard 2.1) with no `UnityEngine` dependency. Parsing, the simulator, variables, conditions and validation belong here. It builds and runs its tests anywhere `dotnet` runs.
+2. **Unity runtime** (`Poetix/Runtime/Unity/`, `Poetix/Runtime/UI/`): the `Poetix` entry point, Dialogue Manager, Dialogue Starter, Dialogue Box, themes and layouts. The built-in Dialogue Box uses only the public events and calls (`OnLineReady`, `OnChoicesReady`, `Continue`, `SelectChoice`), the same ones a custom UI uses through `Poetix`.
+3. **Editor** (`Poetix/Editor/`): Inspectors, the Story Viewer, story import and sync, menus. Editor-only code stays in the editor assembly.
 
-Poetix is designed with a strict three-tier architecture:
+The story rules must match the Poetix app's simulator. A change to how stories play needs a case in `Poetix/Tests~/Conformance/`.
 
-1. **`Poetix.Core` (`Poetix/Runtime/Core/`)**:
-   - Pure `.NET Standard 2.1`.
-   - **Zero dependencies on `UnityEngine`**.
-   - Must build and run completely headless on Linux, macOS, Windows, and CI runners.
-   - Any state mutations, condition evaluations, parsing, and graph simulations belong here.
+## Setup
 
-2. **`Poetix.Runtime` & `Poetix.UI` (`Poetix/Runtime/Unity/` & `Poetix/Runtime/UI/`)**:
-   - Unity MonoBehaviour runners, ScriptableObjects, and presentation views.
-   - The built-in `DialogueBox` uses only the public events and calls (`OnLineReady`, `OnChoicesReady`, `Continue`, `SelectChoice`), the same ones custom UIs use through `Poetix`.
-   - Contains `PoetixDebugMenu` for runtime diagnostic visualization.
-
-3. **`Poetix.Editor` (`Poetix/Editor/`)**:
-   - Custom PropertyDrawers, StoryAsset inspectors, code generators, and menu commands.
-   - Must be wrapped in `#if UNITY_EDITOR` or isolated in editor assembly definitions.
-
----
-
-## 🛠️ Development Setup & Workflow
-
-### Prerequisites
-- [.NET 8.0 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) (for testing and code formatting)
-- Unity 2021.3 LTS or newer (if modifying Unity presentation views or editor drawers)
-- Git
-
-### Build & Run Tests Locally
-Poetix unit tests run via the standard .NET CLI without needing to open the Unity Editor:
+You need the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0), and Unity 2021.3 or newer for changes outside Core.
 
 ```bash
-# Clone the repository
 git clone https://github.com/lyon100/poetix-unity.git
 cd poetix-unity
-
-# Restore dependencies
-dotnet restore Poetix.sln
-
-# Build with zero warnings
-dotnet build Poetix.sln -c Release /p:TreatWarningsAsErrors=true
-
-# Run all 344 automated tests (~100ms execution)
 dotnet test Poetix.sln -c Release
 ```
 
-### Code Formatting & Quality Standards
-Before opening a pull request, verify that your code adheres to project conventions:
+To work on the package in a Unity project, reference your clone in that project's `Packages/manifest.json` (the path is relative to the `Packages/` folder):
 
-```bash
-# Verify formatting
-dotnet format Poetix.sln --verify-no-changes
-
-# Auto-format if discrepancies are detected
-dotnet format Poetix.sln
+```json
+{
+  "dependencies": {
+    "com.poetix.sdk": "file:../../poetix-unity/Poetix"
+  }
+}
 ```
 
-We enforce:
-- **Zero compiler warnings** (`TreatWarningsAsErrors=true`).
-- **Zero format violations** (`.editorconfig`).
-- **High test coverage**: Any new feature or bug fix must include corresponding tests in `Poetix/Tests~/` verifying sunny, edge, and rainy scenarios.
+The Unity tests are in `Poetix/Tests/` (edit mode and play mode). Add `"testables": ["com.poetix.sdk"]` to the same manifest to run them in Unity's Test Runner.
 
----
+## Before opening a pull request
 
-## 🔀 Submitting a Pull Request
+```bash
+dotnet format Poetix.sln --verify-no-changes
+dotnet build Poetix.sln -c Release /p:TreatWarningsAsErrors=true
+dotnet test Poetix.sln -c Release
+```
 
-1. Fork the repository and create a branch from `master`:
-   ```bash
-   git checkout -b feature/your-feature-name
-   # or
-   git checkout -b fix/your-bugfix-name
-   ```
-2. Write clean, readable code with comprehensive XML documentation (`/// <summary>`) for public APIs.
-3. Add unit tests in `Poetix/Tests~/CoreTests/` to validate your changes.
-4. Run `dotnet format` and `dotnet test` to ensure all tests pass and formatting is spotless.
-5. Commit using descriptive semantic messages:
-   - `feat(core): add support for bitwise conditions`
-   - `fix(ui): prevent typewriter audio clipping on fast-skip`
-   - `docs: update quickstart guide with custom view example`
-6. Push to your fork and submit a Pull Request against `master`.
+- Add tests for new behavior and bug fixes: in `Poetix/Tests~/` for Core, in `Poetix/Tests/` for Unity code.
+- Public members need XML doc comments; they show in IDE tooltips.
+- Inspector text uses the Poetix app's words (story, beat, line, choice, variable, character) and never shows IDs.
+- Branch from `main` and open the pull request against `main`.
 
----
+## Questions
 
-## 💬 Community & Questions
-- Open a GitHub Issue for bug reports or feature proposals using our issue templates.
-- Join the discussions on our GitHub Discussions board.
+Open an [issue](https://github.com/lyon100/poetix-unity/issues) using one of the templates.

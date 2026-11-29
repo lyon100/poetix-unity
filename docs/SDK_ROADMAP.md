@@ -2,7 +2,7 @@
 
 Internal planning doc for the Poetix Unity SDK (`com.poetix.sdk`). It lists everything the package contains, what is done, and what is left before release, so work can resume without re-deriving context. It replaces `DIALOGUE_UI_ROADMAP.md`, which covered only the dialogue box. Not shipped with the package.
 
-*Last updated: 2026-11-02.*
+*Last updated: 2026-11-29. The SDK and the Unity docs are done; what's left before launch is in [7. Launch checklist](#7-launch-checklist).*
 
 ---
 
@@ -14,7 +14,7 @@ Internal planning doc for the Poetix Unity SDK (`com.poetix.sdk`). It lists ever
 4. [Done so far](#4-done-so-far)
 5. [Work left](#5-work-left), one section per area (5.1 to 5.21)
 6. [Not planned](#6-not-planned)
-7. [Suggested order](#7-suggested-order)
+7. [Launch checklist](#7-launch-checklist)
 8. [Working notes](#8-working-notes)
 
 ---
@@ -497,11 +497,11 @@ Left to the Inspector and the reference for now: each theme setting, layout pref
 
 Tasks:
 - [x] Split QUICKSTART into the pages above. Plain headings, the app's wording, no IDs. QUICKSTART.md is now the five-minute start, offline, with links to the pages.
-- [ ] Rewrite the README as a short overview with links, and fix the test counts (or remove them).
+- [x] Rewrite the READMEs as short overviews with links (2026-11-29): no comparison table, no coverage or test-count badges, only claims that are checked. `CONTRIBUTING.md` and the changelog were tidied the same way.
 - [x] Set `documentationUrl` to the hosted docs.
 - [x] Add `[HelpURL]` to the components (Unity's **?** icon on the component opens the page), and point `PoetixDocs` and the Dialogue Manager's **Using Your Own UI** button at the web pages. The links are in `Runtime/Unity/PoetixDocsUrls.cs`; the slugs are fixed in poetix-app's `app/(root)/docs/guides.ts`.
 - [ ] Review the XML doc comments of every public member (they show in IDE tooltips).
-- [ ] Update `Runtime/Core/README.md` for the pure C# use.
+- [x] Update `Runtime/Core/README.md` for the pure C# use (2026-11-29, code samples checked against the API).
 
 ### 5.19 Tests and CI
 
@@ -515,11 +515,12 @@ Tasks:
 - [x] First play-mode tests in `Poetix/Tests/PlayMode` (2026-10-24): the built-in box through the public events, a custom UI with events only, `WatchVar`, `BlockInput` with clicks. They pass in Unity 2021.3.45f1 and 6000.6.6f1 (throwaway projects with `"testables": ["com.poetix.sdk"]`).
 - [ ] More play-mode tests: portraits, locked choices shown greyed out, input devices, resolutions, reduced motion, Keep Between Scenes.
 - [ ] Tests for the new work: `WatchVar`, Story Variable Event, scene changes, save/load after a story edit, scene folders.
-- [ ] Rename the CI step "Run Automated Tests (344 Tests)".
+- [x] Rename the CI step "Run Automated Tests (344 Tests)" (now "Run Core Tests").
 
 ### 5.20 Release
 
-- [ ] Version: decide between 1.0.0 and 2.0.0 (`package.json` says 2.0.0 and the `[Unreleased]` changelog is very large). Then tidy the changelog for the first public release.
+- [x] Version: **1.0.0** (decided 2026-11-29). The changelog is one "first public release" entry; the earlier history is in git. Set its date when releasing.
+- **Distribution (decided 2026-11-29):** the Git URL from the public GitHub repo, and a `.unitypackage` on itch and GitHub Releases. The Asset Store comes after launch.
 - [ ] Check the bundled DLLs (`System.Text.Json`, `System.Memory`, etc. in `Runtime/Plugins`) for clashes with other packages that ship the same DLLs. This is a common Unity problem. Consider Unity's own Newtonsoft package or `overrideReferences` in the asmdef.
 - [ ] Check every supported Unity version (2021.3 to 6.6), Built-in, URP and HDRP, Input System only, old Input Manager only, and both together.
 - [ ] Build checks: IL2CPP with code stripping (`link.xml`), WebGL, mobile.
@@ -579,19 +580,61 @@ Until the Poetix app supports these:
 
 ---
 
-## 7. Suggested order
+## 7. Launch checklist
 
-Updated 2026-10-31. API cleanup (5.2), `WatchVar` (5.3), the SDK side of 5.6 and 5.7, and automatic images, constants and the standalone manager (5.9, 5.14, 5.15) are done.
+Written 2026-11-29. The SDK and the Unity docs are done. **The product is ready, but how it's presented isn't yet**: the work left is mostly art, video and copy. The launch is an itch page and Reddit posts for indie Unity devs and game writers, who judge the landing page, the GitHub README and the itch page within seconds.
 
-1. **Inspector and menu detail pass** (5.1 A).
-2. **Theme tuning pass** (5.1 B), then the **minimal theme** and any other new themes (5.13).
-3. **Starting helpers bundle** (5.4): click/tap mode, ready-made objects, Dialogue Starter Inspector.
-4. **Story Variable Event** and the rest of 5.3, and what's left of the API (5.2).
-5. **Samples and demo** (5.17).
-6. **Docs** (5.18), written once the API and Inspectors are stable.
-7. **Scene folders** (5.11), which need app work, so they can be designed alongside.
-8. **Authoring tools** (5.16), **CI** (5.19), **release** (5.20).
-9. **After launch: cloud sync** (5.21).
+**Decided (2026-11-29):**
+- No AI-made art on anything visible at launch. The demo, the sample and the landing hero use one consistent, credited CC0 art set. These audiences tend to react badly to AI art, and itch asks creators to disclose it.
+- Version 1.0.0; Git URL and `.unitypackage` (itch, GitHub Releases); Asset Store after launch (5.20).
+- Credibility comes from showing the real tool working, honest early-access framing and a visible person behind it, never from showcase projects or testimonials that don't exist.
+- Present the AI co-writer as optional (it proposes edits you approve). Lead with beats, testing and Unity.
+
+**A. SDK repo text**
+- [x] Root `README.md`, `Poetix/README.md`, `CHANGELOG.md` (one 1.0.0 entry), `package.json` (1.0.0, plain description), `Runtime/Core/README.md`, `CONTRIBUTING.md`, the CI step name, `PackageExporter`'s file name (2026-11-29).
+- [ ] Add the theme GIF at the top of the root README (placeholder comment there) and the itch link once the page exists.
+- [ ] LICENSE holder: "Poetix SDK Contributors" → the real name or company.
+- [ ] Set the 1.0.0 date in the changelog at release.
+
+**B. Art, demo and sample** (art by the user; wiring by Claude)
+- [ ] Re-skin `PoetixDemo/` with one CC0 pack (a Kenney pixel set fits; the themes already credit Kenney): background, character sheets, gate, portraits. Upload the portraits to the demo story in the app so they import automatically, and remove the old `Assets/Poetix/Portraits/ForsakenOutpost/*`. Credit the pack in `Third Party Notices.md` and the demo README.
+- [ ] Rebuild the Quickstart sample (5.17): Dialogue Box + Talking Character, delete `QuickstartDialogueTrigger.cs`, CC0 background in place of `dark_fantasy_background.jpg`, and a README that follows the docs' quickstart.
+- [ ] A theme/layout switcher in the demo (keys or a corner menu) that cycles the six themes and layouts at runtime. It makes the demo the theme gallery too (5.17).
+- [ ] Retake the docs' theme screenshots with real portraits instead of grey silhouettes (`unity-comic-theme.png`, `unity-visual-novel-layout.png`, ...).
+
+**C. Video and WebGL** (recorded by the user)
+- [ ] A 15-second loop: one line in all six themes and a few layouts. For the README, itch, Reddit and the landing page.
+- [ ] A 60–90 second workflow video, real screen capture with captions and no AI voice: write a beat in Poetix → sync key → Add Story from Poetix → Create Dialogue Box → Talking Character → Play → edit the line in Poetix → Update → the line changes. Upload it natively to Reddit, and to itch and YouTube; a muted loop on the landing page.
+- [ ] A 5-minute quickstart tutorial on YouTube that follows `unity-quickstart` step for step, embedded at the top of that page.
+- [ ] A WebGL build of the re-skinned demo for itch: Gzip with Decompression Fallback (or no compression), a 16:9 canvas with a fullscreen button, tested in Chrome, Firefox and Safari. Mention F1 (Debug Menu) on the page.
+
+**D. Landing page and app** (poetix-app)
+- [ ] Hero: replace the AI image `public/hero/game-screenshot.png` (it also has a typo, "heading the old tunnels", and comes from a different story than the graph) with a real Unity capture of the demo, from the same story as the graph, or a muted video loop. Consider moving AI after beats, testing and Unity in the subtitle.
+- [ ] `UnitySection`: **Get the Unity SDK** (→ `/docs/unity-quickstart`), **Try the demo** (→ itch) and **GitHub** buttons, the theme loop, and the facts: an MIT SDK, sync, six themes and six layouts.
+- [ ] FAQ: update the Unity answer (sync key or file, MIT SDK); add "Is the Unity SDK free / open source?", "Do I have to use the AI?" and "Which Unity versions?" (verified ones only).
+- [ ] Footer: GitHub, itch and the community link. A short About or founder note.
+- [ ] `EarlyAccessBanner`: "Early access: tell us what you're building", linking to the community.
+- [ ] `unity-quickstart.tsx`: fix "from the app. drop the"; embed the tutorial video; "works with every render pipeline" only if HDRP is checked in E.
+- [ ] Analytics: a server-side PostHog event when `/api/sdk/v1/story` serves a story (`sdk_story_synced`, first time or not), the real "started using Unity" signal. UTM-tagged links per channel (itch, each Reddit post).
+
+**E. Pre-launch QA** (5.20)
+- [ ] A clean-install matrix, following only the docs: Unity 2021.3, 2022.3 and 6.x LTS; Built-in and URP (HDRP only if checked, otherwise not claimed); Input System only / old Input Manager only / both. The README's Requirements list only what passes.
+- [ ] Builds: IL2CPP with stripping, and WebGL. Mobile and consoles aren't claimed unless tested.
+- [ ] DLL clash check next to `com.unity.nuget.newtonsoft-json` and a package bundling `System.Text.Json` / `System.Memory`.
+- [ ] Install from the public Git URL on a clean machine path, and import the `.unitypackage` from `PackageExporter` into a fresh project, with the sample.
+- [ ] End to end on production as a brand-new account: sign up → tutorial → sync key → Unity → Update.
+- [ ] Cloud sync checked by hand against the real app (5.21).
+- [ ] Before making the repo public: no secrets, `PoetixTest/` and `ThemeSources/` ignored, issue templates current. Then a GitHub Release `v1.0.0` with the `.unitypackage`.
+
+**F. Launch** (the user)
+- [ ] A soft launch to a few devs or one Discord; fix what they trip on (2–3 days).
+- [ ] Itch page: the WebGL demo, the `.unitypackage`, the video, theme screenshots, a short install block, and links to the app and the docs. Listed as a Tool; the AI-disclosure field answered honestly (the app has an optional AI feature; the art isn't AI).
+- [ ] Reddit, 2–3 days apart so fixes land between posts: r/Unity3D (Show-Off flair, native video), r/IndieDev, r/Unity2D, r/gamedev only in its self-promotion threads or as a "how I built it" post, and r/gamewriting. Write in first person, lead with the video, and answer every comment on the first day.
+- [ ] A 1.0.1 in launch week, then the Asset Store (update `ASSET_STORE_LISTING.md` first; it still says 4 themes).
+
+**Order:** A and the small D items now → B (it blocks C and the hero) → E → C, then the rest of D → F.
+
+**After launch:** Story Variable Event and beat events (5.3), the history panel (5.8), scene folders (5.11), theme extras (5.13), authoring tools (5.16), Unity tests in CI (5.19), and the remaining Inspector and theme passes (5.1) if they haven't been done.
 
 ---
 

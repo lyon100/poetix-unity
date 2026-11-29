@@ -2,7 +2,9 @@
 
 Get a character talking in your game in about five minutes, without writing code. This file ships with the package so it works offline. The full documentation is on the Poetix website: **[poetix.app/docs](https://www.poetix.app/docs/unity-quickstart)**. **Tools > Poetix > Documentation** opens it.
 
-You need a story written in [Poetix](https://www.poetix.app) with at least one scene, and Unity 2021.3 or newer. The SDK works with every render pipeline, in 2D and 3D, and with both the Input System and the old Input Manager.
+You need a story written in [Poetix](https://www.poetix.app) with at least one scene, and Unity 2021.3 or newer. The SDK works in 2D and 3D, and with both the Input System and the old Input Manager.
+
+Want to see it working first? After installing, select **Poetix SDK** in the Package Manager, import the **Quickstart Demo** from the **Samples** tab, open its scene and press Play.
 
 ## 1. Install the SDK
 
