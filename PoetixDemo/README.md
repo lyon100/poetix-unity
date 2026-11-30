@@ -22,7 +22,7 @@ Use it to see what the SDK does by itself, and how little game code is needed ar
 | Next line | `Space`, `Enter` or click |
 | Pick a choice | `1`–`9`, or `↑` / `↓` and `Enter`, or click |
 | Skip through lines (stops at choices) | Hold `Ctrl` or `Tab` |
-| Debug Menu | `F1` |
+| Debug Menu | `F2` |
 
 ## The story
 
@@ -64,7 +64,7 @@ Everything about dialogue is the SDK, set up from its menus and Inspectors. The 
 | The opening narration | **Play When Scene Starts** on the Dialogue Box's Dialogue Manager, starting from **Intro - Nightfall** |
 | Talking to characters with **E** | A **Dialogue Starter** on each character's `Talk Range` child, which also shows and hides **[E] Talk** |
 | The gate cutscene | `GateApproachArea`: a Dialogue Starter set to **When the player enters** and **Play Once** (**GameObject > Poetix > Dialogue Area**) |
-| Debug Menu (`F1`) | **Debugging > Debug Menu** on the Dialogue Box |
+| Debug Menu (`F2`) | **Debugging > Debug Menu** on the Dialogue Box |
 | Constants for beat and variable names | `Assets/Poetix/Generated/TheTowerConstants.cs`, made with **Generate** on the story |
 
 | Demo code | What it does |
@@ -122,7 +122,7 @@ private void OnGoldChanged(int before, int after)
 - **Switch the look.** Select `PoetixDialogueBox` and pick another **Theme** (Retro Pixel, Sci-Fi HUD, …) or **Layout** (Visual Novel, Subtitles, …). This also works during Play.
 - **Edit the theme.** Select `Assets/Poetix/Themes/TheTower.asset`; its Inspector shows a live preview.
 - **Read the story.** Double-click `The Tower.poetix`. The **Issues** tab checks the whole story.
-- **Cheat with the Debug Menu.** Press `F1` during Play to set Gold to 100, jump to any beat, or take a snapshot and restore it.
+- **Cheat with the Debug Menu.** Press `F2` during Play to set Gold to 100, jump to any beat, or take a snapshot and restore it.
 - **Try both endings.** Pay Varek for the blade, or give Kael your gold for the amulet: you can't afford both, and the Guardian answers each differently. Promise Kael to find Tomas on the blade path, and the Guardian notices. The Debug Menu's **Reset Variables** starts over.
 
 ---

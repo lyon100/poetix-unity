@@ -40,6 +40,7 @@ namespace PoetixSDK.Generated
         public const string GuardianAmuletPathVictory = "Guardian - Amulet Path Victory";
         public const string GuardianTurnedBack = "Guardian - Turned Back";
         public const string EpilogueIntoTheCatacombs = "Epilogue - Into the Catacombs";
+        public const string KaelTomas = "Kael - Tomas";
     }
 
     /// <summary>

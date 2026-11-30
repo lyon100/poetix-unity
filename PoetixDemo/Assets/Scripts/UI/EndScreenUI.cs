@@ -21,7 +21,11 @@ namespace PoetixDemo.UI
         [SerializeField] private TMP_Text endingText;
         [SerializeField] private Button playAgainButton;
 
+        // Keys are ignored for a moment after the screen appears: the press that ends the last line must not also restart.
+        private const float KeyDelay = 0.5f;
+
         private bool _shown;
+        private float _shownAt;
 
         private void Awake()
         {
@@ -41,7 +45,12 @@ namespace PoetixDemo.UI
                     ? "Varek's silvered blade broke the lock."
                     : "Kael's amulet opened the gate.";
             }
-            if (panel != null) panel.SetActive(true);
+            if (panel != null)
+            {
+                EnsureClickable();
+                panel.SetActive(true);
+            }
+            _shownAt = Time.unscaledTime;
 
             // Nothing else should react to keys now: no dialogue, no walking.
             Poetix.BlockInput(this);
@@ -51,13 +60,22 @@ namespace PoetixDemo.UI
 
         private void Update()
         {
-            if (!_shown) return;
+            if (!_shown || Time.unscaledTime - _shownAt < KeyDelay) return;
 #if ENABLE_INPUT_SYSTEM
             var kb = Keyboard.current;
-            if (kb != null && (kb.rKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)) PlayAgain();
+            if (kb != null && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame ||
+                               kb.numpadEnterKey.wasPressedThisFrame)) PlayAgain();
 #else
-            if (Input.GetKeyDown(KeyCode.R) || Input.GetKeyDown(KeyCode.Return)) PlayAgain();
+            if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) ||
+                Input.GetKeyDown(KeyCode.KeypadEnter)) PlayAgain();
 #endif
+        }
+
+        // A Canvas only receives clicks with a Graphic Raycaster, and the HUD canvas had none, so Play Again ignored clicks.
+        private void EnsureClickable()
+        {
+            var canvas = panel.GetComponentInParent<Canvas>(true);
+            if (canvas != null && canvas.GetComponent<GraphicRaycaster>() == null) canvas.gameObject.AddComponent<GraphicRaycaster>();
         }
 
         /// <summary>New game: every story variable back to its starting value, and the scene from the start.</summary>

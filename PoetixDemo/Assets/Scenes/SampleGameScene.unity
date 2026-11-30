@@ -5512,9 +5512,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   dialogueManager: {fileID: 1514202107}
-  openKey: 1
+  openKey: 2
   uiScale: 1
-  alsoInReleaseBuilds: 0
+  alsoInReleaseBuilds: 1
   debugMode: -1
 --- !u!1 &1527983097
 GameObject:
@@ -7615,7 +7615,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Press R or Enter to play again
+  m_text: Press Space or Enter to play again
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -8054,6 +8054,7 @@ GameObject:
   - component: {fileID: 2066623513}
   - component: {fileID: 2066623512}
   - component: {fileID: 2066623516}
+  - component: {fileID: 2066623517}
   m_Layer: 0
   m_Name: GameHUDCanvas
   m_TagString: Untagged
@@ -8162,6 +8163,30 @@ MonoBehaviour:
   panel: {fileID: 311710674}
   endingText: {fileID: 248654217}
   playAgainButton: {fileID: 1090136642}
+--- !u!114 &2066623517
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2066623511}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3a5ebfbd36d94a27b817ad2aa021c5b3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  themes:
+  - {fileID: 11400000, guid: 385aece3e949d3f40bedec265b1477fc, type: 2}
+  - {fileID: 11400000, guid: 2d18c7ce771cca9419661d6b1646abd4, type: 2}
+  - {fileID: 11400000, guid: 85f41f7567afe084a86a20fc21ed8701, type: 2}
+  - {fileID: 11400000, guid: 997473af29fff034fa9f2d771a558624, type: 2}
+  - {fileID: 11400000, guid: 9c0caf92f1c74ec42abd822b563b4dd4, type: 2}
+  - {fileID: 11400000, guid: b609bc3fbcc141d4c87a3cf6aa219afa, type: 2}
+  - {fileID: 11400000, guid: 837c94c30f173d04b9c9409a9a5eae52, type: 2}
+  hint: "Made with Poetix \xB7 F2 story debug \xB7 T theme"
+  hintFontSize: 22
+  hintColor: {r: 1, g: 1, b: 1, a: 0.6}
+  hintTopMargin: 25
 --- !u!1 &2083713291
 GameObject:
   m_ObjectHideFlags: 0

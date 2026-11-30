@@ -52,6 +52,7 @@ namespace PoetixSDK.UI
         private bool isOpen;
 
         private const float ReferenceHeight = 1080f;
+        private const float BaseScale = 1.25f; // IMGUI's default font is small; this is the size at 1080p.
         private const float ToggleBtnW = 210f;
         private const float ToggleBtnH = 34f;
         private const float PanelW = 480f;
@@ -202,7 +203,7 @@ namespace PoetixSDK.UI
             return Instance.isOpen && panelRect.Contains(guiPos);
         }
 
-        private float GetScale() => Mathf.Max(1f, Screen.height / ReferenceHeight) * uiScale;
+        private float GetScale() => Mathf.Max(1f, Screen.height / ReferenceHeight * BaseScale) * uiScale;
 
         // Rects are in scaled GUI units, matching the GUI.matrix applied in OnGUI.
         private static void GetLayout(float scale, out Rect toggleRect, out Rect panelRect)
